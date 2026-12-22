@@ -349,6 +349,7 @@ public final class CairnfangTest {
             double a = SelfTest.waited * 0.013, r = 7 + 5 * Math.sin(SelfTest.waited * 0.021);
             bait(d(Math.cos(a) * r, Math.sin(a) * r));
             if (SelfTest.waited % 25 == 0) blow(9);
+            if (beast.getHealth() < 80) beast.setHealth(110);                       // it is meant to live through this one
             if (SelfTest.waited % 60 == 0 && !loose().isEmpty()) slay(loose().get(0));
             if (SelfTest.waited == 700 || SelfTest.waited == 1400) beast.setPhase(beast.phaseIndex() + 1);
             return SelfTest.waited >= 2200;
