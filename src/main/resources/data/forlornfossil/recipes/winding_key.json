@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    " C ",
+    " BG"
+  ],
+  "key": {
+    "G": {
+      "tag": "forge:ingots/gold"
+    },
+    "C": {
+      "tag": "forge:ingots/copper"
+    },
+    "B": {
+      "tag": "forge:bones"
+    }
+  },
+  "result": {
+    "item": "forlornfossil:winding_key",
+    "count": 1
+  }
+}

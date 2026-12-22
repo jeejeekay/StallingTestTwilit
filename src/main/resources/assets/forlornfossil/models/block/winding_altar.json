@@ -1,0 +1,8 @@
+{
+  "parent": "block/cube_bottom_top",
+  "textures": {
+    "top": "forlornfossil:block/winding_altar_top",
+    "side": "forlornfossil:block/winding_altar_side",
+    "bottom": "forlornfossil:block/hollowstone_bricks"
+  }
+}

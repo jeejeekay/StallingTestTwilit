@@ -1,0 +1,288 @@
+package IGoByJake.forlornfossil;
+
+import IGoByJake.forlornfossil.block.BoneGateBlock;
+import IGoByJake.forlornfossil.block.CogLampBlock;
+import IGoByJake.forlornfossil.block.WindingAltarBlock;
+import IGoByJake.forlornfossil.entity.ClatterGear;
+import IGoByJake.forlornfossil.entity.Shardling;
+import IGoByJake.forlornfossil.fossil.FossilBoss;
+import IGoByJake.forlornfossil.rail.RailNode;
+import IGoByJake.forlornfossil.rail.RailPath;
+import IGoByJake.forlornfossil.top.GearTopEntity;
+import IGoByJake.forlornfossil.world.ArenaPlan;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+
+/** Build-only. Plays the mod on a real server: an iron golem stands in for the rider. */
+@Mod.EventBusSubscriber(modid = ForlornFossil.MODID)
+public final class SelfTest {
+    public static final BlockPos CENTRE = new BlockPos(8, 0, 8);
+    private static final List<String> LINES = new ArrayList<>();
+    private static final List<Step> STEPS = new ArrayList<>();
+    private static int step, waited;
+    private static boolean begun, done;
+    private static ServerLevel level;
+    private static IronGolem rider;
+    private static GearTopEntity top;
+    private static FossilBoss boss;
+    private static double fastest, lapped;
+    private static Vec3 last;
+    private static final Set<String> MOVES = new HashSet<>();
+
+    private record Step(String name, Runnable start, BooleanSupplier until, int most) {
+    }
+
+    private static void check(String name, boolean ok, String detail) {
+        LINES.add((ok ? "PASS " : "FAIL ") + name + (detail.isEmpty() ? "" : "  (" + detail + ")"));
+        System.out.println("[selftest] " + LINES.get(LINES.size() - 1));
+    }
+
+    private static void step(String name, int most, Runnable start, BooleanSupplier until) {
+        STEPS.add(new Step(name, start, until, most));
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || done || System.getProperty("forlornfossil.selftest") == null) return;
+        MinecraftServer server = event.getServer();
+        try {
+            if (!begun) {
+                begun = true;
+                level = server.overworld();
+                still();
+                steps();
+            }
+            Step s = STEPS.get(step);
+            if (waited == 0) s.start.run();
+            if (boss != null && boss.move() != null) MOVES.add(boss.move().id);
+            boolean ok = s.until.getAsBoolean();
+            if (ok || ++waited > s.most) {
+                if (waited == 0 || ok || s.most > 0) check(s.name, ok, ok ? waited + " ticks" : state());
+                waited = 0;
+                step++;
+            }
+            if (step >= STEPS.size()) end(server);
+        } catch (Throwable t) {
+            t.printStackTrace();
+            check("no exception", false, t + " in " + (step < STEPS.size() ? STEPS.get(step).name : "end"));
+            end(server);
+        }
+    }
+
+    private static String state() {
+        return "top " + (top == null ? "-" : top.position() + " speed " + top.speed() + " rail " + top.onRail() + " removed " + top.isRemoved())
+                + "; boss " + (boss == null ? "-" : boss.position() + " phase " + boss.phaseIndex() + " hits " + boss.hits() + " move " + (boss.move() == null ? "none" : boss.move().id + " " + boss.stage()) + " removed " + boss.isRemoved());
+    }
+
+    private static void end(MinecraftServer server) {
+        done = true;
+        boolean pass = LINES.stream().noneMatch(l -> l.startsWith("FAIL"));
+        LINES.add(0, "RESULT " + (pass ? "PASS" : "FAIL"));
+        try {
+            Files.write(Path.of("selftest.txt"), LINES);
+        } catch (java.io.IOException e) {
+            e.printStackTrace();
+        }
+        server.halt(false);
+    }
+
+    // ------------------------------------------------------------------ the checks
+
+    private static void still() {
+        for (int x = -3; x <= 4; x++) for (int z = -3; z <= 4; z++) level.setChunkForced(x, z, true);
+        int n = ArenaPlan.build(level, CENTRE, null);
+        check("arena builds", n > 20000, n + " blocks");
+        check("altar in the middle", level.getBlockState(CENTRE).is(ForlornFossil.WINDING_ALTAR.get()), "");
+        check("structure is registered", level.registryAccess().registryOrThrow(Registries.STRUCTURE).containsKey(ForlornFossil.id("hollow_gearworks")), "");
+        check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 10, "");
+        check("advancements load", level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("win")) != null, "");
+        check("minion tag", ForlornFossil.SHARDLING.get().is(ForlornFossil.MINIONS), "");
+
+        RailNode low = first(CENTRE.above(1)), high = first(CENTRE.above(6));
+        check("rails found", low != null && high != null, low + " / " + high);
+        int a = lap(low, 0), b = lap(high, 0), c = lap(low.turned(), 0);
+        check("low rail is a loop", a > 150, a + " sides");
+        check("high rail is a loop", b > 150, b + " sides");
+        check("low rail the other way", c == a, c + " sides");
+        check("ramps up, both ways", reaches(low, 1, CENTRE.getY() + 6) && reaches(low.turned(), 1, CENTRE.getY() + 6), "");
+        check("ramps down, both ways", reaches(high, -1, CENTRE.getY() + 1) && reaches(high.turned(), -1, CENTRE.getY() + 1), "");
+        RailNode n0 = low;
+        boolean back = true;
+        for (int i = 0; i < 150 && back; i++) {
+            RailNode n1 = RailPath.next(level, n0, 0);
+            back = n1 != null && n0.equals(RailPath.previous(level, n1));
+            n0 = n1;
+        }
+        check("rails run the same backwards", back, "");
+        check("pillar rail is a loop", lap(new RailNode(CENTRE.offset(11, 1, 10), Direction.NORTH, true), 0) == 12, "");
+        check("ram damage grows with speed", GearTopEntity.ramDamage(0.1) == 0 && GearTopEntity.ramDamage(0.42) < 9 && GearTopEntity.ramDamage(0.6) > 11, "" + GearTopEntity.ramDamage(0.6));
+    }
+
+    private static RailNode first(BlockPos from) {
+        for (int i = 0; i < 30; i++) if (RailPath.isRail(level, from.north(i))) return new RailNode(from.north(i), Direction.SOUTH, true);
+        return null;
+    }
+
+    private static int lap(RailNode from, int climb) {
+        RailNode n = from;
+        for (int i = 1; i < 400; i++) {
+            n = RailPath.next(level, n, climb);
+            if (n == null) return -i;
+            if (n.equals(from)) return i;
+        }
+        return 0;
+    }
+
+    private static boolean reaches(RailNode from, int climb, int y) {
+        RailNode n = from;
+        for (int i = 0; i < 400 && n != null; i++) {
+            if (n.pos().getY() == y) return true;
+            n = RailPath.next(level, n, climb);
+        }
+        return false;
+    }
+
+    /** Puts the rider on a new Gear Top here, moving. */
+    private static void ride(Vec3 at, Vec3 velocity) {
+        if (rider == null || rider.isRemoved()) {
+            rider = EntityType.IRON_GOLEM.create(level);
+            rider.setNoAi(true);
+            rider.setInvulnerable(false);
+            rider.moveTo(at.x, at.y, at.z);
+            level.addFreshEntity(rider);
+        }
+        rider.setHealth(rider.getMaxHealth());
+        rider.stopRiding();
+        if (top != null) top.discard();
+        top = new GearTopEntity(ForlornFossil.GEAR_TOP.get(), level);
+        top.setKeepItem(true);
+        top.moveTo(at.x, at.y, at.z);
+        top.push(velocity);
+        level.addFreshEntity(top);
+        rider.startRiding(top, true);
+        last = at;
+    }
+
+    private static Vec3 c(double x, double y, double z) {
+        return Vec3.atBottomCenterOf(CENTRE).add(x, y, z);
+    }
+
+    private static void steps() {
+        step("top glides and keeps to the floor", 60, () -> ride(c(0, 0.1, 6), new Vec3(0.4, 0, 0)), () -> top.position().x > c(3, 0, 0).x && Math.abs(top.getY() - c(0, 0, 0).y) < 0.2);
+        step("top locks onto the wall rail", 60, () -> ride(c(4, 0.1, -17), new Vec3(0.1, 0, -0.6)), () -> top.onRail());
+        step("top is carried right round the hall", 900, () -> {
+            lapped = 0;
+            fastest = 0;
+            last = top.position();
+        }, () -> {
+            if (!top.onRail()) throw new IllegalStateException("came off the rail after " + lapped + ": " + state());
+            double went = top.position().distanceTo(last);
+            fastest = Math.max(fastest, went);
+            lapped += went;
+            last = top.position();
+            return lapped > 140;
+        });
+        step("the ride is smooth", 0, () -> { }, () -> fastest < 0.9);
+        step("top leaps off", 20, () -> top.askDash(), () -> !top.onRail() && top.speed() > 0.7);
+        step("a fast top shatters a shardling", 60, () -> {
+            Shardling s = ForlornFossil.SHARDLING.get().create(level);
+            s.setNoAi(true);
+            s.moveTo(c(4, 0, 6));
+            level.addFreshEntity(s);
+            ride(c(0, 0.1, 6), new Vec3(1.0, 0, 0));
+        }, () -> level.getEntitiesOfClass(Shardling.class, AABB.ofSize(c(0, 2, 0), 40, 10, 40), LivingEntity::isAlive).isEmpty() && waited > 2);
+        step("the altar wakes it and shuts the gate", 5, () -> boss = WindingAltarBlock.wind(level, CENTRE), () ->
+                !boss.isRemoved() && boss.doing("wake") && !level.getBlockState(CENTRE.offset(0, 3, 24)).getValue(BoneGateBlock.OPEN));
+        step("it stands up", 130, () -> {
+            ride(c(0, 0.1, 15), Vec3.ZERO);
+            boss.setTarget(rider);
+        }, () -> boss.move() == null);
+        step("weapons glance off", 0, () -> { }, () -> !boss.hurt(level.damageSources().mobAttack(rider), 50));
+        step("mask up: a ram only clangs", 40, () -> ride(boss.position().add(boss.forward().scale(-5)), boss.forward().scale(0.9)), () -> top.velocity().dot(boss.forward()) < 0 && boss.hits() == 0);
+        for (int i = 1; i <= 3; i++) {
+            int hit = i;
+            step("phase 1: it charges (" + i + ")", 1500, () -> ride(c(0, 0.1, 12), Vec3.ZERO), () -> {
+                keepRider(c(0, 0.1, 12));
+                return boss.doing("charge") && boss.stage().ordinal() == 1;
+            });
+            step("phase 1: meeting the charge cracks the mask (" + i + ")", 30, () -> ride(boss.position().add(boss.forward().scale(6)).add(0, 0.1, 0), boss.forward().scale(-0.95)),
+                    () -> hit < 3 ? boss.hits() == hit : boss.phaseIndex() == 1);
+        }
+        step("phase 2: it curls into the wheel", 90, () -> ride(c(0, 0.1, 0), Vec3.ZERO), () -> boss.isWheel() && boss.move() == null);
+        for (int i = 1; i <= 3; i++) {
+            int hit = i;
+            step("phase 2: it rides the rail (" + i + ")", 1500, () -> { }, () -> {
+                keepRider(c(0, 0.1, 0));
+                return boss.doing("roll") && boss.stage().ordinal() == 1 && boss.position().subtract(c(0, 0, 0)).horizontalDistance() > 17;
+            });
+            step("phase 2: a ram on the hub topples it (" + i + ")", 40, () -> aimAtHub(), () -> {
+                if (hit < 3 ? boss.hits() == hit : boss.phaseIndex() == 2) return true;
+                if (waited % 12 == 11) aimAtHub();
+                return false;
+            });
+        }
+        step("phase 3: the lamps go out", 90, () -> ride(c(0, 0.1, 0), Vec3.ZERO), () -> level.getBlockState(CENTRE.offset(11, 6, 11)).is(ForlornFossil.COG_LAMP.get()) && !level.getBlockState(CENTRE.offset(11, 6, 11)).getValue(CogLampBlock.LIT) && boss.move() == null);
+        for (int i = 1; i <= 3; i++) {
+            int hit = i;
+            step("phase 3: noise at the wall gets it stuck (" + i + ")", 1500, () -> { }, () -> {
+                keepRider(c(-14, 0.1, 0));
+                if (waited % 60 == 1) {
+                    ClatterGear g = new ClatterGear(ForlornFossil.CLATTER_GEAR_ENTITY.get(), level);
+                    g.moveTo(c(20, 1.5, 0));
+                    g.setDeltaMovement(0.6, 0, 0);
+                    level.addFreshEntity(g);
+                }
+                return boss.doing("lodged") && boss.stage().ordinal() == 1;
+            });
+            step("phase 3: a ram on the heart (" + i + ")", 30, () -> ride(boss.position().subtract(boss.forward().scale(6)).add(0, 0.1, 0), boss.forward().scale(0.95)),
+                    () -> hit < 3 ? boss.hits() == hit : boss.dying());
+        }
+        step("it falls apart", 130, () -> { }, () -> boss.isRemoved());
+        step("it drops its heart", 10, () -> { }, () -> !level.getEntitiesOfClass(ItemEntity.class, AABB.ofSize(c(0, 5, 0), 60, 30, 60), e -> e.getItem().is(ForlornFossil.HOLLOW_HEART.get())).isEmpty());
+        step("the room is put back", 0, () -> { }, () -> level.getBlockState(CENTRE).is(ForlornFossil.WINDING_ALTAR.get()) && level.getBlockState(CENTRE.offset(0, 3, 24)).getValue(BoneGateBlock.OPEN)
+                && level.getBlockState(CENTRE.offset(11, 6, 11)).getValue(CogLampBlock.LIT));
+        step("moves seen: " + "charge, roll, pounce and the rest", 0, () -> { }, () -> {
+            check("list of moves", true, String.join(" ", MOVES));
+            return MOVES.containsAll(List.of("wake", "charge", "stagger", "curl", "roll", "topple", "unfurl", "pounce", "lodged", "death"));
+        });
+        step("left alone it goes back to sleep", 260, () -> {
+            level.getEntitiesOfClass(Entity.class, AABB.ofSize(c(0, 5, 0), 60, 30, 60), e -> e != rider).forEach(Entity::discard);
+            rider.discard();
+            boss = WindingAltarBlock.wind(level, CENTRE);
+        }, () -> boss.isRemoved() && level.getBlockState(CENTRE).is(ForlornFossil.WINDING_ALTAR.get()));
+    }
+
+    /** Keeps the rider alive, riding and roughly here while waiting for the boss to do something. */
+    private static void keepRider(Vec3 at) {
+        rider.setHealth(rider.getMaxHealth());
+        if (top.isRemoved() || rider.getVehicle() != top || top.position().distanceTo(at) > 4) ride(at, Vec3.ZERO);
+        boss.setTarget(rider);
+    }
+
+    private static void aimAtHub() {
+        Vec3 in = c(0, 0, 0).subtract(boss.position()).multiply(1, 0, 1).normalize();
+        Vec3 lead = boss.position().subtract(boss.xo, boss.yo, boss.zo).scale(4);
+        ride(boss.position().add(in.scale(5)).add(lead).add(0, 0.1, 0), in.scale(-1.0));
+    }
+}

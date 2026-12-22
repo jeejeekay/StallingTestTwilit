@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "forlornfossil:hollowstone"
+    }
+  },
+  "result": {
+    "item": "forlornfossil:hollowstone_bricks",
+    "count": 4
+  }
+}

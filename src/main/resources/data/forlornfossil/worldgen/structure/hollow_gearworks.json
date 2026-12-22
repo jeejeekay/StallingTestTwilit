@@ -1,0 +1,7 @@
+{
+  "type": "forlornfossil:gearworks",
+  "biomes": "#forlornfossil:has_structure/hollow_gearworks",
+  "step": "underground_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

@@ -1,0 +1,25 @@
+{
+  "parent": "forlornfossil:wake",
+  "display": {
+    "icon": {
+      "item": "forlornfossil:hollow_heart"
+    },
+    "title": {
+      "translate": "advancements.forlornfossil.win.title"
+    },
+    "description": {
+      "translate": "advancements.forlornfossil.win.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "forlornfossil:forlorn_fossil"
+        }
+      }
+    }
+  }
+}

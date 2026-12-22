@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "forlornfossil:block/bone_gate"
+    },
+    "open=true": {
+      "model": "forlornfossil:block/bone_gate_open"
+    }
+  }
+}

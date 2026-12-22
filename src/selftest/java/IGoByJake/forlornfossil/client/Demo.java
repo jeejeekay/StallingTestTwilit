@@ -1,0 +1,217 @@
+package IGoByJake.forlornfossil.client;
+
+import IGoByJake.forlornfossil.ForlornFossil;
+import IGoByJake.forlornfossil.SelfTest;
+import IGoByJake.forlornfossil.block.WindingAltarBlock;
+import IGoByJake.forlornfossil.boss.BossMove;
+import IGoByJake.forlornfossil.fossil.FossilBoss;
+import IGoByJake.forlornfossil.top.GearTopEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Build-only: opens the self-test's world, runs through the fight's poses and takes pictures. */
+@Mod.EventBusSubscriber(modid = ForlornFossil.MODID, value = Dist.CLIENT)
+public final class Demo {
+    private static final List<Shot> SHOTS = new ArrayList<>();
+    private static int at = -1, ticks, idle;
+    private static FossilBoss boss;
+
+    private record Shot(String name, int wait, Consumer<ServerPlayer> set) {
+    }
+
+    private Demo() {
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || System.getProperty("forlornfossil.demo") == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            if (mc.level == null || mc.player == null) {
+                if (mc.screen != null && ++idle % 60 == 0) press(mc.screen);
+                return;
+            }
+            if (mc.screen != null) mc.setScreen(null);
+            if (at < 0) {
+                if (++ticks < 100) return;
+                script();
+                at = 0;
+                ticks = 0;
+            }
+            Shot s = SHOTS.get(at);
+            if (ticks == 0) mc.getSingleplayerServer().execute(() -> s.set.accept(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)));
+            if (++ticks >= s.wait) {
+                Screenshot.grab(mc.gameDirectory, s.name + ".png", mc.getMainRenderTarget(), m -> { });
+                ticks = 0;
+                if (++at >= SHOTS.size()) {
+                    Files.writeString(Path.of("demo-done.txt"), "ok");
+                    at = 0;
+                    System.setProperty("forlornfossil.demo.over", "true");
+                    mc.stop();
+                }
+            }
+        } catch (Throwable t) {
+            t.printStackTrace();
+            try {
+                Files.writeString(Path.of("demo-failed.txt"), t.toString());
+            } catch (java.io.IOException ignored) {
+            }
+            mc.stop();
+        }
+    }
+
+    /** Any "are you sure" screen on the way into the world: the first button goes on. */
+    private static void press(Screen screen) {
+        System.out.println("[demo] screen " + screen.getClass().getName());
+        for (GuiEventListener w : screen.children()) {
+            if (w instanceof Button b && b.active && !(screen instanceof net.minecraft.client.gui.screens.TitleScreen)) {
+                System.out.println("[demo] pressing " + ((AbstractWidget) b).getMessage().getString());
+                b.onPress();
+                return;
+            }
+        }
+    }
+
+    private static Vec3 c(double x, double y, double z) {
+        return Vec3.atBottomCenterOf(SelfTest.CENTRE).add(x, y, z);
+    }
+
+    private static void look(ServerPlayer p, Vec3 from, Vec3 to) {
+        Vec3 d = to.subtract(from);
+        p.stopRiding();
+        p.teleportTo(p.serverLevel(), from.x, from.y - 1.62, from.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())));
+    }
+
+    private static void shot(String name, int wait, Consumer<ServerPlayer> set) {
+        SHOTS.add(new Shot(name, wait, set));
+    }
+
+    /** Boss in this phase, holding this move, seen from here (relative to it: right, up, front). */
+    private static void pose(String name, int phase, String move, int wait, double right, double up, double front) {
+        shot(name, wait, p -> {
+            if (boss.phaseIndex() != phase) boss.setPhase(phase);
+            boss.moveTo(c(0, 0, 0));
+            boss.face(0);
+            boss.stopRiding();
+            BossMove<?> m = find(move);
+            if (m != null) boss.startMove(m);
+            boss.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, AABB.ofSize(c(0, 5, 0), 60, 30, 60), e -> e != boss).forEach(net.minecraft.world.entity.Entity::discard);
+            look(p, c(-right, up, front), c(0, 2.4, 0.6));
+        });
+    }
+
+    private static BossMove<?> find(String id) {
+        try {
+            var f = IGoByJake.forlornfossil.boss.PhasedBoss.class.getDeclaredField("moves");
+            f.setAccessible(true);
+            for (Object o : (List<?>) f.get(boss)) if (((BossMove<?>) o).id.equals(id)) return (BossMove<?>) o;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        return null;
+    }
+
+    private static void script() {
+        shot("01_arena_from_gate", 120, p -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.serverLevel().setDayTime(6000);
+            look(p, c(0, 5, 20), c(0, 3, 0));
+        });
+        shot("02_arena_from_above", 40, p -> look(p, c(-15, 11, 13), c(4, 1, -4)));
+        shot("03_rails_and_ramp", 40, p -> look(p, c(4, 3, 4), c(20, 3, 9)));
+        shot("04_rail_close", 40, p -> look(p, c(0, 2.2, -19.4), c(1.5, 1.4, -22.5)));
+        shot("05_shardlings", 40, p -> {
+            for (int i = 0; i < 3; i++) {
+                var s = ForlornFossil.SHARDLING.get().create(p.serverLevel());
+                s.setNoAi(true);
+                s.moveTo(c(i * 1.6 - 1.6, 0, 3 - (i % 2)).x, c(0, 0, 0).y, c(0, 0, 3 - i % 2).z, i * 40 - 30, 0);
+                s.yBodyRot = s.yHeadRot = i * 40 - 30;
+                p.serverLevel().addFreshEntity(s);
+            }
+            look(p, c(0.6, 1.6, 6.2), c(0, 0.5, 2.5));
+        });
+        shot("06_riding_rail", 50, p -> {
+            p.setGameMode(GameType.CREATIVE);
+            GearTopEntity top = new GearTopEntity(ForlornFossil.GEAR_TOP.get(), p.level());
+            top.setKeepItem(true);
+            p.teleportTo(p.serverLevel(), c(4, 0, -17).x, c(0, 0, 0).y, c(4, 0, -17).z, -170, 10);
+            top.moveTo(c(4, 0.1, -17));
+            p.level().addFreshEntity(top);
+            p.startRiding(top, true);
+        });
+        shot("07_riding_third_person", 30, p -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK)));
+        shot("08_top_seen_by_others", 30, p -> {
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+            p.stopRiding();
+            p.setGameMode(GameType.SPECTATOR);
+            LivingEntity z = net.minecraft.world.entity.EntityType.SKELETON.create(p.level());
+            GearTopEntity top = new GearTopEntity(ForlornFossil.GEAR_TOP.get(), p.level());
+            top.setKeepItem(true);
+            top.moveTo(c(4, 0.1, 6));
+            z.moveTo(c(4, 0.1, 6));
+            ((net.minecraft.world.entity.Mob) z).setNoAi(true);
+            p.level().addFreshEntity(top);
+            p.level().addFreshEntity(z);
+            z.startRiding(top, true);
+            look(p, c(4, 1.9, 9), c(4, 0.7, 6));
+        });
+        shot("09_waking", 34, p -> {
+            boss = WindingAltarBlock.wind(p.serverLevel(), SelfTest.CENTRE);
+            boss.setTarget(null);
+            look(p, c(-7, 3.2, 9), c(0, 2, 0));
+        });
+        pose("10_mask_front", 0, "wake", 75, 0, 3.4, 11);
+        pose("11_mask_side", 0, "wake", 95, 11, 3.2, 1);
+        pose("12_charge_lowered", 0, "charge", 30, 6, 2.6, 9);
+        pose("13_charge_side", 0, "charge", 30, 11, 2.5, 1);
+        pose("14_stomp", 0, "stomp", 20, 9, 3, 6);
+        pose("15_sweep", 0, "sweep", 19, 7, 5, 8);
+        shot("16_cracked_twice", 40, p -> {
+            boss.setPhase(0);
+            boss.moveTo(c(0, 0, 0));
+            boss.face(0);
+            ram(boss);
+            ram(boss);
+            look(p, c(-3, 2.6, 8.5), c(0, 1.8, 2));
+        });
+        pose("17_curling", 1, "curl", 20, 8, 3, 7);
+        pose("18_wheel", 1, "curl", 52, 8, 3, 5);
+        pose("19_wheel_toppled", 1, "topple", 30, 7, 4.5, 6);
+        pose("20_blind", 2, "unfurl", 74, 7, 3, 9);
+        pose("21_lodged_heart_open", 2, "lodged", 30, 6, 2.6, 8);
+        pose("22_pounce_ready", 2, "pounce", 22, 8, 3, 7);
+        pose("23_falling_apart", 2, "death", 75, 8, 3, 8);
+    }
+
+    /** One hit on the lowered mask, without anyone riding. */
+    private static void ram(FossilBoss b) {
+        try {
+            var m = IGoByJake.forlornfossil.boss.PhasedBoss.class.getDeclaredMethod("hitBy", LivingEntity.class);
+            m.setAccessible(true);
+            m.invoke(b, b);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

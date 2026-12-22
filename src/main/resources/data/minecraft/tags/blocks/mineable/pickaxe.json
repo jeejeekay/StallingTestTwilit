@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "forlornfossil:hollowstone",
+    "forlornfossil:hollowstone_bricks",
+    "forlornfossil:cracked_hollowstone_bricks",
+    "forlornfossil:chiseled_hollowstone",
+    "forlornfossil:gear_rail",
+    "forlornfossil:cog_lamp",
+    "forlornfossil:bone_gate",
+    "forlornfossil:winding_altar"
+  ]
+}
