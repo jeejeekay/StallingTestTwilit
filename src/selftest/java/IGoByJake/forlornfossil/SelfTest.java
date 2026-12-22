@@ -263,8 +263,11 @@ public final class SelfTest {
                 }
                 return boss.doing("lodged") && boss.stage().ordinal() == 1;
             });
-            step("phase 3: a ram on the heart (" + i + ")", 30, () -> ride(boss.position().subtract(boss.forward().scale(6)).add(0, 0.1, 0), boss.forward().scale(0.95)),
-                    () -> hit < 3 ? boss.hits() == hit : boss.dying());
+            step("phase 3: a ram on the heart (" + i + ")", 60, () -> aimAtHeart(), () -> {
+                if (hit < 3 ? boss.hits() == hit : boss.dying()) return true;
+                if (waited % 14 == 13) aimAtHeart();
+                return false;
+            });
         }
         step("it falls apart", 130, () -> { }, () -> boss.isRemoved());
         step("it drops its heart", 10, () -> { }, () -> !level.getEntitiesOfClass(ItemEntity.class, AABB.ofSize(c(0, 5, 0), 60, 30, 60), e -> e.getItem().is(ForlornFossil.HOLLOW_HEART.get())).isEmpty());
@@ -286,6 +289,18 @@ public final class SelfTest {
         rider.setHealth(rider.getMaxHealth());
         if (top.isRemoved() || rider.getVehicle() != top || top.position().distanceTo(at) > 4) ride(at, Vec3.ZERO);
         boss.setTarget(rider);
+    }
+
+    /** From whichever side has a clear run (a pillar may stand behind it). */
+    private static void aimAtHeart() {
+        for (int turn : new int[]{0, 35, -35, 70, -70, 100, -100}) {
+            Vec3 way = boss.forward().yRot((float) Math.toRadians(turn));
+            boolean clear = true;
+            for (double d = 2.5; d <= 6.5; d += 0.5) clear &= level.noCollision(AABB.ofSize(boss.position().subtract(way.scale(d)).add(0, 0.5, 0), 1.2, 0.8, 1.2));
+            if (!clear) continue;
+            ride(boss.position().subtract(way.scale(6)).add(0, 0.1, 0), way.scale(0.95));
+            return;
+        }
     }
 
     private static void aimAtHub() {
