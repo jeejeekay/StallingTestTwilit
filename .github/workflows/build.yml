@@ -16,7 +16,7 @@ jobs:
     name: forge 1.20.1
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 70
     env:
       LOADER: forge
     steps:

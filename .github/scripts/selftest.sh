@@ -10,7 +10,7 @@ online-mode=false
 max-tick-time=-1
 spawn-protection=0
 P
-timeout 900 ./gradlew runSelftestServer --console=plain > "$RUNNER_TEMP/selftest-run.log" 2>&1
+timeout 1500 ./gradlew runSelftestServer --console=plain > "$RUNNER_TEMP/selftest-run.log" 2>&1
 echo "gradle exit code $?"
 tail -150 "$RUNNER_TEMP/selftest-run.log" > "$OUT/selftest-run.log"
 grep -nE "forlornfossil|Exception|ERROR|FATAL|Caused by|\[selftest\]" "$RUNNER_TEMP/selftest-run.log" | head -200 > "$OUT/selftest-notable.log"

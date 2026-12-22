@@ -132,10 +132,52 @@ def shardling():
     return m
 
 
+def octa(part, name, r, z, d, mat):
+    """An eight-sided barrel: two boxes, one turned 45 degrees."""
+    w = round(r * 1.53)
+    part.box(-w/2, -w/2, z, w, w, d, mat).part(name, rot=(0, 0, 45)).box(-w/2, -w/2, z + .15, w, w, d, mat)
+
+
+def smelt_head():
+    """Built round 0,0,0, facing -z. Three drill petals close to a point and open on a furnace."""
+    m = Model('smeltcoil_head', (256, 256)); h = m.root.part('head')
+    octa(h, 'skull', 13, -8, 20, 'blued'); octa(h, 'collar', 15, 8, 5, 'verd'); octa(h, 'brow', 14.5, -11, 4, 'verd')
+    h.box(-6, -6, -13, 12, 12, 4, 'hot').part('throat', rot=(0, 0, 45)).box(-6, -6, -12.6, 12, 12, 4, 'hot')
+    for i in range(3):
+        q = h.part(f'arm{i}', rot=(0, 0, i*120)).part(f'petal{i}', (0, -9, -11), (17, 0, 0))
+        q.box(-8, -3, -10, 16, 6, 11, 'blued')
+        q.part(f'blade{i}', (0, .5, -10), (0, 45, 0)).box(-6, -3, -6, 12, 5, 12, 'blued')
+        q.part(f'point{i}', (0, 4, -18), (24, 45, 0)).box(-4, -2, -4, 8, 4, 8, 'iron')
+        q.box(-1.5, -5, -13, 3, 3, 13, 'verd').box(-5, 3, -8, 10, 1, 7, 'glow')
+    for s, n in SIDES:
+        for i in range(3): h.box(s*10.6 - .5, -6 + i*4, -6 + i*3, 1, 2, 6, 'hot')
+        f = h.part(f'fin_{n}', (s*8, -9, 4), (28, s*22, s*38)); f.box(-1.5, -16, -1, 3, 18, 8, 'verd').part(f'fin_tip_{n}', (0, -15, 3), (45, 0, 0)).box(-1, -5, -5, 2, 10, 10, 'blued')
+    return m
+
+
+def smelt_segment():
+    m = Model('smeltcoil_segment', (128, 128)); b = m.root.part('segment')
+    octa(b, 'barrel', 10, -10, 20, 'blued'); octa(b, 'band', 11.5, -3, 6, 'verd')
+    octa(b, 'seam', 8.5, -12, 3, 'hot')
+    p = b.part('stack', (0, -9, 2), (-26, 0, 0)); p.box(-2, -9, -3, 4, 10, 7, 'iron').box(-1, -9.6, -2, 2, 1, 5, 'hot')
+    for s, n in SIDES: b.part(f'vane_{n}', (s*8.5, 3, 1), (0, s*24, s*20)).box(0 if s > 0 else -7, -1, -4, 7, 2, 9, 'verd')
+    return m
+
+
+def smelt_tail():
+    m = Model('smeltcoil_tail', (128, 128)); b = m.root.part('tail')
+    octa(b, 'barrel', 8, -10, 10, 'blued'); octa(b, 'mid', 6, 0, 9, 'verd'); octa(b, 'seam', 6.5, -12, 3, 'hot')
+    for i in range(3):
+        q = b.part(f'hook_arm{i}', rot=(0, 0, i*120)).part(f'hook{i}', (0, -3, 7), (-34, 0, 0)); q.box(-2, -2, 0, 4, 4, 13, 'blued')
+        q.part(f'hook_tip{i}', (0, 0, 12), (-62, 0, 0)).box(-1.5, -1.5, 0, 3, 3, 9, 'iron')
+    return m
+
+
 if __name__ == '__main__':
     prev = os.path.join(ROOT, 'tools/preview')
     for d in (TEX, JAVA, prev): os.makedirs(d, exist_ok=True)
-    for fn, cls in ((fossil, 'FossilGeometry'), (wheel, 'WheelGeometry'), (gear_top, 'GearTopGeometry'), (shardling, 'ShardlingGeometry')):
+    for fn, cls in ((fossil, 'FossilGeometry'), (wheel, 'WheelGeometry'), (gear_top, 'GearTopGeometry'), (shardling, 'ShardlingGeometry'),
+                    (smelt_head, 'SmeltHeadGeometry'), (smelt_segment, 'SmeltSegmentGeometry'), (smelt_tail, 'SmeltTailGeometry')):
         m = fn(); m.pack(); tex, glow = m.paint()
         tex.save(f'{TEX}/{m.name}.png')
         if m.name != 'gear_top': glow.save(f'{TEX}/{m.name}_glow.png')
@@ -148,7 +190,7 @@ if __name__ == '__main__':
             v = [m.render(tex, 0, 5, 3.6, (560, 560), center=(0, -34, 0)), m.render(tex, 38, 14, 3.1, (760, 560), center=(0, -28, 0)),
                  m.render(tex, 90, 4, 3.1, (760, 560), center=(0, -28, 0)), m.render(tex, 30, 10, 3.4, (560, 560), hide=('mask',), center=(0, -28, -14))]
         else:
-            sc = {'forlorn_wheel': 5.5, 'gear_top': 18, 'shardling': 17}[m.name]; ce = {'forlorn_wheel': (0, -20, 0), 'gear_top': (0, 20, 0), 'shardling': (0, 13, -1)}[m.name]
+            sc = {'smeltcoil_head': 9, 'smeltcoil_segment': 11, 'smeltcoil_tail': 10, 'forlorn_wheel': 5.5, 'gear_top': 18, 'shardling': 17}[m.name]; ce = {'smeltcoil_head': (0, 0, -4), 'smeltcoil_segment': (0, 0, 0), 'smeltcoil_tail': (0, 0, 6), 'forlorn_wheel': (0, -20, 0), 'gear_top': (0, 20, 0), 'shardling': (0, 13, -1)}[m.name]
             v = [m.render(tex, a, p, sc, (560, 560), center=ce) for a, p in ((35, 20), (0, 5), (90, 5))]
         s = Image.new('RGB', (sum(i.width for i in v), 560)); x = 0
         for i in v: s.paste(i, (x, 0)); x += i.width

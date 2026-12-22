@@ -11,8 +11,8 @@ def put(path, obj):
 
 T = lambda n: f'{M}:block/{n}'
 PLAIN = ['hollowstone', 'hollowstone_bricks', 'cracked_hollowstone_bricks', 'chiseled_hollowstone', 'bone_dust']
-ALL = PLAIN + ['gear_rail', 'cog_lamp', 'bone_gate', 'winding_altar']
-for b in PLAIN:
+ALL = PLAIN + ['gear_rail', 'cog_lamp', 'bone_gate', 'winding_altar', 'cooled_slag']
+for b in PLAIN + ['cooled_slag']:
     put(f'{A}/models/block/{b}.json', {'parent': 'block/cube_all', 'textures': {'all': T(b)}})
     put(f'{A}/blockstates/{b}.json', {'variants': {'': {'model': T(b)} if b != 'bone_dust' else [{'model': T(b), 'y': y} for y in (0, 90, 180, 270)]}})
 
@@ -39,12 +39,12 @@ put(f'{A}/blockstates/bone_gate.json', {'variants': {'open=false': {'model': T('
 put(f'{A}/models/block/winding_altar.json', {'parent': 'block/cube_bottom_top', 'textures': {'top': T('winding_altar_top'), 'side': T('winding_altar_side'), 'bottom': T('hollowstone_bricks')}})
 put(f'{A}/blockstates/winding_altar.json', {'variants': {'': {'model': T('winding_altar')}}})
 for b in ALL: put(f'{A}/models/item/{b}.json', {'parent': T(b)})
-for i in ('gear_top', 'winding_key', 'clatter_gear', 'hollow_heart', 'mask_fragment'): put(f'{A}/models/item/{i}.json', {'parent': 'item/generated', 'textures': {'layer0': f'{M}:item/{i}'}})
-for i in ('forlorn_fossil', 'shardling'): put(f'{A}/models/item/{i}_spawn_egg.json', {'parent': 'item/template_spawn_egg'})
+for i in ('gear_top', 'winding_key', 'clatter_gear', 'hollow_heart', 'mask_fragment', 'weld_lens'): put(f'{A}/models/item/{i}.json', {'parent': 'item/generated', 'textures': {'layer0': f'{M}:item/{i}'}})
+for i in ('forlorn_fossil', 'shardling', 'smeltcoil'): put(f'{A}/models/item/{i}_spawn_egg.json', {'parent': 'item/template_spawn_egg'})
 
 put(f'{A}/lang/en_us.json', {
     'itemGroup.forlornfossil': 'Forlorn Fossil',
-    **{f'block.{M}.{b}': n for b, n in zip(ALL, ('Hollowstone', 'Hollowstone Bricks', 'Cracked Hollowstone Bricks', 'Chiseled Hollowstone', 'Bone Dust', 'Gear Rail', 'Cog Lamp', 'Bone Gate', 'Winding Altar'))},
+    **{f'block.{M}.{b}': n for b, n in zip(ALL, ('Hollowstone', 'Hollowstone Bricks', 'Cracked Hollowstone Bricks', 'Chiseled Hollowstone', 'Bone Dust', 'Gear Rail', 'Cog Lamp', 'Bone Gate', 'Winding Altar', 'Cooled Slag'))},
     f'item.{M}.gear_top': 'Gear Top', f'item.{M}.winding_key': 'Winding Key', f'item.{M}.clatter_gear': 'Clatter Gear', f'item.{M}.hollow_heart': 'Hollow Heart', f'item.{M}.mask_fragment': 'Mask Fragment',
     f'item.{M}.forlorn_fossil_spawn_egg': 'Forlorn Fossil Spawn Egg', f'item.{M}.shardling_spawn_egg': 'Shardling Spawn Egg',
     f'item.{M}.gear_top.tip1': 'Steer into a gear rail to lock on', f'item.{M}.gear_top.tip2': 'Jump: dash, or leap off a rail', f'item.{M}.gear_top.tip3': 'The faster it goes, the harder it hits',
@@ -53,9 +53,11 @@ put(f'{A}/lang/en_us.json', {
     f'entity.{M}.gear_top': 'Gear Top', f'entity.{M}.forlorn_fossil': 'Forlorn Fossil', f'entity.{M}.shardling': 'Shardling', f'entity.{M}.clatter_gear': 'Clatter Gear',
     f'message.{M}.gear_top': 'Jump to dash or leap · look up or down to take a ramp · sneak to get off',
     f'message.{M}.altar': 'Something is missing. The keyhole is worn smooth', f'message.{M}.peaceful': 'It will not wake in a peaceful world',
+    f'item.{M}.weld_lens': 'Weld Lens', f'item.{M}.smeltcoil_spawn_egg': 'Smeltcoil Spawn Egg', f'entity.{M}.smeltcoil': 'Smeltcoil', f'entity.{M}.slag_glob': 'Slag',
+    f'biome.{M}.cinder_shelf': 'Cinder Shelf', f'command.{M}.arena_smeltcoil': 'Built the Cinder Shelf (%s blocks). Something sleeps under the middle of it',
     f'command.{M}.arena': 'Built the Hollow Gearworks (%s blocks)',
     **{f'advancements.{M}.{k}.{w}': v for k, t, d in (('root', 'Forlorn Fossil', 'Make or find a Gear Top'), ('wake', 'Wound Up', 'Turn the Winding Key and wake the Forlorn Fossil'),
-        ('win', 'Laid to Rest', 'Crack the mask, topple the wheel and still the heart')) for w, v in (('title', t), ('description', d))}})
+        ('smelt', 'Gone Cold', 'Break up the Smeltcoil'), ('win', 'Laid to Rest', 'Crack the mask, topple the wheel and still the heart')) for w, v in (('title', t), ('description', d))}})
 
 # loot
 def drop(item, n=None, extra=None):
@@ -66,6 +68,8 @@ for b in ALL: put(f'{D}/loot_tables/blocks/{b}.json', {'type': 'minecraft:block'
 loot = [{'function': 'minecraft:looting_enchant', 'count': {'min': 0, 'max': 1}}]
 put(f'{D}/loot_tables/entities/shardling.json', {'type': 'minecraft:entity', 'pools': [drop('minecraft:bone', (0, 2), loot)]})
 put(f'{D}/loot_tables/entities/forlorn_fossil.json', {'type': 'minecraft:entity', 'pools': [drop(f'{M}:hollow_heart'), drop(f'{M}:mask_fragment', (5, 9)), drop(f'{M}:gear_rail', (12, 24)), drop('minecraft:bone_block', (6, 12))]})
+
+put(f'{D}/loot_tables/entities/smeltcoil.json', {'type': 'minecraft:entity', 'pools': [drop(f'{M}:weld_lens'), drop(f'{M}:cooled_slag', (16, 32)), drop('minecraft:iron_ingot', (12, 24)), drop('minecraft:copper_ingot', (12, 24))]})
 
 # recipes
 def shaped(name, rows, key, n=1): put(f'{D}/recipes/{name}.json', {'type': 'minecraft:crafting_shaped', 'pattern': rows, 'key': {k: ({'tag': v[1:]} if v[0] == '#' else {'item': v}) for k, v in key.items()}, 'result': {'item': f'{M}:{name}', 'count': n}})
@@ -84,6 +88,7 @@ put(f'{D}/recipes/cracked_hollowstone_bricks.json', {'type': 'minecraft:smelting
 # tags
 tag = lambda p, v: put(f'{R}/data/{p}.json', {'replace': False, 'values': v})
 tag(f'{M}/tags/blocks/gear_rails', [f'{M}:gear_rail'])
+tag(f'{M}/tags/blocks/smeltcoil_breaks', ['minecraft:basalt', 'minecraft:smooth_basalt', 'minecraft:polished_basalt', 'minecraft:blackstone', 'minecraft:magma_block', f'{M}:cooled_slag'])
 tag(f'{M}/tags/entity_types/fossil_minions', [f'{M}:shardling'])
 tag(f'{M}/tags/worldgen/biome/has_structure/hollow_gearworks', ['#minecraft:is_overworld'])
 tag('minecraft/tags/blocks/mineable/pickaxe', [f'{M}:{b}' for b in ALL if b != 'bone_dust'])
@@ -94,6 +99,13 @@ tag('minecraft/tags/entity_types/fall_damage_immune', [f'{M}:gear_top'])
 put(f'{D}/worldgen/structure/hollow_gearworks.json', {'type': f'{M}:gearworks', 'biomes': f'#{M}:has_structure/hollow_gearworks', 'step': 'underground_structures', 'spawn_overrides': {}, 'terrain_adaptation': 'none'})
 put(f'{D}/worldgen/structure_set/hollow_gearworks.json', {'structures': [{'structure': f'{M}:hollow_gearworks', 'weight': 1}], 'placement': {'type': 'minecraft:random_spread', 'spacing': 36, 'separation': 14, 'salt': 734120951}})
 
+# the Smeltcoil's own biome: ash in hot, dim, red-brown air. Placed by its arena; nothing generates it by itself yet
+put(f'{D}/worldgen/biome/cinder_shelf.json', {'has_precipitation': False, 'temperature': 2.0, 'downfall': 0.0,
+    'effects': {'sky_color': 0x5A3A34, 'fog_color': 0x4A2C26, 'water_color': 0x4C6559, 'water_fog_color': 0x1A1410, 'foliage_color': 0x6B5A3C, 'grass_color': 0x6B5A3C,
+                'particle': {'options': {'type': 'minecraft:ash'}, 'probability': 0.045}, 'ambient_sound': 'minecraft:ambient.basalt_deltas.loop'},
+    'spawners': {}, 'spawn_costs': {}, 'carvers': {}, 'features': []})
+put(f'{A}/particles/streak.json', {'textures': [f'{M}:streak']})
+
 # advancements
 def adv(name, icon, crit, parent=None, frame='task'):
     d = {'icon': {'item': icon}, 'title': {'translate': f'advancements.{M}.{name}.title'}, 'description': {'translate': f'advancements.{M}.{name}.description'}, 'frame': frame}
@@ -102,4 +114,5 @@ def adv(name, icon, crit, parent=None, frame='task'):
 adv('root', f'{M}:gear_top', {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': [f'{M}:gear_top']}]}})
 adv('wake', f'{M}:winding_key', {'trigger': 'minecraft:impossible'}, 'root')    # given by the altar
 adv('win', f'{M}:hollow_heart', {'trigger': 'minecraft:player_killed_entity', 'conditions': {'entity': {'type': f'{M}:forlorn_fossil'}}}, 'wake', 'challenge')
+adv('smelt', f'{M}:weld_lens', {'trigger': 'minecraft:player_killed_entity', 'conditions': {'entity': {'type': f'{M}:smeltcoil'}}}, 'root', 'challenge')
 put(f'{R}/pack.mcmeta', {'pack': {'description': 'Forlorn Fossil', 'pack_format': 15}})

@@ -15,10 +15,13 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'wood':  ['#24150f', '#3b2318', '#553422', '#6f472d', '#8a5d3b', '#a3754c', '#ba8e62'],
     'dark':  ['#0b0810', '#120d18', '#181120', '#1e1628', '#251b30', '#2c2138', '#342841'],
     'glow':  ['#8a2f12', '#b84a15', '#e0701d', '#f79a35', '#ffbf5a', '#ffdc8c', '#fff4cf'],
+    'blued': ['#0d1018', '#171d2b', '#232d40', '#334057', '#475870', '#64778c', '#8fa1ae'],
+    'verd':  ['#12302e', '#1d4a44', '#2c675c', '#438676', '#63a490', '#8dc2aa', '#bfdfc8'],
+    'hot':   ['#b03a10', '#dc5f16', '#f88c2c', '#ffb655', '#ffd98a', '#fff0c4', '#fffdf2'],
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
-EMISSIVE = {'glow', 'eye'}
+EMISSIVE = {'glow', 'eye', 'hot'}
 
 
 class Part:
@@ -187,7 +190,7 @@ def paint_face(w, h, mat, style, face, seed, cracks):
             for _ in range(int(max(w, h) * .7)):
                 if 0 <= int(px) < w and 0 <= int(py) < h: t[int(py), int(px)] = -100
                 a += (rng.random() - .5) * 1.3; px += math.cos(a); py += math.sin(a)
-    elif mat in ('brass', 'iron'):
+    elif mat in ('brass', 'iron', 'blued', 'verd'):
         if min(w, h) >= 3: t[edge == 0] += .9; t[(y == h - 1) | (x == w - 1)] -= 1.7
         t += ((x + y) % 7 == 0) * .5
         if min(w, h) >= 8:

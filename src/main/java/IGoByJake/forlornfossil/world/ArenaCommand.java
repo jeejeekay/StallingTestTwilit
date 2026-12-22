@@ -1,7 +1,7 @@
 package IGoByJake.forlornfossil.world;
 
 import IGoByJake.forlornfossil.block.WindingAltarBlock;
-import IGoByJake.forlornfossil.fossil.FossilBoss;
+import IGoByJake.forlornfossil.boss.PhasedBoss;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.CommandSourceStack;
@@ -12,7 +12,7 @@ import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 
-/** For building and testing: /forlornfossil arena | wake | phase 1-3. Operators only. */
+/** For building and testing: /forlornfossil arena [smeltcoil] | wake | phase 1-3. Operators only. */
 public final class ArenaCommand {
     private ArenaCommand() {
     }
@@ -24,13 +24,18 @@ public final class ArenaCommand {
                     int n = ArenaPlan.build(c.getSource().getLevel(), at, null);
                     c.getSource().sendSuccess(() -> Component.translatable("command.forlornfossil.arena", n), true);
                     return n;
-                }))
+                }).then(Commands.literal("smeltcoil").executes(c -> {
+                    BlockPos at = BlockPos.containing(c.getSource().getPosition());
+                    int n = CrustPlan.build(c.getSource().getLevel(), at);
+                    c.getSource().sendSuccess(() -> Component.translatable("command.forlornfossil.arena_smeltcoil", n), true);
+                    return n;
+                })))
                 .then(Commands.literal("wake").executes(c -> {
                     WindingAltarBlock.wind(c.getSource().getLevel(), BlockPos.containing(c.getSource().getPosition()));
                     return 1;
                 }))
                 .then(Commands.literal("phase").then(Commands.argument("number", IntegerArgumentType.integer(1, 3)).executes(c -> {
-                    List<FossilBoss> all = c.getSource().getLevel().getEntitiesOfClass(FossilBoss.class, AABB.ofSize(c.getSource().getPosition(), 80, 60, 80));
+                    List<PhasedBoss> all = c.getSource().getLevel().getEntitiesOfClass(PhasedBoss.class, AABB.ofSize(c.getSource().getPosition(), 80, 60, 80));
                     all.forEach(b -> b.setPhase(IntegerArgumentType.getInteger(c, "number") - 1));
                     return all.size();
                 }))));

@@ -1,0 +1,533 @@
+package IGoByJake.forlornfossil.smeltcoil;
+
+import IGoByJake.forlornfossil.ForlornFossil;
+import IGoByJake.forlornfossil.boss.BossMove;
+import IGoByJake.forlornfossil.boss.BossPhase;
+import IGoByJake.forlornfossil.boss.PhasedBoss;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.entity.PartEntity;
+import org.joml.Vector3f;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The Smeltcoil: a foundry machine grown into a snake, living in the lava under a basalt crust. It sleeps until someone
+ * walks out over it. Ordinary health, any weapon; the art is reaching it. The moves are in {@link SmeltMoves}.
+ */
+public class Smeltcoil extends PhasedBoss {
+    public static final int NO_BEAM = 0, AIMING = 1, FIRING = 2, FIRING_TWIN = 3;
+    private static final EntityDataAccessor<Integer> BEAM = SynchedEntityData.defineId(Smeltcoil.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3f> BEAM_AT = SynchedEntityData.defineId(Smeltcoil.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Boolean> ASLEEP = SynchedEntityData.defineId(Smeltcoil.class, EntityDataSerializers.BOOLEAN);
+    /** How far from the middle it fights. */
+    public static final double ARENA = 26, WAKES_AT = 13;
+
+    public final SerpentBody body = new SerpentBody();
+    private final SerpentPart[] parts = new SerpentPart[SerpentBody.SEGMENTS];
+
+    private BlockPos home;
+    /** What was there before it broke or plugged it, to be put back. */
+    private final Map<BlockPos, BlockState> changed = new LinkedHashMap<>();
+    /** Middles of open holes. */
+    final List<Vec3> holes = new ArrayList<>();
+    Vec3 heading = new Vec3(0, 1, 0), spot = Vec3.ZERO;
+    private Vec3 looking = new Vec3(0, 0, 1);
+    @Nullable
+    Vec3 lookAt;
+    private double pace;
+    private int alone, sinceHole;
+    /** Dives since it last flew. */
+    int dives;
+    SmeltMoves moves;
+
+    public Smeltcoil(EntityType<? extends Smeltcoil> type, Level level) {
+        super(type, level);
+        for (int i = 0; i < parts.length; i++) parts[i] = new SerpentPart(this, i == parts.length - 1 ? 1.1F : 1.45F);
+        setId(getId());
+        noPhysics = true;
+        noCulling = true;
+        setNoGravity(true);
+        xpReward = 400;
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return PhasedBoss.attributes().add(Attributes.MAX_HEALTH, 400).add(Attributes.ARMOR, 6);
+    }
+
+    /** Puts it to sleep under this floor (the block just above the crust, in the middle). */
+    public static Smeltcoil lay(ServerLevel level, BlockPos home) {
+        Smeltcoil boss = ForlornFossil.SMELTCOIL.get().create(level);
+        boss.home = home.immutable();
+        boss.moveTo(home.getX() + 0.5, home.getY() - 7, home.getZ() + 0.5, 0, 0);
+        level.addFreshEntity(boss);
+        return boss;
+    }
+
+    // ------------------------------------------------------------------ what it is made of
+
+    @Override
+    protected List<BossPhase<?>> createPhases() {
+        moves = new SmeltMoves(this);
+        return List.of(new Stretch("hunt", 0.66), new Stretch("overheat", 0.33), new Stretch("meltdown", -1));
+    }
+
+    @Override
+    protected List<BossMove<?>> createScripted() {
+        return moves.all();
+    }
+
+    /** All three stretches share the moves; what changes is the order, the numbers and which ones are in it. */
+    private final class Stretch extends BossPhase<Smeltcoil> {
+        private final double until;
+
+        Stretch(String id, double until) {
+            super(Smeltcoil.this, id, 0);
+            this.until = until;
+        }
+
+        @Override
+        public double until() {
+            return until;
+        }
+
+        @Override
+        public void enter() {
+            if (!asleep() && !id.equals("hunt") && !under()) startMove(moves.overheat);
+        }
+
+        @Override
+        public BossMove<?> choose() {
+            return asleep() ? null : moves.after(lastMove());
+        }
+
+        @Override
+        public void idle() {
+            if (!asleep()) {
+                swim(heading.scale(4).add(centre()), 0.3, 6, 0.4);
+                return;
+            }
+            Vec3 c = middle();                                     // turning over in its sleep, now and then a sign of it above
+            double a = tickCount * 0.05;
+            swim(c.add(Math.cos(a) * 5, -6.5, Math.sin(a) * 5), 0.22, 6, 0.2);
+            if (tickCount % 5 == 0) wake(centre(), 1, false);
+        }
+    }
+
+    // ------------------------------------------------------------------ ticking
+
+    @Override
+    protected void customServerAiStep() {
+        phase();                                                 // makes its moves, the first time
+        if (home == null) home = blockPosition();
+        if (sinceHole > 0) sinceHole--;
+        List<LivingEntity> near = challengers();
+        if (asleep()) {
+            showBar(false);
+            for (LivingEntity e : near) {
+                Vec3 d = e.position().subtract(middle());
+                if (d.horizontalDistance() < WAKES_AT && Math.abs(d.y) < 8) {
+                    rouse();
+                    break;
+                }
+            }
+        } else if (near.isEmpty() && !dying()) {
+            if (++alone > 200) settle();
+        } else alone = 0;
+        super.customServerAiStep();
+        Vec3 want = lookAt != null ? lookAt.subtract(centre()) : heading;
+        looking = turned(looking, want, 16);
+        setYRot((float) (Mth.atan2(-looking.x, looking.z) * Mth.RAD_TO_DEG));
+        setXRot((float) (-Math.asin(Mth.clamp(looking.y, -1, 1)) * Mth.RAD_TO_DEG));
+        yBodyRot = yHeadRot = getYRot();
+    }
+
+    public void rouse() {
+        entityData.set(ASLEEP, false);
+        showBar(true);
+        showProgress();
+        dives = 0;
+        startMove(moves.rise);
+    }
+
+    /** Everyone is gone: heals, mends the crust and goes back to sleep. */
+    private void settle() {
+        alone = 0;
+        endMove();
+        beam(NO_BEAM, null);
+        entityData.set(ASLEEP, true);
+        mend();
+        setHealth(getMaxHealth());
+        setPhase(0);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        Vec3 c = centre();
+        if (doing("thrash") && stage() != BossMove.Stage.RECOVER) body.coil(c, c, floorHere(), tickCount, stage() == BossMove.Stage.ACTIVE ? 1 : 0.4);
+        else body.follow(c);
+        for (int i = 0; i < parts.length; i++) {
+            Vec3 p = body.at(i);
+            parts[i].xo = parts[i].xOld = parts[i].getX();
+            parts[i].yo = parts[i].yOld = parts[i].getY();
+            parts[i].zo = parts[i].zOld = parts[i].getZ();
+            parts[i].setPos(p.x, p.y - parts[i].getBbHeight() / 2, p.z);
+        }
+    }
+
+    // ------------------------------------------------------------------ moving
+
+    public Vec3 centre() {
+        return position().add(0, 1, 0);
+    }
+
+    public Vec3 middle() {
+        return home == null ? position() : Vec3.atBottomCenterOf(home);
+    }
+
+    /** The height one stands at. */
+    public double floor() {
+        return home == null ? getY() : home.getY();
+    }
+
+    private double floorHere() {
+        return home != null ? floor() : getY();
+    }
+
+    /** Below the crust, where nothing reaches it. */
+    public boolean under() {
+        return centre().y < floor() - 0.8;
+    }
+
+    public boolean asleep() {
+        return entityData.get(ASLEEP);
+    }
+
+    /** a turned toward b by at most so many degrees. */
+    static Vec3 turned(Vec3 a, Vec3 b, double most) {
+        if (b.lengthSqr() < 1.0E-6) return a;
+        a = a.normalize();
+        b = b.normalize();
+        double angle = Math.acos(Mth.clamp(a.dot(b), -1, 1)), step = Math.toRadians(most);
+        if (angle <= step) return b;
+        if (angle > 3.0) b = b.add(0.3, 0.2, 0.25).normalize();       // straight behind: any way round will do
+        double s = Math.sin(angle);
+        if (s < 1.0E-4) return b;
+        return a.scale(Math.sin(angle - step) / s).add(b.scale(Math.sin(step) / s)).normalize();
+    }
+
+    /** Swims toward a point: gathers speed, turns only so tightly, and weaves as it goes. Returns how far is left. */
+    double swim(Vec3 to, double speed, double turn, double weave) {
+        Vec3 way = to.subtract(centre());
+        double left = way.length();
+        if (left > 1.0E-3) {
+            way = way.scale(1 / left);
+            Vec3 side = way.cross(new Vec3(0, 1, 0));
+            if (side.lengthSqr() > 1.0E-3) way = way.add(side.normalize().scale(Math.sin(tickCount * 0.24) * weave)).add(0, Math.sin(tickCount * 0.17) * weave * 0.35, 0);
+            heading = turned(heading, way, turn);
+        }
+        pace = Mth.lerp(0.16, pace, speed);
+        glide(centre().add(heading.scale(pace)));
+        return left;
+    }
+
+    /** Moves the head here. Going through the crust breaks it, wherever and whichever way. */
+    void glide(Vec3 to) {
+        Vec3 was = centre();
+        double crust = floor() - 0.5;
+        if (!asleep() && (was.y - crust) * (to.y - crust) < 0 && sinceHole == 0) {
+            sinceHole = 6;
+            burst(new Vec3(to.x, floor(), to.z), to.y > was.y);
+        }
+        setPos(to.x, to.y - 1, to.z);
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** Over (or under) this point, at a height above the floor. */
+    Vec3 at(Vec3 p, double up) {
+        return new Vec3(p.x, floor() + up, p.z);
+    }
+
+    void pace(double p) {
+        pace = p;
+    }
+
+    // ------------------------------------------------------------------ the crust
+
+    private void set(BlockPos p, BlockState s) {
+        changed.putIfAbsent(p.immutable(), level().getBlockState(p));
+        level().setBlockAndUpdate(p, s);
+    }
+
+    /** Through the crust: a hole, flying stone, and pain for anyone on top of it. */
+    private void burst(Vec3 at, boolean up) {
+        double r = 1.9 + phaseIndex() * 0.25;
+        drill(at, r, false);
+        holes.add(at);
+        say(SoundEvents.GENERIC_EXPLODE, 2F, 0.7F);
+        say(SoundEvents.LAVA_POP, 3F, 0.5F);
+        shake(true);
+        burst(stone(), at.add(0, 0.4, 0), 90, 1.4, 0.4);
+        burst(ParticleTypes.LAVA, at.add(0, 0.4, 0), 30, 1.2, 0);
+        streaks(at.add(0, 0.5, 0), 18, 0.9, 0.55);
+        for (LivingEntity e : challengers()) {
+            Vec3 d = e.position().subtract(at);
+            if (d.horizontalDistance() < r + 0.7 && Math.abs(d.y) < 2.5) strike(e, up ? 12 : 8, outward(d).scale(0.7).add(0, up ? 0.95 : 0.5, 0));
+        }
+    }
+
+    /** Breaks what it can in a circle: the crust, or (above) only what stands on it. */
+    void drill(Vec3 at, double r, boolean above) {
+        int y0 = Mth.floor(floor()) + (above ? 0 : -1), y1 = Mth.floor(floor()) + 7, reach = Mth.ceil(r);
+        BlockPos c = BlockPos.containing(at.x, y0, at.z);
+        for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++) {
+            double far = Math.sqrt(x * x + z * z);
+            if (far > r + (((x * 7 + z * 13) & 3) - 1) * 0.2) continue;          // a ragged edge
+            for (int y = y0; y <= y1; y++) {
+                BlockPos p = new BlockPos(c.getX() + x, y, c.getZ() + z);
+                if (level().getBlockState(p).is(ForlornFossil.SMELTCOIL_BREAKS)) set(p, Blocks.AIR.defaultBlockState());
+            }
+        }
+    }
+
+    /** Slag sets over open lava here. */
+    void plug(Vec3 at) {
+        BlockPos c = BlockPos.containing(at.x, floor() - 1, at.z);
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            BlockPos p = c.offset(x, 0, z);
+            if (x * x + z * z <= 10 && level().getBlockState(p).isAir() && Vec3.atCenterOf(p).subtract(middle()).horizontalDistance() < ARENA + 2) set(p, ForlornFossil.COOLED_SLAG.get().defaultBlockState());
+        }
+        holes.removeIf(h -> h.subtract(at).horizontalDistance() < 2.5);
+    }
+
+    /** Whether slag has set over this spot: too hard even for the drill. */
+    boolean plugged(Vec3 at) {
+        int n = 0;
+        BlockPos c = BlockPos.containing(at.x, floor() - 1, at.z);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (level().getBlockState(c.offset(x, 0, z)).is(ForlornFossil.COOLED_SLAG.get())) n++;
+        return n >= 5;
+    }
+
+    void mend() {
+        changed.forEach((p, s) -> {
+            if (level().isLoaded(p)) level().setBlockAndUpdate(p, s);
+        });
+        changed.clear();
+        holes.clear();
+    }
+
+    /** Kept on the crust, away from the rim. */
+    Vec3 inside(Vec3 at) {
+        Vec3 d = at.subtract(middle()).multiply(1, 0, 1);
+        if (d.length() > ARENA - 3) d = d.normalize().scale(ARENA - 3);
+        return new Vec3(middle().x + d.x, floor(), middle().z + d.z);
+    }
+
+    // ------------------------------------------------------------------ beam and effects
+
+    void beam(int state, @Nullable Vec3 at) {
+        entityData.set(BEAM, state);
+        if (at != null) entityData.set(BEAM_AT, at.toVector3f());
+    }
+
+    public int beam() {
+        return entityData.get(BEAM);
+    }
+
+    /** Where the beam ends: the first thing in its way. */
+    public Vec3 beamEnd(Vec3 from, boolean twin) {
+        Vec3 to = new Vec3(entityData.get(BEAM_AT));
+        if (twin) to = new Vec3(2 * from.x - to.x, to.y, 2 * from.z - to.z);
+        Vec3 way = to.subtract(from);
+        if (way.lengthSqr() < 1.0E-4) return to;
+        return level().clip(new ClipContext(from, to.add(way.normalize().scale(2)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this)).getLocation();
+    }
+
+    /** Hurts whoever is in the beam. */
+    void scorch(float damage) {
+        for (int i = 0; i < (beam() == FIRING_TWIN ? 2 : 1); i++) {
+            Vec3 from = centre(), end = beamEnd(from, i == 1);
+            for (LivingEntity e : challengers()) {
+                if (e.getBoundingBox().inflate(0.25).clip(from, end).isPresent() && e.hurt(damageSources().mobAttack(this), damage)) e.setSecondsOnFire(2);
+            }
+            burst(ForlornFossil.STREAK.get(), end, 3, 0.1, 0.35);
+            burst(ParticleTypes.LAVA, end, 1, 0.1, 0);
+        }
+    }
+
+    static ParticleOptions stone() {
+        return new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BASALT.defaultBlockState());
+    }
+
+    /** Darts of light flying out in a ring; lift is how much of it goes up. */
+    void streaks(Vec3 at, int count, double speed, double lift) {
+        if (!(level() instanceof ServerLevel l)) return;
+        for (int i = 0; i < count; i++) {
+            double a = Math.PI * 2 * (i + random.nextDouble() * 0.7) / count, up = lift * (0.3 + random.nextDouble());
+            double s = speed * (0.7 + random.nextDouble() * 0.6);
+            l.sendParticles(ForlornFossil.STREAK.get(), at.x, at.y, at.z, 0, Math.cos(a), up, Math.sin(a), s);
+        }
+    }
+
+    /** Heat coming up through the crust over it, like bubbles over a fish. Embers only when it is the real thing. */
+    void wake(Vec3 below, int strength, boolean embers) {
+        Vec3 at = new Vec3(below.x, floor() + 0.05, below.z);
+        if (at.subtract(middle()).horizontalDistance() > ARENA + 1) return;
+        burst(ParticleTypes.SMOKE, at, 2 * strength, 0.35, 0.01);
+        burst(ParticleTypes.SMALL_FLAME, at, 2 * strength, 0.3, 0.015);
+        if (embers) burst(ParticleTypes.LAVA, at, strength, 0.25, 0);
+    }
+
+    void roar() {
+        say(SoundEvents.ENDER_DRAGON_GROWL, 3.5F, 0.6F);
+        say(SoundEvents.WARDEN_ROAR, 2.5F, 0.7F);
+        shake(true);
+    }
+
+    static Vec3 outward(Vec3 d) {
+        Vec3 f = d.multiply(1, 0, 1);
+        return f.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : f.normalize();
+    }
+
+    // ------------------------------------------------------------------ being hurt
+
+    @Override
+    public boolean woundable() {
+        return true;
+    }
+
+    @Override
+    protected boolean sheltered() {
+        return asleep() || under();
+    }
+
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return super.hurt(source, doing("wedged") ? amount * 1.5F : amount);
+    }
+
+    @Override
+    public boolean touches(AABB box) {
+        if (super.touches(box)) return true;
+        for (SerpentPart p : parts) if (p.getBoundingBox().intersects(box)) return true;
+        return false;
+    }
+
+    @Override
+    protected void beaten() {
+        beam(NO_BEAM, null);
+        startMove(moves.death);
+    }
+
+    void end() {
+        mend();
+        finish();
+    }
+
+    @Override
+    public List<LivingEntity> challengers() {
+        Vec3 c = middle();
+        List<LivingEntity> all = new ArrayList<>();
+        for (Player p : level().players()) if (p.isAlive() && !p.isSpectator() && p.position().distanceToSqr(c) < (ARENA + 16) * (ARENA + 16)) all.add(p);
+        LivingEntity target = getTarget();
+        if (target != null && target.isAlive() && !target.isRemoved() && !all.contains(target)) all.add(target);
+        return all;
+    }
+
+    // ------------------------------------------------------------------ entity plumbing
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public PartEntity<?>[] getParts() {
+        return parts;
+    }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (parts != null) for (int i = 0; i < parts.length; i++) if (parts[i] != null) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        // it goes where its moves put it
+    }
+
+    @Override
+    public boolean isInWall() {
+        return false;
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(40);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(BEAM, NO_BEAM);
+        entityData.define(BEAM_AT, new Vector3f());
+        entityData.define(ASLEEP, true);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (home != null) tag.put("Home", NbtUtils.writeBlockPos(home));
+        tag.putBoolean("Asleep", asleep());
+        ListTag list = new ListTag();
+        changed.forEach((p, s) -> {
+            CompoundTag t = new CompoundTag();
+            t.putLong("P", p.asLong());
+            t.put("S", NbtUtils.writeBlockState(s));
+            list.add(t);
+        });
+        tag.put("Changed", list);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Home")) home = NbtUtils.readBlockPos(tag.getCompound("Home"));
+        entityData.set(ASLEEP, !tag.contains("Asleep") || tag.getBoolean("Asleep"));
+        changed.clear();
+        for (Tag t : tag.getList("Changed", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            changed.put(BlockPos.of(c.getLong("P")), NbtUtils.readBlockState(level().holderLookup(Registries.BLOCK), c.getCompound("S")));
+        }
+    }
+}

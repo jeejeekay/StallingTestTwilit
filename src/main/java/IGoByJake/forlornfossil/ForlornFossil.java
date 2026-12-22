@@ -9,12 +9,16 @@ import IGoByJake.forlornfossil.entity.ClatterGearItem;
 import IGoByJake.forlornfossil.entity.Shardling;
 import IGoByJake.forlornfossil.fossil.FossilBoss;
 import IGoByJake.forlornfossil.net.Net;
+import IGoByJake.forlornfossil.smeltcoil.SlagGlob;
+import IGoByJake.forlornfossil.smeltcoil.Smeltcoil;
 import IGoByJake.forlornfossil.top.GearTopEntity;
 import IGoByJake.forlornfossil.top.GearTopItem;
 import IGoByJake.forlornfossil.world.ArenaCommand;
 import IGoByJake.forlornfossil.world.ArenaPiece;
 import IGoByJake.forlornfossil.world.GearworksStructure;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -55,12 +59,15 @@ public final class ForlornFossil {
 
     /** What a Gear Top (and the Bone Wheel) can ride along. Other mods' blocks can be added with a data pack. */
     public static final TagKey<Block> GEAR_RAILS = TagKey.create(Registries.BLOCK, id("gear_rails"));
+    /** What the Smeltcoil can drill through. */
+    public static final TagKey<Block> SMELTCOIL_BREAKS = TagKey.create(Registries.BLOCK, id("smeltcoil_breaks"));
     /** What the fossil calls up out of the dust. One is picked at random each time. */
     public static final TagKey<EntityType<?>> MINIONS = TagKey.create(Registries.ENTITY_TYPE, id("fossil_minions"));
 
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MODID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
+    private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, MODID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
     private static final DeferredRegister<StructureType<?>> STRUCTURES = DeferredRegister.create(Registries.STRUCTURE_TYPE, MODID);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, MODID);
@@ -81,6 +88,19 @@ public final class ForlornFossil {
     public static final RegistryObject<Block> WINDING_ALTAR = block("winding_altar", () -> new WindingAltarBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.TERRACOTTA_BROWN).strength(8.0F, 1200.0F).sound(SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()));
 
+    /** What the Smeltcoil spits over its old holes. Hard enough to stop its own drill. */
+    public static final RegistryObject<Block> COOLED_SLAG = block("cooled_slag", () -> new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK).strength(3.0F, 12.0F).sound(SoundType.NETHER_BRICKS).lightLevel(s -> 4).requiresCorrectToolForDrops().isValidSpawn((s, l, p, t) -> false)));
+
+    /** A dart of light, drawn along the way it flies. */
+    public static final RegistryObject<SimpleParticleType> STREAK = PARTICLES.register("streak", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<EntityType<Smeltcoil>> SMELTCOIL = ENTITIES.register("smeltcoil", () ->
+            EntityType.Builder.of(Smeltcoil::new, MobCategory.MONSTER).sized(1.9F, 2.0F)
+                    .clientTrackingRange(12).updateInterval(1).fireImmune().build("smeltcoil"));
+    public static final RegistryObject<EntityType<SlagGlob>> SLAG_GLOB = ENTITIES.register("slag_glob", () ->
+            EntityType.Builder.<SlagGlob>of(SlagGlob::new, MobCategory.MISC).sized(0.6F, 0.6F)
+                    .clientTrackingRange(8).updateInterval(2).fireImmune().build("slag_glob"));
     public static final RegistryObject<EntityType<GearTopEntity>> GEAR_TOP = ENTITIES.register("gear_top", () ->
             EntityType.Builder.<GearTopEntity>of(GearTopEntity::new, MobCategory.MISC).sized(1.1F, 0.45F)
                     .clientTrackingRange(10).updateInterval(1).setShouldReceiveVelocityUpdates(false).build("gear_top"));
@@ -103,6 +123,8 @@ public final class ForlornFossil {
         }
     });
     public static final RegistryObject<Item> MASK_FRAGMENT = ITEMS.register("mask_fragment", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> WELD_LENS = ITEMS.register("weld_lens", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
+    public static final RegistryObject<Item> SMELTCOIL_EGG = ITEMS.register("smeltcoil_spawn_egg", () -> new ForgeSpawnEggItem(SMELTCOIL, 0x334057, 0x63A490, new Item.Properties()));
     public static final RegistryObject<Item> FOSSIL_EGG = ITEMS.register("forlorn_fossil_spawn_egg", () -> new ForgeSpawnEggItem(FORLORN_FOSSIL, 0xCDBB97, 0xF79A35, new Item.Properties()));
     public static final RegistryObject<Item> SHARDLING_EGG = ITEMS.register("shardling_spawn_egg", () -> new ForgeSpawnEggItem(SHARDLING, 0xB9A689, 0x7746B5, new Item.Properties()));
 
@@ -118,6 +140,7 @@ public final class ForlornFossil {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
+        PARTICLES.register(bus);
         TABS.register(bus);
         STRUCTURES.register(bus);
         PIECES.register(bus);
@@ -128,6 +151,7 @@ public final class ForlornFossil {
 
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(FORLORN_FOSSIL.get(), PhasedBoss.attributes().build());
+        event.put(SMELTCOIL.get(), Smeltcoil.attributes().build());
         event.put(SHARDLING.get(), Shardling.attributes().build());
     }
 

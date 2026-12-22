@@ -74,6 +74,18 @@ def blocks():
     Image.fromarray(rgb.astype(np.uint8)).save(f'{A}/block/winding_altar_top.png')
 
 
+def smelt_art():
+    # cooled slag: near-black crust, hot in the cracks
+    t = 2.4 + (wrap_noise(41, 4) - .5) * 3 + (np.random.default_rng(42).random((16, 16)) - .5) * 1.2
+    n = wrap_noise(43, 4) + wrap_noise(44, 8) * .7; hot = abs(n - .85) < .045
+    rgb = STONE[np.clip(np.round(t), 0, 6).astype(int)] * [.72, .74, .86]; rgb = np.where(hot[..., None], RAMPS['hot'][np.clip(np.round(1 + wrap_noise(45, 4) * 3), 0, 6).astype(int)], rgb)
+    Image.fromarray(rgb.astype(np.uint8)).save(f'{A}/block/cooled_slag.png')
+    # streak particle: a white dart, tinted in code
+    os.makedirs(f'{A}/particle', exist_ok=True); y, x = np.mgrid[0:8, 0:32]
+    a = np.clip(1 - abs(y - 3.5) / (.6 + 3.2 * (x / 31) ** 1.5), 0, 1) * np.clip(x / 26, 0, 1) * np.clip((31.5 - x) / 3, 0, 1)
+    Image.fromarray(np.dstack([np.full((8, 32, 3), 255), a * 255]).astype(np.uint8)).save(f'{A}/particle/streak.png')
+
+
 def item(name, rows, pal):
     im = np.zeros((16, 16, 4), np.uint8)
     for y, row in enumerate(rows):
@@ -86,7 +98,9 @@ def item(name, rows, pal):
 def items():
     B = {str(i): ('brass', i) for i in range(7)}; N = {c: ('mask', i) for i, c in enumerate('abcdefg')}
     G = {c: ('glow', i) for i, c in enumerate('hijklmn')}; I = {c: ('iron', i) for i, c in enumerate('pqrstuv')}; W = {c: ('wood', i) for i, c in enumerate('ABCDEFG')}
-    pal = {**B, **N, **G, **I, **W}
+    H = {c: ('hot', i) for i, c in enumerate('HIJKLMN')}; V = {c: ('verd', i) for i, c in enumerate('OPQRSTU')}
+    pal = {**B, **N, **G, **I, **W, **H, **V}
+    item('weld_lens', ['................', '.....STTS.......', '...STRQQRTS.....', '..SRPsttsPRQ....', '..TPsIJJIsPQ....', '.SRsIKLLKIsQP...', '.TQtJLNNLJtPO...', '.TQtJLNMLJtPO...', '.SRsIKLLKIsQO...', '..RPsIJJIsPO....', '..QQPsttsPQO....', '...PQOPPOPO.....', '.....OPPOsr.....', '..........srq...', '...........rq...', '................'], pal)
     item('gear_top', ['................', '................', '.....15..52.....', '..14.5664464.21.', '..255EFFFFEE431.', '.1.5EFFGGFFED31.',
         '134EFFGvuGFFED41', '155DFFGtrGFEDD32', '.24DDFFFFFEDDC2.', '.0334DDEEDDCC310', '.134.2343321.210', '..11.13.2310.10.', '.....01srq0.....', '.......sq.......', '.......p........', '................'], pal)
     item('winding_key', ['................', '..2443....2442..', '.246653..345542.', '.25..452.35..42.', '.24..1455431.31.', '.13..2.1551.231.', '..123320342321..', '...0110.341.10..',
@@ -100,7 +114,7 @@ def items():
 
 
 if __name__ == '__main__':
-    blocks(); items()
+    blocks(); items(); smelt_art()
     import glob
     fs = sorted(glob.glob(f'{A}/block/*.png')) + sorted(glob.glob(f'{A}/item/*.png'))
     s = Image.new('RGB', (8 * 136, ((len(fs) + 7) // 8) * 136), (70, 70, 80))

@@ -8,7 +8,10 @@ import IGoByJake.forlornfossil.entity.Shardling;
 import IGoByJake.forlornfossil.fossil.FossilBoss;
 import IGoByJake.forlornfossil.rail.RailNode;
 import IGoByJake.forlornfossil.rail.RailPath;
+import IGoByJake.forlornfossil.smeltcoil.SerpentBody;
+import IGoByJake.forlornfossil.smeltcoil.Smeltcoil;
 import IGoByJake.forlornfossil.top.GearTopEntity;
+import IGoByJake.forlornfossil.world.CrustPlan;
 import IGoByJake.forlornfossil.world.ArenaPlan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,6 +44,9 @@ public final class SelfTest {
     private static final List<String> LINES = new ArrayList<>();
     private static final List<Step> STEPS = new ArrayList<>();
     private static int step, waited, tried;
+    static final BlockPos SHELF = new BlockPos(8, -30, 408);
+    private static Smeltcoil coil;
+    private static double worst;
     private static boolean begun, done;
     private static ServerLevel level;
     private static IronGolem rider;
@@ -76,6 +82,7 @@ public final class SelfTest {
             Step s = STEPS.get(step);
             if (waited == 0) s.start.run();
             if (boss != null && boss.move() != null) MOVES.add(boss.move().id);
+            if (coil != null && coil.move() != null) MOVES.add(coil.move().id);
             boolean ok = s.until.getAsBoolean();
             if (ok || ++waited > s.most) {
                 if (waited == 0 || ok || s.most > 0) check(s.name, ok, ok ? waited + " ticks" : state());
@@ -92,6 +99,7 @@ public final class SelfTest {
 
     private static String state() {
         return "top " + (top == null ? "-" : top.position() + " speed " + top.speed() + " rail " + top.onRail() + " removed " + top.isRemoved())
+                + "; coil " + (coil == null ? "-" : coil.position() + " phase " + coil.phaseIndex() + " health " + coil.getHealth() + " move " + (coil.move() == null ? "none" : coil.move().id + " " + coil.stage()) + " removed " + coil.isRemoved())
                 + "; boss " + (boss == null ? "-" : boss.position() + " phase " + boss.phaseIndex() + " hits " + boss.hits() + " move " + (boss.move() == null ? "none" : boss.move().id + " " + boss.stage()) + " removed " + boss.isRemoved());
     }
 
@@ -302,6 +310,132 @@ public final class SelfTest {
             rider.discard();
             boss = WindingAltarBlock.wind(level, CENTRE);
         }, () -> boss.isRemoved() && level.getBlockState(CENTRE).is(ForlornFossil.WINDING_ALTAR.get()));
+        smeltcoil();
+    }
+
+    // ------------------------------------------------------------------ the Smeltcoil
+
+    private static Vec3 shelf(double x, double y, double z) {
+        return Vec3.atBottomCenterOf(SHELF).add(x, y, z);
+    }
+
+    /** Stands the golem here, healthy, off any Gear Top; the serpent goes for it. */
+    private static void stand(Vec3 at) {
+        if (rider == null || rider.isRemoved()) {
+            rider = EntityType.IRON_GOLEM.create(level);
+            rider.setNoAi(true);
+            rider.moveTo(at.x, at.y, at.z);
+            level.addFreshEntity(rider);
+        }
+        rider.stopRiding();
+        rider.setHealth(rider.getMaxHealth());
+        rider.setDeltaMovement(Vec3.ZERO);
+        rider.moveTo(at.x, at.y, at.z);
+        if (coil != null) coil.setTarget(rider);
+    }
+
+    private static boolean strikeCoil(float amount) {
+        coil.invulnerableTime = 0;
+        return coil.getParts()[3].hurt(level.damageSources().mobAttack(rider), amount);
+    }
+
+    /** Waits for a move to be fully under way. */
+    private static boolean sees(String move) {
+        stand(shelf(6, 0, 3));
+        return coil.doing(move) && coil.stage().ordinal() == 1;
+    }
+
+    private static int holes() {
+        int n = 0;
+        for (int x = -28; x <= 28; x++) for (int z = -28; z <= 28; z++) if (x * x + z * z <= 28 * 28 && level.getBlockState(SHELF.offset(x, -1, z)).isAir()) n++;
+        return n;
+    }
+
+    private static void smeltcoil() {
+        step("smeltcoil: its shelf builds, with it asleep below", 40, () -> {
+            int cx = SHELF.getX() >> 4, cz = SHELF.getZ() >> 4;
+            for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+                level.setChunkForced(cx + x, cz + z, true);
+                level.getChunk(cx + x, cz + z);
+            }
+            CrustPlan.build(level, SHELF);
+        }, () -> {
+            List<Smeltcoil> all = level.getEntitiesOfClass(Smeltcoil.class, new AABB(SHELF).inflate(40));
+            if (all.isEmpty()) return false;
+            coil = all.get(0);
+            return coil.asleep() && coil.under() && holes() == 0 && level.getBlockState(SHELF.below(3)).is(net.minecraft.world.level.block.Blocks.LAVA)
+                    && level.getBiome(SHELF.above(2)).is(ForlornFossil.id("cinder_shelf"));
+        });
+        step("smeltcoil: nothing reaches it asleep", 0, () -> stand(shelf(30, 0, 0)), () -> !strikeCoil(20) && coil.asleep());
+        step("smeltcoil: stepping out over it wakes it", 5, () -> stand(shelf(8, 0, 0)), () -> !coil.asleep() && coil.doing("rise"));
+        step("smeltcoil: comes up through the crust", 120, () -> { }, () -> !coil.under() && holes() > 5 && coil.getY() > SHELF.getY() + 6);
+        step("smeltcoil: flies and fires", 200, () -> { }, () -> sees("circle") && coil.beam() == Smeltcoil.FIRING);
+        step("smeltcoil: its body keeps together", 60, () -> worst = 0, () -> {
+            for (int i = 1; i < SerpentBody.SEGMENTS; i++) worst = Math.max(worst, coil.body.at(i).distanceTo(coil.body.at(i - 1)));
+            return waited == 60 || waited >= 59 && worst < SerpentBody.SPACING * 1.5;
+        });
+        step("smeltcoil: dive bombs and lies thrashing", 400, () -> { }, () -> sees("thrash"));
+        step("smeltcoil: thrashing hurts nobody, and any weapon hurts it", 40, () -> {
+            stand(coil.position().add(2, 0, 0));
+            worst = coil.getHealth();
+        }, () -> {
+            if (waited == 5) strikeCoil(20);
+            return waited >= 39 && rider.getHealth() == rider.getMaxHealth() && coil.getHealth() < worst - 8 && coil.doing("thrash");
+        });
+        step("smeltcoil: the Gear Top is an ordinary hit on it", 30, () -> {
+            coil.invulnerableTime = 0;
+            worst = coil.getHealth();
+            ride(coil.position().add(9, 0.1, 0), new Vec3(-1, 0, 0));
+        }, () -> coil.getHealth() < worst - 5);
+        step("smeltcoil: burrows, leaving another hole", 200, () -> worst = holes(), () -> {
+            stand(shelf(6, 0, 3));
+            return coil.under() && holes() > worst;
+        });
+        step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
+        step("smeltcoil: sweeps the beam round it", 200, () -> { }, () -> sees("sweep") && coil.beam() == Smeltcoil.FIRING);
+        step("smeltcoil: two thirds health, it overheats", 1200, () -> { }, () -> {
+            stand(shelf(6, 0, 3));
+            if (coil.phaseIndex() == 0 && !coil.under()) strikeCoil(30);
+            return coil.phaseIndex() == 1 && coil.doing("overheat");
+        });
+        step("smeltcoil: stitches through the crust", 2400, () -> { }, () -> sees("stitch"));
+        step("smeltcoil: a slag plug wedges it", 2400, () -> { }, () -> {
+            stand(shelf(6, 0, 3));
+            if (coil.doing("breach") && coil.stage().ordinal() == 0) {
+                BlockPos p = BlockPos.containing(coil.position());
+                for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setBlockAndUpdate(SHELF.offset(6 + x, -1, 3 + z), ForlornFossil.COOLED_SLAG.get().defaultBlockState());
+            }
+            return coil.doing("wedged") && coil.stage().ordinal() == 1;
+        });
+        step("smeltcoil: wedged, it takes half as much again", 3, () -> worst = coil.getHealth(), () -> {
+            strikeCoil(20);
+            return worst - coil.getHealth() > 20;
+        });
+        step("smeltcoil: last third", 2400, () -> { }, () -> {
+            stand(shelf(6, 0, 3));
+            if (coil.phaseIndex() == 1 && !coil.under()) strikeCoil(30);
+            return coil.phaseIndex() == 2;
+        });
+        step("smeltcoil: closes a ring", 3000, () -> { }, () -> sees("constrict"));
+        step("smeltcoil: it can be killed", 3000, () -> { }, () -> {
+            stand(shelf(6, 0, 3));
+            if (!coil.dying() && !coil.under()) strikeCoil(40);
+            return coil.dying() && coil.doing("death");
+        });
+        step("smeltcoil: goes to pieces, drops its lens, and the crust is whole", 220, () -> { }, () -> coil.isRemoved() && holes() == 0
+                && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(ForlornFossil.WELD_LENS.get())).isEmpty());
+        step("smeltcoil: moves seen", 0, () -> { }, () -> {
+            check("list of its moves", true, String.join(" ", MOVES));
+            return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "sweep", "sink", "launch", "overheat", "stitch", "wedged", "constrict", "death"));
+        });
+        step("smeltcoil: left alone, it sleeps again and heals", 320, () -> {
+            CrustPlan.build(level, SHELF);
+            coil = level.getEntitiesOfClass(Smeltcoil.class, new AABB(SHELF).inflate(40)).get(0);
+            coil.rouse();
+            coil.setHealth(200);
+            rider.discard();
+            rider = null;
+        }, () -> coil.asleep() && coil.getHealth() == coil.getMaxHealth() && holes() == 0);
     }
 
     /** Keeps the rider alive, riding and roughly here while waiting for the boss to do something. */

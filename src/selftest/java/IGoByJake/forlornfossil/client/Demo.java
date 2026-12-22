@@ -234,6 +234,78 @@ public final class Demo {
         pose("21_lodged_heart_open", 2, "lodged", 30, 6, 2.6, 8);
         pose("22_pounce_ready", 2, "pounce", 22, 8, 3, 7);
         pose("23_falling_apart", 2, "death", 75, 8, 3, 8);
+        smeltcoil();
+    }
+
+    private static IGoByJake.forlornfossil.smeltcoil.Smeltcoil coil;
+
+    private static Vec3 s(double x, double y, double z) {
+        return Vec3.atBottomCenterOf(new BlockPos(8, -30, 408)).add(x, y, z);
+    }
+
+    private static BossMove<?> coilMove(String id) {
+        FossilBoss keep = boss;
+        try {
+            var f = IGoByJake.forlornfossil.boss.PhasedBoss.class.getDeclaredField("moves");
+            f.setAccessible(true);
+            for (Object o : (List<?>) f.get(coil)) if (((BossMove<?>) o).id.equals(id)) return (BossMove<?>) o;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        throw new IllegalStateException(id + keep);
+    }
+
+    private static void smeltcoil() {
+        shot("30_shelf", 120, p -> {
+            boss.discard();
+            p.setGameMode(GameType.SPECTATOR);
+            look(p, s(0, 14, 34), s(0, 0, 0));
+        });
+        shot("31_shelf_ground", 30, p -> look(p, s(-3, 1.8, 24), s(3, 1.5, 0)));
+        shot("32_rising", 58, p -> {
+            coil = p.serverLevel().getEntitiesOfClass(IGoByJake.forlornfossil.smeltcoil.Smeltcoil.class, AABB.ofSize(s(0, 0, 0), 80, 60, 80)).get(0);
+            bait = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(p.level());
+            bait.setNoAi(true);
+            bait.setInvulnerable(true);
+            bait.moveTo(s(9, 0, 5));
+            p.level().addFreshEntity(bait);
+            coil.setTarget(bait);
+            look(p, s(-12, 4, 15), s(0, 5, 0));
+        });
+        shot("33_out", 14, p -> { });
+        shot("34_roar", 30, p -> look(p, s(12, 5, 14), s(0, 8, 0)));
+        shot("35_flying", 60, p -> look(p, s(0, 3, 24), s(0, 8, 0)));
+        for (int i = 0; i < 4; i++) shot("36_beam_" + i, 14, p -> { });
+        shot("37_bomb", 40, p -> {
+            coil.startMove(coilMove("bomb"));
+            look(p, s(-3, 4, 17), s(7, 4, 4));
+        });
+        shot("38_crash", 14, p -> { });
+        shot("39_thrash_1", 24, p -> look(p, s(0, 5.5, 14), s(9, 0.5, 5)));
+        shot("40_thrash_2", 12, p -> { });
+        shot("41_thrash_3", 12, p -> { });
+        shot("42_burrow", 34, p -> {
+            coil.startMove(coilMove("burrow"));
+            look(p, s(-6, 6, 16), s(6, 2, 2));
+        });
+        shot("43_burrow_2", 12, p -> { });
+        shot("44_wake", 36, p -> {
+            coil.startMove(coilMove("stalk"));
+            bait.moveTo(s(-8, 0, -4));
+            look(p, s(-1, 6, 13), s(-3, 0, 0));
+        });
+        shot("45_breach_or_near", 40, p -> { });
+        shot("46_sweep", 55, p -> { });
+        shot("47_after", 26, p -> { });
+        shot("48_constrict", 95, p -> {
+            coil.setPhase(2);
+            coil.startMove(coilMove("constrict"));
+            look(p, s(-8, 15, 14), s(-7, 0, -4));
+        });
+        shot("49_death", 80, p -> {
+            coil.startMove(coilMove("death"));
+            look(p, s(-8, 6, 14), s(-5, 8, -2));
+        });
     }
 
     private static void rest(int ticks) {

@@ -25,6 +25,17 @@ public abstract class BossPhase<B extends PhasedBoss> {
         return moves;
     }
 
+    /** For bosses that take ordinary damage: the phase ends when health falls to this share of the whole. */
+    public double until() {
+        return -1;
+    }
+
+    /** Names the next move, for fights that follow a pattern. Null leaves it to the moves' weights. */
+    @javax.annotation.Nullable
+    public BossMove<?> choose() {
+        return null;
+    }
+
     /** Also called when a saved boss is loaded in this phase. */
     public void enter() {
     }
@@ -38,10 +49,14 @@ public abstract class BossPhase<B extends PhasedBoss> {
     }
 
     /** The boxes that can be rammed right now, most important first. */
-    public abstract List<RamZone> zones();
+    public List<RamZone> zones() {
+        return List.of();
+    }
 
     /** Decides what a ram on a zone does. */
-    public abstract RamResult rammed(RamZone zone, IGoByJake.forlornfossil.top.GearTopEntity top);
+    public RamResult rammed(RamZone zone, IGoByJake.forlornfossil.top.GearTopEntity top) {
+        return RamResult.MISS;
+    }
 
     /** After a hit landed (hits counts from 1). The last one is followed by the next phase's {@link #enter()}. */
     public void onHit(int hits) {

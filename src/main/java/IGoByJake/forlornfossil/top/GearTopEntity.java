@@ -305,7 +305,15 @@ public class GearTopEntity extends Entity {
             }
         }
         if (ramWait == 0 && rider instanceof LivingEntity living) {
-            for (PhasedBoss boss : level().getEntitiesOfClass(PhasedBoss.class, getBoundingBox().inflate(6))) if (ram(boss, living)) break;
+            for (PhasedBoss boss : level().getEntitiesOfClass(PhasedBoss.class, getBoundingBox().inflate(32))) {
+                if (!boss.woundable()) {
+                    if (ram(boss, living)) break;
+                } else if (ramDamage(speed) > 0 && boss.touches(getBoundingBox().inflate(0.35))) {       // ordinary health: an ordinary hit
+                    boss.hurt(rider instanceof Player p ? damageSources().playerAttack(p) : damageSources().mobAttack(living), ramDamage(speed));
+                    ramWait = 10;
+                    break;
+                }
+            }
         }
     }
 

@@ -54,6 +54,7 @@ public abstract class PhasedBoss extends Monster {
     private BossMove.Stage stage = BossMove.Stage.WINDUP;
     private int stageTick, serial, rest = 20;
     private boolean entered, dying, letHurt;
+    private String lastMove = "";
     /** Client: when the current stage began. */
     private int seenAt;
     // turning: speed in degrees a tick, how far the head is ahead of the body
@@ -97,6 +98,21 @@ public abstract class PhasedBoss extends Monster {
 
     /** The last hit has landed. Play a death scene and then call {@link #finish()}. */
     protected abstract void beaten();
+
+    /** True for bosses with real health: any weapon hurts them, and phases end at {@link BossPhase#until()}. */
+    public boolean woundable() {
+        return false;
+    }
+
+    /** True while nothing can hurt a woundable boss (out of reach, asleep). */
+    protected boolean sheltered() {
+        return false;
+    }
+
+    /** Whether this box touches the boss anywhere (long bosses are more than their bounding box). */
+    public boolean touches(AABB box) {
+        return getBoundingBox().intersects(box);
+    }
 
     // ------------------------------------------------------------------ phases and moves
 
@@ -151,11 +167,17 @@ public abstract class PhasedBoss extends Monster {
     public final void startMove(BossMove<?> next) {
         if (move != null) move.stop();
         move = next;
+        lastMove = next.id;
         stage = BossMove.Stage.WINDUP;
         stageTick = 0;
         serial++;
         next.start();
         if (move == next) sync();
+    }
+
+    /** The move under way, or the one before if there is none. */
+    public final String lastMove() {
+        return lastMove;
     }
 
     public final void nextStage() {
@@ -234,6 +256,11 @@ public abstract class PhasedBoss extends Monster {
     }
 
     private void pick(BossPhase<?> phase) {
+        BossMove<?> chosen = phase.choose();
+        if (chosen != null) {
+            startMove(chosen);
+            return;
+        }
         int total = 0;
         for (BossMove<?> m : phase.moves()) total += m.weight();
         if (total <= 0) {
@@ -287,7 +314,12 @@ public abstract class PhasedBoss extends Monster {
         showProgress();
     }
 
-    private void showProgress() {
+    protected final void showProgress() {
+        if (woundable()) {
+            bar.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0, 1));
+            bar.setName(getDisplayName());
+            return;
+        }
         int all = 0, done = 0;
         for (int i = 0; i < phases.size(); i++) {
             all += phases.get(i).hitsNeeded;
@@ -295,6 +327,10 @@ public abstract class PhasedBoss extends Monster {
         }
         bar.setProgress(Mth.clamp(1 - (done + hits()) / (float) all, 0, 1));
         bar.setName(getDisplayName());
+    }
+
+    protected final void showBar(boolean shown) {
+        bar.setVisible(shown);
     }
 
     /** Ends it for real: drops, experience, advancements. */
@@ -310,10 +346,30 @@ public abstract class PhasedBoss extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (letHurt || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
+        if (woundable()) return !level().isClientSide && wound(source, amount);
         if (!level().isClientSide && source.getEntity() != null && amount > 0) {
             playSound(SoundEvents.SHIELD_BLOCK, 0.7F, 0.6F);     // weapons glance off old bone
         }
         return false;
+    }
+
+    private boolean wound(DamageSource source, float amount) {
+        if (dying || sheltered() || source.getEntity() == this || !super.hurt(source, amount)) return false;
+        while (!dying && phaseIndex() + 1 < phases.size() && getHealth() <= getMaxHealth() * phase().until()) setPhase(phaseIndex() + 1);
+        showProgress();
+        return true;
+    }
+
+    /** A blow that would kill a woundable boss starts its death scene instead. */
+    @Override
+    public void die(DamageSource source) {
+        if (woundable() && !dying && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            setHealth(1);
+            dying = true;
+            beaten();
+            return;
+        }
+        super.die(source);
     }
 
     @Override
