@@ -1,4 +1,5 @@
-# Builds the jar and tests it. Put [skip ci] in a commit message to leave GitHub out of it.
+# Builds the jar and tests it, but only when asked: put [build] in the commit message, or press "Run workflow" on the
+# Actions page. Every other push is just saved, so nobody waits for small changes.
 #   1. Build        compiles the mod and makes the jar
 #   2. Self-test    a real dedicated server: rails, riding, ramming, all three phases, the arena
 #   3. Screenshots  a real client on a virtual screen
@@ -13,6 +14,7 @@ permissions:
 jobs:
   build:
     name: forge 1.20.1
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:

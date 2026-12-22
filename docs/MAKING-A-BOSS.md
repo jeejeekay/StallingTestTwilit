@@ -46,4 +46,4 @@ Hits come in through `PhasedBoss.rammedBy(GearTopEntity, rider)`. For another to
 `ArenaControl` (gates, lamps, wall rails) only looks for blocks near the boss's home, so it works in any room.
 
 ## Testing
-`src/selftest` plays the whole fight on a real server at every GitHub build, and `client/Demo` photographs each pose. Both are left out of the jar. Results: the branch `ci-out/main`.
+`src/selftest` plays the whole fight on a real server at every GitHub build (only commits with `[build]` in the message are built), and `client/Demo` photographs each pose. Both are left out of the jar. Results: the branch `ci-out/main`.
