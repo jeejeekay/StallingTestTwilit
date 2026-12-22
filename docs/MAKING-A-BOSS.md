@@ -46,6 +46,18 @@ final class Slam extends BossMove<MyBoss> {
 
 A fight that follows a pattern overrides `BossPhase.choose()` and names the next move from `lastMove()` (see `SmeltMoves.after`) instead of using weights.
 
+## Many legs
+`cratersting/Rig` is a body that is walked, not animated. It is a small simulation that runs on both sides every tick, and it is plain maths (it only uses `Vec3` and `Mth`), so it can be run and filmed outside the game.
+
+- **Feet hold still.** A foot that is down never moves. It steps when its place has got too far from under the body, to where it will be needed halfway through its next stand. Neighbours never lift together, so the alternating fours of a real scorpion come out by themselves, as do short quick steps on the inside of a turn and long ones outside.
+- **Legs make the turn.** `Rig.drive()` says how hard the feet that are down can push. `Cratersting.bear(point, speed)` multiplies its turning by it, which gives the heave, step, heave, and turns round `Rig.pivot(way)`, a foot on the inside, so the middle travels. Never call `turnTo` alone for a legged boss.
+- **Weight follows.** The body hangs between its feet, sags on a broken leg and dips on each landing; the front leads, the abdomen lags, claws and tail tip are weights on springs.
+- **Moves only give cues** (`Poses` fills `Cues`): how high to stand, where a claw or the sting should be, which way the legs should wind up. Both sides run it, so the claw you see is the claw that hits.
+- **Big swings need something to hold on to.** The waltz goes round a planted claw, the vault round a planted sting (`held`, `swung`).
+- `Pieces` puts the model on the joints; the model is loose pieces, each built round its own joint.
+
+For another many-legged boss: copy `Rig`, change the hip and rest places and the bone lengths at the top.
+
 ## Long bodies
 `SerpentBody` is a chain that goes exactly where the head went, so it follows it through its own hole, and can knot up for a thrash. `Smeltcoil.swim(point, speed, turn, weave)` steers the head with weight: it can only turn so tightly. `SerpentPart` makes each segment hittable.
 
@@ -55,4 +67,4 @@ Hits come in through `PhasedBoss.rammedBy(GearTopEntity, rider)`. For another to
 `ArenaControl` (gates, lamps, wall rails) only looks for blocks near the boss's home, so it works in any room.
 
 ## Testing
-`src/selftest` plays the whole fight on a real server at every GitHub build (only commits with `[build]` in the message are built), and `client/Demo` photographs each pose. Both are left out of the jar. Results: the branch `ci-out/main`.
+`src/selftest` plays the whole fight on a real server at every GitHub build (only commits with `[build]` in the message are built; `[build] [only cratersting]` tests just that boss), and `client/Demo` photographs each pose. Both are left out of the jar. Results: the branch `ci-out/main`.

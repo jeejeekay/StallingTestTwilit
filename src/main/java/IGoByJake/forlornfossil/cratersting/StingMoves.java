@@ -170,7 +170,7 @@ final class StingMoves {
         void mark(Vec3 at, double r, int count) {
             for (int i = 0; i < count; i++) {
                 double a = Math.PI * 2 * i / count + boss.tickCount * 0.15;
-                boss.burst(ParticleTypes.END_ROD, at.add(Math.cos(a) * r, 0.15, Math.sin(a) * r), 1, 0.02, 0.005);
+                boss.glint(at.add(Math.cos(a) * r, 0.3, Math.sin(a) * r));
             }
         }
 
@@ -251,15 +251,16 @@ final class StingMoves {
             int q = second ? t - Poses.SECOND : t, hand = (boss.side() > 0) != second ? 0 : 1;
             if (q == 0) {
                 struck.clear();
-                boss.dash(boss.forward().scale(far() > 3.4 ? 0.4 : 0.15));
+                boss.dash(boss.forward().scale(Mth.clamp((far() - 3.6) * 0.28, 0.06, 0.42)));
                 boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2.2F, 0.5F);
             }
             if (q > 7) boss.bear(prey(), 7);
             if (q < 1 || q > 6) return;
             Rig.Frame f = boss.rig.now;
-            Vec3 claw = f.wrist[hand].add(f.handWay[hand].scale(1.0));
-            for (LivingEntity e : boss.challengers()) {
-                if (e.getBoundingBox().getCenter().distanceTo(claw) < 1.9) blow(e, 9, Rig.turn(boss.forward(), hand == 0 ? 60 : -60).scale(0.9).add(0, 0.35, 0));
+            Vec3 tip = f.wrist[hand].add(f.handWay[hand].scale(1.7));
+            for (LivingEntity e : boss.challengers()) {                  // the whole forearm, so there is no safe spot right up against it
+                Vec3 at = e.getBoundingBox().getCenter(), p = nearest(f.elbow[hand], tip, at);
+                if (Math.hypot(p.x - at.x, p.z - at.z) < 1.4 && Math.abs(p.y - at.y) < 1.7) blow(e, 9, Rig.turn(boss.forward(), hand == 0 ? 60 : -60).scale(0.9).add(0, 0.35, 0));
             }
         }
     }

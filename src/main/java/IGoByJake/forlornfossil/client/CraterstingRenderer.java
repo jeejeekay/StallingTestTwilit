@@ -30,7 +30,7 @@ import java.util.Map;
 public class CraterstingRenderer extends EntityRenderer<Cratersting> {
     private static final ResourceLocation TEXTURE = ForlornFossil.id("textures/entity/cratersting.png"), GLOW = ForlornFossil.id("textures/entity/cratersting_glow.png");
     /** Where its young sit on its back: which plate, how far to the left, how far up, how far forward. */
-    private static final double[][] SEATS = {{0, 0.55, 0.62, 0.35}, {0, -0.6, 0.6, 0.55}, {2, 0.5, 0.55, 0}, {2, -0.45, 0.55, 0.1}, {0, 0, 0.78, 0.9}};
+    private static final double[][] SEATS = {{0, 0.6, 0.9, 0.4}, {0, -0.55, 0.95, 0.75}, {2, 0.55, 0.85, -0.1}, {2, -0.5, 0.85, 0}, {0, 0.05, 1.2, 1.15}};
     private final ModelPart root, mite;
     private final Map<String, ModelPart> parts = new HashMap<>();
     private final Rig.Frame frame = new Rig.Frame();
@@ -68,7 +68,7 @@ public class CraterstingRenderer extends EntityRenderer<Cratersting> {
         for (int i = 0; i < Math.min(SEATS.length, e.young()); i++) {
             double[] s = SEATS[i];
             Vec3 f = Rig.turn(frame.forward, i * 77 + 6 * Mth.sin((e.tickCount + partial) * 0.05F + i));
-            Vec3 at = frame.spine[(int) s[0]].add(frame.left.scale(s[1])).add(frame.up.scale(s[2] - 0.2 + 19 / 16.0)).add(frame.forward.scale(s[3]));
+            Vec3 at = frame.spine[(int) s[0]].add(frame.left.scale(s[1])).add(frame.up.scale(s[2] + 18.2 / 16)).add(frame.forward.scale(s[3]));
             young.add(place(mite, at.subtract(origin), f, frame.up, 1, 1, 0.8));
         }
         draw(young, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(StarMiteRenderer.TEXTURE)), lit, overlay, false);

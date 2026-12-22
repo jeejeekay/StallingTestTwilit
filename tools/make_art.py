@@ -88,9 +88,9 @@ def smelt_art():
 
 def crater_art():
     # regolith: fine grey dust with small craters, each with a lit far rim; tiles
-    rng = np.random.default_rng(61); t = 4.3 + (wrap_noise(62, 4) - .5) * 1.3 + (rng.random((16, 16)) - .5) * 1.1
-    for cx, cy, cr in ((4, 5, 2.1), (11, 11, 2.6), (13, 3, 1.2), (6, 13, 1.1), (1, 10, .9)):
-        dx, dy = (X - cx + 8) % 16 - 8, (Y - cy + 8) % 16 - 8; d = np.hypot(dx, dy); t[d <= cr] -= 1.1; t[(d <= cr) & (dy < 0)] -= .6; t[(d > cr) & (d <= cr + 1) & (dy > 0)] += .9
+    rng = np.random.default_rng(61); t = 4.5 + (wrap_noise(62, 4) - .5) * .9 + (rng.random((16, 16)) - .5) * .9
+    for cx, cy, cr in ((4, 5, 1.5), (12, 11, 1.2), (8, 14, .6), (13, 3, .6)):
+        dx, dy = (X - cx + 8) % 16 - 8, (Y - cy + 8) % 16 - 8; d = np.hypot(dx, dy); t[d <= cr] -= .55; t[(d <= cr) & (dy < 0)] -= .3; t[(d > cr) & (d <= cr + 1) & (dy > 0)] += .5
     save('block', 'regolith', 'moon', t)
     save('block', 'crater_rock', 'moon', 2.6 + (wrap_noise(63, 4) - .5) * 2.6 + (wrap_noise(64, 8) - .5) * 1.8 + (np.random.default_rng(65).random((16, 16)) - .5) * .8)
     # star crystal: upright shards side by side, each with a lit and a shaded face

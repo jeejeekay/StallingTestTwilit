@@ -63,7 +63,7 @@ public final class CraterPlan {
         boolean dusty = y == top - 1 && (r < 19 || roll < 55) || y == -1 && roll < 60;
         if (dusty) return ForlornFossil.REGOLITH.get().defaultBlockState();
         if (roll < 3) return ForlornFossil.STAR_CRYSTAL.get().defaultBlockState();
-        return (roll < 82 ? ForlornFossil.CRATER_ROCK.get() : Blocks.TUFF).defaultBlockState();
+        return (roll < 82 ? ForlornFossil.CRATER_ROCK.get() : Blocks.SMOOTH_BASALT).defaultBlockState();
     }
 
     /** Builds it round this point, gives it its own black sky, and lays the Cratersting to sleep in the middle. */

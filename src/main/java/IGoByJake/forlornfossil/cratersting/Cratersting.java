@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -78,6 +79,7 @@ public class Cratersting extends PhasedBoss {
         setId(getId());
         setMaxUpStep(2.1F);
         xpReward = 400;
+        barColour(BossEvent.BossBarColor.PURPLE);
         rig.landing = this::foot;
     }
 
@@ -482,6 +484,11 @@ public class Cratersting extends PhasedBoss {
 
     ParticleOptions rock() {
         return new BlockParticleOption(ParticleTypes.BLOCK, ForlornFossil.REGOLITH.get().defaultBlockState());
+    }
+
+    /** One short upright glimmer, for marking the ground. Gone in a second. */
+    void glint(Vec3 at) {
+        if (level() instanceof ServerLevel l) l.sendParticles(ForlornFossil.STAR_STREAK.get(), at.x, at.y, at.z, 0, 0, 1, 0, 0.1);
     }
 
     /** Darts of starlight in a ring; lift is how much of it goes up. */

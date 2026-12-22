@@ -334,6 +334,10 @@ public abstract class PhasedBoss extends Monster {
         bar.setName(getDisplayName());
     }
 
+    protected final void barColour(BossEvent.BossBarColor colour) {
+        bar.setColor(colour);
+    }
+
     protected final void showBar(boolean shown) {
         bar.setVisible(shown);
     }

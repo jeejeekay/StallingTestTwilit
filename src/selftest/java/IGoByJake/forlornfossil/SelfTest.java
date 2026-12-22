@@ -100,7 +100,7 @@ public final class SelfTest {
             if (scorpion != null && !scorpion.isRemoved()) watch();
             boolean ok = s.until.getAsBoolean();
             if (ok || ++waited > s.most) {
-                if (waited == 0 || ok || s.most > 0) check(s.name, ok, ok ? waited + " ticks" : state());
+                check(s.name, ok, ok ? waited + " ticks" : state());
                 waited = 0;
                 step++;
             }
@@ -467,7 +467,7 @@ public final class SelfTest {
     private static final Vec3[] FEET = new Vec3[Rig.LEGS];
     private static final boolean[] DOWN = new boolean[Rig.LEGS];
     private static double slid, travelled, turned;
-    private static int footfalls;
+    private static int footfalls, jumped;
     private static Vec3 stood = Vec3.ZERO;
     private static float faced;
 
@@ -478,9 +478,11 @@ public final class SelfTest {
     /** Every tick: does a foot that is down stay where it is, and how far does it travel for the turning it does? */
     private static void watch() {
         if (scorpion.move() != null) MOVES.add(scorpion.move().id);
+        if (scorpion.position().distanceTo(stood) > 3) jumped = 3;               // put somewhere else by a check, not walked there
+        else if (jumped > 0) jumped--;
         for (Rig.Leg leg : scorpion.rig.legs) {
             int i = leg.index;
-            if (FEET[i] != null && DOWN[i] && leg.down && !leg.broken && scorpion.position().distanceTo(stood) < 3) slid = Math.max(slid, FEET[i].distanceTo(leg.foot));
+            if (FEET[i] != null && DOWN[i] && leg.down && !leg.broken && jumped == 0) slid = Math.max(slid, FEET[i].distanceTo(leg.foot));
             if (FEET[i] != null && !DOWN[i] && leg.down) footfalls++;
             FEET[i] = leg.foot;
             DOWN[i] = leg.down && !leg.broken;
@@ -586,6 +588,7 @@ public final class SelfTest {
             make("maul");
         }, () -> level.getEntitiesOfClass(StarSpike.class, new AABB(CRATER).inflate(30)).size() >= 8);
         step("cratersting: claws reach what stands in front", 60, () -> {
+            scorpion.setHealth(scorpion.getMaxHealth());
             bait(round(5, 3.6));
             make("swipe");
         }, () -> rider.getHealth() < rider.getMaxHealth());
@@ -593,7 +596,7 @@ public final class SelfTest {
             bait(round(0, 4));
             make("sting");
         }, () -> {
-            if (scorpion.doing("sting")) bait(round(waited / 7 % 2 == 0 ? 35 : -35, 5));
+            if (scorpion.doing("sting")) bait(round(scorpion.stage().ordinal() == 1 && scorpion.stageTicks() % 14 >= 6 ? 60 : 0, scorpion.stageTicks() % 14 >= 6 ? 8 : 4));
             return during("stuck", 1) && scorpion.open();
         });
         step("cratersting: behind its claws nothing gets through from in front", 30, () -> {
@@ -609,6 +612,7 @@ public final class SelfTest {
             stood = scorpion.position();
             last = stood;
             worst = 0;
+            scorpion.setHealth(scorpion.getMaxHealth());
             make("vault");
         }, () -> {
             worst = Math.max(worst, scorpion.getY() - CRATER.getY());

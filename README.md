@@ -1,6 +1,6 @@
 # Forlorn Fossil
 
-A Minecraft **Forge 1.20.1** mod with two bosses so far. Ride the **Gear Top** along brass rails and take apart the **Forlorn Fossil**, a three-phase boss that is beaten by hitting the right place at the right speed, not by wearing down a health bar. No other mods needed.
+A Minecraft **Forge 1.20.1** mod with three bosses so far. Ride the **Gear Top** along brass rails and take apart the **Forlorn Fossil**, a three-phase boss that is beaten by hitting the right place at the right speed, not by wearing down a health bar. No other mods needed.
 
 ## The Gear Top
 A cog you stand on. Use it to get on, sneak to get off (the item comes back).
@@ -40,6 +40,21 @@ A foundry machine grown into a snake, asleep in the lava under a crust of basalt
 
 If everyone leaves, it mends the crust and goes back to sleep. It drops the Weld Lens (no use yet).
 
+## The Cratersting
+A scorpion grown out of moon rock and star crystal, asleep in the dust of its crater. It looks like a boulder until you come close. Ordinary health, any weapon. `/forlornfossil arena cratersting` builds its test arena, the Still Crater. It does not generate in the world yet.
+
+**It turns with its legs.** Nothing about it spins on the spot: eight feet hold the ground, the body is carried round between them, the front leads and the tail swings wide. That is also how you beat it.
+
+- **Its shell halves every blow. Its legs don't.** Break one and it trails: the boss turns more weakly, most of all towards that side. Break three before the first heals and it goes down.
+- **When the star on its back opens, hit it.** Everything counts half as much again. That is when it is down, when its sting is stuck, and while it draws its stars.
+- **In front:** claw swipes, a hammer blow that splits the ground in a line of crystal, and three jabs of the sting. The third goes deep: if it finds only ground, it sticks.
+- **Claws crossed**, nothing from the front gets through. Get round it: faster than its legs can follow.
+- **Behind it**, it winds up its legs and comes about with its tail lashing. **Underneath**, it goes up on tiptoe and drops. **Far off**, it scuttles in, or drives its sting into the ground and vaults over you.
+- **From two thirds health** it throws stars into the ground and draws burning lines between them. A thin line shows first; one hit breaks a star, and its lines with it. Its young climb off its back.
+- **In the last third** its star never quite shuts, and it waltzes: one claw planted, its whole weight swung round it, then the other claw, right across the crater. Jump the tail, or hit the planted claw hard enough to bring it down.
+
+If everyone leaves, it goes home, heals and sleeps. It drops the Lodestar Sting (no use yet).
+
 ## Changing things without code
 - Minions: the entity tag `forlornfossil:fossil_minions` (one is picked at random). The Shardling is a stand-in; put another mod's mob in the tag to use it instead.
 - More rails: the block tag `forlornfossil:gear_rails`.
@@ -47,7 +62,7 @@ If everyone leaves, it mends the crust and goes back to sleep. It drops the Weld
 - Where the fossil's hall generates: the biome tag `forlornfossil:has_structure/hollow_gearworks`, and `worldgen/structure_set/hollow_gearworks.json` for how often.
 
 ## Commands (operators)
-`/forlornfossil arena` builds the hall around you, `/forlornfossil arena smeltcoil` the Cinder Shelf, `/forlornfossil wake` wakes the boss here, `/forlornfossil phase 1-3` jumps to a phase.
+`/forlornfossil arena` builds the hall around you, `/forlornfossil arena smeltcoil` the Cinder Shelf, `/forlornfossil arena cratersting` the Still Crater, `/forlornfossil wake` wakes the boss here, `/forlornfossil phase 1-3` jumps to a phase.
 
 ## For making more bosses
 See [docs/MAKING-A-BOSS.md](docs/MAKING-A-BOSS.md).
