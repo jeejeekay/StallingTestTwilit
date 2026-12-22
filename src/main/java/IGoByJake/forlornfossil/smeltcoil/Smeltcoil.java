@@ -138,7 +138,7 @@ public class Smeltcoil extends PhasedBoss {
             Vec3 c = middle();                                     // turning over in its sleep, now and then a sign of it above
             double a = tickCount * 0.05;
             swim(c.add(Math.cos(a) * 5, -6.5, Math.sin(a) * 5), 0.22, 6, 0.2);
-            if (tickCount % 5 == 0) wake(centre(), 1, false);
+            if (tickCount % 12 == 0) burst(ParticleTypes.LARGE_SMOKE, at(centre(), 0.1), 2, 0.4, 0.01);
         }
     }
 
@@ -403,9 +403,13 @@ public class Smeltcoil extends PhasedBoss {
     void wake(Vec3 below, int strength, boolean embers) {
         Vec3 at = new Vec3(below.x, floor() + 0.05, below.z);
         if (at.subtract(middle()).horizontalDistance() > ARENA + 1) return;
-        burst(ParticleTypes.SMOKE, at, 2 * strength, 0.35, 0.01);
-        burst(ParticleTypes.SMALL_FLAME, at, 2 * strength, 0.3, 0.015);
-        if (embers) burst(ParticleTypes.LAVA, at, strength, 0.25, 0);
+        burst(ParticleTypes.LARGE_SMOKE, at, 1 + strength, 0.35, 0.015);
+        burst(ParticleTypes.FLAME, at, 3 + 2 * strength, 0.45, 0.03);
+        burst(stone(), at, 3, 0.4, 0.05);                          // the crust jumps a little as it passes
+        if (embers) {
+            burst(ParticleTypes.LAVA, at, 1 + strength, 0.3, 0);
+            streaks(at, 3, 0.16, 2.2);
+        }
     }
 
     void roar() {

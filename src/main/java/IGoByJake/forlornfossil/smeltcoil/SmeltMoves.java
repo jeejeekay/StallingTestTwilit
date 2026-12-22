@@ -352,7 +352,7 @@ final class SmeltMoves {
             Vec3 p = boss.inside(preyOrMiddle());
             boss.swim(new Vec3(p.x, boss.floor() - 5.5, p.z), 0.34 + boss.phaseIndex() * 0.05, 7, 0.55);
             Vec3 c = boss.centre();
-            if (t % 2 == 0) boss.wake(c, 1, t % 6 == 0);
+            if (t % 2 == 0) boss.wake(c, 1, t % 4 == 0);
             if (t % 14 == 0) boss.say(SoundEvents.LAVA_AMBIENT, 2.5F, 0.6F);
             if (boss.phaseIndex() >= 1 && t % 2 == 1) {             // a false trail from the other side: no embers in it
                 Vec3 false_ = p.add(p.subtract(c).multiply(1, 0, 1));
