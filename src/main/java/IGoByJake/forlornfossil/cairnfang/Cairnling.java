@@ -95,8 +95,8 @@ public class Cairnling extends Monster {
             List<Cairnfang> all = level().getEntitiesOfClass(Cairnfang.class, getBoundingBox().inflate(64));
             if (!all.isEmpty()) boss = all.get(0);
         }
-        if (boss != null && (boss.isRemoved() || boss.dying())) boss = null;
-        LivingEntity prey = boss != null ? boss.nearest() : getTarget();
+        if (boss != null && boss.isRemoved()) boss = null;
+        LivingEntity prey = boss == null ? getTarget() : boss.dying() ? null : boss.nearest();       // when it falls they lose heart, and go with it
         switch (state()) {
             case DAZED -> {
                 if (since > 22) state(CIRCLING);
@@ -146,6 +146,7 @@ public class Cairnling extends Monster {
             state(CIRCLING);
             return;
         }
+        if (boss.dying()) return;
         Vec3 to = boss.seatAt(seat);
         if (tickCount % 4 == 0) getNavigation().moveTo(to.x, boss.getY(), to.z, 1.55);
         double far = position().subtract(to).horizontalDistance();
