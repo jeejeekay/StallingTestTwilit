@@ -36,6 +36,8 @@ public final class Demo {
     private static final List<Shot> SHOTS = new ArrayList<>();
     private static int at = -1, ticks, idle;
     private static FossilBoss boss;
+    /** Something for the boss to fight, so it doesn't go back to sleep under a spectator. */
+    private static net.minecraft.world.entity.animal.IronGolem bait;
 
     private record Shot(String name, int hold, Consumer<ServerPlayer> set) {
     }
@@ -113,10 +115,10 @@ public final class Demo {
             if (boss.phaseIndex() != phase) boss.setPhase(phase);
             boss.moveTo(c(0, 0, 0));
             boss.face(0);
-            boss.stopRiding();
+            boss.setTarget(bait);
             BossMove<?> m = find(move);
             if (m != null) boss.startMove(m);
-            boss.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, AABB.ofSize(c(0, 5, 0), 60, 30, 60), e -> e != boss).forEach(net.minecraft.world.entity.Entity::discard);
+            boss.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, AABB.ofSize(c(0, 5, 0), 60, 30, 60), e -> e != boss && e != (Object) bait).forEach(net.minecraft.world.entity.Entity::discard);
             look(p, c(-right, up, front), c(0, 2.4, 0.6));
         });
     }
@@ -160,7 +162,11 @@ public final class Demo {
             p.level().addFreshEntity(top);
             p.startRiding(top, true);
         });
-        shot("07_riding_third_person", 30, p -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK)));
+        shot("07_riding_third_person", 30, p -> Minecraft.getInstance().execute(() -> {
+            Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            if (Minecraft.getInstance().player.getVehicle() instanceof GearTopEntity t) t.push(new Vec3(0.25, 0, -0.7));
+        }));
+        shot("07b_riding_on", 60, p -> System.out.println("[demo] on the rail: server " + (p.getVehicle() instanceof GearTopEntity t && t.onRail()) + " at " + p.position()));
         shot("08_top_seen_by_others", 30, p -> {
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
             p.stopRiding();
@@ -177,8 +183,15 @@ public final class Demo {
             look(p, c(4, 1.9, 9), c(4, 0.7, 6));
         });
         shot("09_waking", 34, p -> {
+            p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, AABB.ofSize(c(0, 5, 0), 60, 30, 60), e -> !(e instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
+            bait = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(p.level());
+            bait.setNoAi(true);
+            bait.setInvisible(true);
+            bait.setInvulnerable(true);
+            bait.moveTo(c(0, 0, 18));
+            p.level().addFreshEntity(bait);
             boss = WindingAltarBlock.wind(p.serverLevel(), SelfTest.CENTRE);
-            boss.setTarget(null);
+            boss.setTarget(bait);
             look(p, c(-7, 3.2, 9), c(0, 2, 0));
         });
         pose("10_mask_front", 0, "wake", 75, 0, 3.4, 11);

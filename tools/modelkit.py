@@ -196,7 +196,7 @@ def paint_face(w, h, mat, style, face, seed, cracks):
         t += (((x if w >= h else y) % 5) == 0) * -1.8 + (rng.random(h if w >= h else w)[(y if w >= h else x)] - .5) * 1.2
     elif mat in EMISSIVE:
         cx, cy = (w - 1) / 2, (h - 1) / 2; r = np.hypot((x - cx) / max(cx, 1), (y - cy) / max(cy, 1))
-        t = 6.4 - 4.2 * r + (rng.random((h, w)) - .5) * .8
+        t = (6.4 - 4.2 * r if max(w, h) > 1 else 3.2 + 0 * r) + (rng.random((h, w)) - .5) * .8
     return t
 
 

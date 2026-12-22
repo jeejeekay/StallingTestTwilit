@@ -96,6 +96,7 @@ public final class ArenaPlan {
         double r = Math.sqrt(x * x + z * z);
         if (inside(x, z)) {
             int top = ceiling(x, z);
+            if (y == -1 && floorLamp(Math.abs(x), Math.abs(z))) return lamp();
             if (y < 0) return y == -1 ? ForlornFossil.BONE_DUST.get().defaultBlockState() : bricks(x, y, z);
             if (x == 0 && y == 0 && z == 0) return ForlornFossil.WINDING_ALTAR.get().defaultBlockState();
             int px = Math.abs(Math.abs(x) - PILLAR), pz = Math.abs(Math.abs(z) - PILLAR);
@@ -116,6 +117,11 @@ public final class ArenaPlan {
         if (y == 4 && r < RADIUS + 1.8 && Math.abs(Math.IEEEremainder(angle - 15, 30)) < 1.6) return lamp();
         if (y == 8 || rib && r < RADIUS + 1.8) return ForlornFossil.CHISELED_HOLLOWSTONE.get().defaultBlockState();
         return bricks(x, y, z);
+    }
+
+    /** Two rings of lamps let into the floor. */
+    private static boolean floorLamp(int x, int z) {
+        return x == 7 && z == 0 || x == 0 && z == 7 || x == 5 && z == 5 || x == 16 && z == 0 || x == 0 && z == 16 || x == 15 && z == 6 || x == 6 && z == 15;
     }
 
     private static BlockState lamp() {

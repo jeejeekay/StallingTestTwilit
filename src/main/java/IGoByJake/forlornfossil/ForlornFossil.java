@@ -14,6 +14,7 @@ import IGoByJake.forlornfossil.top.GearTopItem;
 import IGoByJake.forlornfossil.world.ArenaCommand;
 import IGoByJake.forlornfossil.world.ArenaPiece;
 import IGoByJake.forlornfossil.world.GearworksStructure;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +26,8 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -42,6 +45,8 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import javax.annotation.Nullable;
+import java.util.List;
 import java.util.function.Supplier;
 
 @Mod(ForlornFossil.MODID)
@@ -66,11 +71,11 @@ public final class ForlornFossil {
     public static final RegistryObject<Block> CHISELED_HOLLOWSTONE = block("chiseled_hollowstone", () -> new Block(stone()));
     /** Drags at the feet of anyone walking; a Gear Top skims over it. */
     public static final RegistryObject<Block> BONE_DUST = block("bone_dust", () -> new Block(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.SAND).strength(0.6F).sound(SoundType.SAND).speedFactor(0.6F)));
+            .mapColor(MapColor.SAND).strength(0.6F).sound(SoundType.SAND).speedFactor(0.6F).isValidSpawn((s, l, p, t) -> false)));
     public static final RegistryObject<Block> GEAR_RAIL = block("gear_rail", () -> new Block(BlockBehaviour.Properties.of()
             .mapColor(MapColor.GOLD).strength(3.0F, 9.0F).sound(SoundType.COPPER).requiresCorrectToolForDrops().noOcclusion()));
     public static final RegistryObject<Block> COG_LAMP = block("cog_lamp", () -> new CogLampBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.GOLD).strength(2.0F, 6.0F).sound(SoundType.COPPER).lightLevel(s -> s.getValue(CogLampBlock.LIT) ? 14 : 0)));
+            .mapColor(MapColor.GOLD).strength(2.0F, 6.0F).sound(SoundType.COPPER).lightLevel(s -> s.getValue(CogLampBlock.LIT) ? 15 : 0).isValidSpawn((s, l, p, t) -> false)));
     public static final RegistryObject<Block> BONE_GATE = block("bone_gate", () -> new BoneGateBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.SAND).strength(8.0F, 1200.0F).sound(SoundType.BONE_BLOCK).requiresCorrectToolForDrops().noOcclusion()));
     public static final RegistryObject<Block> WINDING_ALTAR = block("winding_altar", () -> new WindingAltarBlock(BlockBehaviour.Properties.of()
@@ -91,7 +96,12 @@ public final class ForlornFossil {
     public static final RegistryObject<Item> GEAR_TOP_ITEM = ITEMS.register("gear_top", () -> new GearTopItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> WINDING_KEY = ITEMS.register("winding_key", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CLATTER_GEAR = ITEMS.register("clatter_gear", () -> new ClatterGearItem(new Item.Properties().stacksTo(16)));
-    public static final RegistryObject<Item> HOLLOW_HEART = ITEMS.register("hollow_heart", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
+    public static final RegistryObject<Item> HOLLOW_HEART = ITEMS.register("hollow_heart", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()) {
+        @Override
+        public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.translatable("item.forlornfossil.hollow_heart.tip").withStyle(ChatFormatting.GRAY));
+        }
+    });
     public static final RegistryObject<Item> MASK_FRAGMENT = ITEMS.register("mask_fragment", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> FOSSIL_EGG = ITEMS.register("forlorn_fossil_spawn_egg", () -> new ForgeSpawnEggItem(FORLORN_FOSSIL, 0xCDBB97, 0xF79A35, new Item.Properties()));
     public static final RegistryObject<Item> SHARDLING_EGG = ITEMS.register("shardling_spawn_egg", () -> new ForgeSpawnEggItem(SHARDLING, 0xB9A689, 0x7746B5, new Item.Properties()));
@@ -126,7 +136,7 @@ public final class ForlornFossil {
     }
 
     private static BlockBehaviour.Properties stone() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BROWN).strength(2.5F, 9.0F).sound(SoundType.DEEPSLATE).requiresCorrectToolForDrops();
+        return BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BROWN).strength(2.5F, 9.0F).sound(SoundType.DEEPSLATE).requiresCorrectToolForDrops().isValidSpawn((s, l, p, t) -> false);
     }
 
     private static RegistryObject<Block> block(String name, Supplier<Block> make) {

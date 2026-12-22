@@ -1,0 +1,28 @@
+# Gets the newest code from GitHub and builds the jar on this PC with Java 17.
+#   .\update-and-build.ps1                     -> jar in .\jars
+#   .\update-and-build.ps1 -Mods "<folder>"    -> also puts it in that mods folder (replacing the old one)
+# Put this file alone in an empty folder: the code goes into .\1.20.1 next to it.
+param([string]$Mods = "")
+$ErrorActionPreference = "Stop"
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$code = Join-Path $here "1.20.1"
+Start-Transcript -Path (Join-Path $here "update-and-build.log") | Out-Null
+try {
+    if (-not (Test-Path (Join-Path $code ".git"))) { cmd /c "git clone --depth 1 https://github.com/jeejeekay/StallingTestTwilit.git `"$code`" 2>&1" }
+    else { cmd /c "git -C `"$code`" pull --ff-only 2>&1" }
+    if ($LASTEXITCODE -ne 0) { throw "git failed (see above)" }
+    Push-Location $code
+    try { cmd /c "gradlew.bat build --console=plain 2>&1" } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "the build failed (see above)" }
+    $jars = Join-Path $here "jars"
+    New-Item -ItemType Directory -Force $jars | Out-Null
+    $jar = Get-ChildItem (Join-Path $code "build\libs\forlornfossil-*.jar") | Sort-Object LastWriteTime | Select-Object -Last 1
+    Copy-Item $jar.FullName $jars -Force
+    if ($Mods) {
+        Get-ChildItem $Mods -Filter "forlornfossil-*.jar" | Remove-Item
+        Copy-Item $jar.FullName $Mods -Force
+    }
+    Write-Host "Done: $($jar.Name)" -ForegroundColor Green
+} catch { Write-Host "FAILED: $_" -ForegroundColor Red }
+Stop-Transcript | Out-Null
+Read-Host "Press Enter to close"

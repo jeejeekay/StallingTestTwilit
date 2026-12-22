@@ -49,6 +49,7 @@ put(f'{A}/lang/en_us.json', {
     f'item.{M}.forlorn_fossil_spawn_egg': 'Forlorn Fossil Spawn Egg', f'item.{M}.shardling_spawn_egg': 'Shardling Spawn Egg',
     f'item.{M}.gear_top.tip1': 'Steer into a gear rail to lock on', f'item.{M}.gear_top.tip2': 'Jump: dash, or leap off a rail', f'item.{M}.gear_top.tip3': 'The faster it goes, the harder it hits',
     f'item.{M}.clatter_gear.tip': 'Throw it: rattles where it lands. Blind things listen',
+    f'item.{M}.hollow_heart.tip': 'In the off hand: a faster Gear Top',
     f'entity.{M}.gear_top': 'Gear Top', f'entity.{M}.forlorn_fossil': 'Forlorn Fossil', f'entity.{M}.shardling': 'Shardling', f'entity.{M}.clatter_gear': 'Clatter Gear',
     f'message.{M}.gear_top': 'Jump to dash or leap · look up or down to take a ramp · sneak to get off',
     f'message.{M}.altar': 'Something is missing. The keyhole is worn smooth', f'message.{M}.peaceful': 'It will not wake in a peaceful world',

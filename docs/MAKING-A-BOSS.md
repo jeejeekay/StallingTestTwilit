@@ -1,0 +1,41 @@
+# Making another phased boss
+
+The package `boss` knows nothing about the fossil. A boss is a list of **phases**; a phase has **moves** and **zones**.
+
+| Class | What it is |
+|---|---|
+| `PhasedBoss` | The entity: runs phases and moves, tells clients, boss bar, saving, "weapons glance off" |
+| `BossPhase` | Its own rules: moves, `idle()` between them, `zones()` that can be rammed now, `rammed()` deciding hit or clang, `hitsNeeded` |
+| `BossMove` | Wind-up, active, recovery (ticks). `weight()` 0 = not now. The model animates from the same three stages |
+| `RamZone` | A box in front of / above the boss |
+
+## The pattern
+1. **Teach:** one safe tell, one opening. (The mask can only be reached while it charges.)
+2. **Turn it round:** the same tool, a new rule. (The boss takes the rails.)
+3. **Test:** take something away. (Sight, for both of you.)
+
+Give every move a wind-up of 12 ticks or more with its own sound and pose, and every opening a sound.
+
+## Steps
+1. Extend `PhasedBoss`: `createPhases()`, `createScripted()` (waking, staggering, dying: moves the fight starts itself), `challengers()`, `beaten()` (play a death move, then `finish()`).
+2. One `BossPhase` per phase; `add(new SomeMove())` in its constructor.
+3. Start scripted moves with `startMove`. A hit that isn't the last usually starts a stagger; the last one calls the next phase's `enter()`.
+4. In the model: `switch (boss.move().id)`, then `stage()` and `stageProgress(partial)`. `FossilModel.hold` gives the usual ease in, hold, ease out.
+5. Register the entity with `PhasedBoss.attributes()`.
+
+```java
+final class Slam extends BossMove<MyBoss> {
+    Slam(MyBoss boss) { super(boss, "slam", 20, 6, 16); }
+    @Override public int weight() { return boss.nearest() != null ? 4 : 0; }
+    @Override public void windup(int t) { boss.turnTo(boss.nearest().position(), 6); }
+    @Override public void active(int t) { if (t == 0) boss.shake(true); }
+}
+```
+
+## A different key item
+Hits come in through `PhasedBoss.rammedBy(GearTopEntity, rider)`. For another tool, add a method like it that checks `phase().zones()` and calls `hitBy`.
+
+`ArenaControl` (gates, lamps, wall rails) only looks for blocks near the boss's home, so it works in any room.
+
+## Testing
+`src/selftest` plays the whole fight on a real server at every GitHub build, and `client/Demo` photographs each pose. Both are left out of the jar. Results: the branch `ci-out/main`.

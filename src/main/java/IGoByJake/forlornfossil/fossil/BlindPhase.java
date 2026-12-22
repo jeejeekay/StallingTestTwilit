@@ -76,7 +76,7 @@ final class BlindPhase extends BossPhase<FossilBoss> {
         if (heard == null) return;
         boss.turnTo(heard, 5);
         if (heard.subtract(boss.position()).horizontalDistance() > 2.5) boss.go(boss.forward().scale(0.1 + 0.12 * Math.min(1, loudness)));
-        else heard = null;
+        else if (loudness < 0.2) heard = null;            // went to look, nothing there
     }
 
     @Override

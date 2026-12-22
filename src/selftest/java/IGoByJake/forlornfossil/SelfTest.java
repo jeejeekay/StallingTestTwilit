@@ -119,6 +119,14 @@ public final class SelfTest {
         check("advancements load", level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("win")) != null, "");
         check("minion tag", ForlornFossil.SHARDLING.get().is(ForlornFossil.MINIONS), "");
 
+        for (int x = 8; x <= 17; x++) for (int z = 8; z <= 17; z++) level.setChunkForced(x, z, true);
+        for (int x = 8; x <= 17; x++) for (int z = 8; z <= 17; z++) level.getChunk(x, z);
+        level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack(), "place structure forlornfossil:hollow_gearworks 200 0 200");
+        BlockPos found = null;
+        for (int y = -45; y < 0; y++) if (level.getBlockState(new BlockPos(200, y, 200)).is(ForlornFossil.WINDING_ALTAR.get())) found = new BlockPos(200, y, 200);
+        check("the world places the whole hall", found != null && level.getBlockState(found.offset(0, 3, 24)).is(ForlornFossil.BONE_GATE.get()) && level.getBlockState(found.offset(0, 1, -23)).is(ForlornFossil.GEAR_RAIL.get())
+                && level.getBlockState(found.offset(-23, 6, 0)).is(ForlornFossil.GEAR_RAIL.get()), "" + found);
+
         RailNode low = first(CENTRE.above(1)), high = first(CENTRE.above(6));
         check("rails found", low != null && high != null, low + " / " + high);
         int a = lap(low, 0), b = lap(high, 0), c = lap(low.turned(), 0);
