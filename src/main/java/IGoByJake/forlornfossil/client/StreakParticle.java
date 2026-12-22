@@ -13,7 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-/** A dart of light: stretched along its flight, white-hot at the head, cooling from yellow to red as it slows. */
+/** A dart of light: stretched along its flight, white-hot at the head, cooling to red as it slows. */
 public class StreakParticle extends TextureSheetParticle {
     /** 0 fire, 1 starlight, 2 soul fire. */
     private final int hue;
@@ -44,7 +44,7 @@ public class StreakParticle extends TextureSheetParticle {
         side.normalize().mul(quadSize);
         Vector3f tail = new Vector3f(way).mul(-(0.25F + speed * 2.6F)).add(at);
         float age = (this.age + partial) / lifetime, a = Mth.clamp((1 - age) * 1.6F, 0, 1);
-        float g = Mth.clamp(1.0F - age * 0.85F, 0.15F, 1), b = Mth.clamp(0.85F - age * 1.9F, 0.05F, 1);
+        float g = Mth.clamp(0.95F - age * 1.7F, 0.1F, 1), b = Mth.clamp(0.85F - age * 2.4F, 0.06F, 1);
         float r = 1;
         if (hue == 1) {                                                // starlight: white, then lilac, then deep violet
             r = Mth.clamp(1.0F - age * 0.7F, 0.3F, 1);
