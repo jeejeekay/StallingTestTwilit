@@ -40,7 +40,7 @@ public final class SelfTest {
     public static final BlockPos CENTRE = new BlockPos(8, 0, 8);
     private static final List<String> LINES = new ArrayList<>();
     private static final List<Step> STEPS = new ArrayList<>();
-    private static int step, waited;
+    private static int step, waited, tried;
     private static boolean begun, done;
     private static ServerLevel level;
     private static IronGolem rider;
@@ -244,9 +244,10 @@ public final class SelfTest {
                 keepRider(c(0, 0.1, 0));
                 return boss.doing("roll") && boss.stage().ordinal() == 1 && boss.position().subtract(c(0, 0, 0)).horizontalDistance() > 17;
             });
-            step("phase 2: a ram on the hub topples it (" + i + ")", 40, () -> aimAtHub(), () -> {
+            step("phase 2: a ram on the hub topples it (" + i + ")", 1500, () -> tried = -20, () -> {
                 if (hit < 3 ? boss.hits() == hit : boss.phaseIndex() == 2) return true;
-                if (waited % 12 == 11) aimAtHub();
+                if ((boss.doing("roll") || boss.doing("cross")) && waited - tried > 14 && aimAtHub()) tried = waited;
+                else if (waited - tried > 14) keepRider(c(0, 0.1, 0));
                 return false;
             });
         }
@@ -295,17 +296,24 @@ public final class SelfTest {
     private static void aimAtHeart() {
         for (int turn : new int[]{0, 35, -35, 70, -70, 100, -100}) {
             Vec3 way = boss.forward().yRot((float) Math.toRadians(turn));
-            boolean clear = true;
-            for (double d = 2.5; d <= 6.5; d += 0.5) clear &= level.noCollision(AABB.ofSize(boss.position().subtract(way.scale(d)).add(0, 0.5, 0), 1.2, 0.8, 1.2));
-            if (!clear) continue;
+            if (!clear(boss.position(), way.scale(-1))) continue;
             ride(boss.position().subtract(way.scale(6)).add(0, 0.1, 0), way.scale(0.95));
             return;
         }
     }
 
-    private static void aimAtHub() {
-        Vec3 in = c(0, 0, 0).subtract(boss.position()).multiply(1, 0, 1).normalize();
-        Vec3 lead = boss.position().subtract(boss.xo, boss.yo, boss.zo).scale(4);
-        ride(boss.position().add(in.scale(5)).add(lead).add(0, 0.1, 0), in.scale(-1.0));
+    /** From inside the hall, across the way it rolls, once there is a clear run. */
+    private static boolean aimAtHub() {
+        Vec3 side = boss.forward().yRot((float) Math.PI / 2);
+        if (side.dot(c(0, 0, 0).subtract(boss.position())) < 0) side = side.scale(-1);
+        Vec3 at = boss.position().add(boss.position().subtract(boss.xo, boss.yo, boss.zo).scale(4));
+        if (!clear(at, side)) return false;
+        ride(at.add(side.scale(5)).add(0, 0.1, 0), side.scale(-1.0));
+        return true;
+    }
+
+    private static boolean clear(Vec3 at, Vec3 side) {
+        for (double d = 2; d <= 6.5; d += 0.5) if (!level.noCollision(AABB.ofSize(at.add(side.scale(d)).add(0, 0.5, 0), 1.2, 0.8, 1.2))) return false;
+        return true;
     }
 }
