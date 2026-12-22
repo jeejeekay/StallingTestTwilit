@@ -208,6 +208,25 @@ public final class Demo {
             ram(boss);
             look(p, c(-3, 2.6, 8.5), c(0, 1.8, 2));
         });
+        shot("16b_turn_1", 9, p -> {
+            boss.setPhase(0);
+            boss.moveTo(c(0, 0, 0));
+            boss.face(0);
+            boss.endMove();
+            rest(400);
+            bait.moveTo(c(-6, 0, -17));
+            look(p, c(-7, 8.5, 6), c(0, 1.5, 0));
+        });
+        shot("16c_turn_2", 8, p -> { });
+        shot("16d_turn_3", 9, p -> { });
+        shot("16e_turn_4", 12, p -> { });
+        shot("16f_sweep_coiled", 15, p -> {
+            bait.moveTo(c(0, 0, 18));
+            boss.face(0);
+            boss.startMove(find("sweep"));
+        });
+        shot("16g_sweep_whip", 7, p -> { });
+        shot("16h_sweep_through", 6, p -> { });
         pose("17_curling", 1, "curl", 20, 8, 3, 7);
         pose("18_wheel", 1, "curl", 52, 8, 3, 5);
         pose("19_wheel_toppled", 1, "topple", 30, 7, 4.5, 6);
@@ -215,6 +234,16 @@ public final class Demo {
         pose("21_lodged_heart_open", 2, "lodged", 30, 6, 2.6, 8);
         pose("22_pounce_ready", 2, "pounce", 22, 8, 3, 7);
         pose("23_falling_apart", 2, "death", 75, 8, 3, 8);
+    }
+
+    private static void rest(int ticks) {
+        try {
+            var f = IGoByJake.forlornfossil.boss.PhasedBoss.class.getDeclaredField("rest");
+            f.setAccessible(true);
+            f.setInt(boss, ticks);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** One hit on the lowered mask, without anyone riding. */

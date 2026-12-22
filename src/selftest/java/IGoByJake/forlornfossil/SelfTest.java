@@ -227,6 +227,25 @@ public final class SelfTest {
             boss.setTarget(rider);
         }, () -> boss.move() == null);
         step("weapons glance off", 0, () -> { }, () -> !boss.hurt(level.damageSources().mobAttack(rider), 50));
+        step("it turns with weight: gathers speed, brakes, stops on the mark", 0, () -> { }, () -> {
+            boss.face(0);
+            float before = 0, speed = 0, top = 0, jerk = 0, most = 0;
+            for (int i = 0; i < 90; i++) {
+                boss.turnTo(boss.position().add(-1, 0, -10), 6);
+                float now = net.minecraft.util.Mth.wrapDegrees(boss.getYRot() - before);
+                jerk = Math.max(jerk, Math.abs(now - speed));
+                top = Math.max(top, Math.abs(now));
+                speed = now;
+                before = boss.getYRot();
+                most = Math.max(most, Math.abs(before));
+            }
+            float want = (float) Math.toDegrees(Math.atan2(1, -10));
+            float off = Math.abs(net.minecraft.util.Mth.wrapDegrees(boss.getYRot() - want));
+            check("turn numbers", true, "top " + top + " sharpest change " + jerk + " off by " + off + " furthest " + most);
+            boolean ok = top > 5 && top <= 6.01 && jerk < 1.8 && off < 0.5 && most < 177;
+            boss.face(0);
+            return ok;
+        });
         step("mask up: a ram only clangs", 40, () -> ride(boss.position().add(boss.forward().scale(-5)), boss.forward().scale(0.9)), () -> top.velocity().dot(boss.forward()) < 0 && boss.hits() == 0);
         for (int i = 1; i <= 3; i++) {
             int hit = i;

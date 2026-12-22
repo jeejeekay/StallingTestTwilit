@@ -74,8 +74,8 @@ final class BlindPhase extends BossPhase<FossilBoss> {
     @Override
     public void idle() {
         if (heard == null) return;
-        boss.turnTo(heard, 5);
-        if (heard.subtract(boss.position()).horizontalDistance() > 2.5) boss.go(boss.forward().scale(0.1 + 0.12 * Math.min(1, loudness)));
+        boss.turnTo(heard, 6);
+        if (heard.subtract(boss.position()).horizontalDistance() > 2.5) boss.stride(0.1 + 0.12 * Math.min(1, loudness));
         else if (loudness < 0.2) heard = null;            // went to look, nothing there
     }
 
@@ -122,7 +122,7 @@ final class BlindPhase extends BossPhase<FossilBoss> {
 
         @Override
         public void windup(int t) {
-            if (heard != null) boss.turnTo(heard, 10);
+            if (heard != null) boss.turnTo(heard, 13);
             if (t == 16) boss.say(SoundEvents.CROSSBOW_LOADING_END, 2F, 0.5F);
         }
 
@@ -138,6 +138,7 @@ final class BlindPhase extends BossPhase<FossilBoss> {
                 boss.setNoGravity(true);
                 boss.say(SoundEvents.RAVAGER_ATTACK, 3F, 0.5F);
             }
+            if (to.distanceToSqr(boss.position()) > 4) boss.turnTo(to, 14);
             double f = (t + 1) / 16.0;
             Vec3 next = from.lerp(to, f).add(0, Math.sin(f * Math.PI) * 3.5, 0);
             boss.setDeltaMovement(next.subtract(boss.position()));
@@ -149,7 +150,7 @@ final class BlindPhase extends BossPhase<FossilBoss> {
             boss.stopRolling();
             Vec3 out = boss.position().subtract(boss.centre()).multiply(1, 0, 1);
             if (out.length() > 16.5) {
-                boss.face((float) Math.toDegrees(Math.atan2(-out.x, out.z)));
+                boss.wall = boss.position().add(out.normalize().scale(10));
                 for (LivingEntity e : boss.challengers()) if (e.distanceTo(boss) < 3) boss.strike(e, 8, boss.away(e, 0.9, 0.4));
                 spent = false;
                 loudFor = 0;

@@ -37,10 +37,9 @@ final class MaskPhase extends BossPhase<FossilBoss> {
     public void idle() {
         LivingEntity t = boss.nearest();
         if (t == null) return;
-        boss.turnTo(t.position(), 4);
+        boss.turnTo(t.position(), 5);
         double d = t.position().subtract(boss.position()).horizontalDistance();
-        if (d > 9) boss.go(boss.forward().scale(0.17));
-        else if (d < 4) boss.go(boss.forward().scale(-0.08));
+        boss.stride(d > 9 ? 0.17 : d < 4 ? -0.08 : 0);
     }
 
     @Override
@@ -84,7 +83,7 @@ final class MaskPhase extends BossPhase<FossilBoss> {
         @Override
         public void windup(int t) {
             LivingEntity at = boss.nearest();
-            if (at != null && t < 28) boss.turnTo(at.position(), 6);        // the last moments are for getting out of the way, or not
+            if (at != null && t < 28) boss.turnTo(at.position(), 8);        // the last moments are for getting out of the way, or not
             if (t % 9 == 4) {
                 boss.say(SoundEvents.SAND_BREAK, 1.6F, 0.5F);
                 boss.burst(FossilBoss.dust(), boss.position().add(0, 0.2, 0), 20, 1.2, 0.15);
@@ -117,9 +116,10 @@ final class MaskPhase extends BossPhase<FossilBoss> {
         }
     }
 
+    /** Coils, then whips the tail round behind it. In front of its face is the safe side. */
     private final class Sweep extends BossMove<FossilBoss> {
         Sweep() {
-            super(MaskPhase.this.boss, "sweep", 14, 9, 16);
+            super(MaskPhase.this.boss, "sweep", 16, 12, 20);
         }
 
         @Override
@@ -131,9 +131,10 @@ final class MaskPhase extends BossPhase<FossilBoss> {
         @Override
         public void active(int t) {
             if (t == 0) boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2F, 0.4F);
-            if (t != 4) return;
+            if (t != 6) return;
             for (LivingEntity e : boss.challengers()) {
-                if (e.position().subtract(boss.position()).horizontalDistance() < 6.5 && e.getY() - boss.getY() < 2.5) boss.strike(e, 7, boss.away(e, 1.1, 0.4));
+                if (e.position().subtract(boss.position()).horizontalDistance() < 6.5 && e.getY() - boss.getY() < 2.5
+                        && e.position().subtract(boss.position()).multiply(1, 0, 1).normalize().dot(boss.forward()) < 0.5) boss.strike(e, 7, boss.away(e, 1.1, 0.4));
             }
         }
     }

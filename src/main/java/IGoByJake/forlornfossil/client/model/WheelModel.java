@@ -29,11 +29,15 @@ public class WheelModel extends HierarchicalModel<FossilBoss> {
         float partial = age - e.tickCount, p = e.stageProgress(partial);
         BossMove.Stage stage = e.stage();
         wheel.xRot = roll(e, partial);
+        float lean = Mth.clamp(e.turnRate(partial) * 0.05F, -0.4F, 0.4F);      // banks into its curves like a coin
+        wheel.zRot -= lean;
+        wheel.x += Mth.sin(lean) * 40;
         hub.xRot = -wheel.xRot + age * 0.12F;                      // the heart keeps its own time
         if (e.doing("curl") && stage == BossMove.Stage.ACTIVE) {
             wheel.xRot += (1 - p) * (1 - p) * 7;
         } else if (e.doing("topple")) {
             float down = stage == BossMove.Stage.WINDUP ? p * p : stage == BossMove.Stage.ACTIVE ? 1 : 1 - FossilModel.ease(p);
+            wheel.x = 0;
             wheel.zRot = down * 1.42F;
             wheel.y += down * 32;
             if (stage == BossMove.Stage.ACTIVE) wheel.zRot += Mth.sin(p * 40) * 0.12F * (1 - p) * (1 - p);

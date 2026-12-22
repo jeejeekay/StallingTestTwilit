@@ -20,6 +20,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -54,10 +56,25 @@ public abstract class PhasedBoss extends Monster {
     private boolean entered, dying, letHurt;
     /** Client: when the current stage began. */
     private int seenAt;
+    // turning: speed in degrees a tick, how far the head is ahead of the body
+    private float turnSpeed, headLead;
+    private double pace;
+    private boolean turned;
+    // client: where it was facing, for the parts that trail behind
+    private static final int TRAIL = 40;
+    private final float[] yawTrail = new float[TRAIL];
+    private int trailAt;
+    private boolean trailFilled;
+    private float rate, rateO, turnedAll, turnedAllO;
 
     protected PhasedBoss(EntityType<? extends PhasedBoss> type, Level level) {
         super(type, level);
         setMaxUpStep(1.1F);
+        lookControl = new LookControl(this) {
+            @Override
+            public void tick() {                                   // the head is turned with the body, in turnTo
+            }
+        };
         setPersistenceRequired();
         xpReward = 250;
     }
@@ -184,6 +201,11 @@ public abstract class PhasedBoss extends Monster {
 
     @Override
     protected void customServerAiStep() {
+        think();
+        if (!isRemoved()) settleTurn();
+    }
+
+    private void think() {
         build();
         if (!entered) {
             entered = true;
@@ -308,17 +330,110 @@ public abstract class PhasedBoss extends Monster {
         return Vec3.directionFromRotation(0, getYRot());
     }
 
-    /** Turns the whole body, at most this many degrees. */
+    // ---- turning with weight
+
+    /** Ticks it takes to get up to full turning speed. More = heavier. */
+    protected int turnWeight() {
+        return 7;
+    }
+
+    /**
+     * Call every tick while it should turn to something. The body gathers speed, brakes in time to stop on the mark
+     * and follows through if it is told to stop early; the head gets there first. {@code most} is the top speed in
+     * degrees a tick. The model shows the rest (see {@link #yawAgo} and {@link #turnRate}).
+     */
     public final void turnTo(Vec3 at, float most) {
         double dx = at.x - getX(), dz = at.z - getZ();
         if (dx * dx + dz * dz < 0.01) return;
-        face(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90F, most));
+        float gap = Mth.wrapDegrees((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90F - getYRot());
+        float gain = most / turnWeight();
+        if (Math.abs(gap) < gain && Math.abs(turnSpeed) <= gain * 2) turnSpeed = gap;
+        else turnSpeed = Mth.approach(turnSpeed, Math.signum(gap) * Math.min(most, (float) Math.sqrt(1.6F * gain * Math.abs(gap))), gain);
+        headLead = Mth.approach(headLead, Mth.clamp(gap, -60, 60), 9);
+        turned = true;
+        swing(turnSpeed);
     }
 
+    private void swing(float by) {
+        setYRot(getYRot() + by);
+        yBodyRot = getYRot();
+        yHeadRot = getYRot() + headLead;
+    }
+
+    /** Puts it facing this way at once. For placing it, not for moves: it has no weight. */
     public final void face(float yaw) {
+        turnSpeed = 0;
+        headLead = 0;
         setYRot(yaw);
         yBodyRot = yaw;
         yHeadRot = yaw;
+    }
+
+    /** Walks the way it faces, easing into and out of the pace, and slowing while it still has far to turn. */
+    public final void stride(double speed) {
+        double turning = 1 - Math.min(0.75, Math.abs(turnSpeed) / 6);
+        pace = Mth.lerp(0.14, pace, speed * turning);
+        go(forward().scale(pace));
+    }
+
+    private void settleTurn() {
+        if (!turned) {
+            turnSpeed *= 0.72F;
+            if (Math.abs(turnSpeed) < 0.05F) turnSpeed = 0;
+            headLead = Mth.approach(headLead, 0, 6);
+            swing(turnSpeed);
+        }
+        turned = false;
+    }
+
+    /** Client: how far round it was this many ticks ago, compared with now, in degrees. Parts that trail use this. */
+    public final float yawAgo(float ticks, float partial) {
+        float back = Mth.clamp(ticks + 1 - partial, 0, TRAIL - 2);
+        int whole = (int) back;
+        float then = Mth.lerp(back - whole, trail(whole), trail(whole + 1)), now = Mth.lerp(partial, trail(1), trail(0));
+        return then - now;
+    }
+
+    private float trail(int back) {
+        return yawTrail[Math.floorMod(trailAt - back, TRAIL)];
+    }
+
+    /** Client: degrees a tick, smoothed. Positive turns to its right. */
+    public final float turnRate(float partial) {
+        return Mth.lerp(partial, rateO, rate);
+    }
+
+    /** Client: every degree it has ever turned, for feet that step while turning. */
+    public final float turnedInAll(float partial) {
+        return Mth.lerp(partial, turnedAllO, turnedAll);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide) return;
+        float last = trail(0), by = trailFilled ? Mth.wrapDegrees(getYRot() - last) : 0;
+        if (!trailFilled) {
+            java.util.Arrays.fill(yawTrail, getYRot());
+            trailFilled = true;
+        }
+        float now = trail(0) + by;                                 // kept unwrapped, so it never jumps at 180
+        trailAt = (trailAt + 1) % TRAIL;
+        yawTrail[trailAt] = now;
+        rateO = rate;
+        rate = Mth.lerp(0.35F, rate, by);
+        turnedAllO = turnedAll;
+        turnedAll += Math.abs(rate);
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                yBodyRot = getYRot();                              // no vanilla body swivel
+            }
+        };
     }
 
     public final void go(Vec3 flat) {

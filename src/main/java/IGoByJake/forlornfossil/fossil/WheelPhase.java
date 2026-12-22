@@ -46,7 +46,7 @@ final class WheelPhase extends BossPhase<FossilBoss> {
     @Override
     public void idle() {
         LivingEntity t = boss.nearest();
-        if (t != null) boss.turnTo(t.position(), 5);
+        if (t != null) boss.turnTo(t.position(), 6);
     }
 
     @Override
@@ -123,7 +123,7 @@ final class WheelPhase extends BossPhase<FossilBoss> {
             }
             settle = settle.scale(0.8);
             boss.setPos(to.x + settle.x, boss.centre().y, to.z + settle.z);
-            boss.face((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+            boss.turnTo(boss.position().add(way.scale(10)), 22);
             if (t % 3 == 0) {
                 boss.say(SoundEvents.CHAIN_STEP, 1.6F, 0.5F);
                 boss.burst(ParticleTypes.ELECTRIC_SPARK, boss.position().add(0, 1.3, 0), 3, 0.8, 0.2);
@@ -180,7 +180,7 @@ final class WheelPhase extends BossPhase<FossilBoss> {
         @Override
         public void windup(int t) {
             LivingEntity at = boss.nearest();
-            if (at != null && t < 18) boss.turnTo(at.position(), 9);
+            if (at != null && t < 18) boss.turnTo(at.position(), 12);
             boss.burst(FossilBoss.dust(), boss.position().subtract(boss.forward()).add(0, 0.2, 0), 8, 0.4, 0.25);
             if (t % 4 == 0) boss.say(SoundEvents.CHAIN_STEP, 2F, 0.6F + t * 0.04F);
         }

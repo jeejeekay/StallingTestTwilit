@@ -16,6 +16,14 @@ The package `boss` knows nothing about the fossil. A boss is a list of **phases*
 
 Give every move a wind-up of 12 ticks or more with its own sound and pose, and every opening a sound.
 
+## Weight (a rule for every boss)
+Big creatures look wrong in Minecraft when the whole body swivels at once. A boss may turn fast, but it has to *move* to do it.
+
+- Turn with `turnTo(point, topSpeed)` every tick, never by setting the yaw. It gathers speed, brakes before the mark and follows through. `turnWeight()` = ticks to full speed; raise it for heavier bosses. `face()` is only for placing.
+- Walk with `stride(speed)`: eases the pace and slows it down in a tight turn.
+- In the model, spread the turn over the body: the head's yaw (already ahead) over head, neck and chest; lean from `turnRate`; feet stepping from `turnedInAll`; tails and other trailing parts from `yawAgo`, each piece a little later than the one before. `FossilModel.turn` is the example.
+- Swings (tails, arms) coil first, then travel outward from the hips, piece by piece. Never spin the root part to make a swing.
+
 ## Steps
 1. Extend `PhasedBoss`: `createPhases()`, `createScripted()` (waking, staggering, dying: moves the fight starts itself), `challengers()`, `beaten()` (play a death move, then `finish()`).
 2. One `BossPhase` per phase; `add(new SomeMove())` in its constructor.

@@ -48,6 +48,9 @@ public class FossilBoss extends PhasedBoss {
     public float rolled, rolledO;
     public int rolledAt;
 
+    /** What it is stuck to, while lodged. */
+    Vec3 wall;
+
     Scripted wake, stagger, curl, topple, unfurl, lodged, death;
 
     public FossilBoss(EntityType<? extends FossilBoss> type, Level level) {
@@ -149,7 +152,13 @@ public class FossilBoss extends PhasedBoss {
             }
 
             @Override
+            public void windup(int t) {
+                if (wall != null) turnTo(wall, 18);
+            }
+
+            @Override
             public void active(int t) {
+                if (wall != null && t < 14) turnTo(wall, 14);
                 if (t % 9 == 0) say(SoundEvents.WARDEN_HEARTBEAT, 3F, 1.2F);
                 if (t % 4 == 0) burst(ParticleTypes.SMALL_FLAME, position().add(0, 2, 0), 5, 0.7, 0.03);
             }

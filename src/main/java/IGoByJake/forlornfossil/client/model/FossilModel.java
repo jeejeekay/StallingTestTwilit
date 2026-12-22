@@ -67,7 +67,10 @@ public class FossilModel extends HierarchicalModel<FossilBoss> {
             tail[i].xRot += Mth.sin(age * 0.045F - i * 0.5F) * 0.03F;
         }
         jaw.xRot += 0.03F + breath * 0.03F;
-        walk(swing * 0.42F, Math.min(1, amount));
+        float partial = age - e.tickCount, rate = e.turnRate(partial);
+        // feet step for the ground covered and for every degree turned, so it never slides round on the spot
+        walk(swing * 0.42F + e.turnedInAll(partial) * 0.085F, Math.max(Math.min(1, amount), Math.min(0.8F, Math.abs(rate) / 4.5F)));
+        turn(e, rate, headYaw, partial);
         if (!e.hasMask()) {                                        // sightless: the head sways, listening
             head.yRot += Mth.sin(age * 0.09F) * 0.35F;
             head.zRot += Mth.sin(age * 0.09F + 0.7F) * 0.25F;
@@ -96,13 +99,7 @@ public class FossilModel extends HierarchicalModel<FossilBoss> {
                 jaw.xRot += 0.35F * in;
                 crouch(in * 0.6F);
             }
-            case "sweep" -> {
-                float turn = stage == Stage.WINDUP ? -ease(p) * 0.9F : stage == Stage.ACTIVE ? -0.9F + ease(p) * (Mth.TWO_PI + 0.9F) : 0;
-                body.yRot += turn;
-                float bend = stage == Stage.RECOVER ? 0 : stage == Stage.WINDUP ? ease(p) : 1 - p * 0.5F;
-                for (int i = 0; i < 6; i++) tail[i].yRot -= bend * 0.22F * (stage == Stage.WINDUP ? -1 : 1);
-                crouch(bend * 0.4F);
-            }
+            case "sweep" -> sweep(stage, p);
             case "stomp" -> {
                 float up = stage == Stage.WINDUP ? ease(p) : stage == Stage.ACTIVE ? Math.max(0, 1 - p * 9) : 0;
                 rear(up);
@@ -158,6 +155,60 @@ public class FossilModel extends HierarchicalModel<FossilBoss> {
             default -> {
             }
         }
+    }
+
+    /** A turn runs through the body: head, neck and chest go first, the hips lean and follow, the tail comes last. */
+    private void turn(FossilBoss e, float rate, float headYaw, float partial) {
+        float look = Mth.clamp(headYaw, -70, 70) * DEG;
+        chest.yRot += look * 0.16F;
+        neck.yRot += look * 0.3F;
+        neck2.yRot += look * 0.24F;
+        head.yRot += look * 0.2F;
+        head.zRot += look * 0.12F;
+        float lean = Mth.clamp(rate * 0.022F, -0.2F, 0.2F);
+        body.zRot -= lean;
+        for (int i = 0; i < 2; i++) thigh[i].zRot += lean;          // the feet stay flat while the body leans
+        float hips = Mth.clamp(e.yawAgo(2.5F, partial) * DEG, -0.35F, 0.35F);
+        body.yRot += hips;                                         // hips a little behind, chest makes up for it
+        torso.yRot -= hips * 0.6F;
+        chest.yRot -= hips * 0.4F;
+        body.y += Math.min(1, Math.abs(rate) / 6) * 2.5F;            // sinks to push off
+        float before = e.yawAgo(2.5F, partial);
+        for (int i = 0; i < 6; i++) {                              // each piece of tail points where the one in front of it was
+            float then = e.yawAgo(2.5F + (i + 1) * 1.7F, partial);
+            tail[i].yRot += Mth.clamp((then - before) * DEG, -0.5F, 0.5F);
+            before = then;
+        }
+    }
+
+    /** Coil, whip, unwind. The hips throw the tail, and the throw travels out along it. */
+    private void sweep(Stage stage, float p) {
+        float t = stage == Stage.WINDUP ? ease(p) : 1 + (stage == Stage.ACTIVE ? p : 1 + p);      // 0-1 coil, 1-2 whip, 2-3 unwind
+        float hips = sweepAt(t, 0);
+        body.yRot += hips * 0.75F;
+        torso.yRot -= hips * 0.45F;
+        chest.yRot -= hips * 0.35F;
+        neck.yRot -= hips * 0.3F;
+        head.yRot -= hips * 0.25F;
+        body.zRot += hips * 0.16F;
+        for (int i = 0; i < 6; i++) {
+            tail[i].yRot += sweepAt(t - 0.07F * (i + 1), 0) * 0.52F;
+            tail[i].xRot += (t < 2 ? Math.min(1, t) : 3 - t) * 0.05F;
+        }
+        for (int i = 0; i < 2; i++) {                              // plants one foot, steps round with the other
+            float s = i == 0 ? 1 : -1;
+            thigh[i].yRot -= hips * 0.55F;
+            thigh[i].xRot += s * hips * 0.35F;
+            shin[i].xRot += Math.max(0, s * hips) * 0.5F;
+        }
+        crouch((t < 1 ? t : t < 2 ? 1 - 0.4F * (t - 1) : 0.6F * (3 - t)) * 0.7F);
+    }
+
+    private static float sweepAt(float t, float rest) {
+        if (t <= 0) return rest;
+        if (t < 1) return -ease(t) * 0.8F;
+        if (t < 2) return -0.8F + 2.1F * ease(t - 1);
+        return t < 3 ? 1.3F * (1 - ease(t - 2)) : rest;
     }
 
     private void walk(float s, float a) {
