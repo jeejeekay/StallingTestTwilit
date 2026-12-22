@@ -1,0 +1,25 @@
+{
+  "parent": "forlornfossil:root",
+  "display": {
+    "icon": {
+      "item": "forlornfossil:lodestar_sting"
+    },
+    "title": {
+      "translate": "advancements.forlornfossil.crater.title"
+    },
+    "description": {
+      "translate": "advancements.forlornfossil.crater.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "forlornfossil:cratersting"
+        }
+      }
+    }
+  }
+}

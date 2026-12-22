@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "forlornfossil:block/regolith",
+        "y": 0
+      },
+      {
+        "model": "forlornfossil:block/regolith",
+        "y": 90
+      },
+      {
+        "model": "forlornfossil:block/regolith",
+        "y": 180
+      },
+      {
+        "model": "forlornfossil:block/regolith",
+        "y": 270
+      }
+    ]
+  }
+}

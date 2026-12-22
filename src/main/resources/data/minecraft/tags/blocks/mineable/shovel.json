@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "forlornfossil:bone_dust"
+    "forlornfossil:bone_dust",
+    "forlornfossil:regolith"
   ]
 }

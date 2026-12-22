@@ -15,8 +15,11 @@ import org.joml.Vector3f;
 
 /** A dart of light: stretched along its flight, white-hot at the head, cooling from yellow to red as it slows. */
 public class StreakParticle extends TextureSheetParticle {
-    protected StreakParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
+    private final boolean cold;
+
+    protected StreakParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, boolean cold) {
         super(level, x, y, z);
+        this.cold = cold;
         xd = vx;
         yd = vy;
         zd = vz;
@@ -41,14 +44,20 @@ public class StreakParticle extends TextureSheetParticle {
         Vector3f tail = new Vector3f(way).mul(-(0.25F + speed * 2.6F)).add(at);
         float age = (this.age + partial) / lifetime, a = Mth.clamp((1 - age) * 1.6F, 0, 1);
         float g = Mth.clamp(1.0F - age * 0.85F, 0.15F, 1), b = Mth.clamp(0.85F - age * 1.9F, 0.05F, 1);
+        float r = 1;
+        if (cold) {                                                // starlight: white, then lilac, then deep violet
+            r = Mth.clamp(1.0F - age * 0.7F, 0.3F, 1);
+            g = Mth.clamp(1.0F - age * 1.1F, 0.12F, 1);
+            b = 1;
+        }
         Vector3f[] p = {new Vector3f(tail).sub(side), new Vector3f(tail).add(side), new Vector3f(at).add(side), new Vector3f(at).sub(side)};
         float[] u = {getU0(), getU0(), getU1(), getU1()}, v = {getV0(), getV1(), getV1(), getV0()};
-        for (int i = 0; i < 4; i++) corner(out, p[i], u[i], v[i], g, b, a);
-        for (int i = 3; i >= 0; i--) corner(out, p[i], u[i], v[i], g, b, a);       // seen from behind too
+        for (int i = 0; i < 4; i++) corner(out, p[i], u[i], v[i], r, g, b, a);
+        for (int i = 3; i >= 0; i--) corner(out, p[i], u[i], v[i], r, g, b, a);       // seen from behind too
     }
 
-    private static void corner(VertexConsumer out, Vector3f p, float u, float v, float g, float b, float a) {
-        out.vertex(p.x, p.y, p.z).uv(u, v).color(1F, g, b, a).uv2(15728880).endVertex();
+    private static void corner(VertexConsumer out, Vector3f p, float u, float v, float r, float g, float b, float a) {
+        out.vertex(p.x, p.y, p.z).uv(u, v).color(r, g, b, a).uv2(15728880).endVertex();
     }
 
     @Override
@@ -56,10 +65,10 @@ public class StreakParticle extends TextureSheetParticle {
         return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 
-    public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
+    public record Provider(SpriteSet sprites, boolean cold) implements ParticleProvider<SimpleParticleType> {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
-            StreakParticle p = new StreakParticle(level, x, y, z, vx, vy, vz);
+            StreakParticle p = new StreakParticle(level, x, y, z, vx, vy, vz, cold);
             p.pickSprite(sprites);
             return p;
         }

@@ -3,6 +3,13 @@ package IGoByJake.forlornfossil;
 import IGoByJake.forlornfossil.block.BoneGateBlock;
 import IGoByJake.forlornfossil.block.CogLampBlock;
 import IGoByJake.forlornfossil.block.WindingAltarBlock;
+import IGoByJake.forlornfossil.boss.BossMove;
+import IGoByJake.forlornfossil.boss.PhasedBoss;
+import IGoByJake.forlornfossil.cratersting.Cratersting;
+import IGoByJake.forlornfossil.cratersting.Rig;
+import IGoByJake.forlornfossil.cratersting.StarMite;
+import IGoByJake.forlornfossil.cratersting.StarSeed;
+import IGoByJake.forlornfossil.cratersting.StarSpike;
 import IGoByJake.forlornfossil.entity.ClatterGear;
 import IGoByJake.forlornfossil.entity.Shardling;
 import IGoByJake.forlornfossil.fossil.FossilBoss;
@@ -11,6 +18,7 @@ import IGoByJake.forlornfossil.rail.RailPath;
 import IGoByJake.forlornfossil.smeltcoil.SerpentBody;
 import IGoByJake.forlornfossil.smeltcoil.Smeltcoil;
 import IGoByJake.forlornfossil.top.GearTopEntity;
+import IGoByJake.forlornfossil.world.CraterPlan;
 import IGoByJake.forlornfossil.world.CrustPlan;
 import IGoByJake.forlornfossil.world.ArenaPlan;
 import net.minecraft.core.BlockPos;
@@ -45,7 +53,9 @@ public final class SelfTest {
     private static final List<Step> STEPS = new ArrayList<>();
     private static int step, waited, tried;
     static final BlockPos SHELF = new BlockPos(8, -30, 408);
+    static final BlockPos CRATER = new BlockPos(8, -30, 808);
     private static Smeltcoil coil;
+    private static Cratersting scorpion;
     private static double worst;
     private static boolean begun, done;
     private static ServerLevel level;
@@ -76,13 +86,18 @@ public final class SelfTest {
             if (!begun) {
                 begun = true;
                 level = server.overworld();
-                still();
-                steps();
+                if (System.getProperty("forlornfossil.selftest").equals("cratersting")) cratersting();
+                else {
+                    still();
+                    steps();
+                    cratersting();
+                }
             }
             Step s = STEPS.get(step);
             if (waited == 0) s.start.run();
             if (boss != null && boss.move() != null) MOVES.add(boss.move().id);
             if (coil != null && coil.move() != null) MOVES.add(coil.move().id);
+            if (scorpion != null && !scorpion.isRemoved()) watch();
             boolean ok = s.until.getAsBoolean();
             if (ok || ++waited > s.most) {
                 if (waited == 0 || ok || s.most > 0) check(s.name, ok, ok ? waited + " ticks" : state());
@@ -100,6 +115,7 @@ public final class SelfTest {
     private static String state() {
         return "top " + (top == null ? "-" : top.position() + " speed " + top.speed() + " rail " + top.onRail() + " removed " + top.isRemoved())
                 + "; coil " + (coil == null ? "-" : coil.position() + " phase " + coil.phaseIndex() + " health " + coil.getHealth() + " move " + (coil.move() == null ? "none" : coil.move().id + " " + coil.stage()) + " removed " + coil.isRemoved())
+                + "; scorpion " + (scorpion == null ? "-" : scorpion.position() + " yaw " + scorpion.getYRot() + " phase " + scorpion.phaseIndex() + " health " + scorpion.getHealth() + " broken " + scorpion.broken() + " move " + (scorpion.move() == null ? "none" : scorpion.move().id + " " + scorpion.stage()) + " removed " + scorpion.isRemoved())
                 + "; boss " + (boss == null ? "-" : boss.position() + " phase " + boss.phaseIndex() + " hits " + boss.hits() + " move " + (boss.move() == null ? "none" : boss.move().id + " " + boss.stage()) + " removed " + boss.isRemoved());
     }
 
@@ -444,6 +460,243 @@ public final class SelfTest {
             rider.discard();
             rider = null;
         }, () -> coil.asleep() && coil.getHealth() == coil.getMaxHealth() && holes() == 0);
+    }
+
+    // ------------------------------------------------------------------ the Cratersting
+
+    private static final Vec3[] FEET = new Vec3[Rig.LEGS];
+    private static final boolean[] DOWN = new boolean[Rig.LEGS];
+    private static double slid, travelled, turned;
+    private static int footfalls;
+    private static Vec3 stood = Vec3.ZERO;
+    private static float faced;
+
+    private static Vec3 crater(double x, double z) {
+        return Vec3.atBottomCenterOf(CRATER).add(x, CraterPlan.height((int) Math.floor(x + 0.5), (int) Math.floor(z + 0.5)), z);
+    }
+
+    /** Every tick: does a foot that is down stay where it is, and how far does it travel for the turning it does? */
+    private static void watch() {
+        if (scorpion.move() != null) MOVES.add(scorpion.move().id);
+        for (Rig.Leg leg : scorpion.rig.legs) {
+            int i = leg.index;
+            if (FEET[i] != null && DOWN[i] && leg.down && !leg.broken && scorpion.position().distanceTo(stood) < 3) slid = Math.max(slid, FEET[i].distanceTo(leg.foot));
+            if (FEET[i] != null && !DOWN[i] && leg.down) footfalls++;
+            FEET[i] = leg.foot;
+            DOWN[i] = leg.down && !leg.broken;
+        }
+        travelled += scorpion.position().subtract(stood).horizontalDistance();
+        turned += Math.abs(net.minecraft.util.Mth.wrapDegrees(scorpion.getYRot() - faced));
+        stood = scorpion.position();
+        faced = scorpion.getYRot();
+    }
+
+    /** Stands the golem here, healthy, as its prey. */
+    private static void bait(Vec3 at) {
+        if (rider == null || rider.isRemoved()) {
+            rider = EntityType.IRON_GOLEM.create(level);
+            rider.setNoAi(true);
+            rider.moveTo(at.x, at.y, at.z);
+            level.addFreshEntity(rider);
+        }
+        rider.stopRiding();
+        rider.removeAllEffects();
+        rider.setHealth(rider.getMaxHealth());
+        rider.setDeltaMovement(Vec3.ZERO);
+        rider.moveTo(at.x, at.y, at.z);
+        if (scorpion != null) scorpion.setTarget(rider);
+    }
+
+    /** So many degrees round from its nose, so far off. */
+    private static Vec3 round(double degrees, double far) {
+        Vec3 p = scorpion.position().add(Rig.turn(scorpion.forward(), degrees).scale(far));
+        return new Vec3(p.x, scorpion.getY(), p.z);
+    }
+
+    /** How much health one blow to this part costs it. */
+    private static float cost(int part, float amount) {
+        scorpion.invulnerableTime = 0;
+        float was = scorpion.getHealth();
+        var source = level.damageSources().mobAttack(rider);
+        if (part < 0) scorpion.hurt(source, amount);
+        else scorpion.getParts()[part].hurt(source, amount);
+        return was - scorpion.getHealth();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void make(String id) {
+        try {
+            var f = PhasedBoss.class.getDeclaredField("moves");
+            f.setAccessible(true);
+            for (BossMove<?> m : (List<BossMove<?>>) f.get(scorpion)) if (m.id.equals(id)) {
+                scorpion.startMove(m);
+                return;
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        throw new IllegalStateException("no move " + id);
+    }
+
+    private static boolean during(String id, int stage) {
+        return scorpion.doing(id) && scorpion.stage().ordinal() == stage;
+    }
+
+    private static void cratersting() {
+        step("cratersting: its crater builds, with it asleep in the dust", 40, () -> {
+            int cx = CRATER.getX() >> 4, cz = CRATER.getZ() >> 4;
+            for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+                level.setChunkForced(cx + x, cz + z, true);
+                level.getChunk(cx + x, cz + z);
+            }
+            check("cratersting: crater blocks", CraterPlan.build(level, CRATER) > 10000, "");
+        }, () -> {
+            List<Cratersting> all = level.getEntitiesOfClass(Cratersting.class, new AABB(CRATER).inflate(40));
+            if (all.isEmpty()) return false;
+            scorpion = all.get(0);
+            return scorpion.asleep() && scorpion.rig.now.centre.y < CRATER.getY() + 0.3 && level.getBiome(CRATER.above(2)).is(ForlornFossil.id("still_crater"));
+        });
+        step("cratersting: keeps sleeping while you stay back", 30, () -> bait(crater(14, 0)), () -> waited == 29 && scorpion.asleep());
+        step("cratersting: wakes when you come close", 5, () -> bait(crater(6, 4)), () -> !scorpion.asleep() && scorpion.doing("wake"));
+        step("cratersting: stands up on its legs", 130, () -> { }, () -> during("wake", 2) && scorpion.rig.standing() >= 5 && scorpion.rig.now.centre.y > CRATER.getY() + 1.7);
+        step("cratersting: comes about to something behind it", 220, () -> {
+            scorpion.endMove();
+            bait(round(170, 7));
+            travelled = turned = footfalls = 0;
+            make("pivot");
+        }, () -> during("pivot", 2) && Math.abs(scorpion.gap(rider.position())) < 30);
+        step("cratersting: walked round by its feet, not spun on the spot", 0, () -> { }, () -> {
+            check("cratersting: turn numbers", true, String.format("%.0f degrees, middle travelled %.2f, %d footfalls", turned, travelled, footfalls));
+            return turned > 110 && travelled > 1.5 && footfalls >= 8;
+        });
+        step("cratersting: shell halves a blow, a leg does not", 0, () -> bait(round(90, 5)), () -> {
+            scorpion.endMove();
+            float body = cost(-1, 20), leg = cost(6, 20);
+            check("cratersting: blows of 20", true, "body " + body + " leg " + leg);
+            return body > 2 && leg > body * 1.7;
+        });
+        step("cratersting: a leg breaks and trails", 10, () -> cost(6, 20), () -> scorpion.broken() == 1 << 6 && scorpion.rig.legs[6].broken);
+        step("cratersting: three broken legs bring it down", 30, () -> {
+            for (int leg : new int[]{0, 3}) for (int i = 0; i < 2; i++) cost(leg, 20);
+        }, () -> during("collapse", 1) && scorpion.rig.now.centre.y < CRATER.getY() + 1.4);
+        step("cratersting: open, everything hurts more", 0, () -> { }, () -> cost(-1, 10) > 9);
+        step("cratersting: rises with its legs whole", 160, () -> bait(round(0, 9)), () -> during("rise", 1) && scorpion.broken() == 0);
+        step("cratersting: the claw splits the ground", 60, () -> {
+            bait(round(0, 5));
+            make("maul");
+        }, () -> level.getEntitiesOfClass(StarSpike.class, new AABB(CRATER).inflate(30)).size() >= 8);
+        step("cratersting: claws reach what stands in front", 60, () -> {
+            bait(round(5, 3.6));
+            make("swipe");
+        }, () -> rider.getHealth() < rider.getMaxHealth());
+        step("cratersting: a sting that finds only ground sticks", 90, () -> {
+            bait(round(0, 4));
+            make("sting");
+        }, () -> {
+            if (scorpion.doing("sting")) bait(round(waited / 7 % 2 == 0 ? 35 : -35, 5));
+            return during("stuck", 1) && scorpion.open();
+        });
+        step("cratersting: behind its claws nothing gets through from in front", 30, () -> {
+            bait(round(0, 5));
+            make("guard");
+        }, () -> during("guard", 1) && cost(-1, 20) == 0);
+        step("cratersting: but from behind it does", 0, () -> bait(round(180, 4)), () -> cost(-1, 20) > 2);
+        step("cratersting: vaults over its sting and lands facing back", 90, () -> {
+            Vec3 m = crater(0, 0);
+            scorpion.endMove();
+            scorpion.moveTo(m.x, m.y, m.z);
+            bait(round(0, 5));
+            stood = scorpion.position();
+            last = stood;
+            worst = 0;
+            make("vault");
+        }, () -> {
+            worst = Math.max(worst, scorpion.getY() - CRATER.getY());
+            return during("vault", 2) && scorpion.position().subtract(last).horizontalDistance() > 5 && worst > 3 && Math.abs(scorpion.gap(rider.position())) < 25 && !scorpion.noPhysics;
+        });
+        step("cratersting: two thirds health, it sheds", 200, () -> { }, () -> {
+            bait(round(0, 8));
+            if (scorpion.phaseIndex() == 0) cost(-1, 40);
+            return scorpion.phaseIndex() == 1 && during("shed", 1);
+        });
+        step("cratersting: draws a constellation", 120, () -> {
+            bait(crater(0, 0));
+            make("constellation");
+        }, () -> level.getEntitiesOfClass(StarSeed.class, new AABB(CRATER).inflate(30), s -> s.lodged() && s.other() != null).size() == 5);
+        step("cratersting: its lines burn", 60, () -> { }, () -> {
+            StarSeed s = level.getEntitiesOfClass(StarSeed.class, new AABB(CRATER).inflate(30), x -> x.other() != null).get(0);
+            Vec3 half = s.position().lerp(s.other().position(), 0.4);
+            if (rider.getHealth() == rider.getMaxHealth()) rider.moveTo(half.x, half.y, half.z);
+            return rider.getHealth() < rider.getMaxHealth() && s.state() == StarSeed.BURNING;
+        });
+        step("cratersting: a broken star takes its lines along", 0, () -> { }, () -> {
+            List<StarSeed> all = level.getEntitiesOfClass(StarSeed.class, new AABB(CRATER).inflate(30), x -> x.other() != null);
+            all.get(0).hurt(level.damageSources().mobAttack(rider), 1);
+            long left = all.stream().filter(s -> !s.isRemoved() && s.other() != null).count();
+            return all.get(0).isRemoved() && left == 3;
+        });
+        step("cratersting: shakes off its young", 60, () -> make("brood"), () -> level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(30)).size() >= 3);
+        step("cratersting: last third", 300, () -> level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(40)).forEach(Entity::discard), () -> {
+            bait(round(0, 8));
+            if (scorpion.phaseIndex() == 1 && !scorpion.doing("shed")) cost(-1, 40);
+            return scorpion.phaseIndex() == 2 && during("shed", 2);
+        });
+        step("cratersting: waltzes across the crater", 260, () -> {
+            Vec3 m = crater(-9, -9);
+            scorpion.moveTo(m.x, m.y, m.z);
+            bait(crater(6, 6));
+            last = m;
+            travelled = turned = worst = 0;
+            make("waltz");
+        }, () -> {
+            bait(crater(6, 6));
+            worst = Math.max(worst, scorpion.position().subtract(last).horizontalDistance());
+            return during("waltz", 2);
+        });
+        step("cratersting: carried round its claws, never on the spot", 0, () -> { }, () -> {
+            check("cratersting: waltz numbers", true, String.format("%.0f degrees, middle travelled %.1f, got %.1f away", turned, travelled, worst));
+            return turned > 450 && travelled > 20 && worst > 8;
+        });
+        step("cratersting: a blow to the planted claw trips it", 120, () -> make("waltz"), () -> {
+            if (during("waltz", 1)) cost(scorpion.side() > 0 ? 8 : 9, 12);
+            return scorpion.doing("collapse");
+        });
+        step("cratersting: it can be killed", 400, () -> { }, () -> {
+            bait(round(0, 8));
+            if (!scorpion.dying()) cost(-1, 40);
+            return scorpion.dying() && scorpion.doing("death");
+        });
+        step("cratersting: falls leg by leg and leaves its sting", 200, () -> { }, () -> scorpion.isRemoved()
+                && !level.getEntitiesOfClass(ItemEntity.class, new AABB(CRATER).inflate(40), e -> e.getItem().is(ForlornFossil.LODESTAR_STING.get())).isEmpty());
+        step("cratersting: a foot that is down never slid", 0, () -> { }, () -> {
+            check("cratersting: worst slide", true, "" + slid);
+            return slid < 1.0E-6;
+        });
+        step("cratersting: moves seen", 0, () -> { }, () -> {
+            check("list of the scorpion's moves", true, String.join(" ", MOVES));
+            return MOVES.containsAll(List.of("wake", "pivot", "swipe", "maul", "sting", "stuck", "guard", "vault", "constellation", "brood", "waltz", "collapse", "rise", "shed", "death"));
+        });
+        step("cratersting: chooses for itself, all round the compass", 1500, () -> {
+            CraterPlan.build(level, CRATER);
+            scorpion = level.getEntitiesOfClass(Cratersting.class, new AABB(CRATER).inflate(40)).get(0);
+            MOVES.clear();
+            bait(crater(5, 0));
+            scorpion.rouse();
+        }, () -> {
+            double a = waited * 0.012, r = 5.5 + 4 * Math.sin(waited * 0.021);
+            bait(crater(Math.cos(a) * r, Math.sin(a) * r));
+            if (waited > 0 && waited % 170 == 0) bait(round(180, 6));
+            return waited >= 1400 && MOVES.size() >= 7;
+        });
+        step("cratersting: its own choices", 0, () -> { }, () -> {
+            check("chosen", true, String.join(" ", MOVES));
+            return scorpion.position().subtract(crater(0, 0)).horizontalDistance() < Cratersting.ARENA + 3;
+        });
+        step("cratersting: left alone, it goes home, heals and sleeps", 320, () -> {
+            scorpion.setHealth(200);
+            rider.discard();
+            rider = null;
+        }, () -> scorpion.asleep() && scorpion.getHealth() == scorpion.getMaxHealth() && scorpion.position().distanceTo(crater(0, 0)) < 1);
     }
 
     /** Keeps the rider alive, riding and roughly here while waiting for the boss to do something. */

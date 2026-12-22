@@ -18,10 +18,15 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'blued': ['#0d1018', '#171d2b', '#232d40', '#334057', '#475870', '#64778c', '#8fa1ae'],
     'verd':  ['#12302e', '#1d4a44', '#2c675c', '#438676', '#63a490', '#8dc2aa', '#bfdfc8'],
     'hot':   ['#b03a10', '#dc5f16', '#f88c2c', '#ffb655', '#ffd98a', '#fff0c4', '#fffdf2'],
+    'moon':  ['#1c1b28', '#302f3f', '#4a495a', '#696877', '#8b8a95', '#aeadb3', '#d3d1cf'],
+    'dusk':  ['#0f0c1b', '#19142d', '#261e40', '#372b59', '#4c3d74', '#665491', '#8874b2'],
+    'star':  ['#33217e', '#5239b8', '#7a5fe6', '#a18fff', '#c3c4ff', '#e0ecff', '#ffffff'],
+    'rose':  ['#6e1a52', '#a82a74', '#d94c97', '#ff7fb8', '#ffb0d2', '#ffd8e9', '#fff5fa'],
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
-EMISSIVE = {'glow', 'eye', 'hot'}
+EMISSIVE = {'glow', 'eye', 'hot', 'star', 'rose'}
+SHINE = {'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
 
 
 class Part:
@@ -80,7 +85,7 @@ class Model:
                 rgb = shade(c['mat'], tone)
                 img[y:y+h, x:x+w, :3] = rgb; img[y:y+h, x:x+w, 3] = 255
                 if c['mat'] in EMISSIVE:
-                    glow[y:y+h, x:x+w, :3] = rgb; glow[y:y+h, x:x+w, 3] = 255
+                    glow[y:y+h, x:x+w, :3] = rgb * SHINE.get(c['mat'], 1); glow[y:y+h, x:x+w, 3] = 255
                 elif cracks and c['mat'] == 'mask':
                     hot = tone < -50
                     img[y:y+h, x:x+w][hot] = (247, 154, 53, 255); glow[y:y+h, x:x+w][hot] = (184, 84, 24, 255)
@@ -172,7 +177,17 @@ def paint_face(w, h, mat, style, face, seed, cracks):
     t = np.full((h, w), base) + (smooth_noise(rng, w, h, 5) - .5) * 1.9 + (rng.random((h, w)) - .5) * .45
     if face not in ('top', 'bottom'): t += .7 - 1.5 * y / max(h - 1, 1)
     edge = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y))
-    if mat in ('bone', 'old', 'mask'):
+    if mat in ('moon', 'dusk'):                                  # pocked moon rock: craters with a lit far rim
+        t += (smooth_noise(rng, w, h, 3) - .5) * 1.3
+        for _ in range(max(1, w * h // 120) if min(w, h) >= 5 else 0):
+            cx, cy, cr = rng.integers(1, w - 1), rng.integers(1, h - 1), .6 + rng.random() * min(2.0, min(w, h) / 6)
+            d = np.hypot(x - cx, y - cy); t[d <= cr] -= 1.5; t[(d > cr) & (d <= cr + 1) & (y >= cy)] += .9
+        if min(w, h) >= 5: t[edge == 0] -= .9; t[(edge == 1) & (y <= 1)] += 1.1
+    elif mat == 'star':                                           # cut crystal: slanting facets, bright edges
+        a = rng.random() * 1.2 + .4; band = np.floor((x * math.cos(a) + y * math.sin(a)) / max(2.0, min(w, h) / 2.2)).astype(int)
+        t = 2.6 + (rng.random(64)[band % 64] - .5) * 2.6 + (1 - y / max(h - 1, 1)) * 1.1
+        if min(w, h) >= 3: t[edge == 0] += 1.5
+    elif mat in ('bone', 'old', 'mask'):
         long_v = h >= w
         streak = rng.random(w if long_v else h) - .5
         t += (streak[None, :] if long_v else streak[:, None]) * 1.1

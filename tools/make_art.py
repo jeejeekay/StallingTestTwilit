@@ -86,6 +86,22 @@ def smelt_art():
     Image.fromarray(np.dstack([np.full((8, 32, 3), 255), a * 255]).astype(np.uint8)).save(f'{A}/particle/streak.png')
 
 
+def crater_art():
+    # regolith: fine grey dust with small craters, each with a lit far rim; tiles
+    rng = np.random.default_rng(61); t = 4.3 + (wrap_noise(62, 4) - .5) * 1.3 + (rng.random((16, 16)) - .5) * 1.1
+    for cx, cy, cr in ((4, 5, 2.1), (11, 11, 2.6), (13, 3, 1.2), (6, 13, 1.1), (1, 10, .9)):
+        dx, dy = (X - cx + 8) % 16 - 8, (Y - cy + 8) % 16 - 8; d = np.hypot(dx, dy); t[d <= cr] -= 1.1; t[(d <= cr) & (dy < 0)] -= .6; t[(d > cr) & (d <= cr + 1) & (dy > 0)] += .9
+    save('block', 'regolith', 'moon', t)
+    save('block', 'crater_rock', 'moon', 2.6 + (wrap_noise(63, 4) - .5) * 2.6 + (wrap_noise(64, 8) - .5) * 1.8 + (np.random.default_rng(65).random((16, 16)) - .5) * .8)
+    # star crystal: upright shards side by side, each with a lit and a shaded face
+    t = np.zeros((16, 16)); r = np.random.default_rng(66)
+    for x0, w in ((0, 5), (5, 4), (9, 4), (13, 3)):
+        b = 2.6 + r.random() * 1.2; cut = r.integers(2, 13)
+        for x in range(x0, x0 + w):
+            f = (x - x0) / (w - 1); t[:, x] = b + (1.6 if f < .4 else -.4) + (x == x0) * .9 - (x == x0 + w - 1) * 1.6; k = (cut + int(abs(f - .4) * w)) % 16; t[k, x] += 1.6; t[(k + 1) % 16, x] -= 1.1
+    save('block', 'star_crystal', 'star', t + (r.random((16, 16)) - .5) * .5)
+
+
 def item(name, rows, pal):
     im = np.zeros((16, 16, 4), np.uint8)
     for y, row in enumerate(rows):
@@ -98,6 +114,8 @@ def item(name, rows, pal):
 def items():
     B = {str(i): ('brass', i) for i in range(7)}; N = {c: ('mask', i) for i, c in enumerate('abcdefg')}
     G = {c: ('glow', i) for i, c in enumerate('hijklmn')}; I = {c: ('iron', i) for i, c in enumerate('pqrstuv')}; W = {c: ('wood', i) for i, c in enumerate('ABCDEFG')}
+    K = {c: ('star', i) for i, c in enumerate('0123456')}; Z = {c: ('dusk', i) for i, c in enumerate('abcdefg')}; Q = {c: ('rose', i) for i, c in enumerate('hijklmn')}
+    item('lodestar_sting', ['..............6.', '.............65.', '............643.', '...........542..', '..5.......543...', '..64.....klj4...', '...53..ddkmk....', '....42dfedlj....', '.....dfgfedc3...', '.....cefedcb42..', '......cdedcb.53.', '.....24ccbb...4.', '....34.bba......', '...45...........', '..56............', '................'], {**K, **Z, **Q})
     H = {c: ('hot', i) for i, c in enumerate('HIJKLMN')}; V = {c: ('verd', i) for i, c in enumerate('OPQRSTU')}
     pal = {**B, **N, **G, **I, **W, **H, **V}
     item('weld_lens', ['................', '.....STTS.......', '...STRQQRTS.....', '..SRPsttsPRQ....', '..TPsIJJIsPQ....', '.SRsIKLLKIsQP...', '.TQtJLNNLJtPO...', '.TQtJLNMLJtPO...', '.SRsIKLLKIsQO...', '..RPsIJJIsPO....', '..QQPsttsPQO....', '...PQOPPOPO.....', '.....OPPOsr.....', '..........srq...', '...........rq...', '................'], pal)
@@ -114,7 +132,7 @@ def items():
 
 
 if __name__ == '__main__':
-    blocks(); items(); smelt_art()
+    blocks(); items(); smelt_art(); crater_art()
     import glob
     fs = sorted(glob.glob(f'{A}/block/*.png')) + sorted(glob.glob(f'{A}/item/*.png'))
     s = Image.new('RGB', (8 * 136, ((len(fs) + 7) // 8) * 136), (70, 70, 80))

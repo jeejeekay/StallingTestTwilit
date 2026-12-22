@@ -146,7 +146,7 @@ public class SmeltcoilRenderer extends EntityRenderer<Smeltcoil> {
     }
 
     /** A bar of light: two crossed flat strips, both sides drawn. */
-    private static void rod(VertexConsumer out, Matrix4f m, Vec3 from, Vec3 to, Vec3 a, Vec3 b, double width, float red, float green, float blue, float alpha) {
+    static void rod(VertexConsumer out, Matrix4f m, Vec3 from, Vec3 to, Vec3 a, Vec3 b, double width, float red, float green, float blue, float alpha) {
         for (Vec3 side : new Vec3[]{a.scale(width), b.scale(width)}) {
             Vec3[] p = {from.subtract(side), from.add(side), to.add(side), to.subtract(side)};
             for (int i = 0; i < 4; i++) out.vertex(m, (float) p[i].x, (float) p[i].y, (float) p[i].z).color(red, green, blue, alpha).endVertex();

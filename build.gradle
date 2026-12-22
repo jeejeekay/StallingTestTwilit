@@ -35,13 +35,13 @@ legacyForge {
             server()
             programArgument '--nogui'
             gameDirectory = project.file('run/selftest')
-            systemProperty 'forlornfossil.selftest', 'true'
+            systemProperty 'forlornfossil.selftest', System.getenv('ONLY') ?: 'all'   // or one boss
         }
         demoClient {
             client()
             gameDirectory = project.file('run/demo')
             programArguments.addAll '--quickPlaySingleplayer', 'demo', '--width', '1280', '--height', '720'
-            systemProperty 'forlornfossil.demo', 'true'
+            systemProperty 'forlornfossil.demo', System.getenv('ONLY') ?: 'all'
         }
         configureEach {
             logLevel = org.slf4j.event.Level.INFO

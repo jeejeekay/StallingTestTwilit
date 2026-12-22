@@ -70,13 +70,18 @@ public final class CrustPlan {
             BlockState s = at(x, y, z);
             if (s != null && level.setBlock(p.setWithOffset(centre, x, y, z), s, Block.UPDATE_CLIENTS)) set++;
         }
+        colour(level, centre, "cinder_shelf");
+        Smeltcoil.lay(level, centre);
+        return set;
+    }
+
+    /** Gives the air over an arena one of this mod's biomes. */
+    static void colour(ServerLevel level, BlockPos centre, String biome) {
         var commands = level.getServer().getCommands();
         var source = level.getServer().createCommandSourceStack().withLevel(level).withSuppressedOutput();
         for (int x = -32; x < 32; x += 32) for (int z = -32; z < 32; z += 32) {
             commands.performPrefixedCommand(source, "fillbiome " + (centre.getX() + x) + " " + (centre.getY() - 8) + " " + (centre.getZ() + z) + " "
-                    + (centre.getX() + x + 31) + " " + (centre.getY() + 20) + " " + (centre.getZ() + z + 31) + " " + ForlornFossil.MODID + ":cinder_shelf");
+                    + (centre.getX() + x + 31) + " " + (centre.getY() + 20) + " " + (centre.getZ() + z + 31) + " " + ForlornFossil.MODID + ":" + biome);
         }
-        Smeltcoil.lay(level, centre);
-        return set;
     }
 }

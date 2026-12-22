@@ -4,6 +4,10 @@ import IGoByJake.forlornfossil.block.BoneGateBlock;
 import IGoByJake.forlornfossil.block.CogLampBlock;
 import IGoByJake.forlornfossil.block.WindingAltarBlock;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
+import IGoByJake.forlornfossil.cratersting.Cratersting;
+import IGoByJake.forlornfossil.cratersting.StarMite;
+import IGoByJake.forlornfossil.cratersting.StarSeed;
+import IGoByJake.forlornfossil.cratersting.StarSpike;
 import IGoByJake.forlornfossil.entity.ClatterGear;
 import IGoByJake.forlornfossil.entity.ClatterGearItem;
 import IGoByJake.forlornfossil.entity.Shardling;
@@ -92,8 +96,30 @@ public final class ForlornFossil {
     public static final RegistryObject<Block> COOLED_SLAG = block("cooled_slag", () -> new Block(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_BLACK).strength(3.0F, 12.0F).sound(SoundType.NETHER_BRICKS).lightLevel(s -> 4).requiresCorrectToolForDrops().isValidSpawn((s, l, p, t) -> false)));
 
+    /** The Cratersting's crater: soft grey dust, the rock under it, and the crystal it is grown through with. */
+    public static final RegistryObject<Block> REGOLITH = block("regolith", () -> new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_LIGHT_GRAY).strength(0.6F).sound(SoundType.SAND).isValidSpawn((s, l, p, t) -> false)));
+    public static final RegistryObject<Block> CRATER_ROCK = block("crater_rock", () -> new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.STONE).strength(2.0F, 6.0F).sound(SoundType.DEEPSLATE).requiresCorrectToolForDrops().isValidSpawn((s, l, p, t) -> false)));
+    public static final RegistryObject<Block> STAR_CRYSTAL = block("star_crystal", () -> new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_PURPLE).strength(1.5F, 3.0F).sound(SoundType.AMETHYST).lightLevel(s -> 11).requiresCorrectToolForDrops().isValidSpawn((s, l, p, t) -> false)));
+
     /** A dart of light, drawn along the way it flies. */
     public static final RegistryObject<SimpleParticleType> STREAK = PARTICLES.register("streak", () -> new SimpleParticleType(true));
+    /** The same in starlight colours. */
+    public static final RegistryObject<SimpleParticleType> STAR_STREAK = PARTICLES.register("star_streak", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<EntityType<Cratersting>> CRATERSTING = ENTITIES.register("cratersting", () ->
+            EntityType.Builder.of(Cratersting::new, MobCategory.MONSTER).sized(3.0F, 2.8F)
+                    .clientTrackingRange(10).updateInterval(1).fireImmune().build("cratersting"));
+    public static final RegistryObject<EntityType<StarSpike>> STAR_SPIKE = ENTITIES.register("star_spike", () ->
+            EntityType.Builder.<StarSpike>of(StarSpike::new, MobCategory.MISC).sized(0.9F, 1.5F)
+                    .clientTrackingRange(6).updateInterval(20).noSave().fireImmune().build("star_spike"));
+    public static final RegistryObject<EntityType<StarSeed>> STAR_SEED = ENTITIES.register("star_seed", () ->
+            EntityType.Builder.<StarSeed>of(StarSeed::new, MobCategory.MISC).sized(1.0F, 1.5F)
+                    .clientTrackingRange(8).updateInterval(1).noSave().fireImmune().build("star_seed"));
+    public static final RegistryObject<EntityType<StarMite>> STAR_MITE = ENTITIES.register("star_mite", () ->
+            EntityType.Builder.of(StarMite::new, MobCategory.MONSTER).sized(0.8F, 0.55F).clientTrackingRange(8).build("star_mite"));
 
     public static final RegistryObject<EntityType<Smeltcoil>> SMELTCOIL = ENTITIES.register("smeltcoil", () ->
             EntityType.Builder.of(Smeltcoil::new, MobCategory.MONSTER).sized(1.9F, 2.0F)
@@ -124,6 +150,9 @@ public final class ForlornFossil {
     });
     public static final RegistryObject<Item> MASK_FRAGMENT = ITEMS.register("mask_fragment", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> WELD_LENS = ITEMS.register("weld_lens", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
+    public static final RegistryObject<Item> LODESTAR_STING = ITEMS.register("lodestar_sting", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
+    public static final RegistryObject<Item> CRATERSTING_EGG = ITEMS.register("cratersting_spawn_egg", () -> new ForgeSpawnEggItem(CRATERSTING, 0x5B5A69, 0xA18FFF, new Item.Properties()));
+    public static final RegistryObject<Item> STAR_MITE_EGG = ITEMS.register("star_mite_spawn_egg", () -> new ForgeSpawnEggItem(STAR_MITE, 0x8B8A95, 0xD94C97, new Item.Properties()));
     public static final RegistryObject<Item> SMELTCOIL_EGG = ITEMS.register("smeltcoil_spawn_egg", () -> new ForgeSpawnEggItem(SMELTCOIL, 0x334057, 0x63A490, new Item.Properties()));
     public static final RegistryObject<Item> FOSSIL_EGG = ITEMS.register("forlorn_fossil_spawn_egg", () -> new ForgeSpawnEggItem(FORLORN_FOSSIL, 0xCDBB97, 0xF79A35, new Item.Properties()));
     public static final RegistryObject<Item> SHARDLING_EGG = ITEMS.register("shardling_spawn_egg", () -> new ForgeSpawnEggItem(SHARDLING, 0xB9A689, 0x7746B5, new Item.Properties()));
@@ -152,6 +181,8 @@ public final class ForlornFossil {
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(FORLORN_FOSSIL.get(), PhasedBoss.attributes().build());
         event.put(SMELTCOIL.get(), Smeltcoil.attributes().build());
+        event.put(CRATERSTING.get(), Cratersting.attributes().build());
+        event.put(STAR_MITE.get(), StarMite.attributes().build());
         event.put(SHARDLING.get(), Shardling.attributes().build());
     }
 

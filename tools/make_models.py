@@ -173,11 +173,104 @@ def smelt_tail():
     return m
 
 
+def shard(part, name, at, rot, w, h, mat='star'):
+    """A crystal standing on a surface: a square prism turned 45 degrees with a smaller one for its point."""
+    q = part.part(name, at, rot).part(name + '_p', rot=(0, 45, 0)); q.box(-w/2, -h, -w/2, w, h + 1, w, mat)
+    t = max(1, w - 2); q.box(-t/2, -h - t, -t/2, t, t, t, mat)
+
+
+def cratersting():
+    """Loose pieces, each built round its own joint: -z runs along the bone, -y is its back. The game places them (Pieces)."""
+    m = Model('cratersting', (512, 256)); r = m.root
+    p = r.part('shield')
+    p.box(-15, -7, -20, 30, 11, 36, 'moon').box(-11, 4, -19, 22, 5, 34, 'dusk').box(-7, -12, -13, 14, 6, 27, 'moon')
+    p.part('sh_star', (0, -1, -5), (0, 45, 0)).box(-15, -7, -15, 30, 9, 30, 'moon')
+    p.part('sh_crown', (0, -11, -4), (0, 45, 0)).box(-7, -3, -7, 14, 5, 14, 'moon')
+    b = p.part('sh_brow', (0, -3, -20), (12, 0, 0)); b.box(-12, -5, -8, 24, 9, 10, 'moon'); b.part('sh_nose', (0, 0, -7), (0, 45, 0)).box(-8, -4, -8, 16, 7, 16, 'moon')
+    b.box(-10, 2, -11, 20, 3, 12, 'dusk')
+    for s, n in SIDES:
+        e = p.part(f'eye_{n}', (s*4, -9.5, -17), (18, s*-14, 0)); e.box(-2.5, -2.5, -3, 5, 5, 4, 'dusk').box(-1.5, -1.5, -4, 3, 3, 2, 'rose')
+        for i in range(3): b.box(s*(8.5 + i*1.3) - 1, -4 + i*2.2, -8.8 + i*1.4, 2, 2, 2, 'rose')
+        for i, (z, h) in enumerate(((-9, 7), (0, 10), (9, 8))): shard(p, f'rim_{n}{i}', (s*13, -5, z), (0, 0, s*52), 4, h)
+        p.part(f'sh_cheek_{n}', (s*13, 0, -15), (0, s*-28, s*8)).box(-4, -5, -9, 8, 9, 18, 'moon')
+    # abdomen: three plates, each tucked under the one before
+    for i, (w, h, d) in enumerate(((32, 13, 16), (29, 12, 16), (23, 11, 15))):
+        q = r.part(f'plate{i}'); q.box(-w/2, -h + 5, -12, w, h, d, 'moon').box(-w/2 + 3, 4, -11, w - 6, 5, d - 2, 'dusk')
+        q.part(f'pl_lip{i}', (0, -h + 5, -1), (9, 0, 0)).box(-w/2 + 2, -2, -9, w - 4, 4, 10, 'moon')
+        q.part(f'pl_keel{i}', (0, -h + 4, -5), (0, 45, 0)).box(-5, -3, -5, 10, 5, 10, 'moon')
+        for s, n in SIDES:
+            q.part(f'pl_side_{n}{i}', (s*(w/2 - 1), 0, -5), (0, s*34, s*14)).box(-3, -4, -7, 7, 8, 12, 'moon')
+            shard(q, f'pl_shard_{n}{i}', (s*(w/2 - 4), -h + 6, -4), (-14, 0, s*36), 3, 7 - i)
+    # the star on its back: five petals, rock outside and crystal inside, over a warm heart
+    h = r.part('heart'); h.box(-6, -5, -6, 12, 6, 12, 'rose').part('ht_turn', rot=(0, 45, 0)).box(-6, -4, -6, 12, 5, 12, 'rose'); h.box(-9, -1, -9, 18, 3, 18, 'dusk')
+    h.part('ht_ring', rot=(0, 45, 0)).box(-9, -1, -9, 18, 3, 18, 'dusk')
+    q = r.part('petal'); q.box(-6, -4, -12, 12, 3, 13, 'moon').box(-5, -1, -12, 10, 2, 13, 'star')
+    q.part('pt_mid', (0, 0, -12), (0, 45, 0)).box(-4.2, -3.6, -4.2, 8, 3, 8, 'moon').box(-3.5, -.8, -3.5, 7, 2, 7, 'star')
+    q.part('pt_tip', (0, -1, -18), (0, 45, 0)).box(-2.5, -1.5, -2.5, 5, 2, 5, 'star'); q.box(-1.5, -6, -10, 3, 3, 9, 'moon')
+    # tail
+    q = r.part('tail'); q.box(-6, -6, -16, 12, 12, 15, 'moon').part('tl_turn', rot=(0, 0, 45)).box(-5.5, -5.5, -14, 11, 11, 12, 'moon')
+    q.box(-4, -4, -19, 8, 8, 7, 'dusk').box(-6.5, -7, -5, 13, 4, 4, 'moon')
+    shard(q, 'tl_fin', (0, -6, -7), (24, 0, 0), 4, 8)
+    for s, n in SIDES: shard(q, f'tl_side_{n}', (s*5, -4, -9), (16, 0, s*58), 2, 5)
+    q = r.part('sting'); q.box(-6, -6, -10, 12, 12, 12, 'dusk').part('st_turn', rot=(0, 0, 45)).box(-6, -6, -9, 12, 12, 10, 'dusk')
+    q.box(-3.5, -3.5, -12, 7, 7, 4, 'rose').box(-2.5, -2.5, -18, 5, 5, 8, 'star').box(-1.5, -1.5, -22, 3, 3, 5, 'star').box(-.5, -.5, -25, 1, 1, 4, 'star')
+    for i in range(4):
+        a = q.part(f'st_arm{i}', rot=(0, 0, 45 + i*90)).part(f'st_blade{i}', (0, -6, -5), (-38, 0, 0)); a.box(-2, -9, -2, 4, 10, 4, 'star').part(f'st_point{i}', (0, -9, 0), (0, 45, 0)).box(-1.5, -4, -1.5, 3, 5, 3, 'star')
+        q.part(f'st_vein{i}', rot=(0, 0, i*90)).box(-1, -6.8, -8, 2, 1, 7, 'rose')
+    # leg
+    r.part('hip').box(-5, -5, -5, 10, 10, 10, 'dusk').part('hp_turn', rot=(0, 45, 0)).box(-4.5, -4, -4.5, 9, 8, 9, 'moon')
+    q = r.part('femur'); q.box(-4, -5, -18, 8, 10, 20, 'moon').box(-3, -4, -32, 6, 8, 15, 'moon').box(-1.5, -6.5, -20, 3, 3, 16, 'moon').box(-2.5, 3, -29, 5, 3, 22, 'dusk')
+    shard(q, 'fm_knee', (0, -3, -30), (34, 0, 0), 4, 8); shard(q, 'fm_back', (0, -5, -21), (30, 0, 0), 3, 5)
+    q = r.part('tibia'); q.box(-4, -4, -4, 8, 8, 8, 'dusk').box(-3, -3.5, -20, 6, 7, 18, 'moon').box(-2.5, -3, -33, 5, 6, 14, 'moon').box(-1, -5, -18, 2, 2, 12, 'moon')
+    shard(q, 'tb_spur', (0, 3, -26), (150, 0, 0), 2, 5)
+    q = r.part('tarsus'); q.box(-3, -3, -3, 6, 6, 6, 'dusk').box(-2, -2, -13, 4, 4, 12, 'moon').box(-1.5, -1.5, -19, 3, 3, 7, 'dusk').box(-1, -1, -23, 2, 2, 5, 'star')
+    # arms
+    q = r.part('upper'); q.box(-4.5, -4.5, -4, 9, 9, 8, 'dusk').box(-3.5, -4, -23, 7, 8, 22, 'moon').box(-1.5, -6, -18, 3, 3, 12, 'moon')
+    q = r.part('fore'); q.box(-4, -4, -4, 8, 8, 8, 'dusk').box(-4.5, -4.5, -20, 9, 9, 17, 'moon').part('fr_turn', (0, 0, -11), (0, 0, 45)).box(-4.5, -4.5, -7, 9, 9, 14, 'moon')
+    shard(q, 'fr_spike', (0, -5, -12), (22, 0, 0), 4, 7); shard(q, 'fr_spike2', (0, -4, -5), (22, 0, 0), 3, 4)
+    q = r.part('maul'); q.box(-5, -5, -4, 10, 10, 7, 'dusk').box(-10, -8, -20, 20, 16, 17, 'moon').part('ml_turn', (0, 0, -11), (0, 45, 0)).box(-9, -7, -9, 18, 14, 18, 'moon')
+    f = q.part('ml_jaw', (-6, 0, -18), (0, 6, 0)); f.box(-5, -6, -14, 10, 12, 16, 'moon').box(-3, -4, -22, 7, 8, 9, 'moon').box(4, -2, -19, 2, 4, 15, 'star'); shard(f, 'ml_tip', (1, 0, -21), (90, 0, 10), 5, 4)
+    for i, (x, z, w, h, a, b) in enumerate(((-5, -12, 6, 12, -8, -24), (2, -8, 5, 9, 10, 12), (4, -15, 4, 7, -20, 26), (-7, -5, 4, 6, 22, -34))): shard(q, f'ml_growth{i}', (x, -7, z), (a, 0, b), w, h)
+    q = r.part('maul_finger'); q.box(-4, -5, -3, 8, 10, 8, 'dusk').box(-4, -5, -14, 8, 10, 13, 'moon').box(-3.5, -4, -21, 6, 8, 8, 'moon').box(-5, -2, -18, 2, 4, 14, 'star'); shard(q, 'mf_tip', (-1, 0, -20), (90, 0, -12), 4, 3)
+    q = r.part('shear'); q.box(-4, -4, -4, 8, 8, 7, 'dusk').box(-6, -6, -17, 12, 12, 14, 'moon').part('sr_turn', (0, 0, -10), (0, 45, 0)).box(-6, -5, -6, 12, 10, 12, 'moon')
+    f = q.part('sr_jaw', (4, 0, -15), (0, -5, 0)); f.box(-3, -4, -12, 6, 8, 13, 'moon').box(-2.5, -3, -22, 5, 6, 11, 'moon').box(-4, -1.5, -21, 2, 3, 18, 'star').box(-1.5, -1.5, -27, 3, 3, 6, 'star')
+    shard(q, 'sr_growth', (3, -5, -9), (16, 0, 24), 4, 7); shard(q, 'sr_growth2', (-2, -5, -5), (24, 0, -16), 3, 5)
+    q = r.part('shear_finger'); q.box(-3, -4, -3, 6, 8, 7, 'dusk').box(-2.5, -3, -13, 5, 6, 11, 'moon').box(-2, -2.5, -21, 4, 5, 9, 'moon').box(2, -1.5, -19, 2, 3, 16, 'star').box(-1, -1, -25, 2, 2, 5, 'star')
+    q = r.part('fang'); q.box(-3, -2, -3, 6, 9, 6, 'dusk').part('fg_tip', (0, 7, 0), (-20, 0, 0)).box(-2, -1, -2, 4, 5, 4, 'moon').box(-1, 3, -1, 2, 4, 2, 'star')
+    return m
+
+
+def star_spike():
+    """What breaks out of the ground when it strikes it. The ground is y = 24."""
+    m = Model('star_spike', (64, 64)); b = m.root.part('cluster', (0, 24, 0))
+    for i, (x, z, a, c, w, h) in enumerate(((0, 0, 0, 0, 7, 20), (-4, 2, 8, -20, 5, 13), (4, 1, 6, 22, 5, 14), (1, -4, 24, 4, 4, 11), (-1, 5, -24, -5, 4, 10))): shard(b, f'spike{i}', (x, 1, z), (a, 0, c), w, h)
+    return m
+
+
+def star_seed():
+    """A star lodged in the ground: a ring of points round a warm middle."""
+    m = Model('star_seed', (64, 64)); b = m.root.part('seed', (0, 12, 0)); b.box(-3, -3, -3, 6, 6, 6, 'rose').part('sd_turn', rot=(45, 45, 0)).box(-3, -3, -3, 6, 6, 6, 'rose')
+    for i in range(5): shard(b, f'point{i}', (0, 0, 0), (0, 0, i*72), 4, 11)
+    for i, a in enumerate((90, -90)): shard(b, f'pole{i}', (0, 0, 0), (a, 0, 0), 4, 7)
+    return m
+
+
+def star_mite():
+    """Its young: a five-legged star the size of a cat."""
+    m = Model('star_mite', (64, 64)); b = m.root.part('body', (0, 18.2, 0)); b.box(-3, -2, -3, 6, 4, 6, 'moon').part('mt_turn', rot=(0, 45, 0)).box(-3, -2.5, -3, 6, 4, 6, 'moon')
+    b.box(-1.5, -3.5, -1.5, 3, 2, 3, 'rose')
+    for i in range(5):
+        a = b.part(f'leg{i}', rot=(0, i*72, 0)).part(f'thigh{i}', (0, 0, -3), (-30, 0, 0)); a.box(-1.5, -1, -6, 3, 2, 7, 'moon').box(-.5, -2, -5, 1, 1, 4, 'star')
+        a.part(f'shin{i}', (0, 0, -6), (102, 0, 0)).box(-1, -1, -7, 2, 2, 7, 'dusk').box(-.5, -.5, -9, 1, 1, 3, 'star')
+    return m
+
+
 if __name__ == '__main__':
     prev = os.path.join(ROOT, 'tools/preview')
     for d in (TEX, JAVA, prev): os.makedirs(d, exist_ok=True)
     for fn, cls in ((fossil, 'FossilGeometry'), (wheel, 'WheelGeometry'), (gear_top, 'GearTopGeometry'), (shardling, 'ShardlingGeometry'),
-                    (smelt_head, 'SmeltHeadGeometry'), (smelt_segment, 'SmeltSegmentGeometry'), (smelt_tail, 'SmeltTailGeometry')):
+                    (smelt_head, 'SmeltHeadGeometry'), (smelt_segment, 'SmeltSegmentGeometry'), (smelt_tail, 'SmeltTailGeometry'),
+                    (cratersting, 'CraterstingGeometry'), (star_spike, 'StarSpikeGeometry'), (star_seed, 'StarSeedGeometry'), (star_mite, 'StarMiteGeometry')):
         m = fn(); m.pack(); tex, glow = m.paint()
         tex.save(f'{TEX}/{m.name}.png')
         if m.name != 'gear_top': glow.save(f'{TEX}/{m.name}_glow.png')
@@ -186,11 +279,12 @@ if __name__ == '__main__':
                 a, g = m.paint(c); a.save(f'{TEX}/{m.name}_cracked{c}.png'); g.save(f'{TEX}/{m.name}_cracked{c}_glow.png')
         open(f'{JAVA}/{cls}.java', 'w').write(m.java('IGoByJake.forlornfossil.client.model', cls))
         print(m.name, 'texture rows used', m.used, 'of', m.size[1], 'cubes', sum(1 for _ in m.cubes()))
+        if fn is cratersting: continue                             # loose pieces: tools/preview_sting.py puts them together
         if fn is fossil:
             v = [m.render(tex, 0, 5, 3.6, (560, 560), center=(0, -34, 0)), m.render(tex, 38, 14, 3.1, (760, 560), center=(0, -28, 0)),
                  m.render(tex, 90, 4, 3.1, (760, 560), center=(0, -28, 0)), m.render(tex, 30, 10, 3.4, (560, 560), hide=('mask',), center=(0, -28, -14))]
         else:
-            sc = {'smeltcoil_head': 9, 'smeltcoil_segment': 11, 'smeltcoil_tail': 10, 'forlorn_wheel': 5.5, 'gear_top': 18, 'shardling': 17}[m.name]; ce = {'smeltcoil_head': (0, 0, -4), 'smeltcoil_segment': (0, 0, 0), 'smeltcoil_tail': (0, 0, 6), 'forlorn_wheel': (0, -20, 0), 'gear_top': (0, 20, 0), 'shardling': (0, 13, -1)}[m.name]
+            sc = {'star_spike': 16, 'star_seed': 18, 'star_mite': 20, 'smeltcoil_head': 9, 'smeltcoil_segment': 11, 'smeltcoil_tail': 10, 'forlorn_wheel': 5.5, 'gear_top': 18, 'shardling': 17}[m.name]; ce = {'star_spike': (0, 13, 0), 'star_seed': (0, 12, 0), 'star_mite': (0, 20, 0), 'smeltcoil_head': (0, 0, -4), 'smeltcoil_segment': (0, 0, 0), 'smeltcoil_tail': (0, 0, 6), 'forlorn_wheel': (0, -20, 0), 'gear_top': (0, 20, 0), 'shardling': (0, 13, -1)}[m.name]
             v = [m.render(tex, a, p, sc, (560, 560), center=ce) for a, p in ((35, 20), (0, 5), (90, 5))]
         s = Image.new('RGB', (sum(i.width for i in v), 560)); x = 0
         for i in v: s.paste(i, (x, 0)); x += i.width

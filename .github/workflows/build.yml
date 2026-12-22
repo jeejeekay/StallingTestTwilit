@@ -1,5 +1,6 @@
 # Builds the jar and tests it, but only when asked: put [build] in the commit message, or press "Run workflow" on the
-# Actions page. Every other push is just saved, so nobody waits for small changes.
+# Actions page. Every other push is just saved, so nobody waits for small changes. Add [only cratersting] to test and
+# photograph just that boss (the others are skipped).
 #   1. Build        compiles the mod and makes the jar
 #   2. Self-test    a real dedicated server: rails, riding, ramming, all three phases, the arena
 #   3. Screenshots  a real client on a virtual screen
@@ -19,12 +20,14 @@ jobs:
     timeout-minutes: 70
     env:
       LOADER: forge
+      MESSAGE: ${{ github.event.head_commit.message }}
     steps:
       - uses: actions/checkout@v5
       - name: Results folder
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           echo "OUT=$RUNNER_TEMP/out" >> "$GITHUB_ENV"
+          echo "ONLY=$(printf '%s' "$MESSAGE" | grep -oE '\[only [a-z]+\]' | head -1 | tr -dc 'a-z ' | cut -d' ' -f2)" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4

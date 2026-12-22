@@ -164,6 +164,11 @@ public abstract class PhasedBoss extends Monster {
         return m == null ? 0 : Mth.clamp((tickCount - seenAt + partial) / Math.max(1, m.length(stage())), 0, 1);
     }
 
+    /** Ticks into the current stage, on either side. */
+    public final int stageTicks() {
+        return level().isClientSide ? tickCount - seenAt : Math.max(0, stageTick - 1);
+    }
+
     public final void startMove(BossMove<?> next) {
         if (move != null) move.stop();
         move = next;
