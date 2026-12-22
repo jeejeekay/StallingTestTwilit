@@ -9,7 +9,9 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.LightLayer;
 
 /** Two bodies, one boss: swaps to the wheel once it has curled up, and back when it unfolds. */
 public class FossilRenderer extends MobRenderer<FossilBoss, EntityModel<FossilBoss>> {
@@ -47,6 +49,14 @@ public class FossilRenderer extends MobRenderer<FossilBoss, EntityModel<FossilBo
     @Override
     public ResourceLocation getTextureLocation(FossilBoss e) {
         return showsWheel(e) ? WHEEL : BODY[cracks(e)];
+    }
+
+    /** Lit by the floor it stands on, not by the dark up at its head; and its own heart always gives a little. */
+    @Override
+    protected int getBlockLightLevel(FossilBoss e, BlockPos pos) {
+        int light = 8;
+        for (int y = 0; y <= 3; y += 3) light = Math.max(light, e.level().getBrightness(LightLayer.BLOCK, e.blockPosition().above(y)));
+        return light;
     }
 
     @Override

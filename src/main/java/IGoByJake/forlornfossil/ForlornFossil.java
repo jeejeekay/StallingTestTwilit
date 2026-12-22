@@ -75,7 +75,7 @@ public final class ForlornFossil {
     public static final RegistryObject<Block> GEAR_RAIL = block("gear_rail", () -> new Block(BlockBehaviour.Properties.of()
             .mapColor(MapColor.GOLD).strength(3.0F, 9.0F).sound(SoundType.COPPER).requiresCorrectToolForDrops().noOcclusion()));
     public static final RegistryObject<Block> COG_LAMP = block("cog_lamp", () -> new CogLampBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.GOLD).strength(2.0F, 6.0F).sound(SoundType.COPPER).lightLevel(s -> s.getValue(CogLampBlock.LIT) ? 15 : 0).isValidSpawn((s, l, p, t) -> false)));
+            .mapColor(MapColor.GOLD).strength(2.0F, 6.0F).sound(SoundType.COPPER).lightLevel(s -> s.getValue(CogLampBlock.LIT) ? 15 : 6).isValidSpawn((s, l, p, t) -> false)));
     public static final RegistryObject<Block> BONE_GATE = block("bone_gate", () -> new BoneGateBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.SAND).strength(8.0F, 1200.0F).sound(SoundType.BONE_BLOCK).requiresCorrectToolForDrops().noOcclusion()));
     public static final RegistryObject<Block> WINDING_ALTAR = block("winding_altar", () -> new WindingAltarBlock(BlockBehaviour.Properties.of()

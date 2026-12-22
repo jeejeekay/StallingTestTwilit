@@ -150,9 +150,7 @@ public final class FossilGeometry {
         PartDefinition p_head = p_neck2.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(176, 46).addBox(-9.0F, -8.0F, -14.0F, 18.0F, 14.0F, 17.0F)
                 .texOffs(132, 165).addBox(6.2F, -5.0F, -12.0F, 3.0F, 6.0F, 7.0F)
-                .texOffs(48, 179).addBox(7.4F, -3.0F, -10.0F, 2.0F, 2.0F, 3.0F)
-                .texOffs(152, 165).addBox(-9.2F, -5.0F, -12.0F, 3.0F, 6.0F, 7.0F)
-                .texOffs(58, 179).addBox(-9.4F, -3.0F, -10.0F, 2.0F, 2.0F, 3.0F), PartPose.offsetAndRotation(0.0F, -1.0F, -11.0F, 0.5934F, 0.0F, 0.0F));
+                .texOffs(152, 165).addBox(-9.2F, -5.0F, -12.0F, 3.0F, 6.0F, 7.0F), PartPose.offsetAndRotation(0.0F, -1.0F, -11.0F, 0.5934F, 0.0F, 0.0F));
         p_head.addOrReplaceChild("muzzle", CubeListBuilder.create()
                 .texOffs(0, 80).addBox(-8.0F, -6.0F, -8.0F, 16.0F, 10.0F, 16.0F), PartPose.offsetAndRotation(0.0F, 1.0F, -14.0F, 0.0F, 0.7854F, 0.0F));
         p_head.addOrReplaceChild("muzzle_tip", CubeListBuilder.create()
@@ -175,9 +173,9 @@ public final class FossilGeometry {
                 .texOffs(412, 148).addBox(-5.0F, -1.5F, -5.0F, 10.0F, 4.0F, 10.0F), PartPose.offsetAndRotation(0.0F, 1.5F, -15.0F, 0.0F, 0.7854F, 0.0F));
         PartDefinition p_mask = p_head.addOrReplaceChild("mask", CubeListBuilder.create()
                 .texOffs(466, 165).addBox(12.0F, -10.0F, -5.6F, 8.0F, 5.0F, 2.0F)
-                .texOffs(68, 179).addBox(14.0F, -9.0F, -6.2F, 4.0F, 2.0F, 1.0F)
+                .texOffs(48, 179).addBox(14.0F, -9.0F, -6.2F, 4.0F, 2.0F, 1.0F)
                 .texOffs(486, 165).addBox(-20.0F, -10.0F, -5.6F, 8.0F, 5.0F, 2.0F)
-                .texOffs(78, 179).addBox(-18.0F, -9.0F, -6.2F, 4.0F, 2.0F, 1.0F), PartPose.offsetAndRotation(0.0F, -2.0F, -25.0F, -0.1047F, 0.0F, 0.0F));
+                .texOffs(58, 179).addBox(-18.0F, -9.0F, -6.2F, 4.0F, 2.0F, 1.0F), PartPose.offsetAndRotation(0.0F, -2.0F, -25.0F, -0.1047F, 0.0F, 0.0F));
         p_mask.addOrReplaceChild("plate_main", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-19.0F, -19.0F, -4.0F, 38.0F, 38.0F, 8.0F), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.7854F));
         p_mask.addOrReplaceChild("plate_brow", CubeListBuilder.create()

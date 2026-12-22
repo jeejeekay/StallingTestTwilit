@@ -45,7 +45,7 @@ public abstract class PhasedBoss extends Monster {
 
     private List<BossPhase<?>> phases;
     private List<BossMove<?>> moves;
-    private final ServerBossEvent bar = (ServerBossEvent) new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10).setDarkenScreen(true);
+    private final ServerBossEvent bar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10);
 
     @Nullable
     private BossMove<?> move;

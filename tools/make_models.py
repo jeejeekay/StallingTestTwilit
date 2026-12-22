@@ -56,7 +56,6 @@ def fossil():
     hd.part('muzzle_tip', (0, 2, -21), (0, 45, 0)).box(-5, -4, -5, 10, 8, 10, 'mask')
     for s, n in SIDES:
         hd.box(6.2 if s > 0 else -9.2, -5, -12, 3, 6, 7, 'dark')
-        hd.box(7.4 if s > 0 else -9.4, -3, -10, 2, 2, 3, 'eye')
         for i in range(3): hd.part(f'fang_{n}{i}', (s*(8.5 - i*2.4), 6, -11 - i*3.6), (0, 45, 0)).box(-1, 0, -1, 2, 4, 2, 'mask')
     jw = hd.part('jaw', (0, 6, 0), (14, 0, 0)).box(-7, 0, -15, 14, 4, 16, 'old')
     jw.part('jaw_tip', (0, 1.5, -15), (0, 45, 0)).box(-5, -1.5, -5, 10, 4, 10, 'old')
