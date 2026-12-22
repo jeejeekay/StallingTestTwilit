@@ -68,7 +68,10 @@ public class ThrownFang extends Entity {
         since++;
         spinO = spin;
         if (state() != STUCK) spin += 0.75F;
-        if (level().isClientSide) return;
+        if (level().isClientSide) {
+            if (tickCount % 3 == 0) level().addParticle(ParticleTypes.SOUL_FIRE_FLAME, getRandomX(0.5), getY() + 0.4 + random.nextDouble() * 1.2, getRandomZ(0.5), 0, 0.03, 0);
+            return;
+        }
         if (boss == null || !boss.isAlive() || boss.asleep()) {
             discard();
             return;

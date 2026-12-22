@@ -81,6 +81,10 @@ public final class DenPlan {
             int lx = (int) Math.round(Math.cos(b) * 15.5), lz = (int) Math.round(Math.sin(b) * 15.5), low = 5 + i % 3;
             if (x == lx && z == lz && y >= low) return y == low ? Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true) : Blocks.CHAIN.defaultBlockState();
         }
+        for (int i = 0; i < 14; i++) {                             // and some set down among the rubble
+            double b = Math.PI * 2 * (i + 0.25) / 14;
+            if (y == 0 && x == (int) Math.round(Math.cos(b) * 20) && z == (int) Math.round(Math.sin(b) * 20)) return Blocks.SOUL_LANTERN.defaultBlockState();
+        }
         if (y == 0 && r > 20.6 && roll < 45 && !(z > 0 && Math.abs(x) < 4)) return (roll < 25 ? Blocks.COBBLESTONE : Blocks.MOSSY_COBBLESTONE).defaultBlockState();
         return Blocks.AIR.defaultBlockState();
     }

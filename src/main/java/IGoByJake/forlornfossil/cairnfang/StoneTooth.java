@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -65,6 +66,7 @@ public class StoneTooth extends Entity {
             return;
         }
         if (t == 1) {
+            if (level() instanceof ServerLevel l) l.sendParticles(ForlornFossil.SOUL_STREAK.get(), getX(), getY() + 0.2, getZ(), 0, (random.nextDouble() - 0.5) * 0.4, 1, (random.nextDouble() - 0.5) * 0.4, 0.35);
             playSound(SoundEvents.DEEPSLATE_BREAK, 1.3F, 0.6F + random.nextFloat() * 0.3F);
             AABB box = getBoundingBox().inflate(0.15);
             Vec3 push = way.scale(0.35).add(0, 0.6, 0);

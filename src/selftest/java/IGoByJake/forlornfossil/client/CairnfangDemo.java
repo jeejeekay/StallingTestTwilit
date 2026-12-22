@@ -88,7 +88,7 @@ final class CairnfangDemo {
         act("83_prowl", "", Hide.ALL, d(0, 0, 7), d(0, 10, -9), d(0, 0.5, 4), 20, 7, 8);
         act("84_bare", "", 0, d(0, 0, 9), quarter, mid, 8, 6, 2);
         act("85_leap", "leap", Hide.ALL, d(0, 0, 10), d(-12, 4, 5), d(0, 2, 5), 18, 6, 5);
-        act("86_rake", "rake", Hide.ALL, d(0, 0, 5), d(-5, 4, 10), d(0, 1.5, 2.5), 13, 4, 6);
+        act("86_rake", "rake", Hide.ALL, d(0, 0, 5), d(-5, 4, 10), d(0, 1.5, 2.5), 14, 4, 6);
         act("87_charge", "charge", Hide.ALL, d(-7, 0, 14), d(3, 5, 13), d(-4, 1, 6), 24, 6, 6);
         act("88_furrow", "furrow", Hide.ALL, d(0, 0, 10), d(-10, 4, 6), d(0, 1.5, 5), 17, 6, 5);
         act("89_snapside", "snapside", Hide.ALL, d(2, 0, 0), d(6, 3, 5), d(0, 1.5, 0), 12, 5, 2);

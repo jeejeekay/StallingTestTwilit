@@ -35,7 +35,7 @@ public final class CairnfangTest {
     static Cairnfang beast;
     private static IronGolem prey;
     private static double slid, bent, travelled, turned, twirl;
-    private static int steps, count;
+    private static int steps, count, jumped;
     private static float was, faced;
     private static Vec3 stood = Vec3.ZERO;
 
@@ -135,7 +135,9 @@ public final class CairnfangTest {
     static void watch() {
         if (beast == null || beast.isRemoved()) return;
         if (beast.move() != null) MOVES.add(beast.move().id);
-        boolean moved = beast.position().distanceTo(stood) > 3;
+        if (beast.position().distanceTo(stood) > 2 || Math.abs(Mth.wrapDegrees(beast.getYRot() - faced)) > 30) jumped = 4;      // put there by a check, not walked
+        else if (jumped > 0) jumped--;
+        boolean moved = jumped > 0;
         for (Gait.Leg leg : beast.gait.legs) {
             int i = leg.index;
             if (PAW[i] != null && DOWN[i] && leg.down && !moved) slid = Math.max(slid, PAW[i].distanceTo(leg.foot));

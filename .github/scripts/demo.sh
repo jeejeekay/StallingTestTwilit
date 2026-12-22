@@ -24,9 +24,9 @@ export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_GL_VERSION_OVERRIDE=
 Xvfb :99 -screen 0 1280x720x24 +extension GLX +render -nolisten tcp > /dev/null 2>&1 &
 export DISPLAY=:99
 sleep 2
-timeout 900 ./gradlew runDemoClient --console=plain > "$RUNNER_TEMP/demo-run.log" 2>&1 &
+timeout 1700 ./gradlew runDemoClient --console=plain > "$RUNNER_TEMP/demo-run.log" 2>&1 &
 pid=$!
-for i in $(seq 1 90); do sleep 10; kill -0 $pid 2>/dev/null || break; [ "$i" = 30 ] && import -window root "$OUT/at-5-minutes.png" 2>/dev/null; done
+for i in $(seq 1 175); do sleep 10; kill -0 $pid 2>/dev/null || break; [ "$i" = 30 ] && import -window root "$OUT/at-5-minutes.png" 2>/dev/null; done
 tail -120 "$RUNNER_TEMP/demo-run.log" > "$OUT/demo-run.log"
 grep -nE "forlornfossil|Exception|ERROR|FATAL|Caused by|WARN" "$RUNNER_TEMP/demo-run.log" | head -150 > "$OUT/demo-notable.log"
 for f in run/demo/screenshots/*.png; do [ -f "$f" ] && convert "$f" -quality 88 "$OUT/shots/$(basename "${f%.png}").jpg"; done

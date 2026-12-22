@@ -569,6 +569,7 @@ public class Cairnfang extends PhasedBoss {
             if (source.getEntity() != null) rouse();
             return false;
         }
+        if (doing("shed")) return false;                                              // nobody skips a third of it
         Entity by = source.getDirectEntity();
         Vec3 from = by instanceof Projectile ? by.position() : source.getSourcePosition();
         if (from == null) return wounded(source, amount);

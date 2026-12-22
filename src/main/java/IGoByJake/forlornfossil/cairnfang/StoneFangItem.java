@@ -32,7 +32,7 @@ public class StoneFangItem extends SwordItem {
         if (!player.onGround()) return InteractionResultHolder.pass(stack);
         if (!level.isClientSide) {
             Vec3 way = Vec3.directionFromRotation(0, player.getYRot());
-            for (int i = 0; i < TEETH; i++) StoneTooth.raise(player, player.position().add(way.scale(1.6 + i * 1.15)), way, 2 + i * 2, 0.65F + i * 0.04F);
+            for (int i = 0; i < TEETH; i++) StoneTooth.raise(player, player.position().add(way.scale(1.6 + i * 1.15)), way, 2 + i * 2, 0.95F + i * 0.05F);
             level.playSound(null, player.blockPosition(), SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1.5F, 0.5F);
             player.getCooldowns().addCooldown(this, WAIT);
             stack.hurtAndBreak(2, player, p -> p.broadcastBreakEvent(hand));

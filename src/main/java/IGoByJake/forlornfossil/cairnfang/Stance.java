@@ -45,7 +45,7 @@ public final class Stance {
                 } else crouch(c, 0.7 * in);
             }
             case "rake" -> {
-                double turn = stage == 0 ? -72 * in : stage == 1 ? rake(t) : 60 * in;
+                double turn = stage == 0 ? -72 * Gait.ease(t / 14) : stage == 1 ? rake(t) : 60 * in;
                 c.glance = turn;
                 c.tilt = -turn * 0.55;
                 c.head = new Vec3(-turn / 72 * 0.35, stage == 1 ? -0.35 : 0.15, 1.05);

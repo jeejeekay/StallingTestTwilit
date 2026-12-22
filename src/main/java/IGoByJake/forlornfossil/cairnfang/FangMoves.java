@@ -50,7 +50,7 @@ final class FangMoves {
         float gap = boss.gap(e.position());
         boolean before = Math.abs(gap) < 50, legs = boss.has(Hide.HAUNCHES), shoulders = boss.has(Hide.SHOULDERS);
         List<BossMove<?>> can = new ArrayList<>();
-        add(can, rake, far < 6.2 && before ? 6 : 0);
+        add(can, rake, far < 6.2 && before ? 7 : far < 12 ? 3 : 0);
         add(can, snapside, far < 4.6 && !before && boss.has(gap < 0 ? Hide.LEFT : Hide.RIGHT) ? 8 : 0);
         add(can, leap, legs && far > 5 && far < 16 ? 5 : 0);
         add(can, charge, shoulders && far > 6 ? 4 : 0);
@@ -59,7 +59,7 @@ final class FangMoves {
         add(can, howl, boss.has(Hide.MANE) && (boss.embers() > 0 || loose > 3) ? 5 : 0);
         add(can, scatter, phase >= 1 && boss.worn() >= 4 && boss.tickCount - scattered > 600 ? 9 : 0);
         add(can, gnaw, phase >= 1 && boss.embers() > 0 && boss.worn() <= 6 ? 7 : 0);
-        add(can, hurl, phase == 2 && boss.fangs() == 3 && far > 6 ? 5 : 0);
+        add(can, hurl, phase == 2 && boss.fangs() == 3 && far > 5 ? 8 : 0);
         return can.isEmpty() ? null : can.get(boss.getRandom().nextInt(can.size()));
     }
 
@@ -198,12 +198,20 @@ final class FangMoves {
     /** Both swords, one way and then the other. A shield held up to it stops it dead. */
     private final class Rake extends Move {
         Rake() {
-            super("rake", 15, 24, 14);
+            super("rake", 44, 24, 14);
         }
 
+        /** Runs up to them first; the cut starts once they are in reach, or not at all. */
         @Override
         public void windup(int t) {
-            boss.turnTo(prey(), 7);
+            Vec3 at = prey();
+            double far = at.subtract(boss.position()).horizontalDistance();
+            if (far > 4.6) boss.run(at, 0.5, 9);
+            else boss.turnTo(at, 8);
+            boss.lookAt = at;
+            if (t == 2) boss.say(SoundEvents.WOLF_GROWL, 2.5F, 0.75F);
+            if (t >= 14 && far < 5.4 && Math.abs(boss.gap(at)) < 40) boss.nextStage();
+            else if (t == 43 && far > 7) boss.endMove();
         }
 
         @Override
@@ -310,7 +318,7 @@ final class FangMoves {
                 Vec3 way = boss.forward().yRot((float) Math.toRadians((r - (rows - 1) / 2.0) * 24));
                 for (int i = 0; i < 12; i++) {
                     Vec3 at = from.add(way.scale(1 + i * 1.25)).add(way.z * Math.sin(i * 1.9) * 0.35, 0, -way.x * Math.sin(i * 1.9) * 0.35);
-                    if (at.subtract(boss.middle()).horizontalDistance() < Cairnfang.ARENA + 2) StoneTooth.raise(boss, at, way, 4 + i * 2, 0.75F + i * 0.045F);
+                    if (at.subtract(boss.middle()).horizontalDistance() < Cairnfang.ARENA + 2) StoneTooth.raise(boss, at, way, 4 + i * 2, 1.05F + i * 0.05F);
                 }
             }
         }
@@ -502,7 +510,7 @@ final class FangMoves {
             }
             if (k == 14 && boss.phaseIndex() == 2) for (int i = -1; i <= 1; i++) {
                 Vec3 way = boss.forward().yRot((float) Math.toRadians(i * 40));
-                for (int j = 0; j < 3; j++) StoneTooth.raise(boss, boss.gait.now.head.add(way.scale(1.5 + j * 1.3)), way, 3 + j * 2, 0.8F);
+                for (int j = 0; j < 3; j++) StoneTooth.raise(boss, boss.gait.now.head.add(way.scale(1.5 + j * 1.3)), way, 3 + j * 2, 1.1F);
             }
         }
 

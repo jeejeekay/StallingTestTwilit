@@ -61,10 +61,16 @@ For another many-legged boss: copy `Rig`, change the hip and rest places and the
 ## Long bodies
 `SerpentBody` is a chain that goes exactly where the head went, so it follows it through its own hole, and can knot up for a thrash. `Smeltcoil.swim(point, speed, turn, weave)` steers the head with weight: it can only turn so tightly. `SerpentPart` makes each segment hittable.
 
+## Four legs and a spine
+`cairnfang/Gait` does for a running animal what `Rig` does for a crawling one. The shoulders lead and the hips are **towed** behind them, so the back bends through every turn; it leans into the turn, more the faster it goes; paws that are down stay down; slow it walks, faster it trots, flat out it bounds. `Cairnfang.run(point, speed, turn)` gathers speed, turns less tightly the faster it is, and digs in and slides when the point is far round to the side. `Stance` turns the move under way into cues, `Bones` puts the model on the joints. All plain maths.
+
+## Armour that is alive
+`Hide` is a list of seats on the body. Each has a bit in a synced number: set = someone sits there. A blow goes to the seat nearest the attacker; the entity (`Cairnling`) only exists while it is off. `Hide.MANE`, `SHOULDERS`... are groups of seats, and `FangMoves.next()` asks `has(group)` before offering a move, so what is stripped changes the fight without any extra states.
+
 ## A different key item
 Hits come in through `PhasedBoss.rammedBy(GearTopEntity, rider)`. For another tool, add a method like it that checks `phase().zones()` and calls `hitBy`.
 
 `ArenaControl` (gates, lamps, wall rails) only looks for blocks near the boss's home, so it works in any room.
 
 ## Testing
-`src/selftest` plays the whole fight on a real server at every GitHub build (only commits with `[build]` in the message are built; `[build] [only cratersting]` tests just that boss), and `client/Demo` photographs each pose. Both are left out of the jar. Results: the branch `ci-out/main`.
+`src/selftest` plays the whole fight on a real server at every GitHub build (only commits with `[build]` in the message are built; `[build] [only cratersting]` or `[only cairnfang]` tests just that boss), and `client/Demo` photographs each pose. Both are left out of the jar. Results: the branch `ci-out/main`.

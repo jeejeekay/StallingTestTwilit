@@ -1,6 +1,6 @@
 # Forlorn Fossil
 
-A Minecraft **Forge 1.20.1** mod with three bosses so far. Ride the **Gear Top** along brass rails and take apart the **Forlorn Fossil**, a three-phase boss that is beaten by hitting the right place at the right speed, not by wearing down a health bar. No other mods needed.
+A Minecraft **Forge 1.20.1** mod with four bosses so far. Ride the **Gear Top** along brass rails and take apart the **Forlorn Fossil**, a three-phase boss that is beaten by hitting the right place at the right speed, not by wearing down a health bar. No other mods needed.
 
 ## The Gear Top
 A cog you stand on. Use it to get on, sneak to get off (the item comes back).
@@ -29,7 +29,7 @@ If everyone dies or leaves, it goes back to sleep and gives the key back.
 It drops the **Hollow Heart** (held in the off hand, the Gear Top is 20% faster) and Mask Fragments (no use yet).
 
 ## The Smeltcoil
-A foundry machine grown into a snake, asleep in the lava under a crust of basalt. Walk out over the middle and it wakes. It has ordinary health: any weapon hurts it, when it can be reached. `/forlornfossil arena smeltcoil` builds its flat test arena, the Cinder Shelf (its own biome included). It does not generate in the world yet.
+A foundry machine of dark gunmetal and red heat grown into a snake, asleep in the lava under a crust of basalt. Walk out over the middle and it wakes. It has ordinary health: any weapon hurts it, when it can be reached. `/forlornfossil arena smeltcoil` builds its flat test arena, the Cinder Shelf (its own biome included). It does not generate in the world yet.
 
 - **In the air** it circles and fires a weld beam: a thin line follows you, locks, then burns. Pillars stop it.
 - **It dive bombs** a ring of fire, crashes, and lies there thrashing. Harmless. Hit it.
@@ -55,14 +55,38 @@ A scorpion grown out of moon rock and star crystal, asleep in the dust of its cr
 
 If everyone leaves, it goes home, heals and sleeps. It drops the Lodestar Sting (no use yet).
 
+## Cairnfang
+A dire wolf of withered bone with two stone swords for teeth. What looks like its fur is twelve smaller wolves holding on. `/forlornfossil arena cairnfang` builds its den, the Cairn Den (own biome included); it does not generate in the world yet. Walk up to the heap in the middle and it wakes. Any weapon works.
+
+**Its hide is its armour.** A blow lands on the wolf nearest you, and after a few it lets go and becomes a real enemy, a Cairnling. Only where the hide is gone does a blow reach the beast. From the front its swords turn everything aside.
+
+**Its hide is also what it can do.** Strip a part and that is gone:
+
+| Part | Lets it |
+|---|---|
+| Mane | howl killed wolves back up |
+| Shoulders | charge |
+| Ribs | bite whoever stands beside it |
+| Haunches | leap |
+
+With less on, it moves faster and fights with stone instead.
+
+- **Killed wolves leave an ember in a cairn.** Hit or touch the cairn to put it out, or the wolf comes back. Loose wolves climb back on when they can.
+- **Openings:** get it to charge into a cairn (its swords stick), meet a rake with a raised shield, or outlast its four crossing cuts. Then blows from any side count, and shake wolves off twice as fast.
+- **From two thirds health** the whole hide can let go at once and hunt as a pack, and it eats embers to grow its hide again. Hurt it or snuff the cairn to stop that.
+- **In the last third** it throws one of its swords. Break it while it stands in the ground and that sword is gone, and that side of its face is open.
+
+If everyone leaves, it heals, the cairns are stacked again and it goes back to sleep. It drops the **Stone Fang**, a heavy sword that raises a row of stone teeth when used, and cairns.
+
 ## Changing things without code
 - Minions: the entity tag `forlornfossil:fossil_minions` (one is picked at random). The Shardling is a stand-in; put another mod's mob in the tag to use it instead.
 - More rails: the block tag `forlornfossil:gear_rails`.
 - What the Smeltcoil can drill through: the block tag `forlornfossil:smeltcoil_breaks`.
+- What falls apart when Cairnfang runs a cairn down: the block tag `forlornfossil:cairnfang_breaks`.
 - Where the fossil's hall generates: the biome tag `forlornfossil:has_structure/hollow_gearworks`, and `worldgen/structure_set/hollow_gearworks.json` for how often.
 
 ## Commands (operators)
-`/forlornfossil arena` builds the hall around you, `/forlornfossil arena smeltcoil` the Cinder Shelf, `/forlornfossil arena cratersting` the Still Crater, `/forlornfossil wake` wakes the boss here, `/forlornfossil phase 1-3` jumps to a phase.
+`/forlornfossil arena` builds the hall around you, `/forlornfossil arena smeltcoil` the Cinder Shelf, `/forlornfossil arena cairnfang` the Cairn Den, `/forlornfossil arena cratersting` the Still Crater, `/forlornfossil wake` wakes the boss here, `/forlornfossil phase 1-3` jumps to a phase.
 
 ## For making more bosses
 See [docs/MAKING-A-BOSS.md](docs/MAKING-A-BOSS.md).

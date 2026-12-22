@@ -129,7 +129,7 @@ public final class ForlornFossil {
     public static final RegistryObject<EntityType<Cairnling>> CAIRNLING = ENTITIES.register("cairnling", () ->
             EntityType.Builder.of(Cairnling::new, MobCategory.MONSTER).sized(0.7F, 0.95F).clientTrackingRange(8).build("cairnling"));
     public static final RegistryObject<EntityType<StoneTooth>> STONE_TOOTH = ENTITIES.register("stone_tooth", () ->
-            EntityType.Builder.<StoneTooth>of(StoneTooth::new, MobCategory.MISC).sized(0.8F, 1.5F)
+            EntityType.Builder.<StoneTooth>of(StoneTooth::new, MobCategory.MISC).sized(0.9F, 1.8F)
                     .clientTrackingRange(6).updateInterval(20).noSave().fireImmune().build("stone_tooth"));
     public static final RegistryObject<EntityType<ThrownFang>> THROWN_FANG = ENTITIES.register("thrown_fang", () ->
             EntityType.Builder.<ThrownFang>of(ThrownFang::new, MobCategory.MISC).sized(0.7F, 1.6F)
