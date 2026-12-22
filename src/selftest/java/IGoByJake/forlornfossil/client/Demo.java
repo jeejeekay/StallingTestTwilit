@@ -37,7 +37,7 @@ public final class Demo {
     private static int at = -1, ticks, idle;
     private static FossilBoss boss;
 
-    private record Shot(String name, int wait, Consumer<ServerPlayer> set) {
+    private record Shot(String name, int hold, Consumer<ServerPlayer> set) {
     }
 
     private Demo() {
@@ -61,7 +61,7 @@ public final class Demo {
             }
             Shot s = SHOTS.get(at);
             if (ticks == 0) mc.getSingleplayerServer().execute(() -> s.set.accept(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)));
-            if (++ticks >= s.wait) {
+            if (++ticks >= s.hold) {
                 Screenshot.grab(mc.gameDirectory, s.name + ".png", mc.getMainRenderTarget(), m -> { });
                 ticks = 0;
                 if (++at >= SHOTS.size()) {
