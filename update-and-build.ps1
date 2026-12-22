@@ -2,7 +2,7 @@
 #   .\update-and-build.ps1                     -> jar in .\jars
 #   .\update-and-build.ps1 -Mods "<folder>"    -> also puts it in that mods folder (replacing the old one)
 # Put this file alone in an empty folder: the code goes into .\1.20.1 next to it.
-param([string]$Mods = "")
+param([string]$Mods = "", [switch]$NoPause)
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $code = Join-Path $here "1.20.1"
@@ -12,7 +12,8 @@ try {
     else { cmd /c "git -C `"$code`" pull --ff-only 2>&1" }
     if ($LASTEXITCODE -ne 0) { throw "git failed (see above)" }
     Push-Location $code
-    try { cmd /c "gradlew.bat build --console=plain 2>&1" } finally { Pop-Location }
+    # --no-daemon: a Gradle daemon left running would keep this script waiting for ever when its output goes to a file
+    try { cmd /c "gradlew.bat build --no-daemon --console=plain 2>&1" } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw "the build failed (see above)" }
     $jars = Join-Path $here "jars"
     New-Item -ItemType Directory -Force $jars | Out-Null
@@ -25,4 +26,4 @@ try {
     Write-Host "Done: $($jar.Name)" -ForegroundColor Green
 } catch { Write-Host "FAILED: $_" -ForegroundColor Red }
 Stop-Transcript | Out-Null
-Read-Host "Press Enter to close"
+if (-not $NoPause) { Read-Host "Press Enter to close" }
