@@ -51,14 +51,15 @@ public final class SelfTest {
     public static final BlockPos CENTRE = new BlockPos(8, 0, 8);
     private static final List<String> LINES = new ArrayList<>();
     private static final List<Step> STEPS = new ArrayList<>();
-    private static int step, waited, tried;
+    private static int step, tried;
+    static int waited;
     static final BlockPos SHELF = new BlockPos(8, -30, 408);
     static final BlockPos CRATER = new BlockPos(8, -30, 808);
     private static Smeltcoil coil;
     private static Cratersting scorpion;
     private static double worst;
     private static boolean begun, done;
-    private static ServerLevel level;
+    static ServerLevel level;
     private static IronGolem rider;
     private static GearTopEntity top;
     private static FossilBoss boss;
@@ -69,12 +70,12 @@ public final class SelfTest {
     private record Step(String name, Runnable start, BooleanSupplier until, int most) {
     }
 
-    private static void check(String name, boolean ok, String detail) {
+    static void check(String name, boolean ok, String detail) {
         LINES.add((ok ? "PASS " : "FAIL ") + name + (detail.isEmpty() ? "" : "  (" + detail + ")"));
         System.out.println("[selftest] " + LINES.get(LINES.size() - 1));
     }
 
-    private static void step(String name, int most, Runnable start, BooleanSupplier until) {
+    static void step(String name, int most, Runnable start, BooleanSupplier until) {
         STEPS.add(new Step(name, start, until, most));
     }
 
@@ -86,11 +87,14 @@ public final class SelfTest {
             if (!begun) {
                 begun = true;
                 level = server.overworld();
-                if (System.getProperty("forlornfossil.selftest").equals("cratersting")) cratersting();
+                String only = System.getProperty("forlornfossil.selftest");
+                if (only.equals("cratersting")) cratersting();
+                else if (only.equals("cairnfang")) CairnfangTest.steps();
                 else {
                     still();
                     steps();
                     cratersting();
+                    CairnfangTest.steps();
                 }
             }
             Step s = STEPS.get(step);
@@ -98,6 +102,7 @@ public final class SelfTest {
             if (boss != null && boss.move() != null) MOVES.add(boss.move().id);
             if (coil != null && coil.move() != null) MOVES.add(coil.move().id);
             if (scorpion != null && !scorpion.isRemoved()) watch();
+            CairnfangTest.watch();
             boolean ok = s.until.getAsBoolean();
             if (ok || ++waited > s.most) {
                 check(s.name, ok, ok ? waited + " ticks" : state());
@@ -116,7 +121,7 @@ public final class SelfTest {
         return "top " + (top == null ? "-" : top.position() + " speed " + top.speed() + " rail " + top.onRail() + " removed " + top.isRemoved())
                 + "; coil " + (coil == null ? "-" : coil.position() + " phase " + coil.phaseIndex() + " health " + coil.getHealth() + " move " + (coil.move() == null ? "none" : coil.move().id + " " + coil.stage()) + " removed " + coil.isRemoved())
                 + "; scorpion " + (scorpion == null ? "-" : scorpion.position() + " yaw " + scorpion.getYRot() + " phase " + scorpion.phaseIndex() + " health " + scorpion.getHealth() + " broken " + scorpion.broken() + " move " + (scorpion.move() == null ? "none" : scorpion.move().id + " " + scorpion.stage()) + " removed " + scorpion.isRemoved())
-                + "; boss " + (boss == null ? "-" : boss.position() + " phase " + boss.phaseIndex() + " hits " + boss.hits() + " move " + (boss.move() == null ? "none" : boss.move().id + " " + boss.stage()) + " removed " + boss.isRemoved());
+                + "; boss " + (boss == null ? "-" : boss.position() + " phase " + boss.phaseIndex() + " hits " + boss.hits() + " move " + (boss.move() == null ? "none" : boss.move().id + " " + boss.stage()) + " removed " + boss.isRemoved()) + CairnfangTest.state();
     }
 
     private static void end(MinecraftServer server) {

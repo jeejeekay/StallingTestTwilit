@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ember=false": {
+      "model": "forlornfossil:block/cairn"
+    },
+    "ember=true": {
+      "model": "forlornfossil:block/cairn_ember"
+    }
+  }
+}

@@ -78,7 +78,7 @@ def smelt_art():
     # cooled slag: near-black crust, hot in the cracks
     t = 2.4 + (wrap_noise(41, 4) - .5) * 3 + (np.random.default_rng(42).random((16, 16)) - .5) * 1.2
     n = wrap_noise(43, 4) + wrap_noise(44, 8) * .7; hot = abs(n - .85) < .045
-    rgb = STONE[np.clip(np.round(t), 0, 6).astype(int)] * [.72, .74, .86]; rgb = np.where(hot[..., None], RAMPS['hot'][np.clip(np.round(1 + wrap_noise(45, 4) * 3), 0, 6).astype(int)], rgb)
+    rgb = STONE[np.clip(np.round(t), 0, 6).astype(int)] * [.72, .74, .86]; rgb = np.where(hot[..., None], RAMPS['ember'][np.clip(np.round(1 + wrap_noise(45, 4) * 3), 0, 6).astype(int)], rgb)
     Image.fromarray(rgb.astype(np.uint8)).save(f'{A}/block/cooled_slag.png')
     # streak particle: a white dart, tinted in code
     os.makedirs(f'{A}/particle', exist_ok=True); y, x = np.mgrid[0:8, 0:32]
@@ -102,6 +102,16 @@ def crater_art():
     save('block', 'star_crystal', 'star', t + (r.random((16, 16)) - .5) * .5)
 
 
+def den_art():
+    # fieldstone, knapped and lichened; with an ember inside it glows out of the cracks
+    t = 3.0 + (wrap_noise(71, 4) - .5) * 2.8 + (wrap_noise(72, 8) - .5) * 1.4 + (np.random.default_rng(73).random((16, 16)) - .5) * 1.0
+    n = wrap_noise(74, 4) + wrap_noise(75, 8) * .7; crack = abs(n - .85) < .05; t[crack] = .3; save('block', 'cairn', 'cairn', t)
+    rgb = RAMPS['cairn'][np.clip(np.round(t - .4), 0, 6).astype(int)]; hot = abs(n - .85) < .085; core = np.clip(np.round(5.6 - abs(n - .85) * 46), 1, 6).astype(int)
+    Image.fromarray(np.where(hot[..., None], RAMPS['soul'][core], rgb).astype(np.uint8)).save(f'{A}/block/cairn_ember.png')
+    C = {str(i): ('cairn', i) for i in range(7)}; F = {c: ('fur', i) for i, c in enumerate('abcdefg')}; S = {c: ('soul', i) for i, c in enumerate('hijklmn')}
+    item('stone_fang', ['.............66.', '............6541', '...........65431', '..........65431.', '.........65421..', '........654310..', '.......65431....', '......654321....', '..2..65431......', '..32.5431.......', '...3243l1.......', '...e3lk0........', '..dfb233........', '.cec...32.......', '.db......2......', '..a.............'], {**C, **F, **S})
+
+
 def item(name, rows, pal):
     im = np.zeros((16, 16, 4), np.uint8)
     for y, row in enumerate(rows):
@@ -116,7 +126,7 @@ def items():
     G = {c: ('glow', i) for i, c in enumerate('hijklmn')}; I = {c: ('iron', i) for i, c in enumerate('pqrstuv')}; W = {c: ('wood', i) for i, c in enumerate('ABCDEFG')}
     K = {c: ('star', i) for i, c in enumerate('0123456')}; Z = {c: ('dusk', i) for i, c in enumerate('abcdefg')}; Q = {c: ('rose', i) for i, c in enumerate('hijklmn')}
     item('lodestar_sting', ['..............6.', '.............65.', '............643.', '...........542..', '..5.......543...', '..64.....klj4...', '...53..ddkmk....', '....42dfedlj....', '.....dfgfedc3...', '.....cefedcb42..', '......cdedcb.53.', '.....24ccbb...4.', '....34.bba......', '...45...........', '..56............', '................'], {**K, **Z, **Q})
-    H = {c: ('hot', i) for i, c in enumerate('HIJKLMN')}; V = {c: ('verd', i) for i, c in enumerate('OPQRSTU')}
+    H = {c: ('ember', i) for i, c in enumerate('HIJKLMN')}; V = {c: ('bronzed', i) for i, c in enumerate('OPQRSTU')}
     pal = {**B, **N, **G, **I, **W, **H, **V}
     item('weld_lens', ['................', '.....STTS.......', '...STRQQRTS.....', '..SRPsttsPRQ....', '..TPsIJJIsPQ....', '.SRsIKLLKIsQP...', '.TQtJLNNLJtPO...', '.TQtJLNMLJtPO...', '.SRsIKLLKIsQO...', '..RPsIJJIsPO....', '..QQPsttsPQO....', '...PQOPPOPO.....', '.....OPPOsr.....', '..........srq...', '...........rq...', '................'], pal)
     item('gear_top', ['................', '................', '.....15..52.....', '..14.5664464.21.', '..255EFFFFEE431.', '.1.5EFFGGFFED31.',
@@ -132,7 +142,7 @@ def items():
 
 
 if __name__ == '__main__':
-    blocks(); items(); smelt_art(); crater_art()
+    blocks(); items(); smelt_art(); crater_art(); den_art()
     import glob
     fs = sorted(glob.glob(f'{A}/block/*.png')) + sorted(glob.glob(f'{A}/item/*.png'))
     s = Image.new('RGB', (8 * 136, ((len(fs) + 7) // 8) * 136), (70, 70, 80))

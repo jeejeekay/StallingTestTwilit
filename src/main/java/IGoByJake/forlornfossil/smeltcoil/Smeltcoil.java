@@ -77,6 +77,7 @@ public class Smeltcoil extends PhasedBoss {
         noCulling = true;
         setNoGravity(true);
         xpReward = 400;
+        barColour(net.minecraft.world.BossEvent.BossBarColor.RED);
     }
 
     public static AttributeSupplier.Builder attributes() {

@@ -1,6 +1,8 @@
 package IGoByJake.forlornfossil.client;
 
 import IGoByJake.forlornfossil.ForlornFossil;
+import IGoByJake.forlornfossil.client.model.CairnfangGeometry;
+import IGoByJake.forlornfossil.client.model.CairnlingGeometry;
 import IGoByJake.forlornfossil.client.model.CraterstingGeometry;
 import IGoByJake.forlornfossil.client.model.FossilGeometry;
 import IGoByJake.forlornfossil.client.model.GearTopGeometry;
@@ -11,6 +13,7 @@ import IGoByJake.forlornfossil.client.model.SmeltTailGeometry;
 import IGoByJake.forlornfossil.client.model.StarMiteGeometry;
 import IGoByJake.forlornfossil.client.model.StarSeedGeometry;
 import IGoByJake.forlornfossil.client.model.StarSpikeGeometry;
+import IGoByJake.forlornfossil.client.model.StoneToothGeometry;
 import IGoByJake.forlornfossil.client.model.WheelGeometry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
@@ -25,7 +28,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class ClientSetup {
     static final ModelLayerLocation FOSSIL = layer("forlorn_fossil"), WHEEL = layer("forlorn_wheel"), TOP = layer("gear_top"), SHARDLING = layer("shardling"),
             SMELT_HEAD = layer("smeltcoil_head"), SMELT_SEGMENT = layer("smeltcoil_segment"), SMELT_TAIL = layer("smeltcoil_tail"),
-            CRATERSTING = layer("cratersting"), STAR_SPIKE = layer("star_spike"), STAR_SEED = layer("star_seed"), STAR_MITE = layer("star_mite");
+            CRATERSTING = layer("cratersting"), STAR_SPIKE = layer("star_spike"), STAR_SEED = layer("star_seed"), STAR_MITE = layer("star_mite"),
+            CAIRNFANG = layer("cairnfang"), CAIRNLING = layer("cairnling"), STONE_TOOTH = layer("stone_tooth");
 
     private ClientSetup() {
     }
@@ -47,6 +51,9 @@ public final class ClientSetup {
         event.registerLayerDefinition(STAR_SPIKE, StarSpikeGeometry::create);
         event.registerLayerDefinition(STAR_SEED, StarSeedGeometry::create);
         event.registerLayerDefinition(STAR_MITE, StarMiteGeometry::create);
+        event.registerLayerDefinition(CAIRNFANG, CairnfangGeometry::create);
+        event.registerLayerDefinition(CAIRNLING, CairnlingGeometry::create);
+        event.registerLayerDefinition(STONE_TOOTH, StoneToothGeometry::create);
     }
 
     @SubscribeEvent
@@ -60,13 +67,18 @@ public final class ClientSetup {
         event.registerEntityRenderer(ForlornFossil.STAR_SPIKE.get(), StarRenderers.Spike::new);
         event.registerEntityRenderer(ForlornFossil.STAR_SEED.get(), StarRenderers.Seed::new);
         event.registerEntityRenderer(ForlornFossil.STAR_MITE.get(), StarMiteRenderer::new);
+        event.registerEntityRenderer(ForlornFossil.CAIRNFANG.get(), CairnfangRenderer::new);
+        event.registerEntityRenderer(ForlornFossil.CAIRNLING.get(), CairnlingRenderer::new);
+        event.registerEntityRenderer(ForlornFossil.STONE_TOOTH.get(), StoneRenderers.Tooth::new);
+        event.registerEntityRenderer(ForlornFossil.THROWN_FANG.get(), StoneRenderers.Fang::new);
         event.registerEntityRenderer(ForlornFossil.CLATTER_GEAR_ENTITY.get(), ThrownItemRenderer::new);
     }
 
     @SubscribeEvent
     public static void particles(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(ForlornFossil.STREAK.get(), s -> new StreakParticle.Provider(s, false));
-        event.registerSpriteSet(ForlornFossil.STAR_STREAK.get(), s -> new StreakParticle.Provider(s, true));
+        event.registerSpriteSet(ForlornFossil.STREAK.get(), s -> new StreakParticle.Provider(s, 0));
+        event.registerSpriteSet(ForlornFossil.STAR_STREAK.get(), s -> new StreakParticle.Provider(s, 1));
+        event.registerSpriteSet(ForlornFossil.SOUL_STREAK.get(), s -> new StreakParticle.Provider(s, 2));
     }
 
     @SubscribeEvent

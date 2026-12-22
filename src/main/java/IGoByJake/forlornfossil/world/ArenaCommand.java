@@ -12,7 +12,7 @@ import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 
-/** For building and testing: /forlornfossil arena [smeltcoil | cratersting] | wake | phase 1-3. Operators only. */
+/** For building and testing: /forlornfossil arena [smeltcoil | cratersting | cairnfang] | wake | phase 1-3. Operators only. */
 public final class ArenaCommand {
     private ArenaCommand() {
     }
@@ -33,6 +33,11 @@ public final class ArenaCommand {
                     BlockPos at = BlockPos.containing(c.getSource().getPosition());
                     int n = CraterPlan.build(c.getSource().getLevel(), at);
                     c.getSource().sendSuccess(() -> Component.translatable("command.forlornfossil.arena_cratersting", n), true);
+                    return n;
+                })).then(Commands.literal("cairnfang").executes(c -> {
+                    BlockPos at = BlockPos.containing(c.getSource().getPosition());
+                    int n = DenPlan.build(c.getSource().getLevel(), at);
+                    c.getSource().sendSuccess(() -> Component.translatable("command.forlornfossil.arena_cairnfang", n), true);
                     return n;
                 })))
                 .then(Commands.literal("wake").executes(c -> {

@@ -22,10 +22,18 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'dusk':  ['#0f0c1b', '#19142d', '#261e40', '#372b59', '#4c3d74', '#665491', '#8874b2'],
     'star':  ['#33217e', '#5239b8', '#7a5fe6', '#a18fff', '#c3c4ff', '#e0ecff', '#ffffff'],
     'rose':  ['#6e1a52', '#a82a74', '#d94c97', '#ff7fb8', '#ffb0d2', '#ffd8e9', '#fff5fa'],
+    'gunmetal': ['#0b0a0d', '#161418', '#242126', '#353035', '#494245', '#615857', '#83776f'],
+    'bronzed':  ['#150f10', '#231819', '#352425', '#4b3431', '#64473f', '#836053', '#a68271'],
+    'ember':    ['#5a0b0d', '#961515', '#d0261c', '#f64c2f', '#ff855a', '#ffc4a0', '#fff1e4'],
+    'wither':   ['#0d0c0f', '#18161a', '#262329', '#37333a', '#4d474c', '#6a6161', '#93877e'],
+    'ash':      ['#231f24', '#3b353a', '#585056', '#7a7071', '#9d918c', '#bfb3a7', '#ddd2c2'],
+    'fur':      ['#0b0a0f', '#14131a', '#1f1d26', '#2c2934', '#3b3745', '#4e4958', '#676170'],
+    'cairn':    ['#262a29', '#393f3c', '#505753', '#69716b', '#858d84', '#a3aa9f', '#c3c9bc'],
+    'soul':     ['#0c4650', '#127079', '#1da2a2', '#41cec3', '#86ead9', '#c6f8eb', '#f2fffb'],
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
-EMISSIVE = {'glow', 'eye', 'hot', 'star', 'rose'}
+EMISSIVE = {'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul'}
 SHINE = {'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
 
 
@@ -187,7 +195,15 @@ def paint_face(w, h, mat, style, face, seed, cracks):
         a = rng.random() * 1.2 + .4; band = np.floor((x * math.cos(a) + y * math.sin(a)) / max(2.0, min(w, h) / 2.2)).astype(int)
         t = 2.6 + (rng.random(64)[band % 64] - .5) * 2.6 + (1 - y / max(h - 1, 1)) * 1.1
         if min(w, h) >= 3: t[edge == 0] += 1.5
-    elif mat in ('bone', 'old', 'mask'):
+    elif mat == 'fur':                                            # rough coat: broken strands, darker at the roots
+        a = x if h >= w else y; b = y if h >= w else x
+        t = base - 1.0 + (rng.random((max(w, h) + 1, 7))[a, (b // 3) % 7] - .5) * 3.0 + (rng.random((h, w)) - .5) * .8 - (b % 3 == 2) * .7
+    elif mat == 'cairn':                                          # knapped stone: flat scars with a bright lip
+        cell = rng.integers(0, 5, (h // 4 + 2, w // 4 + 2)); sk = (x + (y // 3)) // 4, (y + (x // 5)) // 4
+        t = base - .4 + (cell[sk[1] % cell.shape[0], sk[0] % cell.shape[1]] - 2) * .75 + (rng.random((h, w)) - .5) * .6
+        t[((x + y // 3) % 4 == 0)] += .55
+        if min(w, h) >= 4: t[edge == 0] += .9; t[(y == h - 1)] -= 1.6
+    elif mat in ('bone', 'old', 'mask', 'wither', 'ash'):
         long_v = h >= w
         streak = rng.random(w if long_v else h) - .5
         t += (streak[None, :] if long_v else streak[:, None]) * 1.1
@@ -205,7 +221,7 @@ def paint_face(w, h, mat, style, face, seed, cracks):
             for _ in range(int(max(w, h) * .7)):
                 if 0 <= int(px) < w and 0 <= int(py) < h: t[int(py), int(px)] = -100
                 a += (rng.random() - .5) * 1.3; px += math.cos(a); py += math.sin(a)
-    elif mat in ('brass', 'iron', 'blued', 'verd'):
+    elif mat in ('brass', 'iron', 'blued', 'verd', 'gunmetal', 'bronzed'):
         if min(w, h) >= 3: t[edge == 0] += .9; t[(y == h - 1) | (x == w - 1)] -= 1.7
         t += ((x + y) % 7 == 0) * .5
         if min(w, h) >= 8:

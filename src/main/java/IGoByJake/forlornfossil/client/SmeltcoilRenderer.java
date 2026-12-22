@@ -123,25 +123,25 @@ public class SmeltcoilRenderer extends EntityRenderer<Smeltcoil> {
         way = way.scale(1 / length);
         Vec3 a = way.cross(Math.abs(way.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize(), b = way.cross(a);
         if (aiming) {
-            rod(out, m, from, to, a, b, 0.025, 1F, 0.75F, 0.35F, 0.35F + 0.3F * Mth.sin(age * 2.5F));
+            rod(out, m, from, to, a, b, 0.025, 1F, 0.25F, 0.18F, 0.35F + 0.3F * Mth.sin(age * 2.5F));
             return;
         }
         double throb = 1 + Math.sin(age * 2.9) * 0.12;
-        rod(out, m, from, to, a, b, 0.10 * throb, 1F, 0.98F, 0.9F, 0.95F);
-        rod(out, m, from, to, a, b, 0.24 * throb, 1F, 0.62F, 0.2F, 0.35F);
+        rod(out, m, from, to, a, b, 0.10 * throb, 1F, 0.93F, 0.88F, 0.95F);
+        rod(out, m, from, to, a, b, 0.24 * throb, 1F, 0.16F, 0.1F, 0.45F);
         int steps = Math.max(4, (int) (length * 1.6));
         for (int strand = 0; strand < 2; strand++) {
             Vec3 last = null;
             for (int i = 0; i <= steps; i++) {
                 double f = i / (double) steps, turn = f * length * 1.5 - age * 1.1 + strand * Math.PI, r = 0.34 * Math.min(1, Math.min(f, 1 - f) * 8 + 0.15);
                 Vec3 p = from.add(way.scale(length * f)).add(a.scale(Math.cos(turn) * r)).add(b.scale(Math.sin(turn) * r));
-                if (last != null) rod(out, m, last, p, a, b, 0.045, strand == 0 ? 1F : 0.55F, strand == 0 ? 0.7F : 0.95F, strand == 0 ? 0.25F : 0.8F, 0.8F);
+                if (last != null) rod(out, m, last, p, a, b, 0.045, strand == 0 ? 1F : 0.75F, strand == 0 ? 0.42F : 0.05F, strand == 0 ? 0.28F : 0.1F, 0.8F);
                 last = p;
             }
         }
         for (int i = 0; i < 3; i++) {                                   // a flare where it bites
             double s = 0.5 + i * 0.35 + Math.sin(age * 2 + i) * 0.1;
-            rod(out, m, to.subtract(way.scale(0.15)), to, a, b, s, 1F, 0.7F, 0.3F, 0.4F - i * 0.1F);
+            rod(out, m, to.subtract(way.scale(0.15)), to, a, b, s, 1F, 0.3F, 0.16F, 0.4F - i * 0.1F);
         }
     }
 

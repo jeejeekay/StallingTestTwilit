@@ -57,10 +57,14 @@ public final class Demo {
             if (mc.screen != null) mc.setScreen(null);
             if (at < 0) {
                 if (++ticks < 100) return;
-                if (System.getProperty("forlornfossil.demo").equals("cratersting")) cratersting();
+                String only = System.getProperty("forlornfossil.demo");
+                if (only.equals("cratersting")) cratersting();
+                else if (only.equals("cairnfang")) CairnfangDemo.script();
+                else if (only.equals("smeltcoil")) smeltcoil();
                 else {
                     script();
                     cratersting();
+                    CairnfangDemo.script();
                 }
                 at = 0;
                 ticks = 0;
@@ -103,13 +107,13 @@ public final class Demo {
         return Vec3.atBottomCenterOf(SelfTest.CENTRE).add(x, y, z);
     }
 
-    private static void look(ServerPlayer p, Vec3 from, Vec3 to) {
+    static void look(ServerPlayer p, Vec3 from, Vec3 to) {
         Vec3 d = to.subtract(from);
         p.stopRiding();
         p.teleportTo(p.serverLevel(), from.x, from.y - 1.62, from.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())));
     }
 
-    private static void shot(String name, int wait, Consumer<ServerPlayer> set) {
+    static void shot(String name, int wait, Consumer<ServerPlayer> set) {
         SHOTS.add(new Shot(name, wait, set));
     }
 
@@ -261,7 +265,7 @@ public final class Demo {
 
     private static void smeltcoil() {
         shot("30_shelf", 120, p -> {
-            boss.discard();
+            if (boss != null) boss.discard();
             p.setGameMode(GameType.SPECTATOR);
             look(p, s(0, 14, 34), s(0, 0, 0));
         });

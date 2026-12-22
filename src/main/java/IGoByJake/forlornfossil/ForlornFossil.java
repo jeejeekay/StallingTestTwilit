@@ -1,9 +1,15 @@
 package IGoByJake.forlornfossil;
 
 import IGoByJake.forlornfossil.block.BoneGateBlock;
+import IGoByJake.forlornfossil.block.CairnBlock;
 import IGoByJake.forlornfossil.block.CogLampBlock;
 import IGoByJake.forlornfossil.block.WindingAltarBlock;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
+import IGoByJake.forlornfossil.cairnfang.Cairnfang;
+import IGoByJake.forlornfossil.cairnfang.Cairnling;
+import IGoByJake.forlornfossil.cairnfang.StoneFangItem;
+import IGoByJake.forlornfossil.cairnfang.StoneTooth;
+import IGoByJake.forlornfossil.cairnfang.ThrownFang;
 import IGoByJake.forlornfossil.cratersting.Cratersting;
 import IGoByJake.forlornfossil.cratersting.StarMite;
 import IGoByJake.forlornfossil.cratersting.StarSeed;
@@ -65,6 +71,8 @@ public final class ForlornFossil {
     public static final TagKey<Block> GEAR_RAILS = TagKey.create(Registries.BLOCK, id("gear_rails"));
     /** What the Smeltcoil can drill through. */
     public static final TagKey<Block> SMELTCOIL_BREAKS = TagKey.create(Registries.BLOCK, id("smeltcoil_breaks"));
+    /** What falls apart when Cairnfang runs into a cairn. */
+    public static final TagKey<Block> CAIRNFANG_BREAKS = TagKey.create(Registries.BLOCK, id("cairnfang_breaks"));
     /** What the fossil calls up out of the dust. One is picked at random each time. */
     public static final TagKey<EntityType<?>> MINIONS = TagKey.create(Registries.ENTITY_TYPE, id("fossil_minions"));
 
@@ -104,10 +112,28 @@ public final class ForlornFossil {
     public static final RegistryObject<Block> STAR_CRYSTAL = block("star_crystal", () -> new Block(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_PURPLE).strength(1.5F, 3.0F).sound(SoundType.AMETHYST).lightLevel(s -> 11).requiresCorrectToolForDrops().isValidSpawn((s, l, p, t) -> false)));
 
+    /** Stacked stones over a dead wolf of Cairnfang's; lit while its ember is in there. */
+    public static final RegistryObject<Block> CAIRN = block("cairn", () -> new CairnBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE).lightLevel(s -> s.getValue(CairnBlock.EMBER) ? 9 : 0).noOcclusion().isValidSpawn((s, l, p, t) -> false)));
+
     /** A dart of light, drawn along the way it flies. */
     public static final RegistryObject<SimpleParticleType> STREAK = PARTICLES.register("streak", () -> new SimpleParticleType(true));
     /** The same in starlight colours. */
     public static final RegistryObject<SimpleParticleType> STAR_STREAK = PARTICLES.register("star_streak", () -> new SimpleParticleType(true));
+    /** And in the colours of soul fire. */
+    public static final RegistryObject<SimpleParticleType> SOUL_STREAK = PARTICLES.register("soul_streak", () -> new SimpleParticleType(true));
+
+    public static final RegistryObject<EntityType<Cairnfang>> CAIRNFANG = ENTITIES.register("cairnfang", () ->
+            EntityType.Builder.of(Cairnfang::new, MobCategory.MONSTER).sized(2.4F, 2.8F)
+                    .clientTrackingRange(10).updateInterval(1).fireImmune().build("cairnfang"));
+    public static final RegistryObject<EntityType<Cairnling>> CAIRNLING = ENTITIES.register("cairnling", () ->
+            EntityType.Builder.of(Cairnling::new, MobCategory.MONSTER).sized(0.7F, 0.95F).clientTrackingRange(8).build("cairnling"));
+    public static final RegistryObject<EntityType<StoneTooth>> STONE_TOOTH = ENTITIES.register("stone_tooth", () ->
+            EntityType.Builder.<StoneTooth>of(StoneTooth::new, MobCategory.MISC).sized(0.8F, 1.5F)
+                    .clientTrackingRange(6).updateInterval(20).noSave().fireImmune().build("stone_tooth"));
+    public static final RegistryObject<EntityType<ThrownFang>> THROWN_FANG = ENTITIES.register("thrown_fang", () ->
+            EntityType.Builder.<ThrownFang>of(ThrownFang::new, MobCategory.MISC).sized(0.7F, 1.6F)
+                    .clientTrackingRange(8).updateInterval(1).noSave().fireImmune().build("thrown_fang"));
 
     public static final RegistryObject<EntityType<Cratersting>> CRATERSTING = ENTITIES.register("cratersting", () ->
             EntityType.Builder.of(Cratersting::new, MobCategory.MONSTER).sized(3.0F, 2.8F)
@@ -151,9 +177,12 @@ public final class ForlornFossil {
     public static final RegistryObject<Item> MASK_FRAGMENT = ITEMS.register("mask_fragment", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> WELD_LENS = ITEMS.register("weld_lens", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
     public static final RegistryObject<Item> LODESTAR_STING = ITEMS.register("lodestar_sting", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
+    public static final RegistryObject<Item> STONE_FANG = ITEMS.register("stone_fang", () -> new StoneFangItem(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
+    public static final RegistryObject<Item> CAIRNFANG_EGG = ITEMS.register("cairnfang_spawn_egg", () -> new ForgeSpawnEggItem(CAIRNFANG, 0x262329, 0x41CEC3, new Item.Properties()));
+    public static final RegistryObject<Item> CAIRNLING_EGG = ITEMS.register("cairnling_spawn_egg", () -> new ForgeSpawnEggItem(CAIRNLING, 0x1F1D26, 0x9D918C, new Item.Properties()));
     public static final RegistryObject<Item> CRATERSTING_EGG = ITEMS.register("cratersting_spawn_egg", () -> new ForgeSpawnEggItem(CRATERSTING, 0x5B5A69, 0xA18FFF, new Item.Properties()));
     public static final RegistryObject<Item> STAR_MITE_EGG = ITEMS.register("star_mite_spawn_egg", () -> new ForgeSpawnEggItem(STAR_MITE, 0x8B8A95, 0xD94C97, new Item.Properties()));
-    public static final RegistryObject<Item> SMELTCOIL_EGG = ITEMS.register("smeltcoil_spawn_egg", () -> new ForgeSpawnEggItem(SMELTCOIL, 0x334057, 0x63A490, new Item.Properties()));
+    public static final RegistryObject<Item> SMELTCOIL_EGG = ITEMS.register("smeltcoil_spawn_egg", () -> new ForgeSpawnEggItem(SMELTCOIL, 0x353035, 0xD0261C, new Item.Properties()));
     public static final RegistryObject<Item> FOSSIL_EGG = ITEMS.register("forlorn_fossil_spawn_egg", () -> new ForgeSpawnEggItem(FORLORN_FOSSIL, 0xCDBB97, 0xF79A35, new Item.Properties()));
     public static final RegistryObject<Item> SHARDLING_EGG = ITEMS.register("shardling_spawn_egg", () -> new ForgeSpawnEggItem(SHARDLING, 0xB9A689, 0x7746B5, new Item.Properties()));
 
@@ -181,6 +210,8 @@ public final class ForlornFossil {
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(FORLORN_FOSSIL.get(), PhasedBoss.attributes().build());
         event.put(SMELTCOIL.get(), Smeltcoil.attributes().build());
+        event.put(CAIRNFANG.get(), Cairnfang.attributes().build());
+        event.put(CAIRNLING.get(), Cairnling.attributes().build());
         event.put(CRATERSTING.get(), Cratersting.attributes().build());
         event.put(STAR_MITE.get(), StarMite.attributes().build());
         event.put(SHARDLING.get(), Shardling.attributes().build());

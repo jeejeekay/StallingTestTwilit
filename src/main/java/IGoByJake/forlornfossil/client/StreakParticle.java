@@ -15,11 +15,12 @@ import org.joml.Vector3f;
 
 /** A dart of light: stretched along its flight, white-hot at the head, cooling from yellow to red as it slows. */
 public class StreakParticle extends TextureSheetParticle {
-    private final boolean cold;
+    /** 0 fire, 1 starlight, 2 soul fire. */
+    private final int hue;
 
-    protected StreakParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, boolean cold) {
+    protected StreakParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, int hue) {
         super(level, x, y, z);
-        this.cold = cold;
+        this.hue = hue;
         xd = vx;
         yd = vy;
         zd = vz;
@@ -45,10 +46,15 @@ public class StreakParticle extends TextureSheetParticle {
         float age = (this.age + partial) / lifetime, a = Mth.clamp((1 - age) * 1.6F, 0, 1);
         float g = Mth.clamp(1.0F - age * 0.85F, 0.15F, 1), b = Mth.clamp(0.85F - age * 1.9F, 0.05F, 1);
         float r = 1;
-        if (cold) {                                                // starlight: white, then lilac, then deep violet
+        if (hue == 1) {                                                // starlight: white, then lilac, then deep violet
             r = Mth.clamp(1.0F - age * 0.7F, 0.3F, 1);
             g = Mth.clamp(1.0F - age * 1.1F, 0.12F, 1);
             b = 1;
+        }
+        if (hue == 2) {                                            // soul fire: white, then teal, then deep blue-green
+            r = Mth.clamp(0.9F - age * 1.6F, 0.08F, 1);
+            g = Mth.clamp(1.0F - age * 0.6F, 0.3F, 1);
+            b = Mth.clamp(1.0F - age * 0.45F, 0.4F, 1);
         }
         Vector3f[] p = {new Vector3f(tail).sub(side), new Vector3f(tail).add(side), new Vector3f(at).add(side), new Vector3f(at).sub(side)};
         float[] u = {getU0(), getU0(), getU1(), getU1()}, v = {getV0(), getV1(), getV1(), getV0()};
@@ -65,10 +71,10 @@ public class StreakParticle extends TextureSheetParticle {
         return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 
-    public record Provider(SpriteSet sprites, boolean cold) implements ParticleProvider<SimpleParticleType> {
+    public record Provider(SpriteSet sprites, int hue) implements ParticleProvider<SimpleParticleType> {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
-            StreakParticle p = new StreakParticle(level, x, y, z, vx, vy, vz, cold);
+            StreakParticle p = new StreakParticle(level, x, y, z, vx, vy, vz, hue);
             p.pickSprite(sprites);
             return p;
         }
