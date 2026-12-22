@@ -40,6 +40,15 @@ final class Slam extends BossMove<MyBoss> {
 }
 ```
 
+## Two kinds of boss
+- **Beaten by hits** (the fossil): `hitsNeeded`, zones and `rammed()`. Weapons glance off.
+- **Ordinary health** (the Smeltcoil): override `woundable()` to true, give each phase an `until()` (the share of health that ends it), and `sheltered()` for when it is out of reach. A killing blow calls `beaten()`, which plays the death move and then `finish()`.
+
+A fight that follows a pattern overrides `BossPhase.choose()` and names the next move from `lastMove()` (see `SmeltMoves.after`) instead of using weights.
+
+## Long bodies
+`SerpentBody` is a chain that goes exactly where the head went, so it follows it through its own hole, and can knot up for a thrash. `Smeltcoil.swim(point, speed, turn, weave)` steers the head with weight: it can only turn so tightly. `SerpentPart` makes each segment hittable.
+
 ## A different key item
 Hits come in through `PhasedBoss.rammedBy(GearTopEntity, rider)`. For another tool, add a method like it that checks `phase().zones()` and calls `hitBy`.
 

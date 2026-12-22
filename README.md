@@ -1,6 +1,6 @@
 # Forlorn Fossil
 
-A Minecraft **Forge 1.20.1** mod. Ride the **Gear Top** along brass rails and take apart the **Forlorn Fossil**, a three-phase boss that is beaten by hitting the right place at the right speed, not by wearing down a health bar. No other mods needed.
+A Minecraft **Forge 1.20.1** mod with two bosses so far. Ride the **Gear Top** along brass rails and take apart the **Forlorn Fossil**, a three-phase boss that is beaten by hitting the right place at the right speed, not by wearing down a health bar. No other mods needed.
 
 ## The Gear Top
 A cog you stand on. Use it to get on, sneak to get off (the item comes back).
@@ -28,13 +28,26 @@ If everyone dies or leaves, it goes back to sleep and gives the key back.
 
 It drops the **Hollow Heart** (held in the off hand, the Gear Top is 20% faster) and Mask Fragments (no use yet).
 
+## The Smeltcoil
+A foundry machine grown into a snake, asleep in the lava under a crust of basalt. Walk out over the middle and it wakes. It has ordinary health: any weapon hurts it, when it can be reached. `/forlornfossil arena smeltcoil` builds its flat test arena, the Cinder Shelf (its own biome included). It does not generate in the world yet.
+
+- **In the air** it circles and fires a weld beam: a thin line follows you, locks, then burns. Pillars stop it.
+- **It dive bombs** a ring of fire, crashes, and lies there thrashing. Harmless. Hit it.
+- **It burrows** head first through the crust, leaving a hole, and hunts you from below: heat, smoke and embers come up over it. When a ring boils under you, move.
+- **It breaches**, sweeps its beam round itself (right underneath or far out is safe), snaps at anyone close, and dives again.
+- **From two thirds health** it stitches in and out of the crust, sends a false trail (the real one has embers), and spits slag that sets over old holes. **Slag is harder than its drill:** get it to breach under a plug and it is wedged, taking half as much damage again.
+- **In the last third** it closes a ring round you with its whole body. Slip through behind the tail.
+
+If everyone leaves, it mends the crust and goes back to sleep. It drops the Weld Lens (no use yet).
+
 ## Changing things without code
 - Minions: the entity tag `forlornfossil:fossil_minions` (one is picked at random). The Shardling is a stand-in; put another mod's mob in the tag to use it instead.
 - More rails: the block tag `forlornfossil:gear_rails`.
-- Where it generates: the biome tag `forlornfossil:has_structure/hollow_gearworks`, and `worldgen/structure_set/hollow_gearworks.json` for how often.
+- What the Smeltcoil can drill through: the block tag `forlornfossil:smeltcoil_breaks`.
+- Where the fossil's hall generates: the biome tag `forlornfossil:has_structure/hollow_gearworks`, and `worldgen/structure_set/hollow_gearworks.json` for how often.
 
 ## Commands (operators)
-`/forlornfossil arena` builds the hall around you, `/forlornfossil wake` wakes the boss here, `/forlornfossil phase 1-3` jumps to a phase.
+`/forlornfossil arena` builds the hall around you, `/forlornfossil arena smeltcoil` the Cinder Shelf, `/forlornfossil wake` wakes the boss here, `/forlornfossil phase 1-3` jumps to a phase.
 
 ## For making more bosses
 See [docs/MAKING-A-BOSS.md](docs/MAKING-A-BOSS.md).

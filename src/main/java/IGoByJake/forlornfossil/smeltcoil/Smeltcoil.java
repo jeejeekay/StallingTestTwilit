@@ -171,6 +171,7 @@ public class Smeltcoil extends PhasedBoss {
     }
 
     public void rouse() {
+        phase();                                                 // makes its moves, the first time
         entityData.set(ASLEEP, false);
         showBar(true);
         showProgress();

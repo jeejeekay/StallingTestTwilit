@@ -74,12 +74,12 @@ public final class SerpentBody {
         coiled = true;
         System.arraycopy(now, 0, before, 0, SEGMENTS);
         for (int i = 0; i < SEGMENTS; i++) {
-            double turn = 0.9 + i * 0.52 + Math.sin(time * 0.23 + i * 0.35) * 0.55 * wild;
-            double out = 1.7 + i * 0.17 + Math.sin(time * 0.37 + i * 0.8) * 0.8 * wild;
+            double turn = 0.9 + i * 0.52 + Math.sin(time * 0.27 + i * 0.45) * 0.8 * wild + Math.sin(time * 0.11) * 0.7 * wild;
+            double out = 1.7 + i * 0.17 + Math.sin(time * 0.41 + i * 0.75) * 1.35 * wild;
             double whip = i > SEGMENTS - 6 ? (i - SEGMENTS + 6) * 0.55 : 0;           // the tail beats the ground
-            double up = 0.75 + Math.max(0, Math.sin(time * 0.55 - i * 0.7)) * (0.8 + whip) * wild;
+            double up = 0.75 + Math.max(0, Math.sin(time * 0.6 - i * 0.62)) * (1.7 + whip) * wild;
             Vec3 goal = new Vec3(centre.x + Math.cos(turn) * out, ground + up, centre.z + Math.sin(turn) * out);
-            Vec3 to = now[i].lerp(goal, 0.22);
+            Vec3 to = now[i].lerp(goal, 0.3);
             Vec3 lead = i == 0 ? head : now[i - 1];                                    // never lets go of the piece in front
             Vec3 gap = to.subtract(lead);
             double far = gap.length();

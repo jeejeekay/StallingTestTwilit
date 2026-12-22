@@ -385,7 +385,15 @@ public final class SelfTest {
         step("smeltcoil: the Gear Top is an ordinary hit on it", 30, () -> {
             coil.invulnerableTime = 0;
             worst = coil.getHealth();
-            ride(coil.position().add(9, 0.1, 0), new Vec3(-1, 0, 0));
+            for (int turn = 0; turn < 360; turn += 30) {                     // from a side with no pillar in the way
+                Vec3 out = new Vec3(1, 0, 0).yRot((float) Math.toRadians(turn));
+                Vec3 at = new Vec3(coil.getX(), SHELF.getY() + 0.1, coil.getZ());
+                boolean clear = true;
+                for (double d = 4.5; d <= 9.5; d += 0.5) clear &= level.noCollision(AABB.ofSize(at.add(out.scale(d)).add(0, 0.5, 0), 1.2, 0.8, 1.2)) && !level.getBlockState(BlockPos.containing(at.add(out.scale(d))).below()).isAir();
+                if (!clear) continue;
+                ride(at.add(out.scale(9)), out.scale(-1));
+                break;
+            }
         }, () -> coil.getHealth() < worst - 5);
         step("smeltcoil: burrows, leaving another hole", 200, () -> worst = holes(), () -> {
             stand(shelf(6, 0, 3));

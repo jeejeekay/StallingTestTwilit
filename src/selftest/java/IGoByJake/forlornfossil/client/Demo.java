@@ -294,7 +294,8 @@ public final class Demo {
             bait.moveTo(s(-8, 0, -4));
             look(p, s(-1, 6, 13), s(-3, 0, 0));
         });
-        shot("45_breach_or_near", 40, p -> { });
+        shot("44b_wake", 22, p -> { });
+        shot("45_breach_or_near", 34, p -> { });
         shot("46_sweep", 55, p -> { });
         shot("47_after", 26, p -> { });
         shot("48_constrict", 95, p -> {
