@@ -120,5 +120,77 @@ def selenmoth():
     return m
 
 
-ALL = {things: 'ThingsGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry'}
+def vesper():
+    m = Model('vesper', (512, 256)); r = m.root
+    q = r.part('chest'); eight(q, 'ch', 13, -12, 22, 'velvet'); q.part('ch_mane', (0, 2, -11), (24, 0, 0)).box(-8, -6, -5, 16, 14, 9, 'velvet'); q.part('ch_heart', (0, 8, -9), (30, 45, 0)).box(-3.5, -2, -3.5, 7, 4, 7, 'blood')
+    for i in range(3): q.box(-9 + i*1.5, 7 - i*.2, -4 + i*5, 18 - i*3, 3, 2, 'membrane')
+    q = r.part('belly'); eight(q, 'bl', 10, -20, 21, 'velvet')
+    r.part('neck').box(-5, -5, -7, 10, 10, 9, 'velvet').part('nk_r', rot=(0, 0, 45)).box(-5, -5, -6, 10, 10, 7, 'velvet')
+    q = r.part('head'); q.box(-6, -6, -7, 12, 10, 13, 'velvet').part('hd_r', (0, -2, 0), (0, 0, 45)).box(-5, -5, -6, 10, 10, 11, 'velvet')
+    q.box(-4, -3, -12, 8, 6, 6, 'velvet'); q.part('hd_leaf', (0, -4, -11), (-20, 0, 0)).box(-3, -6, -1, 6, 8, 2, 'membrane').box(-1, -10, -1, 2, 5, 1, 'membrane')
+    for s, n in SIDES: q.box(4 if s > 0 else -6.2, -3.5, -6.6, 2, 2, 2, 'dark'); q.part(f'hd_fang_{n}', (s*2.6, 3, -11), (8, 0, s*-5)).box(-.7, 0, -.7, 1, 6, 1, 'ivory')
+    r.part('jaw').box(-3.5, -1, -11, 7, 3, 13, 'velvet').box(-3, -2.4, -10.6, 1, 2, 1, 'ivory').box(2, -2.4, -10.6, 1, 2, 1, 'ivory').box(-2, -1.4, -9, 4, 1, 8, 'blood')
+    for s, n in SIDES:
+        q = r.part(f'ear_{n}'); q.box(-5, -1, -18, 10, 2, 19, 'velvet').box(-3.5, -1.6, -17, 7, 1, 16, 'membrane').part(f'er_t{n}', (0, 0, -18), (0, 45, 0)).box(-3.5, -.9, -3.5, 7, 2, 7, 'velvet')
+        q = r.part(f'arm_{n}'); q.box(-3, -3, -28, 6, 6, 30, 'velvet'); panel(q, s, 0, 26, 0, -27, 'membrane')
+        q = r.part(f'fore_{n}'); q.box(-2, -2, -40, 4, 4, 41, 'velvet'); panel(q, s, 0, 40, 0, -14, 'membrane'); panel(q, s, 0, 46, -13, -27, 'membrane'); panel(q, s, 0, 40, -26, -40, 'membrane')
+        q.part(f'fr_thumb{n}', (0, -1, -39), (-30, s*-50, 0)).box(-1, -1, -9, 2, 2, 10, 'ivory')
+        q = r.part(f'hand_{n}'); q.box(-1, -1, -46, 2, 2, 47, 'velvet'); panel(q, s, 0, 40, 0, -11, 'membrane'); panel(q, s, 0, 32, -11, -22, 'membrane'); panel(q, s, 0, 22, -22, -33, 'membrane'); panel(q, s, 0, 11, -33, -43, 'membrane')
+        for k, a in enumerate((78, 52)): q.part(f'hn_f{n}{k}', (0, -.4, 0), (0, s*a, 0)).box(-.7, -.7, -40 + k*4, 1, 1, 40 - k*4, 'velvet')
+        r.part(f'web_{n}').box(-9, 0, -31, 18, 1, 32, 'membrane')
+    r.part('tail').box(-2, -2, -10, 4, 4, 11, 'velvet').box(-7, 0, -10, 14, 1, 10, 'membrane'); r.part('tail_tip').box(-1.5, -1.5, -12, 3, 3, 13, 'velvet')
+    r.part('leg').box(-2.5, -2.5, -13, 5, 5, 14, 'velvet'); q = r.part('claw'); q.box(-2, -1.5, -3, 4, 3, 5, 'velvet')
+    for i in range(3): q.part(f'cl_{i}', ((i - 1)*1.6, 0, -2), (20, (i - 1)*-14, 0)).box(-.7, -.7, -7, 1, 1, 7, 'ivory')
+    return m
+
+
+def gustwright():
+    m = Model('gustwright', (512, 256)); r = m.root
+    q = r.part('breast'); eight(q, 'br', 11, -11, 21, 'straw'); q.box(-6, 5, -10, 12, 6, 16, 'storm'); q.part('br_mantle', (0, -8, -1), (0, 45, 0)).box(-6, -2, -6, 12, 4, 12, 'quill')
+    q = r.part('rump'); eight(q, 'rp', 9, -20, 20, 'straw')
+    r.part('neck').box(-4.5, -4.5, -8, 9, 9, 10, 'straw').part('nk_r', rot=(0, 0, 45)).box(-4.5, -4.5, -7, 9, 9, 8, 'storm')
+    q = r.part('head'); q.box(-5, -5, -6, 10, 9, 11, 'straw').part('hd_r', (0, -1, 0), (0, 0, 45)).box(-4.5, -4.5, -5, 9, 9, 9, 'straw'); q.box(-5.4, -4.4, -5, 11, 3, 8, 'quill')
+    for s, n in SIDES: q.box(4.2 if s > 0 else -6.2, -2.6, -4.6, 2, 3, 3, 'storm')
+    q.part('hd_bill', (0, 0, -5), (4, 0, 0)).box(-1.5, -1.5, -14, 3, 3, 15, 'ivory').box(-.7, -.7, -27, 1, 1, 14, 'ivory')
+    r.part('bill').box(-1.2, -.4, -13, 2, 1, 14, 'ivory').box(-.5, -.2, -24, 1, 1, 12, 'ivory')
+    r.part('crest').box(-1.5, -.5, -20, 3, 1, 21, 'storm').box(-2.5, -.4, -26, 5, 1, 7, 'quill')
+    for s, n in SIDES:
+        q = r.part(f'arm_{n}'); q.box(-3, -3, -19, 6, 6, 21, 'straw'); panel(q, s, 1, 20, 0, -19, 'quill'); panel(q, s, 0, 12, 0, -19, 'straw', 1, -1)
+        q = r.part(f'fore_{n}'); q.box(-2, -2, -27, 4, 4, 28, 'straw'); panel(q, s, 0, 12, 0, -27, 'straw', 1, -1)
+        for k in range(4): panel(q, s, 0, 25 - (k % 2)*3, -k*7, -k*7 - 6, 'quill')
+        q = r.part(f'hand_{n}'); q.box(-1.5, -1.5, -20, 3, 3, 21, 'straw')
+        for k in range(6): q.part(f'pf_{n}{k}', (0, 0, -2 - k*3), (0, s*(78 - k*14), 0)).box(-2.2, -.3, -27 - k*1.6, 4, 1, 27 + int(k*1.6), 'quill').box(-1.2, -.6, -31 - k*1.6, 2, 1, 5, 'storm')
+    r.part('ribbon').box(-2.5, -.4, -34, 5, 1, 35, 'quill').box(-3.5, -.6, -40, 7, 1, 8, 'storm'); r.part('ribbon_long').box(-2, -.4, -46, 4, 1, 47, 'storm').box(-3, -.6, -54, 6, 1, 9, 'quill')
+    r.part('leg').box(-3, -3, -12, 6, 6, 13, 'straw'); r.part('shank').box(-1, -1, -14, 2, 2, 15, 'ivory'); q = r.part('claw'); q.box(-1.5, -1, -2, 3, 2, 4, 'ivory')
+    for i in range(3): q.part(f'cl_{i}', ((i - 1)*1.2, 0, -1), (10, (i - 1)*-24, 0)).box(-.6, -.6, -9, 1, 1, 9, 'ivory')
+    r.part('twig').box(-1, -1, -16, 2, 2, 32, 'straw').part('tw_o', rot=(0, 24, 30)).box(-.6, -.6, -12, 1, 1, 26, 'storm')
+    return m
+
+
+def perigee():
+    m = Model('perigee', (512, 512)); r = m.root
+    q = r.part('bus'); q.box(-11, -10, -14, 22, 20, 26, 'foil').box(-12, -11, -9, 24, 22, 4, 'hull').box(-12, -11, 3, 24, 22, 4, 'hull'); q.part('bs_r', rot=(0, 0, 45)).box(-10, -10, -12, 20, 20, 22, 'foil'); q.box(-4, 9.4, -12, 8, 3, 8, 'signal')
+    for s, n in SIDES: q.part(f'bs_tank{n}', (s*10, 7, 2)).box(-4, -4, -9, 8, 8, 18, 'hull'); q.box(s*6 - 2, -13, -6, 4, 4, 12, 'hull')
+    q = r.part('truss')
+    for s, n in SIDES: q.box(s*7 - 1, -7, -20, 2, 2, 21, 'hull').box(s*7 - 1, 5, -20, 2, 2, 21, 'hull')
+    q.box(-4, -4, -20, 8, 8, 21, 'foil')
+    for k in range(3): q.part(f'ts_{k}', (0, 0, -3 - k*7), (0, 0, 45)).box(-7, -1, -1, 14, 2, 2, 'hull').part(f'ts_b{k}', rot=(0, 0, 90)).box(-7, -1, -1, 14, 2, 2, 'hull')
+    q = r.part('engine'); q.box(-7, -7, -7, 14, 14, 13, 'hull').box(-9, -9, 6, 18, 18, 3, 'gunmetal').box(-6, -6, 8, 12, 12, 2, 'signal')
+    r.part('joint').box(-4, -4, -6, 8, 8, 5, 'hull').box(-2.5, -2.5, -7, 5, 5, 9, 'foil')
+    # a dish for a face, with one eye on a stalk in front of it
+    q = r.part('dish'); q.box(-6, -6, -4, 12, 12, 9, 'hull').box(-9, -9, -6, 18, 18, 2, 'hull')
+    for k in range(4): q.part(f'ds_{k}', (0, 0, -6), (0, 0, k*90)).part(f'ds_r{k}', (0, -9, 0), (38, 0, 0)).box(-9, -8, -1, 18, 9, 2, 'hull').part(f'ds_c{k}', (9, 0, 0), (0, 0, 45)).box(-4, -9, -.8, 8, 10, 2, 'hull')
+    q.box(-1, -1, -15, 2, 2, 10, 'gunmetal').part('ds_eye', (0, 0, -16), (45, 45, 0)).box(-2.5, -2.5, -2.5, 5, 5, 5, 'signal'); q.part('ds_beak', (0, 5, -6), (50, 0, 0)).box(-2, -2, -14, 4, 4, 15, 'gunmetal').part('ds_beak2', (0, 0, -13), (40, 0, 0)).box(-1.5, -1.5, -7, 3, 3, 8, 'gunmetal')
+    for s, n in SIDES:
+        q = r.part(f'arm_{n}'); q.box(-3, -3, -24, 6, 6, 26, 'hull'); panel(q, s, 2, 22, -3, -23, 'cell')
+        q = r.part(f'fore_{n}'); q.box(-2, -2, -37, 4, 4, 38, 'foil'); panel(q, s, 3, 26, -1, -12, 'cell'); panel(q, s, 3, 29, -13, -24, 'cell'); panel(q, s, 3, 26, -25, -36, 'cell')
+        q = r.part(f'hand_{n}'); q.box(-1.5, -1.5, -43, 3, 3, 44, 'foil'); panel(q, s, 2, 25, -1, -11, 'cell'); panel(q, s, 2, 22, -12, -21, 'cell'); panel(q, s, 2, 17, -22, -31, 'cell'); panel(q, s, 1, 10, -32, -41, 'cell'); q.box(-1, -1, -46, 2, 2, 3, 'signal')
+    r.part('vane').box(-5, -.5, -30, 10, 1, 28, 'cell').box(-1, -1, -32, 2, 2, 34, 'foil')
+    r.part('strut').box(-1.5, -1.5, -15, 3, 3, 16, 'hull').box(-2.5, -2.5, -5, 5, 5, 4, 'gunmetal'); q = r.part('clamp'); q.box(-3, -2, -3, 6, 4, 6, 'gunmetal')
+    for i in range(3): q.part(f'cm_{i}', ((i - 1)*2, 0, -2), (26, (i - 1)*-16, 0)).box(-1, -1, -11, 2, 2, 11, 'hull').part(f'cm_t{i}', (0, 0, -11), (46, 0, 0)).box(-1, -1, -5, 2, 2, 6, 'gunmetal')
+    r.part('flake').box(-3, -.5, -4, 6, 1, 8, 'foil')
+    return m
+
+
+ALL = {things: 'ThingsGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry'}
 DARK = (selenmoth,)      # these also come in the dark
