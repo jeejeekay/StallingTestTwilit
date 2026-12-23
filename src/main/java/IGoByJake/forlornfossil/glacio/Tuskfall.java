@@ -198,7 +198,7 @@ public class Tuskfall extends Quarry {
             case PALE -> Critter.spawn(this, Critter.Kind.ICEBOUND, at, Vec3.ZERO).lives(900);
             case COAT -> Critter.spawn(this, Critter.Kind.ICEBOUND, at, Vec3.ZERO).turned().lives(700);
             case CALF -> {
-                calf = Critter.spawn(this, Critter.Kind.SNOWCALF, at, Vec3.ZERO).meek().lives(420);
+                calf = Critter.spawn(this, Critter.Kind.SNOWCALF, at, Vec3.ZERO).meek().lives(900);
                 say(SoundEvents.CAMEL_AMBIENT, 4F, 1.7F);
             }
             default -> {
@@ -233,7 +233,7 @@ public class Tuskfall extends Quarry {
         if (calf != null) {
             if (!calf.isAlive()) calf = null;
             else if (move() == null || doing("sweep") && stage() == BossMove.Stage.WINDUP) {
-                if (calf.tickCount > 15 && calf.tickCount < 200) startMove(meet);
+                if (calf.tickCount > 15 && calf.tickCount < 700) startMove(meet);          // however long it was busy
             }
         }
     }

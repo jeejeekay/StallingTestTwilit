@@ -42,7 +42,7 @@ public final class GlacioTest {
             G.boss.endMove();
             return G.around(Critter.class).stream().anyMatch(Critter::friendly) && G.boss.getHealth() < G.was - 3;
         });
-        G.step("for the calf it forgets you", 160, () -> {
+        G.step("for the calf it forgets you", 320, () -> {
             clear();
             G.boss.block(G.d(8, 0)).state(Tuskfall.CALF).crumble(G.prey);
         }, () -> G.during("meet", 1) && G.boss.open());
