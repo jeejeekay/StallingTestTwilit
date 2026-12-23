@@ -24,7 +24,7 @@ public class SerpentPart extends PartEntity<Smeltcoil> {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return getParent().hurt(source, amount);
+        return getParent().hurt(source, getParent().edge(source, amount));
     }
 
     @Override

@@ -6,8 +6,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Turns the move under way into what the {@link Gait} should do with the body. The same on both sides. */
 public final class FossilPoses {
-    /** Ticks into the active part at which things land: the bite, the scoop, the forefeet; and how long one thrust takes. */
-    public static final int SNAP = 4, SCOOP = 4, STOMP = 5, THRUST = 12;
+    /** Ticks into the active part at which things land: the bite, the scoop; and how long one thrust takes. */
+    public static final int SNAP = 4, SCOOP = 4, THRUST = 12;
 
     private FossilPoses() {
     }
@@ -153,15 +153,6 @@ public final class FossilPoses {
                 c.jaw = stage == 0 ? 0.2 * in : 0.95 * in;
                 c.snap = 1.5;
             }
-            case "quake" -> {
-                c.rear = stage == 0 ? in : stage == 1 ? 1 - Gait.ease(t / STOMP) : 0;
-                c.head = new Vec3(0, stage == 0 ? 0.55 * in : -0.55 * in, 0.95);
-                c.nod = stage == 0 ? 20 * in : -18 * in;
-                c.jaw = stage == 0 ? 0.7 * in : 0.25;
-                c.paw[0] = c.paw[1] = c.rear * (0.55 + 0.25 * Math.sin(age * 0.5));
-                c.fore = stage == 0 ? 1 : 1 - 0.3 * in;
-                c.snap = stage == 1 ? 2.6 : 1.1;
-            }
             case "gore" -> {
                 double k = t % THRUST, s = ((int) (t / THRUST) % 2 == 0 ? 1 : -1) * side;
                 double go = stage != 1 ? -0.4 * in : k < 5 ? -0.4 + 1.4 * Gait.ease(k / 5) : 1 - 1.4 * Gait.ease((k - 5) / 7);
@@ -172,28 +163,6 @@ public final class FossilPoses {
                 c.fore = 0.88;
                 c.snap = 2.2;
             }
-            case "stampede" -> {
-                bellow(c, in, age);
-                c.paw[(int) (age / 9) % 2] = stage == 1 ? Math.max(0, Math.sin(age / 9 * Math.PI)) * 0.35 : 0;
-            }
-            case "fling" -> {
-                double up = stage == 0 ? 0 : stage == 1 ? Gait.ease(t / 5) : in;
-                double low = stage == 0 ? Math.min(1, t / 8) : 1;
-                c.head = new Vec3(0.2 * side * up, -0.8 * low + 1.4 * up, 1.05);
-                c.nod = -30 * low + 70 * up;
-                c.tilt = -28 * side * up;
-                c.snap = stage == 0 ? 1 : 2.5;
-            }
-            case "wallrun" -> {
-                if (stage == 2) dizzy(c, in, age);
-                else {
-                    c.head = new Vec3(0.12 * side, -0.35 * in, 1.1);
-                    c.nod = -14 * in;
-                    c.roll = -9 * side * in;
-                    c.fore = 0.93;
-                    c.jaw = 0.4 * in;
-                }
-            }
             case "crumble" -> {
                 double up = Gait.ease((p - 0.8) * 5);
                 c.fore = stage == 0 ? 1 - 0.5 * in : stage == 1 ? 0.6 + 0.6 * up : 1 + 0.15 * in;
@@ -202,6 +171,33 @@ public final class FossilPoses {
                 c.nod = stage == 0 ? 0 : 34 * in;
                 c.jaw = stage == 0 ? 0.3 : 0.8 * in;
                 c.snap = 1.6;
+            }
+            case "gallop", "barrel" -> {                           // flat out, neck stretched, the whole back working
+                if (move.equals("barrel") && stage == 0) {
+                    c.head = new Vec3(0, -0.45 * in, 1.05);
+                    c.nod = -20 * in;
+                    c.paw[(int) (t / 7) % 2] = Math.max(0, Math.sin(t / 7 * Math.PI)) * 0.45;
+                    return;
+                }
+                c.bound = 7.6;
+                c.head = new Vec3(0.1 * side, -0.12 * in, 1.15);
+                c.nod = (move.equals("barrel") ? -20 : -6) * in;
+                c.roll = move.equals("gallop") ? -8 * side * in : 0;
+                c.lash = Math.sin(age * 0.5) * 1.2;
+                c.jaw = 0.4 * in;
+                c.snap = 1.3;
+            }
+            case "tumble" -> {                                     // over on its side, legs in the air, and up again
+                double q = stage == 0 ? Gait.ease(t / 9) : stage == 1 ? 1 : 1 - Gait.ease(p);
+                c.fore = 1 - (stage == 0 ? 0.62 * Gait.ease(t / 5) : 0.5 * q);
+                c.hind = 1 - 0.5 * q;
+                c.roll = 78 * side * q;
+                c.head = new Vec3(0.2 * side * q, -0.7 * q, 1.0);
+                c.nod = -8 * q;
+                c.tilt = 60 * side * q + Math.sin(age * 0.25) * 6 * q;
+                c.jaw = 0.5 * q;
+                c.lash = Math.sin(age * 0.3) * 1.5 * q;
+                c.snap = 1.9;
             }
             case "stagger" -> dizzy(c, in, age);
             case "death" -> {

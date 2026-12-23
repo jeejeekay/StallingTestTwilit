@@ -2,6 +2,11 @@ package IGoByJake.forlornfossil.entity;
 
 import IGoByJake.forlornfossil.ForlornFossil;
 import IGoByJake.forlornfossil.boss.LairBoss;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -11,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -21,10 +27,16 @@ import java.util.function.Consumer;
 
 /**
  * A place where something is happening: a ring running outward along the ground (jump it), a mark that says where
- * something is about to land, a pool that burns, a column that turns and wanders.
+ * something is about to land, a pool that burns, a column that turns and wanders. The mark is the same red cross for
+ * everybody (client/Warning), on whatever surface it lies; all the rest are particles.
  */
 public class Field extends Entity {
     public static final int RING = 0, MARK = 1, POOL = 2, COLUMN = 3;
+    /** What a ring, a pool or a column is made of besides its light: the ground it runs over, spray, flames. */
+    public static final int GROUND = 0, SPRAY = 1, FIRE = 2, LIGHT = 3;
+    private static final EntityDataAccessor<Integer> STUFF = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
+    /** Which way the surface looks that a mark lies on. */
+    private static final EntityDataAccessor<Integer> SIDE = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> COLOUR = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
@@ -87,6 +99,26 @@ public class Field extends Entity {
         return f;
     }
 
+    /** Shows and does nothing else: the blow comes from whoever put it there. */
+    public static Field warn(LivingEntity owner, Vec3 at, double radius, int ticks) {
+        return mark(owner, at, radius, ticks, 0, 0);
+    }
+
+    /** Lies on a wall or a ceiling that looks this way. */
+    public Field onto(Direction side) {
+        entityData.set(SIDE, side.ordinal());
+        return this;
+    }
+
+    public Direction side() {
+        return Direction.values()[Mth.clamp(entityData.get(SIDE), 0, 5)];
+    }
+
+    public Field of(int stuff) {
+        entityData.set(STUFF, stuff);
+        return this;
+    }
+
     public Field follows(Entity who) {
         follows = who;
         return this;
@@ -146,7 +178,10 @@ public class Field extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) return;
+        if (level().isClientSide) {
+            show();
+            return;
+        }
         if (owner == null || owner.isRemoved() || owner instanceof LairBoss b && b.asleep()) {
             discard();
             return;
@@ -157,7 +192,10 @@ public class Field extends Entity {
         boolean last = tickCount >= entityData.get(LIFE);
         int kind = kind();
         double now = kind == RING ? r * done(0) : r;
-        if (kind != MARK || last) for (LivingEntity e : Harm.foes(owner, level(), new AABB(getX() - now - 1, getY() - 1, getZ() - now - 1, getX() + now + 1, getY() + h, getZ() + now + 1))) {
+        if (kind == MARK && side() != Direction.UP) {              // on a wall or overhead: whoever is up against it
+            Vec3 n = Vec3.atLowerCornerOf(side().getNormal());
+            if (last && (damage > 0 || touch != null)) for (LivingEntity e : Harm.foes(owner, level(), AABB.ofSize(position(), r * 2 + 1, r * 2 + 1, r * 2 + 1))) if (e.getBoundingBox().getCenter().distanceTo(position()) < r + 0.8) on(e, n.scale(0.5).add(0, 0.2, 0));
+        } else if (kind != MARK || last) for (LivingEntity e : Harm.foes(owner, level(), new AABB(getX() - now - 1, getY() - 1, getZ() - now - 1, getX() + now + 1, getY() + h, getZ() + now + 1))) {
             Vec3 d = e.position().subtract(position()).multiply(1, 0, 1);
             double far = d.length();
             Vec3 away = far < 0.01 ? Vec3.ZERO : d.scale(1 / far);
@@ -168,6 +206,53 @@ public class Field extends Entity {
         if (last) {
             if (end != null) end.run();
             discard();
+        }
+    }
+
+    // ------------------------------------------------------------------ seen
+
+    private void puff(ParticleOptions what, double x, double y, double z, double vx, double vy, double vz) {
+        level().addParticle(what, true, x, y, z, vx, vy, vz);
+    }
+
+    private ParticleOptions ground(double x, double z) {
+        BlockState s = level().getBlockState(BlockPos.containing(x, getY() - 0.3, z));
+        return s.isAir() || !s.getFluidState().isEmpty() ? null : new BlockParticleOption(ParticleTypes.BLOCK, s);
+    }
+
+    /** Client: throws up this tick's particles. */
+    private void show() {
+        int kind = kind(), c = colour(), stuff = entityData.get(STUFF);
+        float r = reach(), h = height();
+        double y = getY() + 0.12;
+        if (kind == RING) {
+            double now = r * done(0);
+            int n = (int) Math.max(8, Math.PI * 2 * now * 1.5);
+            for (int i = 0; i < n; i++) {
+                double a = Math.PI * 2 * (i + random.nextDouble()) / n, x = getX() + Math.cos(a) * now, z = getZ() + Math.sin(a) * now, out = r / entityData.get(LIFE) * 0.5;
+                puff(new Mote(c, 1.7F, 7), x, y + random.nextDouble() * 0.25, z, Math.cos(a) * out, 0.05 + random.nextDouble() * 0.06, Math.sin(a) * out);
+                if (stuff == SPRAY) puff(random.nextInt(3) == 0 ? ParticleTypes.CLOUD : ParticleTypes.SPLASH, x, y, z, Math.cos(a) * out, 0.2 + random.nextDouble() * 0.2, Math.sin(a) * out);
+                else if (stuff == FIRE && i % 2 == 0) puff(ParticleTypes.FLAME, x, y, z, Math.cos(a) * out * 0.5, 0.06, Math.sin(a) * out * 0.5);
+                else if (stuff == GROUND && i % 2 == 0) {
+                    ParticleOptions dirt = ground(x, z);
+                    if (dirt != null) puff(dirt, x, y, z, Math.cos(a) * 0.1, 0.3, Math.sin(a) * 0.1);
+                }
+            }
+        } else if (kind == POOL) {
+            boolean ends = done(0) > 0.92;
+            int n = (int) Math.min(16, 1 + r * r * 0.9);
+            for (int i = 0; i < n && !ends; i++) {
+                double a = random.nextDouble() * Math.PI * 2, d = i % 3 == 0 ? r : r * Math.sqrt(random.nextDouble()), x = getX() + Math.cos(a) * d, z = getZ() + Math.sin(a) * d;
+                puff(new Mote(c, i % 3 == 0 ? 1.5F : 2.1F, 16), x, y - 0.04, z, 0, 0.006 + random.nextDouble() * 0.012, 0);
+                if (stuff == FIRE && i % 3 == 0) puff(ParticleTypes.FLAME, x, y, z, 0, 0.02 + random.nextDouble() * 0.03, 0);
+                if (stuff == SPRAY && i % 3 == 0) puff(ParticleTypes.SPLASH, x, y, z, 0, 0.1, 0);
+            }
+        } else if (kind == COLUMN) {
+            for (int i = 0; i < 4 + r * 4; i++) {
+                double up = random.nextDouble(), a = tickCount * 0.5 + up * 6 + (i % 3) * 2.1, w = r * (0.45 + 0.6 * up), x = getX() + Math.cos(a) * w, z = getZ() + Math.sin(a) * w;
+                puff(new Mote(c, 1.8F, 8), x, getY() + up * h, z, -Math.sin(a) * 0.2, 0.12, Math.cos(a) * 0.2);
+                if (i % 3 == 0) puff(stuff == SPRAY ? ParticleTypes.BUBBLE_POP : stuff == FIRE ? ParticleTypes.FLAME : ParticleTypes.POOF, x, getY() + up * h, z, -Math.sin(a) * 0.12, 0.1, Math.cos(a) * 0.12);
+            }
         }
     }
 
@@ -188,6 +273,8 @@ public class Field extends Entity {
         entityData.define(COLOUR, 0xFFFFFF);
         entityData.define(RADIUS, 1F);
         entityData.define(HEIGHT, 1F);
+        entityData.define(STUFF, GROUND);
+        entityData.define(SIDE, Direction.UP.ordinal());
     }
 
     @Override

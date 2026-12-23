@@ -31,7 +31,7 @@ public class SlagGlob extends ThrowableItemProjectile {
 
     @Override
     protected Item getDefaultItem() {
-        return ForlornFossil.COOLED_SLAG.get().asItem();
+        return Smeltcoil.SLAG.asItem();
     }
 
     @Override

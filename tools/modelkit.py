@@ -80,11 +80,15 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'ivory':    ['#4c3f34', '#776653', '#a28f74', '#c6b495', '#dfd1b2', '#f0e6cd', '#fcf8ea'],
     'ice':      ['#2a5a80', '#4480a8', '#68a6c8', '#92c8e0', '#bae2f0', '#dcf3fa', '#fafeff'],
     'frost':    ['#5a9cc8', '#80bce0', '#a6d6f0', '#c8e9f9', '#e0f5fd', '#f2fbff', '#ffffff'],
+    'eggshell': ['#3a3350', '#5a4f74', '#7d6f98', '#a596b8', '#cdbfd4', '#e6dce6', '#faf4f6'],
+    'diamond':  ['#0e5a5c', '#1a8f92', '#35c0c0', '#62e0da', '#9bf2ea', '#cffbf6', '#ffffff'],
+    'scarlet':  ['#4a0a10', '#7a141a', '#ac2426', '#d43c34', '#ee6452', '#fb9a84', '#ffd4c6'],
+    'azure':    ['#0c1a56', '#14307e', '#2050ae', '#3474d8', '#5c9cf0', '#94c4fb', '#d4eaff'],
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
-EMISSIVE = {'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber'}
-SHINE = {'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
+EMISSIVE = {'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber'}
+SHINE = {'diamond': .4, 'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
 
 
 class Part:
@@ -113,7 +117,7 @@ class Model:
             for c in p.cubes: yield p, c
 
     def pack(self):
-        W, H = self.size
+        W, H = self.size; self.settle()
         items = sorted((c for _, c in self.cubes()), key=lambda c: (-(c['s'][1] + c['s'][2]), -(c['s'][0] + c['s'][2])))
         shelves, y = [], 0
         for c in items:
@@ -122,9 +126,43 @@ class Model:
                 if s[1] >= bh and s[2] + bw <= W:
                     c['uv'] = (s[2], s[0]); s[2] += bw; break
             else:
-                assert y + bh <= H, f'{self.name}: texture too small'
+                while y + bh > H: H *= 2
                 shelves.append([y, bh, bw]); c['uv'] = (0, y); y += bh
         self.used = y
+        while H > 32 and y <= H // 2: H //= 2
+        self.size = (W, H)
+
+    def settle(self):
+        """No two faces of a piece may lie in the same plane and look the same way: they would flicker. The later one is made a hair larger."""
+        boxes = []
+        def rec(p, M, top):
+            T = np.eye(4); T[:3, 3] = p.at; r = [math.radians(a) for a in p.rot]; T[:3, :3] = rz(r[2]) @ ry(r[1]) @ rx(r[0]); M = M @ T
+            for c in p.cubes: c['grow'] = 0.0; boxes.append((top, M, c))
+            for k in p.kids: rec(k, M, top)
+        for k in self.root.kids: rec(k, np.eye(4), k.name)
+        def planes(M, c):
+            o, z, g = np.array(c['o'], float) - c['grow'], np.array(c['s'], float) + 2 * c['grow'], c['grow']; out = []
+            for ax in range(3):
+                for s in (0, 1):
+                    q = []
+                    for u in (0, 1):
+                        for v in (0, 1): k = [0, 0, 0]; k[ax] = s; k[(ax+1) % 3] = u; k[(ax+2) % 3] = v; q.append((M @ np.append(o + z * k, 1))[:3])
+                    n = M[:3, ax] * (1 if s else -1); out.append((n, float(n @ q[0]), np.array(q), M[:3, (ax+1) % 3], M[:3, (ax+2) % 3]))
+            return out
+        done = {}
+        for top, M, c in boxes:
+            before = done.setdefault(top, [])
+            for _ in range(14):
+                mine = planes(M, c); clash = False
+                for other in before:
+                    for n, d, q, u, v in mine:
+                        for n2, d2, q2, u2, v2 in other:
+                            if n @ n2 > .9995 and abs(d - d2) < .045 and all(min((q @ a).max(), (q2 @ a).max()) - max((q @ a).min(), (q2 @ a).min()) > .05 for a in (u, v)): clash = True; break
+                        if clash: break
+                    if clash: break
+                if not clash: break
+                c['grow'] += .06
+            before.append(planes(M, c))
 
     def faces(self, c):
         w, h, d = c['s']; u, v = c['uv']
@@ -163,7 +201,7 @@ class Model:
             f = lambda v: f'{v:.4g}F' if '.' in f'{v:.4g}' or 'e' in f'{v:.4g}' else f'{v:.4g}.0F'
             b = 'CubeListBuilder.create()'
             for c in p.cubes:
-                b += f"\n                .texOffs({c['uv'][0]}, {c['uv'][1]}).addBox({', '.join(f(v) for v in c['o'] + c['s'])})"
+                b += f"\n                .texOffs({c['uv'][0]}, {c['uv'][1]}).addBox({', '.join(f(v) for v in c['o'] + c['s'])}{f", new CubeDeformation({c['grow']:.2f}F)" if c['grow'] else ''})"
             r = ', '.join(f(math.radians(a)) for a in p.rot); a = ', '.join(f(v) for v in p.at)
             pose = f'PartPose.offsetAndRotation({a}, {r})' if any(p.rot) else f'PartPose.offset({a})'
             lhs = f'PartDefinition p_{p.name} = ' if p.kids else ''
@@ -229,92 +267,83 @@ def shade(mat, tone):
     r = RAMPS[mat]; return r[np.clip(np.round(tone), 0, len(r) - 1).astype(int)].astype(np.uint8)
 
 
+FUR = ('fur', 'pelt', 'chalk', 'velvet', 'wool', 'hide', 'filing', 'dustwing')
+SKIN = ('skin', 'slug', 'slime', 'turtle', 'membrane', 'hornwood')
+METAL = ('brass', 'iron', 'blued', 'verd', 'gunmetal', 'bronzed', 'foil', 'hull', 'plating', 'ferro', 'azur', 'wither')
+ROCK = ('moon', 'dusk', 'basalt', 'shellrock', 'cairn', 'obsidian', 'strata', 'cream')
+GEM = ('star', 'diamond', 'ice', 'frost')
+BONE = ('bone', 'old', 'mask', 'ash', 'ivory')
+
+
 def paint_face(w, h, mat, style, face, seed, cracks):
+    """Flat tones and a few marks that mean something. Nothing here is speckled: every darker or lighter patch is at least
+    two pixels long, and most of a face is one colour."""
     rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w]
-    base = {'top': 4.6, 'front': 4.1, 'back': 3.5, 'minx': 3.7, 'maxx': 3.7, 'bottom': 2.4}[face]
-    t = np.full((h, w), base) + (smooth_noise(rng, w, h, 5) - .5) * 1.9 + (rng.random((h, w)) - .5) * .45
-    if face not in ('top', 'bottom'): t += .7 - 1.5 * y / max(h - 1, 1)
-    edge = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y))
-    if mat in ('moon', 'dusk'):                                  # pocked moon rock: craters with a lit far rim
-        t += (smooth_noise(rng, w, h, 3) - .5) * 1.3
-        for _ in range(max(1, w * h // 120) if min(w, h) >= 5 else 0):
-            cx, cy, cr = rng.integers(1, w - 1), rng.integers(1, h - 1), .6 + rng.random() * min(2.0, min(w, h) / 6)
-            d = np.hypot(x - cx, y - cy); t[d <= cr] -= 1.5; t[(d > cr) & (d <= cr + 1) & (y >= cy)] += .9
-        if min(w, h) >= 5: t[edge == 0] -= .9; t[(edge == 1) & (y <= 1)] += 1.1
-    elif mat in ('strata', 'cream', 'shellrock', 'basalt'):          # laid down in bands along its length
-        b = (y if h >= w else x) if face not in ('front', 'back') else y; g = rng.random(80)
-        t = base - .2 + (g[(b // 2) % 80] - .5) * 2.6 + (rng.random((h, w)) - .5) * .9 + (smooth_noise(rng, w, h, 4) - .5) * 1.2
-        if min(w, h) >= 4: t[edge == 0] -= .8; t[(edge == 1) & (y <= 1)] += .9
-    elif mat in ('quill', 'dustwing', 'chalk', 'straw', 'wool'):       # barbs off a shaft, or combed strands
-        a, b = (x, y) if h >= w else (y, x); mid = (w if h >= w else h) // 2
-        t = base - .5 + (rng.random(97)[(b + abs(a - mid) + seed) % 97] - .5) * 2.4 + (rng.random((h, w)) - .5) * .7
-        if min(w, h) >= 5 and mat != 'wool': t[a == mid] += 1.3
-        t += ((b % 9) < 2) * -.8
-    elif mat in ('foil', 'hull', 'plating', 'cell', 'ferro', 'azur'):    # panels: bright edges, seams, a few rivets
-        t = base + .1 + (smooth_noise(rng, w, h, 3) - .5) * (2.4 if mat == 'foil' else .9)
-        if min(w, h) >= 3: t[edge == 0] += 1.1; t[(y == h - 1)] -= 1.6
-        if mat == 'cell': t = 2.4 + (rng.random((h, w)) - .5) * .8; t[(x % 4 == 0) | (y % 4 == 0)] = 4.6; t[edge == 0] = 5.6
-        elif min(w, h) >= 7: k = rng.integers(3, min(w, h) - 2); t[y == k] -= 1.5; t[(y == min(k + 1, h - 1))] += .8
-        if mat == 'plating': t += np.where((x + y * .6) % 11 < 2.2, 1.5, 0)
-    elif mat in ('chitin', 'slug', 'slime', 'turtle', 'cap', 'membrane', 'velvet', 'hide'):   # skin: blotches, paler above
-        t = base - .2 + (smooth_noise(rng, w, h, 4) - .5) * 2.8 + (rng.random((h, w)) - .5) * .6
-        if mat in ('cap', 'slime', 'turtle') and min(w, h) >= 6:
-            for _ in range(max(1, w * h // 60)):
-                px, py, pr = rng.integers(0, w), rng.integers(0, h), .7 + rng.random() * 1.2; t[np.hypot(x - px, y - py) <= pr] += 2.1 if mat != 'turtle' else -1.4
-        if mat == 'membrane': t += ((x if w >= h else y) % 6 == 0) * 1.6
-        if mat == 'chitin' and min(w, h) >= 4: t[edge == 0] -= .8; t[(edge == 1) & (y <= 1)] += 1.6
-    elif mat in ('ice', 'ivory'):
-        t = base + (smooth_noise(rng, w, h, 4) - .5) * 2.0; a = rng.random() * 3
-        if mat == 'ice': t += np.where(np.abs(np.sin((x * math.cos(a) + y * math.sin(a)) * .7)) < .16, 1.7, 0)
-        if min(w, h) >= 4: t[edge == 0] += .9 if mat == 'ice' else -.7
-    elif mat in ('plank', 'sail'):
-        t += (((y if w >= h else x) % 4) == 0) * -1.7 + (rng.random((h, w)) - .5) * .7
-    elif mat == 'star':                                           # cut crystal: slanting facets, bright edges
-        a = rng.random() * 1.2 + .4; band = np.floor((x * math.cos(a) + y * math.sin(a)) / max(2.0, min(w, h) / 2.2)).astype(int)
-        t = 2.6 + (rng.random(64)[band % 64] - .5) * 2.6 + (1 - y / max(h - 1, 1)) * 1.1
-        if min(w, h) >= 3: t[edge == 0] += 1.5
-    elif mat in ('fur', 'pelt', 'filing'):                                          # rough coat: broken strands, darker at the roots
-        a = x if h >= w else y; b = y if h >= w else x
-        t = base - 1.0 + (rng.random((max(w, h) + 1, 7))[a, (b // 3) % 7] - .5) * 3.0 + (rng.random((h, w)) - .5) * .8 - (b % 3 == 2) * .7
-    elif mat in ('cairn', 'obsidian'):                                          # knapped stone: flat scars with a bright lip
-        cell = rng.integers(0, 5, (h // 4 + 2, w // 4 + 2)); sk = (x + (y // 3)) // 4, (y + (x // 5)) // 4
-        t = base - .4 + (cell[sk[1] % cell.shape[0], sk[0] % cell.shape[1]] - 2) * .75 + (rng.random((h, w)) - .5) * .6
-        t[((x + y // 3) % 4 == 0)] += .55
-        if min(w, h) >= 4: t[edge == 0] += .9; t[(y == h - 1)] -= 1.6
-    elif mat == 'sculk':                                          # dark mat with a scatter of lit specks
-        t = 2.2 + (smooth_noise(rng, w, h, 4) - .5) * 2.4 + (rng.random((h, w)) - .5) * 1.2
-        t[rng.random((h, w)) > .965] = 6
-    elif mat == 'skin':                                           # naked hide: rings across it, paler on top
-        t = base - .3 + (rng.random((h, w)) - .5) * .7 - ((y if h >= w else x) % 3 == 2) * 1.2
-    elif mat in ('bone', 'old', 'mask', 'wither', 'ash'):
-        long_v = h >= w
-        streak = rng.random(w if long_v else h) - .5
-        t += (streak[None, :] if long_v else streak[:, None]) * 1.1
-        for _ in range(max(1, w * h // 170)):                     # pits
-            px, py = rng.integers(0, w), rng.integers(0, h); t[py, px] -= 2.2
-            if py + 1 < h: t[py + 1, px] += .8
-        if min(w, h) >= 6: t[edge == 0] -= 1.0; t[(edge == 1) & (y <= 1)] += .8
-        elif min(w, h) >= 3: t[edge == 0] -= .5
-        if mat == 'mask' and min(w, h) >= 12 and face == 'front':   # worn, carved bands following the plate's edge
-            t[(edge == 4)] -= 1.7; t[(edge == 5)] += .7
-            if min(w, h) >= 24: t[(edge == 9)] -= 1.4; t[(edge == 10)] += .6
-        n = cracks * max(1, w * h // 260) if mat == 'mask' and min(w, h) >= 8 else 0
-        for _ in range(n):                                       # broken plate: glowing cracks
+    base = {'top': 4.4, 'front': 4.0, 'back': 3.4, 'minx': 3.4, 'maxx': 3.4, 'bottom': 2.4}[face]
+    t = np.full((h, w), base); side = face not in ('top', 'bottom'); big = min(w, h) >= 6
+    if side and h >= 4: t[0] += 1; t[-1] -= 1                      # lit along its top edge, dark along the bottom
+    if side and h >= 10: t[-h // 4:] -= 1
+    dash = lambda n, dw, dh, by: [t.__setitem__((slice(py, py + dh), slice(px, px + dw)), t[py:py+dh, px:px+dw] + by) for px, py in zip(rng.integers(0, max(1, w - dw + 1), n), rng.integers(1 if h > 3 else 0, max(2, h - dh), n))]
+    if mat in EMISSIVE and mat not in GEM:
+        cx, cy = (w - 1) / 2, (h - 1) / 2; r = np.maximum(abs(x - cx) / max(cx, 1), abs(y - cy) / max(cy, 1)); t = np.where(r > .72, 2.0, np.where(r > .36, 3.6, 5.0)) if big else np.where(r > .6, 3.0, 4.6)
+    elif mat in FUR:                                             # a coat in layers: a soft toothed edge every so often, and lighter above it
+        if min(w, h) >= 5:
+            for k, edge in enumerate(range(7, h + 7, 8)):
+                line = edge + np.where((np.arange(w) + k * 2) % 4 < 2, 0, 1)
+                for px in range(w):
+                    if 0 <= line[px] < h: t[line[px], px] -= 1
+                    if 0 <= line[px] + 1 < h: t[line[px] + 1, px] += .6
+    elif mat in SKIN:
+        if big: dash(w * h // 170, 4, 2, -1)
+    elif mat in METAL:
+        if min(w, h) >= 4: t[:, 0] += 1; t[:, -1] -= 1
+        if min(w, h) >= 9:
+            for cx, cy in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)): t[cy, cx] += 2
+    elif mat in ROCK:
+        if big: dash(w * h // 130, 5, 2, -1); dash(w * h // 220, 4, 1, 1)
+    elif mat in GEM:                                             # cut: broad slanting facets, bright edges
+        a = (x + y + seed % 7) // max(3, min(w, h) // 2 + 1); t = 2.6 + np.where(a % 3 == 0, 2, np.where(a % 3 == 1, 1, 0)).astype(float)
+        if min(w, h) >= 3: t[0] += 1; t[:, 0] += 1
+    elif mat in BONE:
+        if h >= w and w >= 4 and h >= 9: t[2:-2, w // 3] -= 1
+        elif w > h and h >= 4 and w >= 9: t[h // 2, 2:-2] -= 1
+        if mat == 'mask' and min(w, h) >= 12 and face == 'front':
+            edge = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)); t = np.full((h, w), 4.6); t[edge == 0] = 3; t[edge == 3] = 3
+        for _ in range(cracks * max(1, w * h // 260) if mat == 'mask' and min(w, h) >= 8 else 0):     # broken plate: glowing cracks
             px, py = rng.integers(0, w), rng.integers(0, h); a = rng.random() * 6.28
             for _ in range(int(max(w, h) * .7)):
                 if 0 <= int(px) < w and 0 <= int(py) < h: t[int(py), int(px)] = -100
-                a += (rng.random() - .5) * 1.3; px += math.cos(a); py += math.sin(a)
-    elif mat in ('brass', 'iron', 'blued', 'verd', 'gunmetal', 'bronzed'):
-        if min(w, h) >= 3: t[edge == 0] += .9; t[(y == h - 1) | (x == w - 1)] -= 1.7
-        t += ((x + y) % 7 == 0) * .5
-        if min(w, h) >= 8:
-            for cx, cy in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)): t[cy, cx] = 6; t[min(cy + 1, h - 1), cx] = 1.2
-    elif mat == 'wood':
-        t += (((x if w >= h else y) % 5) == 0) * -1.8 + (rng.random(h if w >= h else w)[(y if w >= h else x)] - .5) * 1.2
-    elif mat in EMISSIVE:
-        cx, cy = (w - 1) / 2, (h - 1) / 2; r = np.hypot((x - cx) / max(cx, 1), (y - cy) / max(cy, 1))
-        t = (6.4 - 4.2 * r if max(w, h) > 1 else 3.2 + 0 * r) + (rng.random((h, w)) - .5) * .8
+                a += (rng.random() - .5) * .9; px += math.cos(a); py += math.sin(a)
+    elif mat in ('wood', 'plank', 'sail'):
+        k = y if w >= h else x; t[k % 4 == 3] -= 1
+    elif mat == 'eggshell':                                      # like a sniffer's: broad patches of moss on a pale shell
+        t += .8; dash(w * h // 60, 4, 3, -2)
+    elif mat == 'chitin':
+        if big: t[1 if side else 0:2, 1:-1] += 1; t[h // 2, 1:-1] -= 1
+    elif mat == 'sculk':
+        if big: dash(w * h // 80, 3, 2, 1)
+        for px, py in zip(rng.integers(1, max(2, w - 2), max(1, w * h // 90)), rng.integers(1, max(2, h - 2), max(1, w * h // 90))): t[py:py+1, px:px+2] = 6
+    if style and face in ('top', 'bottom') and min(w, h) >= 4: t = STYLES[style](t, w, h, x, y)
     return t
+
+
+def eyespot(t, w, h, x, y):
+    """A moth's wing: a pale rim, one big eye."""
+    t = np.full((h, w), 3.0); e = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)); t[e < 2] = 5
+    r = np.hypot(x - (w - 1) / 2, y - (h - 1) / 2); m = min(w, h)
+    for lim, tone in ((.40, 5), (.32, 1), (.22, 6), (.11, 0)): t[r < m * lim] = tone
+    return t
+
+
+def spars(t, w, h, x, y):
+    """Skin between long fingers: a bone every so often, darker toward the trailing edge."""
+    k, n = (y, h) if h >= w else (x, w); t = np.full((h, w), 3.0); t[k % 9 == 0] = 5; t[k % 9 == 1] = 2; return t
+
+
+def bands(t, w, h, x, y): t = t.copy(); t[y % 8 < 2] -= 1; return t
+
+
+STYLES = {'eyespot': eyespot, 'spars': spars, 'bands': bands}
 
 
 def lowest(model):

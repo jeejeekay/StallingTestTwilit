@@ -25,8 +25,8 @@ import javax.annotation.Nullable;
 
 /** Something sharp breaking out of the ground, leaning the way it was sent, and sinking again. */
 public class GroundSpike extends Entity {
-    /** What it is made of: a spur of sculk, a rib, a blade of ice. */
-    public static final int SCULK = 0, RIB = 1, FROST = 2;
+    /** What it is made of: a spur of sculk, a rib. */
+    public static final int SCULK = 0, RIB = 1;
     private static final EntityDataAccessor<Integer> WAIT = SynchedEntityData.defineId(GroundSpike.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(GroundSpike.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(GroundSpike.class, EntityDataSerializers.INT);
@@ -44,7 +44,7 @@ public class GroundSpike extends Entity {
         GroundSpike s = new GroundSpike(ForlornFossil.GROUND_SPIKE.get(), owner.level());
         s.owner = owner;
         s.way = way;
-        s.entityData.set(WAIT, wait);
+        s.entityData.set(WAIT, owner instanceof LairBoss ? Math.max(14, wait) : wait);           // nothing of a boss's comes up without having been seen
         s.entityData.set(SIZE, size);
         s.entityData.set(KIND, kind);
         s.moveTo(at.x, LairBoss.ground(owner.level(), at.x, at.z, owner.getY()), at.z, (float) Gait.yawOf(way), 0);
@@ -57,6 +57,11 @@ public class GroundSpike extends Entity {
 
     public int kind() {
         return entityData.get(KIND);
+    }
+
+    /** How far along the warning is that shows before it breaks through: 0 to 1. */
+    public float warns(float partial) {
+        return Math.min(1, (tickCount + partial) / Math.max(1, entityData.get(WAIT)));
     }
 
     /** How far out of the ground, 0 to 1 and a little over as it breaks through. */
@@ -78,8 +83,7 @@ public class GroundSpike extends Entity {
         if (t == 1) {
             if (level() instanceof ServerLevel l && kind() == SCULK) l.sendParticles(ForlornFossil.SOUL_STREAK.get(), getX(), getY() + 0.2, getZ(), 0, (random.nextDouble() - 0.5) * 0.4, 1, (random.nextDouble() - 0.5) * 0.4, 0.35);
             if (kind() == SCULK) playSound(SoundEvents.SCULK_CATALYST_BLOOM, 1.6F, 0.6F + random.nextFloat() * 0.3F);
-            else if (kind() == FROST) playSound(SoundEvents.GLASS_BREAK, 1.2F, 0.6F + random.nextFloat() * 0.3F);
-            else playSound(SoundEvents.BONE_BLOCK_BREAK, 1.3F, 0.55F + random.nextFloat() * 0.3F);
+            else if (random.nextInt(3) == 0) playSound(SoundEvents.BONE_BLOCK_BREAK, 1.1F, 0.55F + random.nextFloat() * 0.3F);
             AABB box = getBoundingBox().inflate(0.15);
             Vec3 push = way.scale(0.35).add(0, 0.6, 0);
             if (owner instanceof LairBoss boss) {

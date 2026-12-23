@@ -27,8 +27,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -78,7 +76,7 @@ public class Wreckhermit extends Quarry {
 
     @Override
     protected BossPart[] createParts() {
-        return new BossPart[]{new BossPart(this, 1.5F, 1.4F), new BossPart(this, 2.6F, 1.3F), new BossPart(this, 3.4F, 3.0F), new BossPart(this, 1.5F, 1.2F), new BossPart(this, 1.3F, 1.1F)};
+        return new BossPart[]{new BossPart(this, 1.5F, 1.4F), new BossPart(this, 2.6F, 1.3F), new BossPart(this, 4.6F, 3.6F), new BossPart(this, 1.5F, 1.2F), new BossPart(this, 1.3F, 1.1F)};
     }
 
     @Override
@@ -104,7 +102,7 @@ public class Wreckhermit extends Quarry {
         BlockPos hub = entityData.get(HUB).orElse(null);
         if (hub != null) for (int i = Math.max(1, entityData.get(NEXT)); i < CrabBody.NAKED; i++) {       // the others, lying where the sea left them
             Vec3 at = Vec3.atBottomCenterOf(hub).add(berth(i)), way = berth(i).normalize().yRot(0.5F), up = new Vec3(0, 1, 0).add(way.yRot(1.57F).scale(0.3)).normalize();
-            CrabBody.hull(i, at.add(0, 1.1, 0), Pieces.square(up, way), up, 0.3, out);
+            CrabBody.hull(i, at.add(0, 1.3, 0), Pieces.square(up, way), up, out);
         }
         if (doing("anchor") && stage() == BossMove.Stage.ACTIVE) {
             double t = stageTicks() + partial;
@@ -195,8 +193,8 @@ public class Wreckhermit extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
-        return List.of(new Act<>(this, "man-of-war", 0.75, this::choose, this::sidle, () -> { }), new Act<>(this, "whaler", 0.5, this::choose, this::sidle, () -> stove(house)),
-                new Act<>(this, "lightship", 0.25, this::choose, this::sidle, () -> stove(house)), new Act<>(this, "nothing", -1, this::choose, this::sidle, () -> stove(roar)));
+        return List.of(new Act<>(this, "man-of-war", 0.8, this::choose, this::sidle, () -> { }), new Act<>(this, "whaler", 0.55, this::choose, this::sidle, () -> stove(house)),
+                new Act<>(this, "lightship", 0.3, this::choose, this::sidle, () -> stove(house)), new Act<>(this, "nothing", -1, this::choose, this::sidle, () -> stove(roar)));
     }
 
     /** That hull is done for. */
@@ -209,7 +207,6 @@ public class Wreckhermit extends Quarry {
         say(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 5F, 0.5F);
         say(SoundEvents.GENERIC_EXPLODE, 3F, 0.8F);
         shake(true);
-        for (int i = 0; i < 7; i++) Shot.fire(this, Shot.Kind.SCRAP, at, new Vec3(0.42, 0.45, 0).yRot(i * 0.9F), 5).lives(60);
         startMove(then);
     }
 
@@ -305,6 +302,7 @@ public class Wreckhermit extends Quarry {
         public void windup(int t) {
             boss.turnTo(prey(), 8);
             if (far() > 4) boss.run(prey(), 0.32, 8);
+            if (t == 5) warn(boss.position().add(prey().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(Math.min(4, Math.max(2.6, far())))), 1.6, 10 + CrabBody.SHUTS);
         }
 
         @Override
@@ -317,6 +315,7 @@ public class Wreckhermit extends Quarry {
     private void pinches(int t, float damage, double step) {
         int q = t % CrabBody.PINCH, w = t / CrabBody.PINCH % 2 == 0 ? 0 : 1;
         if (q < 5) turnTo(prey(), 9);
+        if (q == CrabBody.SHUTS + 3) IGoByJake.forlornfossil.entity.Field.warn(this, floor(position().add(forward().scale(3.4))), 1.6, CrabBody.PINCH - 4);
         if (q == 2) dash(forward().scale(Mth.clamp((prey().subtract(position()).horizontalDistance() - 3) * 0.14, 0, step)));
         if (q == CrabBody.SHUTS - 1) say(SoundEvents.EVOKER_FANGS_ATTACK, 3F, w == 0 ? 0.6F : 1);
         if (q < CrabBody.SHUTS || q > CrabBody.SHUTS + 2) return;
@@ -334,6 +333,7 @@ public class Wreckhermit extends Quarry {
         @Override
         public void active(int t) {
             if (t == 0) boss.burst(boss.soil(), claw(0), 40, 0.6, 0.2);
+            boss.stars(boss.body.now.head);
             if (t % 12 == 5) boss.say(SoundEvents.TURTLE_SHAMBLE, 3F, 0.5F);
         }
     };
@@ -363,7 +363,10 @@ public class Wreckhermit extends Quarry {
         @Override
         public void windup(int t) {
             sideOn(prey(), 9);
-            if (t == 6) boss.say(SoundEvents.SPIDER_AMBIENT, 4F, 0.4F);
+            if (t == 6) {
+                Vec3 d = prey().subtract(boss.position()).multiply(1, 0, 1).normalize();
+                lane(boss.position().add(d.scale(2)), prey().add(d.scale(6)), 2.6, 16, 0.66);
+            }
             way = Gait.left(boss.getYRot()).scale(boss.side());
         }
 
@@ -393,6 +396,7 @@ public class Wreckhermit extends Quarry {
                 boss.shake(false);
                 boss.burst(boss.soil(), boss.position(), 60, 1.6, 0.2);
             }
+            boss.stars(boss.body.now.head);
             if (t % 16 == 6) boss.say(SoundEvents.SPIDER_HURT, 2F, 0.6F);
         }
     };
@@ -422,7 +426,7 @@ public class Wreckhermit extends Quarry {
     private final LairMove<Wreckhermit> erupt = new LairMove<>(this, "erupt", 17, 10, 16, 12) {
         @Override
         public void windup(int t) {
-            if (t == 0) Field.mark(boss, boss.floor(boss.position()), 3.4, 18, SEA, 0);
+            if (t == 0) warn(boss.position(), 3.4, 18);
             boss.burst(boss.soil(), boss.position(), 10, 1.6, 0.25);
         }
 
@@ -485,6 +489,7 @@ public class Wreckhermit extends Quarry {
             Vec3 to = e == null ? prey() : e.position().add(e.getDeltaMovement().multiply(8, 0, 8)), along = boss.forward();
             for (int i = 0; i < 4; i++) {
                 Vec3 from = port(i), at = to.add(along.scale((i - 1.5) * 2.1));
+                warn(at, 1.4, Math.max(8, (int) (at.subtract(from).horizontalDistance() / 1.05) + i * 2));
                 Shot.fire(boss, Shot.Kind.CANNONBALL, from, Shot.lob(Shot.Kind.CANNONBALL, from, at.add(0, 0.6, 0), 1.05), 9).waits(i * 2).lands((s, on) -> {
                     boss.burst(boss.soil(), s.position(), 24, 0.5, 0.3);
                     Field.ring(boss, boss.floor(s.position()), 2.6, 5, 0xFFB050, 3);
@@ -528,7 +533,7 @@ public class Wreckhermit extends Quarry {
 
     // ------------------------------------------------------------------ the whaler
 
-    /** A thin line first. Then the harpoon goes down it, and if that finds you, so does the rest of the crab. */
+    /** A row of crosses first. Then the harpoon goes down it, and if that finds you, so does the rest of the crab. */
     private final LairMove<Wreckhermit> harpoon = new LairMove<>(this, "harpoon", 26, 48, 10, 14) {
         private Vec3 way = Vec3.ZERO;
         @Nullable
@@ -537,12 +542,12 @@ public class Wreckhermit extends Quarry {
         @Override
         public void windup(int t) {
             on = null;
-            if (t < 20) {
+            if (t < 12) {
                 boss.turnTo(prey(), 8);
                 LivingEntity e = boss.nearest();
                 way = (e == null ? prey() : e.getBoundingBox().getCenter()).subtract(CrabBody.harpoon(boss.body.now)).normalize();
             }
-            if (t == 2) Ray.cast(boss, () -> boss.doing("harpoon") && boss.stage() == BossMove.Stage.WINDUP ? new Vec3[]{CrabBody.harpoon(boss.body.now), CrabBody.harpoon(boss.body.now).add(way.scale(26))} : null, 0.25, 40, 0, 0xFFFFFF, 0);
+            if (t == 12) lane(boss.position().add(way.multiply(1, 0, 1).normalize().scale(3)), boss.position().add(way.multiply(1, 0, 1).normalize().scale(24)), 1.4, 15, 1.7);
             if (t == 18) boss.say(SoundEvents.CROSSBOW_LOADING_END, 4F, 0.6F);
         }
 
@@ -611,7 +616,7 @@ public class Wreckhermit extends Quarry {
 
     // ------------------------------------------------------------------ the lightship
 
-    /** Two beams from the top of the tower, all the way round. What they fall on cannot see for a while. */
+    /** Two beams from the top of the tower, all the way round. Do not let them fall on you. */
     private final LairMove<Wreckhermit> lamp = new LairMove<>(this, "lamp", 24, 170, 12, 18) {
         private double at;
 
@@ -626,7 +631,7 @@ public class Wreckhermit extends Quarry {
                         if (!boss.doing("lamp") || boss.stage() == BossMove.Stage.RECOVER) return null;
                         Vec3 l = CrabBody.lantern(boss.body.now), way = new Vec3(1, 0, 0).yRot((float) (at + a + (near > 8 ? 0.16 : 0)));
                         return new Vec3[]{l, boss.position().add(way.scale(near)).add(0, 0.3, 0)};
-                    }, 1.3, 24, 170, glow, 6).through().touches(e -> e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false)));
+                    }, 1.3, 24, 170, glow, 6).through();
                 }
             }
         }
@@ -715,6 +720,7 @@ public class Wreckhermit extends Quarry {
         @Override
         public void windup(int t) {
             boss.run(prey(), 0.6, 13);
+            if (t == 1) warn(prey(), 1.8, 14);
         }
 
         @Override
@@ -736,6 +742,7 @@ public class Wreckhermit extends Quarry {
         @Override
         public void windup(int t) {
             boss.turnTo(prey(), 11);
+            if (t == 2) lane(boss.position().add(boss.forward().scale(3)), prey().add(boss.forward().scale(4)), 2, 17, 0.95);
         }
 
         @Override

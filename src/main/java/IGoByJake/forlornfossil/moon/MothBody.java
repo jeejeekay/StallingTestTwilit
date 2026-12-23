@@ -44,7 +44,7 @@ final class MothBody {
                 c.flap = stage == 0 ? 0.1 : 1.6;
                 c.raise[0] = c.raise[1] = stage == 2 ? 38 * out : 0;
             }
-            case "dust" -> {
+            case "gust" -> {
                 c.pitch = 24 * (stage == 2 ? out : in);
                 c.flap = stage == 1 ? 2 : 0.6;
                 c.raise[0] = c.raise[1] = stage == 0 ? 42 * in : 0;
@@ -58,7 +58,7 @@ final class MothBody {
                 c.reach[0] = c.reach[1] = 22 * k;
                 c.snap = 1.4;
             }
-            case "swoop", "ambush" -> {
+            case "swoop", "rake" -> {
                 if (stage == 0) {
                     c.raise[0] = c.raise[1] = 55 * in;
                     c.pitch = 26 * in;
@@ -71,27 +71,12 @@ final class MothBody {
                 }
                 c.snap = 1.8;
             }
-            case "cocoon" -> {
+            case "lay", "gnaw" -> {
                 c.pitch = -18;
                 c.flap = 1.2;
                 c.lash = 1.2 * Math.sin(age * 0.5);
                 c.claws = 1;
                 c.nod = -30;
-            }
-            case "beams" -> {
-                double turn = stage == 1 ? Math.cos(Math.PI * p) : stage == 0 ? in : -out;
-                c.pitch = 30;
-                c.flap = 0.45;
-                c.roll = 20 * turn * side;
-                c.raise[0] = c.raise[1] = 14;
-                c.reach[0] = c.reach[1] = 26;
-            }
-            case "eclipse" -> {
-                double k = stage == 0 ? in : stage == 1 ? 1 : out;
-                c.raise[0] = c.raise[1] = stage == 0 ? 60 * in : -34 * k;
-                c.flap = 0.2;
-                c.fold = stage == 0 ? 0 : 0.35 * k;
-                c.snap = 2;
             }
             case "moonfall" -> {
                 c.pitch = 40 * (stage == 2 ? out : in);

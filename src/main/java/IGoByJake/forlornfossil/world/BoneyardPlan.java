@@ -14,9 +14,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * The Boneyard: a round hall cut through a bed of old bones. The herd lies in its walls, ribs and skulls showing in the
  * stone between seams of amber, and the walls are thick enough to be run into. Four worn pillars, a gate to the south.
  */
-final class BoneyardPlan extends Arena {
+public final class BoneyardPlan extends Arena {
     private static final int RADIUS = 24;
-    private static final int[][] PILLARS = {{9, 9}, {-9, 9}, {-9, -9}, {9, -9}};
+    public static final int[][] PILLARS = {{9, 9}, {-9, 9}, {-9, -9}, {9, -9}};
 
     BoneyardPlan() {
         super("boneyard", 31, -5, 24, "boneyard");
@@ -29,7 +29,28 @@ final class BoneyardPlan extends Arena {
 
     @Override
     protected BlockState litter() {
-        return ForlornFossil.BONE_DUST.get().defaultBlockState();
+        return dust();
+    }
+
+    // the bed of limestone the Primordial Caves are made of, where that mod is there
+    private static BlockState stone() {
+        return other("alexscaves:limestone", Blocks.CALCITE);
+    }
+
+    private static BlockState smooth() {
+        return other("alexscaves:smooth_limestone", Blocks.SMOOTH_SANDSTONE);
+    }
+
+    private static BlockState carved() {
+        return other("alexscaves:limestone_chiseled", Blocks.CHISELED_SANDSTONE);
+    }
+
+    private static BlockState amber() {
+        return other("alexscaves:amber", Blocks.HONEYCOMB_BLOCK);
+    }
+
+    private static BlockState dust() {
+        return Blocks.PACKED_MUD.defaultBlockState();
     }
 
     private static BlockState bone(Direction.Axis axis) {
@@ -37,10 +58,9 @@ final class BoneyardPlan extends Arena {
     }
 
     private static BlockState rock(int x, int y, int z) {
-        int roll = roll(x, y, z);
         double seam = Math.abs(wave(x, y * 1.4 + 3, z, 15) - 0.1);
-        if (seam < 0.03) return ForlornFossil.AMBER.get().defaultBlockState();
-        return (roll < 8 ? ForlornFossil.CRACKED_HOLLOWSTONE_BRICKS.get() : roll < 14 ? Blocks.DRIPSTONE_BLOCK : ForlornFossil.HOLLOWSTONE.get()).defaultBlockState();
+        if (seam < 0.03) return amber();
+        return stone();
     }
 
     /** How far the open space reaches at this height. */
@@ -55,11 +75,11 @@ final class BoneyardPlan extends Arena {
         if (y < 0) {
             if (r > out - 2) return null;
             if (y < -1 || r > RADIUS + 1) return rock(x, y, z);
-            if (r < 5.4 && r > 4.5) return ForlornFossil.CHISELED_HOLLOWSTONE.get().defaultBlockState();
+            if (r < 5.4 && r > 4.5) return carved();
             double drift = wave(x, 0, z, 5);
-            if (drift > 0.5) return ForlornFossil.BONE_DUST.get().defaultBlockState();
+            if (drift > 0.5) return dust();
             if (Math.abs(Math.sin(a * 6)) < 0.09 && r > 6 && r < 21) return bone(Math.abs(x) > Math.abs(z) ? Direction.Axis.X : Direction.Axis.Z);   // the spokes of something very big
-            return (roll(x, y, z) < 55 ? ForlornFossil.HOLLOWSTONE_BRICKS : roll(x, y, z) < 80 ? ForlornFossil.CRACKED_HOLLOWSTONE_BRICKS : ForlornFossil.HOLLOWSTONE).get().defaultBlockState();
+            return smooth();
         }
         boolean gate = z > 0 && Math.abs(x) <= 2 && y <= (Math.abs(x) == 2 ? 4 : 5);
         double in = inner(a, y), shell = y <= 9 ? out - 0.5 : in + 5;
@@ -68,7 +88,7 @@ final class BoneyardPlan extends Arena {
             if (r > shell) return null;
             if (r < in + 1.6) {                                                    // the face of the wall
                 double deg = Math.toDegrees(a) + 360, rib = deg % 30;
-                if (Math.abs(x) <= 4 && z > 0 && y <= 7) return ForlornFossil.CHISELED_HOLLOWSTONE.get().defaultBlockState();
+                if (Math.abs(x) <= 4 && z > 0 && y <= 7) return carved();
                 double bow = 6 + 7 * Math.sin(Math.min(1, y / 12.0) * Math.PI * 0.5);     // ribs, bending over with height
                 if (y < 15 && Math.abs(rib - bow) < 1.5 && (int) (deg / 30) % 3 != 1) return bone(Direction.Axis.Y);
                 if ((int) (deg / 30) % 3 == 1 && skull(rib - 15, y - 4)) return bone(Direction.Axis.Y);
@@ -77,10 +97,10 @@ final class BoneyardPlan extends Arena {
         }
         for (int[] p : PILLARS) {
             double d = Math.hypot(x - p[0], z - p[1]);
-            if (d < (y < 1 || y > 13 ? 2.3 : 1.6)) return (y % 5 == 3 ? ForlornFossil.CHISELED_HOLLOWSTONE : roll(x, y, z) < 25 ? ForlornFossil.CRACKED_HOLLOWSTONE_BRICKS : ForlornFossil.HOLLOWSTONE_BRICKS).get().defaultBlockState();
-            if (y == 14 - (roll(x, 1, z) % 2) && d < 3 && d > 2.2 && roll(x, 3, z) < 40) return ForlornFossil.AMBER.get().defaultBlockState();
+            if (d < (y < 1 || y > 13 ? 2.3 : 1.6)) return y % 5 == 3 ? carved() : other("alexscaves:limestone_pillar", Blocks.SMOOTH_SANDSTONE);
+            if (y == 14 - (roll(x, 1, z) % 2) && d < 3 && d > 2.2 && roll(x, 3, z) < 40) return amber();
         }
-        if (y == 0 && r > RADIUS - 2.2 && roll(x, y, z) < 38 && !(z > 0 && Math.abs(x) < 5)) return roll(x, 5, z) < 45 ? bone(roll(x, 9, z) < 50 ? Direction.Axis.X : Direction.Axis.Z) : ForlornFossil.BONE_DUST.get().defaultBlockState();
+        if (y == 0 && r > RADIUS - 2.2 && roll(x, y, z) < 38 && !(z > 0 && Math.abs(x) < 5)) return roll(x, 5, z) < 45 ? bone(roll(x, 9, z) < 50 ? Direction.Axis.X : Direction.Axis.Z) : dust();
         return lit(x, y, z, 7, 12);
     }
 

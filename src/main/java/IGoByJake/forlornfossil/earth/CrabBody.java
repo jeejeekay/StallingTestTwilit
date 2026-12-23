@@ -263,7 +263,7 @@ public final class CrabBody {
             Vec3 side = up.cross(d).normalize().scale(i == 0 ? -1 : 1), finger = d.scale(Math.cos(open)).add(side.scale(Math.sin(open)));
             out.piece("finger" + n, f.hand[i].add(d.scale(0.55)).add(side.scale(i == 0 ? 0.36 : 0.24)), finger, Pieces.square(finger, up), 1, 1, glow);
         }
-        if (hull < NAKED) hull(hull, onHull(f, 0, 0, 0), w, u, glow, out);
+        if (hull < NAKED) hull(hull, onHull(f, 0, 0, 0), w, u, out);
     }
 
     /** Links from here to there, sagging a little. */
@@ -279,9 +279,8 @@ public final class CrabBody {
         }
     }
 
-    /** One of the wrecks, worn or lying about. */
-    public static void hull(int hull, Vec3 at, Vec3 way, Vec3 up, double glow, Pieces.Sink out) {
-        out.piece(HULLS[hull], at, way, up, 1.35, 1.35, glow);
-        out.piece(HULLS[hull] + "_rig", at, way, up, 1.35, 1.35, glow);
+    /** One of the wrecks, worn or lying about. It is built of blocks: see {@link Wrecks}. */
+    public static void hull(int hull, Vec3 at, Vec3 way, Vec3 up, Pieces.Sink out) {
+        out.piece("@" + HULLS[hull], at, way, up, 1, 1, 0);
     }
 }

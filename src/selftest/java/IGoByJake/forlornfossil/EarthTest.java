@@ -10,7 +10,9 @@ import IGoByJake.forlornfossil.entity.Field;
 import IGoByJake.forlornfossil.entity.Ray;
 import IGoByJake.forlornfossil.entity.Shot;
 import IGoByJake.forlornfossil.world.Arenas;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
 
@@ -40,7 +42,6 @@ public final class EarthTest {
 
     static void driftback() {
         D.builds("drift_isle");
-        D.generates("drift_isle");
         D.step("until it wakes it is an island", 0, () -> { }, () -> count(Blocks.JUNGLE_LOG) > 20 && count(Blocks.GRASS_BLOCK) + count(Blocks.MOSS_BLOCK) > 150 && !D.boss.bared());
         D.step("then it shakes that off", 190, () -> D.bait(D.d(2, 6)), () -> !D.boss.asleep() && D.boss.move() == null && D.boss.bared() && count(Blocks.JUNGLE_LOG) == 0 && count(Blocks.GRASS_BLOCK) == 0 && count(Blocks.DARK_PRISMARINE) > 60);
         D.step("the deck holds", 0, () -> { }, () -> {
@@ -70,24 +71,40 @@ public final class EarthTest {
             D.bait(D.d(0, -9));
             D.make("lash");
         }, () -> D.during("lash", 1) && Fight.hurt(D.prey));
-        D.step("draws you in", 80, () -> {
+        D.step("lays its mouth on the rim and blows bubbles", 80, () -> {
             D.boss.endMove();
             D.bait(D.d(0, 2));
             D.make("gape");
-        }, () -> D.during("gape", 1) && D.prey.getDeltaMovement().z > 0.2);
-        D.step("but not if you hit what is on its tongue", 6, () -> { }, () -> {
+        }, () -> D.during("gape", 1) && D.around(Shot.class).size() >= 2);
+        D.step("the spray can be jumped", 130, () -> {
+            D.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
+            D.boss.endMove();
+            D.bait(D.d(0, 0));
+            D.make("jet");
+        }, () -> {
+            D.prey.setPos(D.d(0, 0.9, 0));
+            return D.during("jet", 2) && !Fight.hurt(D.prey);
+        });
+        D.step("but it gets whoever stands there", 130, () -> {
+            D.boss.endMove();
+            D.bait(D.d(0, 0));
+            D.make("jet");
+        }, () -> Fight.hurt(D.prey));
+        D.step("its mouth on the rim again", 60, () -> {
+            D.boss.endMove();
+            D.bait(D.d(0, 2));
+            D.make("gape");
+        }, () -> D.during("gape", 1));
+        D.step("what is on its tongue is where it is soft", 6, () -> { }, () -> {
             at(D, 1, 9);
             at(D, 1, 9);
             return D.boss.doing("daze");
         });
-        D.step("rolls, and the deck slopes", 110, () -> {
+        D.step("rolls, and waves come across", 130, () -> {
             D.boss.endMove();
             D.bait(D.d(0, 0));
             D.make("roll");
-        }, () -> {
-            D.prey.setOnGround(true);
-            return D.during("roll", 1) && Math.abs(D.prey.getDeltaMovement().x) > 0.3;
-        });
+        }, () -> D.during("roll", 1) && D.around(Field.class).stream().filter(f -> f.kind() == Field.COLUMN).count() == 8);
         D.step("goes under with you on it", 120, () -> {
             D.boss.endMove();
             D.bait(D.d(4, 3));
@@ -127,7 +144,28 @@ public final class EarthTest {
             return D.moves.size() >= 8;
         });
         D.settles(() -> count(Blocks.JUNGLE_LOG) > 20 && count(ForlornFossil.SWELL.get()) == 0);
+        D.step("at sea it only drifts by, and nothing wakes it", 200, () -> {
+            D.bodies().forEach(net.minecraft.world.entity.Entity::discard);
+            sea = SelfTest.level.getSeaLevel();
+            for (int x = -32; x <= 32; x++) for (int z = -32; z <= 32; z++) for (int y = -14; y < 3; y++)
+                SelfTest.level.setBlock(new BlockPos(D.centre.getX() + x, sea + y, D.centre.getZ() + z), y == -14 || Math.max(Math.abs(x), Math.abs(z)) == 32 && y < 0 ? Blocks.STONE.defaultBlockState() : y < 0 ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2 | 16);
+            wild = Driftback.pass(SelfTest.level, new Vec3(D.centre.getX(), sea, D.centre.getZ()), 40);
+            D.boss = null;
+            D.bait(new Vec3(D.centre.getX() + 5, sea + 1, D.centre.getZ()));
+        }, () -> SelfTest.waited > 190 && wild.adrift() && !wild.isRemoved() && Math.abs(wild.getY() - sea) < 1);
+        D.step("strike it and it comes up under you", 100, () -> {
+            wild.setPos(D.centre.getX() + 0.5, sea, D.centre.getZ() + 0.5);
+            wild.hurt(SelfTest.level.damageSources().mobAttack(D.prey), 5);
+        }, () -> !wild.adrift() && !wild.asleep() && SelfTest.level.getBlockState(new BlockPos(D.centre.getX(), sea + 1, D.centre.getZ())).is(net.minecraft.world.level.block.Blocks.AIR) == false);
+        D.step("nobody left, it goes, and there is only sea", 330, () -> D.prey.discard(), () -> wild.isRemoved() && SelfTest.level.getBlockState(new BlockPos(D.centre.getX(), sea - 1, D.centre.getZ())).is(Blocks.WATER)
+                && SelfTest.level.getBlockState(new BlockPos(D.centre.getX(), sea + 1, D.centre.getZ())).isAir());
+        D.step("(the sea drained again)", 0, () -> {
+            for (int x = -32; x <= 32; x++) for (int z = -32; z <= 32; z++) for (int y = -14; y < 3; y++) SelfTest.level.setBlock(new BlockPos(D.centre.getX() + x, sea + y, D.centre.getZ() + z), Blocks.AIR.defaultBlockState(), 2 | 16);
+        }, () -> true);
     }
+
+    private static Driftback wild;
+    private static int sea;
 
     // ------------------------------------------------------------------ the crab
 
@@ -191,7 +229,7 @@ public final class EarthTest {
             W.place(0, 0, 0);
             W.bait(W.d(0, 7));
             W.make("lamp");
-        }, () -> W.around(Ray.class).size() == 4 && Fight.hurt(W.prey) && W.prey.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS));
+        }, () -> W.around(Ray.class).size() == 4 && Fight.hurt(W.prey));
         W.step("and then nothing", 80, () -> {
             W.boss.endMove();
             W.boss.setPhase(3);

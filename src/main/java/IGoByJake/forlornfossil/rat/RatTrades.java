@@ -23,8 +23,8 @@ import java.util.TreeMap;
 
 /**
  * What the Rat King sells, from data/(any mod)/rat_king_trades/*.json, in the order of the file names:
- * {"trades": [{"cost": {"item": "minecraft:diamond", "count": 1}, "result": {"item": "minecraft:echo_shard", "count": 2}}]}
- * A trade that names an item nobody has is left out.
+ * {"trades": [{"cost": {"item": "ad_astra:cheese", "else": "minecraft:honeycomb", "count": 1}, "result": {"item": "minecraft:echo_shard", "count": 2}}]}
+ * "else" is what counts where that item does not exist; a trade that names an item nobody has is left out.
  */
 public final class RatTrades extends SimpleJsonResourceReloadListener {
     private static final List<ItemStack[]> TRADES = new ArrayList<>();
@@ -52,6 +52,7 @@ public final class RatTrades extends SimpleJsonResourceReloadListener {
     @Nullable
     private static ItemStack stack(JsonObject o) {
         ResourceLocation id = new ResourceLocation(GsonHelper.getAsString(o, "item"));
+        if (!ForgeRegistries.ITEMS.containsKey(id) && o.has("else")) id = new ResourceLocation(GsonHelper.getAsString(o, "else"));
         Item item = ForgeRegistries.ITEMS.containsKey(id) ? ForgeRegistries.ITEMS.getValue(id) : null;
         return item == null ? null : new ItemStack(item, GsonHelper.getAsInt(o, "count", 1));
     }

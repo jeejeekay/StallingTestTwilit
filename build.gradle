@@ -67,6 +67,10 @@ repositories {
 // are looked up by name.
 def needed = ['maven.modrinth:ad-astra:8EwzHQkx', 'maven.modrinth:botarium:O7D6FTfW', 'maven.modrinth:resourceful-lib:OhsHaCcW', 'maven.modrinth:resourceful-config:DERs8u7v']
 
+// Alex's Caves and Citadel are only here so that the test runs look like the pack does: without them its blocks fall back to
+// Minecraft's own. They are never copied anywhere.
+def alongside = ['maven.modrinth:alexs-caves:lC8HHXOF', 'maven.modrinth:citadel:lTAAe4sZ']
+
 configurations {
     neededJars { transitive = false }
 }
@@ -77,6 +81,7 @@ dependencies {
         modRuntimeOnly(it) { transitive = false }
         neededJars it
     }
+    alongside.each { modRuntimeOnly(it) { transitive = false } }
 }
 
 // Puts the needed mods' own jars into build/needed, for a mods folder that does not have them yet.

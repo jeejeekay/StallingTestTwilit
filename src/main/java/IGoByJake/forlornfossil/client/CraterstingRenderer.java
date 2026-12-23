@@ -59,7 +59,7 @@ public class CraterstingRenderer extends EntityRenderer<Cratersting> {
         List<Placed> all = new ArrayList<>(96);
         double hot = e.open() ? 1 : e.asleep() ? -0.4 : e.doing("constellation") || e.doing("shed") || e.doing("waltz") ? 0.8 : e.phaseIndex() * 0.15;
         Pieces.place(frame, e.broken(), e.tickCount + partial, hot, (name, at, forward, up, wide, along, glow) ->
-                all.add(place(parts.computeIfAbsent(name, root::getChild), at.subtract(origin), forward, up, wide, along, glow)));
+                all.add(place(parts.computeIfAbsent(name, root::getChild), at.subtract(origin).add(up.scale(all.size() % 5 * 0.0015)), forward, up, wide * (1 + all.size() % 6 * 0.006), along * (1 + all.size() % 7 * 0.004), glow)));      // no two faces quite in one plane
         int overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(e.hurtTime > 0)), lit = light(e);
         draw(all, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), lit, overlay, false);
         draw(all, pose, buffers.getBuffer(RenderType.eyes(GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, true);
@@ -68,7 +68,7 @@ public class CraterstingRenderer extends EntityRenderer<Cratersting> {
         for (int i = 0; i < Math.min(SEATS.length, e.young()); i++) {
             double[] s = SEATS[i];
             Vec3 f = Rig.turn(frame.forward, i * 77 + 6 * Mth.sin((e.tickCount + partial) * 0.05F + i));
-            Vec3 at = frame.spine[(int) s[0]].add(frame.left.scale(s[1])).add(frame.up.scale(s[2] + 18.2 / 16)).add(frame.forward.scale(s[3]));
+            Vec3 at = frame.spine[(int) s[0]].add(frame.left.scale(s[1])).add(frame.up.scale(s[2] + 17.6 / 16)).add(frame.forward.scale(s[3]));
             young.add(place(mite, at.subtract(origin), f, frame.up, 1, 1, 0.8));
         }
         draw(young, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(StarMiteRenderer.TEXTURE)), lit, overlay, false);

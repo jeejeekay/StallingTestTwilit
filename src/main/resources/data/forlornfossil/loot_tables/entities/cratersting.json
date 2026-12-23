@@ -15,25 +15,6 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "forlornfossil:star_crystal",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 10,
-                "max": 18
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
           "name": "minecraft:amethyst_shard",
           "functions": [
             {
@@ -59,8 +40,8 @@
               "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
-                "min": 2,
-                "max": 5
+                "min": 4,
+                "max": 8
               }
             }
           ]

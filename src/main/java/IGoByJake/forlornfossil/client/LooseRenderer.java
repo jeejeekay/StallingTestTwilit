@@ -83,13 +83,38 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
         Vec3 origin = e.getPosition(partial);
         float age = e.tickCount + partial;
         List<Placed> all = new ArrayList<>(64);
-        pieces(e, partial, age, (name, at, forward, up, wide, along, g) -> all.add(put(parts.computeIfAbsent(name, root::getChild), at.subtract(origin), forward, up, wide, along, g)));
+        Map<String, List<Matrix4f>> built = new HashMap<>();                // what is made of blocks: a name with @ in front
+        pieces(e, partial, age, (name, at, forward, up, wide, along, g) -> {
+            if (name.charAt(0) == '@') {
+                Vec3 l = up.cross(forward).normalize(), u = forward.cross(l), o = at.subtract(origin);
+                built.computeIfAbsent(name.substring(1), n -> new ArrayList<>()).add(new Matrix4f((float) l.x, (float) l.y, (float) l.z, 0, (float) u.x, (float) u.y, (float) u.z, 0, (float) forward.x, (float) forward.y, (float) forward.z, 0, (float) o.x, (float) o.y, (float) o.z, 1));
+                return;
+            }
+            // no two faces quite in one plane, so nothing flickers
+            all.add(put(parts.computeIfAbsent(name, root::getChild), at.subtract(origin).add(up.scale(all.size() % 5 * 0.0015)), forward, up, wide * (1 + all.size() % 6 * 0.006), along * (1 + all.size() % 7 * 0.004), g));
+        });
         int overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(e instanceof LivingEntity l && l.hurtTime > 0)), lit = light(e);
         for (boolean glowing : new boolean[]{false, true}) {
             VertexConsumer out = buffers.getBuffer(glowing ? RenderType.eyes(glow(e)) : look(e, getTextureLocation(e)));
             for (Placed p : all) draw(p, pose, out, lit, overlay, glowing);
         }
+        built.forEach((name, where) -> where.forEach(m -> blocks(name, m, pose, buffers, lit, overlay)));
         more(e, origin, partial, age, pose, buffers, lit);
+    }
+
+    /** A wreck, in the blocks it is built of. */
+    private static void blocks(String name, Matrix4f at, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        pose.pushPose();
+        pose.last().pose().mul(at);
+        pose.last().normal().mul(new Matrix3f(at));
+        net.minecraft.client.renderer.block.BlockRenderDispatcher blocks = net.minecraft.client.Minecraft.getInstance().getBlockRenderer();
+        IGoByJake.forlornfossil.earth.Wrecks.of(name).forEach((p, state) -> {
+            pose.pushPose();
+            pose.translate(p.getX() - 0.5, p.getY() - 0.5, p.getZ() - 0.5);
+            blocks.renderSingleBlock(state, pose, buffers, state.getLightEmission() > 0 ? LightTexture.FULL_BRIGHT : light, overlay, net.minecraftforge.client.model.data.ModelData.EMPTY, null);
+            pose.popPose();
+        });
+        pose.popPose();
     }
 
     protected static Placed put(ModelPart part, Vec3 at, Vec3 f, Vec3 up, double wide, double along, double glow) {

@@ -30,12 +30,8 @@ public class Critter extends Monster {
     public enum Kind {
         CRABLET("crablet", 0.7F, 0.5F, 8, 3, 0.30, false, 6, 0xD9572E, SoundEvents.TURTLE_EGG_CRACK),
         MOTHLING("mothling", 0.6F, 0.6F, 6, 2, 0.34, true, 2, 0xDDE4FF, SoundEvents.PHANTOM_HURT),
-        DUSTLET("dustlet", 0.6F, 0.7F, 8, 2, 0.32, false, 2, 0xE8B06A, SoundEvents.PHANTOM_FLAP),
         BATLING("batling", 0.6F, 0.6F, 6, 3, 0.42, true, 2, 0xC05A66, SoundEvents.BAT_HURT),
-        SPORELING("sporeling", 0.6F, 0.9F, 10, 3, 0.28, false, 2, 0xFF9A3A, SoundEvents.FUNGUS_BREAK),
-        NEWT("newt", 0.8F, 0.45F, 12, 4, 0.33, false, 4, 0x9CFF3A, SoundEvents.SLIME_SQUISH_SMALL),
-        ICEBOUND("icebound", 0.8F, 1.7F, 24, 6, 0.27, false, 2, 0xBFE8FF, SoundEvents.STRAY_HURT),
-        SNOWCALF("snowcalf", 1.1F, 1.2F, 40, 5, 0.31, false, 4, 0xF2E6D8, SoundEvents.CAMEL_HURT);
+        NEWT("newt", 0.8F, 0.45F, 12, 4, 0.33, false, 4, 0x9CFF3A, SoundEvents.SLIME_SQUISH_SMALL);
 
         public final String piece;
         final float wide, high;
@@ -137,6 +133,11 @@ public class Critter extends Monster {
     }
 
     @Override
+    public net.minecraft.world.entity.MobType getMobType() {
+        return kind() == Kind.CRABLET || kind() == Kind.MOTHLING ? net.minecraft.world.entity.MobType.ARTHROPOD : super.getMobType();
+    }
+
+    @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (boss == null && entityData.get(BOSS) >= 0 || boss != null && (boss.isRemoved() || boss.asleep() || boss.dying()) || tickCount > life) {
@@ -187,7 +188,7 @@ public class Critter extends Monster {
         up = up.add(l.scale(die * 3 + (k.flies ? 0 : 0.12 * Math.sin(walk * 1.1) * much))).normalize();
         f = Pieces.square(up, f);
         Vec3 b = at.add(0, bob + (k.flies ? getBbHeight() * 0.5 : 0), 0);
-        String look = k == Kind.ICEBOUND && entityData.get(FRIEND) ? "coat" : k.piece;
+        String look = k.piece;
         out.piece(look, b, f, up, 1, 1, 1);
         for (int i = 0; i < k.limbs; i++) {
             int s = i % 2 == 0 ? 1 : -1, row = i / 2, rows = k.limbs / 2;

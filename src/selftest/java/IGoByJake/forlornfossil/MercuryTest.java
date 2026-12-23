@@ -3,101 +3,21 @@ package IGoByJake.forlornfossil;
 import IGoByJake.forlornfossil.body.Gait;
 import IGoByJake.forlornfossil.entity.Field;
 import IGoByJake.forlornfossil.entity.Prop;
-import IGoByJake.forlornfossil.entity.Ray;
-import IGoByJake.forlornfossil.entity.Shot;
 import IGoByJake.forlornfossil.mercury.Kilnback;
-import IGoByJake.forlornfossil.mercury.Meridian;
+import IGoByJake.forlornfossil.mercury.LodeYard;
 import IGoByJake.forlornfossil.mercury.Ram;
 import IGoByJake.forlornfossil.world.Arenas;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.Comparator;
-import java.util.List;
 import java.util.Set;
 
 /** Build-only: the bosses of Mercury. */
 public final class MercuryTest {
-    public static final Fight<Meridian> M = new Fight<>("meridian", Meridian.class, Arenas.DIAL, 4808);
     public static final Fight<Ram> R = new Fight<>("rams", Ram.class, Arenas.LODEYARD, 5208);
     public static final Fight<Kilnback> K = new Fight<>("kilnback", Kilnback.class, Arenas.SLAGWORKS, 5608);
 
     private MercuryTest() {
-    }
-
-    // ------------------------------------------------------------------ the mantis
-
-    static void meridian() {
-        M.builds("dial_floor");
-        M.generates("dial_floor");
-        M.step("wakes, and there are six mirrors", 140, () -> M.bait(M.d(2, 6)), () -> !M.boss.asleep() && M.boss.move() == null && M.around(Prop.class).size() == 6);
-        M.step("plates turn a blade", 0, () -> M.bait(M.round(90, 3)), () -> {
-            M.was = M.boss.getHealth();
-            M.blow(10);
-            return M.was - M.boss.getHealth() < 4;
-        });
-        M.step("a mirror sends its beam where it is turned", 0, () -> { }, () -> {
-            Prop p = M.around(Prop.class).get(0);
-            p.yaw(Gait.yawOf(M.d(0, 0).subtract(p.position())) + 60);
-            Vec3 from = M.d(0, 4, 0), way = p.position().add(0, 1.2, 0).subtract(from).normalize();
-            List<Vec3> path = M.boss.trace(from, way, 34);
-            return path.size() >= 3 && path.get(2).subtract(path.get(1)).normalize().dot(p.faces()) > 0.95;
-        });
-        M.step("its own light bursts the plates", 160, () -> {
-            Prop p = M.around(Prop.class).stream().min(Comparator.comparingDouble(q -> q.distanceToSqr(M.d(0, 13)))).orElseThrow();
-            M.place(0, 0, (float) Gait.yawOf(p.position().subtract(M.d(0, 0))));
-            M.bait(p.position().add(p.position().subtract(M.d(0, 0)).normalize().scale(2.6)));
-            M.make("beam");
-        }, () -> {
-            for (Prop p : M.around(Prop.class)) p.yaw(Gait.yawOf(M.boss.position().subtract(p.position())));
-            return M.boss.doing("shatter") && !M.boss.plated();
-        });
-        M.step("without them it bleeds", 12, () -> M.bait(M.round(90, 3)), () -> {
-            if (!M.boss.open()) return false;
-            M.was = M.boss.getHealth();
-            M.blow(10);
-            return M.was - M.boss.getHealth() > 11;
-        });
-        M.step("splinters can be sent back", 90, () -> {
-            M.boss.endMove();
-            M.place(0, 0, 0);
-            M.bait(M.d(0, 9));
-            M.make("volley");
-            M.count = 0;
-        }, () -> {
-            for (Shot s : M.around(Shot.class)) if (s.owner() == M.boss && s.tickCount > 8 && M.count++ < 4) s.hurt(SelfTest.level.damageSources().mobAttack(M.prey), 5);
-            return M.count > 0 && M.around(Shot.class).stream().anyMatch(s -> s.owner() == M.prey);
-        });
-        M.step("strike it while it waits and it answers", 60, () -> {
-            M.boss.endMove();
-            M.place(0, 0, 0);
-            M.bait(M.d(0, 3));
-            M.make("parry");
-        }, () -> {
-            if (M.during("parry", 1)) M.blow(8);
-            return M.boss.doing("riposte") || Fight.hurt(M.prey);
-        });
-        M.step("the hands of the dial go round", 170, () -> {
-            M.boss.endMove();
-            M.bait(M.d(0, 7));
-            M.make("dial");
-        }, () -> M.around(Ray.class).size() >= 2 && Fight.hurt(M.prey));
-        M.step("four of it, and the real one can be told by hitting it", 200, () -> {
-            M.boss.endMove();
-            M.boss.setPhase(2);
-            M.count = 0;
-        }, () -> {
-            if (M.boss.imaged()) M.count++;
-            if (M.count == 10) {
-                M.blow(50);
-                M.blow(50);
-            }
-            return M.count >= 10 && !M.boss.imaged() && M.boss.doing("shatter");
-        });
-        M.everyMove(Set.of("wake", "death"), M.d(3, 7), 5200);
-        M.dies(60, 3, 40, 1200, Fight.trophy("sunlit_shard"), () -> M.around(Prop.class).isEmpty() && M.around(Ray.class).isEmpty());
-        M.chooses(2000, 7, 8, 80);
-        M.settles(() -> M.boss.plated() && M.around(Prop.class).isEmpty());
     }
 
     // ------------------------------------------------------------------ the rams
@@ -111,28 +31,13 @@ public final class MercuryTest {
         R.builds("lode_yard");
         R.generates("lode_yard");
         R.step("two of them, asleep", 20, () -> { }, () -> twin() != null && twin().asleep() && R.bodies().size() == 1 && R.around(Ram.class).size() == 2);
-        R.step("both wake", 140, () -> R.bait(R.d(2, 7)), () -> !R.boss.asleep() && !twin().asleep() && R.boss.move() == null && R.around(Prop.class).size() == 4);
-        R.step("a butt gives you its charge", 80, () -> {
+        R.step("both wake", 140, () -> R.bait(R.d(2, 7)), () -> !R.boss.asleep() && !twin().asleep() && R.boss.move() == null);
+        R.step("a butt lands, where the cross was", 80, () -> {
             R.place(0, 0, 0);
             twin().endMove();
             R.bait(R.d(0, 3));
             R.make("butt");
-        }, () -> R.boss.charge(R.prey) == 1);
-        R.step("then it throws you off, and the other draws you in", 30, () -> R.count = 0, () -> {
-            R.boss.endMove();
-            twin().endMove();
-            Vec3 at = R.boss.position().add(4, 0, 0);
-            R.prey.setPos(at.x, at.y, at.z);
-            twin().setPos(at.x + 40, at.y, at.z);
-            R.prey.setDeltaMovement(Vec3.ZERO);
-            return ++R.count > 3 && R.boss.red();
-        });
-        R.step("(like from like)", 6, () -> { }, () -> {
-            R.boss.endMove();
-            twin().endMove();
-            boolean off = R.prey.getDeltaMovement().x > 0.01;
-            return off;
-        });
+        }, () -> Fight.hurt(R.prey));
         R.step("a blow to either is a blow to both", 0, () -> twin().endMove(), () -> {
             R.was = R.boss.getHealth();
             twin().invulnerableTime = 0;
@@ -153,26 +58,53 @@ public final class MercuryTest {
             return R.boss.doing("clash") && twin().doing("clash");
         });
         R.step("and lie there", 20, () -> { }, () -> R.boss.open() && twin().open());
-        R.step("a stone stops a charge", 120, () -> {
+        R.step("its own colour throws it back, the other holds it", 0, () -> { }, () -> {
+            int red = 0, blue = 0, wall = 0;
+            for (int i = 0; i < LodeYard.SPIRES; i++) {
+                int p = LodeYard.pole(LodeYard.top(Vec3.ZERO, i).multiply(1, 0, 1));
+                if (p > 0) red++;
+                if (p < 0) blue++;
+                Vec3 out = new Vec3(LodeYard.WALL, 0, 0).yRot((float) (i * Math.PI / 3));
+                if (LodeYard.pole(out) != 0) wall++;
+            }
+            SelfTest.check("rams: poles", true, red + " red, " + blue + " blue, " + wall + " in the wall");
+            return red == 3 && blue == 3 && wall == 6;
+        });
+        R.step("a charge into the other colour ends there", 300, () -> {
             R.boss.endMove();
             twin().endMove();
-            twin().setPos(R.d(-15, -15));
-            Prop p = R.around(Prop.class).get(0);
-            R.place(0, 0, (float) Gait.yawOf(p.position().subtract(R.d(0, 0))));
-            R.bait(p.position().add(p.position().subtract(R.d(0, 0)).normalize().scale(2)));
+            twin().setPos(R.d(-15, 0));
+            R.count = -1;
+            for (int i = 0; i < LodeYard.SPIRES; i++) if (LodeYard.pole(LodeYard.top(Vec3.ZERO, i).multiply(1, 0, 1)) == (R.boss.red() ? -1 : 1)) R.count = i;
+            Vec3 at = LodeYard.top(R.d(0, 0), R.count).multiply(1, 0, 1).add(0, R.centre.getY(), 0), out = at.subtract(R.d(0, 0)).normalize();
+            R.place(0, 0, (float) Gait.yawOf(out));
+            R.bait(at.add(out.scale(3)));
             R.make("charge");
-        }, () -> R.boss.doing("stunned"));
-        R.step("from stone to stone", 160, () -> {
-            R.boss.endMove();
-            R.bait(R.d(0, 5));
-            R.make("rail");
-            R.was = (float) R.boss.getX();
-            R.count = 0;
         }, () -> {
-            if (Math.abs(R.boss.getX() - R.was) > 1.2) R.count++;
-            R.was = (float) R.boss.getX();
-            return R.count > 5;
+            twin().endMove();
+            return R.boss.doing("stunned") && R.boss.position().subtract(LodeYard.top(R.d(0, 0), R.count)).horizontalDistance() < 5;
         });
+        R.step("into its own, it comes straight back", 300, () -> {
+            R.boss.endMove();
+            for (int i = 0; i < LodeYard.SPIRES; i++) if (LodeYard.pole(LodeYard.top(Vec3.ZERO, i).multiply(1, 0, 1)) == (R.boss.red() ? 1 : -1)) R.count = i;
+            Vec3 at = LodeYard.top(R.d(0, 0), R.count).multiply(1, 0, 1).add(0, R.centre.getY(), 0), out = at.subtract(R.d(0, 0)).normalize();
+            R.place(0, 0, (float) Gait.yawOf(out));
+            R.bait(at.add(out.scale(3)));
+            R.make("charge");
+            R.was = 0;
+        }, () -> {
+            twin().endMove();
+            Vec3 at = LodeYard.top(R.d(0, 0), R.count);
+            double far = R.boss.position().subtract(at).horizontalDistance();
+            if (far < 4) R.was = 1;
+            return R.was == 1 && far > 6 && !R.boss.doing("stunned");
+        });
+        R.step("Azur takes a spire for a perch", 200, () -> {
+            R.boss.endMove();
+            twin().endMove();
+            R.bait(R.d(0, 5));
+            Fight.start(twin(), "perch");
+        }, () -> twin().getY() > R.centre.getY() + LodeYard.TALL - 0.6);
         R.step("the poles change places", 80, () -> {
             R.boss.endMove();
             twin().endMove();
@@ -181,32 +113,38 @@ public final class MercuryTest {
         R.step("horns locked, round they go", 160, () -> {
             R.boss.endMove();
             twin().endMove();
-            R.around(Prop.class).forEach(net.minecraft.world.entity.Entity::discard);
             R.bait(R.d(0, 6));
             R.make("whirl");
-        }, () -> R.during("whirl", 1) && twin().doing("whirl") && Fight.hurt(R.prey) && Math.abs(R.boss.distanceTo(twin()) - 5.4) < 0.6);
+        }, () -> R.during("whirl", 1) && twin().doing("whirl") && Fight.hurt(R.prey) && R.boss.distanceTo(twin()) < 6);
         R.everyMove(Set.of("wake", "death", "whirl"), R.d(3, 7), 4600);
-        R.dies(60, 3, 30, 1200, Fight.trophy("twin_poles"), () -> R.around(Ram.class).isEmpty() && R.around(Prop.class).isEmpty());
+        R.dies(60, 3, 30, 1200, Fight.trophy("twin_poles"), () -> R.around(Ram.class).isEmpty());
         R.chooses(2400, 6, 8, 80);
         R.settles(() -> R.boss.red() && twin() != null && twin().asleep());
-        R.footing(8, 16);
+        R.footing(8, 18);
     }
 
     // ------------------------------------------------------------------ the snail
+
+    private static Vec3 last;
 
     static void kilnback() {
         K.builds("slag_works");
         K.generates("slag_works");
         K.step("wakes, and there are five valves", 160, () -> K.bait(K.d(2, 8)), () -> !K.boss.asleep() && K.boss.move() == null && K.around(Prop.class).size() == 5);
-        K.step("where it has been is a wall", 300, () -> K.bait(K.d(0, 16)), () -> {
+        K.step("a few times across the room and it is a maze", 420, () -> {
+            K.bait(K.d(0, 12));
+            K.make("spin");
+        }, () -> {
+            double a = SelfTest.waited * 0.02;
+            K.bait(K.d(Math.cos(a) * 9, Math.sin(a) * 9));
+            return K.boss.walls() > 45 && !K.boss.doing("spin");
+        });
+        K.step("two high, with ways through, and it stays", 160, () -> K.count = K.boss.walls(), () -> {
+            K.bait(K.d(12, 12));
             if (K.boss.move() != null) K.boss.endMove();
-            return K.boss.walls() > 6;
+            return SelfTest.waited > 150 && K.boss.walls() >= K.count - 4;
         });
-        K.step("three high", 0, () -> { }, () -> {
-            int n = 0;
-            for (int x = -22; x <= 22; x++) for (int z = -22; z <= 22; z++) if (SelfTest.level.getBlockState(K.centre.offset(x, 2, z)).is(Blocks.BASALT) || SelfTest.level.getBlockState(K.centre.offset(x, 2, z)).is(Blocks.SMOOTH_BASALT)) n++;
-            return n > 5;
-        });
+        K.step("the slug goes over what it built", 0, () -> { }, () -> K.boss.position().subtract(K.d(0, 0)).horizontalDistance() < Kilnback.ARENA + 1 && K.boss.getY() < K.centre.getY() + 3.1);
         K.step("the shell is hard", 0, () -> K.bait(K.round(150, 3)), () -> {
             K.was = K.boss.getHealth();
             K.blow(10);
@@ -243,17 +181,16 @@ public final class MercuryTest {
             K.bait(K.d(0, 4));
             K.make("bellows");
         }, () -> K.during("bellows", 1) && Fight.hurt(K.prey));
-        K.step("spins across the floor from wall to wall", 200, () -> {
+        K.step("spins faster than you run", 120, () -> {
             K.boss.endMove();
             K.bait(K.d(0, 12));
             K.make("spin");
             K.count = 0;
-            K.was = 0;
         }, () -> {
-            float z = (float) K.boss.getZ();
-            if (Math.abs(z - K.was) > 0.2) K.count++;
-            K.was = z;
-            return K.count > 25 && K.boss.doing("spin");
+            Vec3 at = K.boss.position();
+            if (last != null && at.distanceTo(last) > 1) K.count++;
+            last = at;
+            return K.count > 25;
         });
         K.step("the third time the shell goes", 460, () -> K.boss.endMove(), () -> {
             K.bait(K.d(0, 18));

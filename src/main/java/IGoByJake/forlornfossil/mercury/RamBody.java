@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** How the two rams hold themselves, and where their pieces go. The same on both sides. */
 public final class RamBody {
-    public static final double SIZE = 1.3;
+    public static final double SIZE = 0.92;
     public static final Gait.Build BUILD = Gait.Build.RAM.scaled(SIZE);
     public static final Beast PIECES = new Beast(Gait.Build.RAM, 2, 0.55, 2, 0.5, 0.1, 0.62, 0.22, 0.12, 0.3);
 
@@ -146,14 +146,14 @@ public final class RamBody {
         }
         // filings standing up along its back, and flying round it when it draws
         Vec3 a = f.chest, b = f.hips;
-        for (int i = 0; i < 7; i++) {
-            Vec3 at = a.lerp(b, i / 6.0).add(f.foreUp.lerp(f.hindUp, i / 6.0).scale((0.52 + 0.02 * Math.sin(age * 0.7 + i)) * SIZE)), up = f.foreUp.lerp(f.hindUp, i / 6.0).add(f.foreWay.scale(-0.4 + 0.3 * Math.sin(i * 2.3))).normalize();
+        for (int i = 0; i < 4; i++) {
+            Vec3 at = a.lerp(b, i / 3.0).add(f.foreUp.lerp(f.hindUp, i / 3.0).scale((0.52 + 0.02 * Math.sin(age * 0.7 + i)) * SIZE)), up = f.foreUp.lerp(f.hindUp, i / 3.0).add(f.foreWay.scale(-0.4 + 0.3 * Math.sin(i * 2.3))).normalize();
             out.piece("bristle", at, up, Pieces.square(up, f.foreWay), SIZE, SIZE * (0.7 + 0.6 * charge + 0.2 * Math.sin(i * 1.7)), glow);
         }
         if (charge < 0.1) return;
         Vec3 mid = a.lerp(b, 0.4);
-        for (int i = 0; i < 8; i++) {
-            double r = age * 0.16 + i * Math.PI / 4, far = (1.9 + 0.3 * Math.sin(age * 0.1 + i * 2)) * SIZE;
+        for (int i = 0; i < 5; i++) {
+            double r = age * 0.16 + i * Math.PI * 0.4, far = (1.9 + 0.3 * Math.sin(age * 0.1 + i * 2)) * SIZE;
             Vec3 at = mid.add(Math.cos(r) * far, 0.7 * Math.sin(age * 0.07 + i * 1.3), Math.sin(r) * far), way = new Vec3(-Math.sin(r), 0.2, Math.cos(r)).normalize();
             out.piece("bristle", at, way, new Vec3(0, 1, 0), charge * 1.2, charge * 1.2, glow);
         }

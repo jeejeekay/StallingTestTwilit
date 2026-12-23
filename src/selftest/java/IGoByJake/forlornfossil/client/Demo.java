@@ -56,18 +56,15 @@ public final class Demo {
                 all.put("cratersting", Demo::cratersting);
                 all.put("rat", RatKingDemo::script);
                 all.put("fossil", FossilDemo::script);
-                all.put("strider", BestiaryDemo::strider);
-                all.put("gustwright", BestiaryDemo::gustwright);
                 all.put("vesper", BestiaryDemo::vesper);
                 all.put("selenmoth", BestiaryDemo::selenmoth);
-                all.put("perigee", BestiaryDemo::perigee);
-                all.put("sporestag", VenusDemo::sporestag);
                 all.put("halflife", VenusDemo::halflife);
-                all.put("meridian", MercuryDemo::meridian);
                 all.put("rams", MercuryDemo::rams);
                 all.put("kilnback", MercuryDemo::kilnback);
-                all.put("tuskfall", GlacioDemo::tuskfall);
-                all.put("driftback", EarthDemo::driftback);
+                all.put("driftback", () -> {
+                    EarthDemo.driftback();
+                    EarthDemo.drifting();
+                });
                 all.put("wreckhermit", EarthDemo::wreckhermit);
                 all.put("worlds", () -> { });
                 if (all.keySet().containsAll(List.of(only.split("_")))) for (String one : only.split("_")) all.get(one).run();
@@ -258,8 +255,8 @@ public final class Demo {
         act("67_sting", "sting", k(0, 0, 5), k(-10, 3.5, 3), k(0, 2.5, 0.5), 20, 6, 3);
         act("68_vault", "vault", k(0, 0, 5), k(-12, 4, 5), k(0, 2.5, 4), 16, 7, 5);
         act("69_guard", "guard", k(0, 0, 6), k(-4, 3, 9), k(0, 1.5, 1), 30, 6, 1);
-        act("70_stars", "constellation", k(3, 0, 6), k(-9, 9, 15), k(0, 1, 2), 60, 28, 3);
-        act("71_brood", "brood", k(0, 0, 8), k(-6, 4, 8), mid, 40, 8, 1);
+        act("70_stars", "constellation", k(3, 0, 6), k(-9, 9, 15), k(0, 1, 2), 30, 9, 9);
+        act("71_brood", "brood", k(0, 0, 8), k(-5, 3, 8), k(0, 0.8, 2), 30, 12, 3);
         shot("72_shell_off", 60, p -> {
             scorpion.setPhase(2);
             look(p, k(-6, 6, 8), k(0, 1.5, 0));

@@ -34,52 +34,38 @@ def bricks(seed):
 
 
 def blocks():
-    save('block', 'hollowstone', 'stone', rock(3) + (Y % 5 == 0) * -.5)
-    b = bricks(5); save('block', 'hollowstone_bricks', 'stone', b)
-    c = b.copy(); rng = np.random.default_rng(8)
-    for sx, sy, a in ((2, 1, .9), (13, 4, 2.0), (6, 15, -1.0)):
-        x, y = sx, sy
-        for _ in range(9):
-            c[int(y) % 16, int(x) % 16] = 0; c[(int(y) + 1) % 16, int(x) % 16] += .7; a += (rng.random() - .5) * 1.4; x += math.cos(a); y += math.sin(a)
-    save('block', 'cracked_hollowstone_bricks', 'stone', c)
-    e = np.minimum(np.minimum(X, 15 - X), np.minimum(Y, 15 - Y)); t = rock(12) + 1; t[e == 0] = .4; t[e == 1] += 1.4; t[e == 3] -= 1.6   # carved: a cog
-    r = np.hypot(X - 7.5, Y - 7.5); ang = np.arctan2(Y - 7.5, X - 7.5); cog = (r < 3.6) | ((r < 5) & (np.cos(ang * 8) > .1)); t[cog] = 4.8; t[r < 1.6] = .5
-    save('block', 'chiseled_hollowstone', 'stone', t)
-    rng = np.random.default_rng(4); d = 3.4 + (wrap_noise(20, 4) - .5) * 1.8 + (rng.random((16, 16)) - .5) * 1.8
-    for _ in range(9):
-        x, y = rng.integers(0, 16, 2); d[y, x] = 6; d[y, (x + 1) % 16] = 5.6; d[(y + 1) % 16, x] = 1
-    save('block', 'bone_dust', 'dust', d)
     # bone gate: bars
     g = 4 + (np.random.default_rng(9).random((16, 16)) - .5) * 1.2; m = ((X % 5 >= 1) & (X % 5 <= 3)) | (Y % 8 == 3) | (Y % 8 == 4); m &= X < 15
     g[(X % 5 == 3)] -= 2; g[(X % 5 == 1)] += 1.4; g[(Y % 8 == 4)] -= 1.6; save('block', 'bone_gate', 'bone', g, m)
 
 
-def smelt_art():
-    # cooled slag: near-black crust, hot in the cracks
-    t = 2.4 + (wrap_noise(41, 4) - .5) * 3 + (np.random.default_rng(42).random((16, 16)) - .5) * 1.2
-    n = wrap_noise(43, 4) + wrap_noise(44, 8) * .7; hot = abs(n - .85) < .045
-    rgb = STONE[np.clip(np.round(t), 0, 6).astype(int)] * [.72, .74, .86]; rgb = np.where(hot[..., None], RAMPS['ember'][np.clip(np.round(1 + wrap_noise(45, 4) * 3), 0, 6).astype(int)], rgb)
-    Image.fromarray(rgb.astype(np.uint8)).save(f'{A}/block/cooled_slag.png')
+def particle_art():
     # streak particle: a white dart, tinted in code
     os.makedirs(f'{A}/particle', exist_ok=True); y, x = np.mgrid[0:8, 0:32]
     a = np.clip(1 - abs(y - 3.5) / (.6 + 3.2 * (x / 31) ** 1.5), 0, 1) * np.clip(x / 26, 0, 1) * np.clip((31.5 - x) / 3, 0, 1)
     Image.fromarray(np.dstack([np.full((8, 32, 3), 255), a * 255]).astype(np.uint8)).save(f'{A}/particle/streak.png')
 
 
-def crater_art():
-    # regolith: fine grey dust with small craters, each with a lit far rim; tiles
-    rng = np.random.default_rng(61); t = 4.5 + (wrap_noise(62, 4) - .5) * .9 + (rng.random((16, 16)) - .5) * .9
-    for cx, cy, cr in ((4, 5, 1.5), (12, 11, 1.2), (8, 14, .6), (13, 3, .6)):
-        dx, dy = (X - cx + 8) % 16 - 8, (Y - cy + 8) % 16 - 8; d = np.hypot(dx, dy); t[d <= cr] -= .55; t[(d <= cr) & (dy < 0)] -= .3; t[(d > cr) & (d <= cr + 1) & (dy > 0)] += .5
-    save('block', 'regolith', 'moon', t)
-    save('block', 'crater_rock', 'moon', 2.6 + (wrap_noise(63, 4) - .5) * 2.6 + (wrap_noise(64, 8) - .5) * 1.8 + (np.random.default_rng(65).random((16, 16)) - .5) * .8)
-    # star crystal: upright shards side by side, each with a lit and a shaded face
-    t = np.zeros((16, 16)); r = np.random.default_rng(66)
-    for x0, w in ((0, 5), (5, 4), (9, 4), (13, 3)):
-        b = 2.6 + r.random() * 1.2; cut = r.integers(2, 13)
-        for x in range(x0, x0 + w):
-            f = (x - x0) / (w - 1); t[:, x] = b + (1.6 if f < .4 else -.4) + (x == x0) * .9 - (x == x0 + w - 1) * 1.6; k = (cut + int(abs(f - .4) * w)) % 16; t[k, x] += 1.6; t[(k + 1) % 16, x] -= 1.1
-    save('block', 'star_crystal', 'star', t + (r.random((16, 16)) - .5) * .5)
+    # mote: a plain square
+    Image.fromarray(np.full((8, 8, 4), 255, np.uint8)).save(f'{A}/particle/mote.png')
+
+
+def warnings():
+    """What a blow that is about to land looks like, on any surface: red, edged in black so that it shows on light and dark alike."""
+    os.makedirs(f'{A}/entity/warning', exist_ok=True)
+    for n in (32, 64, 128):
+        c = (n - 1) / 2; y, x = np.mgrid[0:n, 0:n]; dx, dy = (x - c) / (n / 2), (y - c) / (n / 2); r = np.hypot(dx, dy); w = max(2.2 / n, .075); a = np.arctan2(dy, dx)
+        circle = abs(r - (.97 - w - 2.4 / n)) < w
+        shapes = {'cross': circle | ((r < .7) & ((abs(dx - dy) < w * 1.9) | (abs(dx + dy) < w * 1.9))),
+                  'ring': circle | (abs(r - .52) < w) | (r < .17),
+                  'fangs': circle | ((r > .3) & (r < .9) & (abs((a / (math.pi / 3) + .5) % 1 - .5) * (math.pi / 3) * r < (r - .26) * .3)),
+                  'edge': abs(r - (1 - 1.6 / n - max(1.3 / n, .02))) < max(1.3 / n, .02)}
+        for k, m in shapes.items():
+            o = m.copy()
+            for i in range(max(1, n // 40)): o = o | np.roll(o, 1, 0) | np.roll(o, -1, 0) | np.roll(o, 1, 1) | np.roll(o, -1, 1)
+            lit = m & ~np.roll(m, -1, 0)
+            rgb = np.zeros((n, n, 3), np.uint8); rgb[m] = (226, 28, 24); rgb[m & ~np.roll(m, 1, 0)] = (255, 86, 66); rgb[lit] = (164, 12, 18)
+            Image.fromarray(np.dstack([rgb, (o * 255).astype(np.uint8)])).save(f'{A}/entity/warning/{k}_{n}.png')
 
 
 def warren_art():
@@ -108,35 +94,21 @@ def later_art():
     # trophies and the bottle: a piece of the boss itself, seen small
     import bestiary as B
     from modelkit import Model, Part
-    for name, model, piece, yaw, pitch, zoom, c, turn in (('stilt_drum', 'hoodoo_strider', 'drum_pale', 35, 30, 1.0, (0, 0, -5), 0), 
-            ('crown_cap', 'things', 'toadstool', 30, -62, .5, (0, 0, -12), 0), ('half_life', 'things', 'acid', 30, 25, 1.2, (0, 0, 0), 0),
-            ('twin_poles', 'things', 'lodestone', 30, -66, .34, (0, 0, -20), 0), ('kiln_heart', 'things', 'clinker', 30, 25, .8, (0, 0, 0), 0), 
-            ('tide_shell', 'things', 'bubble', 30, 25, .66, (0, 0, 0), 0), ('deck_gun', 'things', 'cannonball', 30, 25, 1.0, (0, 0, 0), 0)):
-        best = {'half_life': ('halflife', 'charm'), 'twin_poles': ('ferrox_azur', 'charm'), 'tide_shell': ('driftback', 'charm'), 'deck_gun': ('wreckhermit', 'charm'), 'crown_cap': ('sporestag', 'charm'), 'kiln_heart': ('kilnback', 'charm')}.get(name)
-        if best and hasattr(B, best[0]): model, piece, yaw, pitch, zoom, c, turn = *best, *B.CHARMS[best[0]]
+    for name, model in (('half_life', 'halflife'), ('twin_poles', 'ferrox_azur'), ('tide_shell', 'driftback'), ('deck_gun', 'wreckhermit'), ('kiln_heart', 'kilnback')):
+        piece = 'charm'; yaw, pitch, zoom, c, turn = B.CHARMS[model]
         m = getattr(B, model)(); m.pack(); tex, _ = m.paint(); keep = [p for p in m.root.kids if p.name == piece]; m.root.kids = keep; keep[0].rot = (0, turn, 0) if pitch > 60 else keep[0].rot
         k = (255, 0, 255); im = np.asarray(m.render(tex, yaw, pitch, zoom, (16, 16), center=c, bg=k)).astype(int); a = ~((im == k).all(2))
         rgb = np.where(a[..., None], np.clip(im * 1.08, 0, 255), 0); edge = a & ~(np.roll(a, 1, 0) & np.roll(a, -1, 0) & np.roll(a, 1, 1) & np.roll(a, -1, 1)); rgb[edge] = rgb[edge] * .62
         Image.fromarray(np.dstack([rgb, a * 255]).astype(np.uint8)).save(f'{A}/item/{name}.png')
     D = {str(i): ('dustwing', i) for i in range(7)}; N = {c: ('moonlit', i) for i, c in enumerate('abcdefg')}; V = {c: ('ivory', i) for i, c in enumerate('hijklmn')}; W = {c: ('straw', i) for i, c in enumerate('opqrstu')}; U = {c: ('sun', i) for i, c in enumerate('ABCDEFG')}; I = {c: ('ice', i) for i, c in enumerate('HIJKLMN')}; O = {c: ('storm', i) for i, c in enumerate('PQRSTUV')}
     item('moonlit_antenna', ['..........4.6...', '........4.56....', '......4.5.65.4..', '.....5.5.65.4...', '....4.5.65.5.4..', '...4.5.65.5.4...', '....5.65.5.4....', '...4.65.5.4.....', '....65.5.4......', '...65.4.3.......', '...6.3..........', '..56............', '.bdc............', '.dgfb...........', '.bfdb...........', '..bb............'], {**D, **N})
-    item('weavers_needle', ['..............n.', '.............nm.', '............nl..', '...........nl...', '..........nl....', '.........nl.....', '........nl......', '.......ml.......', '......mlR.......', '.....mkTSQ......', '....sjSUTR......', '...tsrRTS.......', '..tsrqpQ........', '..srqp..........', '...qp...........', '................'], {**V, **W, **O})
-    item('sunlit_shard', ['................', '...........FG...', '..........EGG...', '.........DFG....', '........CEGF....', '.......CDFG.....', '......BDEGF.....', '.....BCEFG......', '.....CDFGE......', '....BDEGF.......', '....CEFE........', '...BDFD.........', '...CEC..........', '...BB...........', '................', '................'], U)
-    item('glacier_tusk', ['.............M..', '............MN..', '............LN..', '...........MN...', '...........LM...', '..........MN....', '.........LNM....', '........LMNL....', '......kLMNL.....', '....klmMLK......', '...jlmmlJ.......', '..jklmlk........', '..iklkj.........', '..hijii.........', '...hh...........', '................'], {**V, **I})
     G = {'g': ('ice', 5), 'h': ('ice', 3), 'i': ('ice', 6), 'w': ('wood', 4), 'v': ('wood', 2)}; S = {str(i): ('storm', i) for i in range(7)}
     E = {c: ('velvet', i) for i, c in enumerate('abcdefg')}; M = {str(i): ('membrane', i) for i in range(7)}
     item('dusk_ear', ['................', '............bb..', '..........bbde..', '........bbdee...', '.......bd34de...', '......bd345d....', '.....bd3454d....', '....bd24344b....', '....bd2434dd....', '....bd1323db....', '....bdd12dd.....', '.....bddddb.....', '...bcdfeddb.....', '..bcfgfedb......', '...bbceb........', '.....bb.........'], {**E, **M})
     F = {c: ('foil', i) for i, c in enumerate('abcdefg')}; H = {c: ('hull', i) for i, c in enumerate('hijklmn')}; C = {str(i): ('signal', i) for i in range(7)}
-    item('downlink', ['................', '..iii...........', '.ilmmi......55..', '.immnmi....565..', '.imlnnmi..j55...', '.ilmllnmij......', '..ilmlljki......', '..iklmkjmni.....', '...ikjkllnmi....', '....ijiilmmi....', '...iki.iiii.....', '..ikji..........', '..jkkfe.........', '.bdeegfb........', '.bcdeedb........', '..bbbbb.........'], {**F, **H, **C})
-    item('storm_bottle', ['................', '......wwvv......', '......wwvv......', '.....ghhhhh.....', '......g..h......', '......g45h......', '.....g3554h.....', '....g465443h....', '....g55.5432h...', '...g45...553h...', '...g54.6.453h...', '...g345..543h...', '....g345543h....',
-        '.....h2333h.....', '......hhhh......', '................'], {**G, **S})
 
 
 def horn_art():
-    n = wrap_noise(81, 4) * .6 + wrap_noise(82, 8) * .8; t = 1.2 + n * 3.6; t += (np.random.default_rng(83).random((16, 16)) - .5) * .7
-    for x, y in ((4, 11), (11, 4), (12, 12)): t[y, x] = 6; t[y, (x + 1) % 16] = 5.4; t[(y + 1) % 16, x] = .8
-    for i in range(5): t[5 + i // 2, 5 + i] = .3      # something small that got caught
-    t[4, 6] = t[7, 8] = t[8, 6] = .3; save('block', 'amber', 'amber', t)
     # one brow horn, hollowed, bound with a string of amber
     S = {str(i): ('mask', i) for i in range(7)}; G = {c: ('amber', i) for i, c in enumerate('abcdefg')}; B = {c: ('bone', i) for i, c in enumerate('hijklmn')}; K = {'z': ('dark', 0), 'y': ('dark', 1)}
     item('herd_horn', ['................', '.1..............', '.42.............', '.542............', '..643...........', '..6542..........', '...6543.........', '...65432........', '....eg432.......', '....cegd21..nn..', '.....bcdfd.nyzm.', '......4bcennyzzm',
@@ -165,7 +137,7 @@ def items():
 
 
 if __name__ == '__main__':
-    blocks(); items(); smelt_art(); crater_art(); warren_art(); horn_art(); later_art()
+    blocks(); items(); particle_art(); warnings(); warren_art(); horn_art(); later_art()
     import glob
     fs = sorted(glob.glob(f'{A}/block/*.png')) + sorted(glob.glob(f'{A}/item/*.png'))
     s = Image.new('RGB', (8 * 136, ((len(fs) + 7) // 8) * 136), (70, 70, 80))

@@ -1,14 +1,6 @@
 {
   "replace": false,
   "values": [
-    "forlornfossil:hollowstone",
-    "forlornfossil:hollowstone_bricks",
-    "forlornfossil:cracked_hollowstone_bricks",
-    "forlornfossil:chiseled_hollowstone",
-    "forlornfossil:amber",
-    "forlornfossil:cooled_slag",
-    "forlornfossil:crater_rock",
-    "forlornfossil:star_crystal",
     "forlornfossil:bone_gate",
     "forlornfossil:moth_lamp",
     "forlornfossil:dusk_bell"

@@ -31,7 +31,7 @@ public final class BellCave extends Arena {
     private static BlockState rock(int x, int y, int z) {
         double band = wave(x, y * 1.8, z, 8);
         if (Math.abs(band - 0.3) < 0.025) return Blocks.SHROOMLIGHT.defaultBlockState();
-        return band > 0.1 ? other("alexscaves:guanostone", Blocks.DRIPSTONE_BLOCK) : roll(x, y, z) < 30 ? Blocks.TUFF.defaultBlockState() : other("ad_astra:mars_stone", Blocks.BROWN_TERRACOTTA);
+        return band > 0.1 ? other("alexscaves:guanostone", Blocks.DRIPSTONE_BLOCK) : other("ad_astra:mars_stone", Blocks.BROWN_TERRACOTTA);
     }
 
     private static double roof(int x, int z) {
@@ -46,7 +46,7 @@ public final class BellCave extends Arena {
         if (y < 0) {
             if (y < -1 || r > 24) return rock(x, y, z);
             double soft = wave(x, 0, z, 5);
-            return soft > 0.1 ? Blocks.PACKED_MUD.defaultBlockState() : soft > -0.4 ? Blocks.COARSE_DIRT.defaultBlockState() : rock(x, y, z);
+            return soft > -0.1 ? other("alexscaves:guano_block", Blocks.PACKED_MUD) : rock(x, y, z);
         }
         boolean gate = z > 0 && Math.abs(x) <= 2 && y <= 3;
         double roof = roof(x, z);
@@ -64,6 +64,6 @@ public final class BellCave extends Arena {
                     .setValue(PointedDripstoneBlock.THICKNESS, tip ? net.minecraft.world.level.block.state.properties.DripstoneThickness.TIP : down < 1 ? net.minecraft.world.level.block.state.properties.DripstoneThickness.BASE : net.minecraft.world.level.block.state.properties.DripstoneThickness.MIDDLE);
         }
         if (y == 0 && r > 20.5 && roll < 18 && !(z > 0 && Math.abs(x) < 5)) return rock(x, 3, z);
-        return lit(x, y, z, 6, 9);
+        return lit(x, y, z, 6, 15);
     }
 }

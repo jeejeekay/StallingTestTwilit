@@ -54,27 +54,47 @@ public final class RatKingTest {
         F.step("keeps sleeping while you stay back", 30, () -> F.bait(F.d(0, 15)), () -> SelfTest.waited == 29 && F.boss.asleep());
         F.step("wakes when you come close", 5, () -> F.bait(F.d(2, 7)), () -> !F.boss.asleep() && F.boss.doing("wake"));
         F.step("stands up and shrieks", 110, () -> { }, () -> F.during("wake", 2) && F.boss.gait.now.chest.y > F.centre.getY() + 1.4);
-        F.step("a blow from behind lands on a rat, not on him", 0, () -> F.bait(F.round(170, 4)), () -> {
+        F.step("a blow from behind lands on a rat, and little of it on him", 0, () -> F.bait(F.round(170, 4)), () -> {
             F.boss.endMove();
             F.was = F.boss.getHealth();
-            return F.blow(8) && F.boss.getHealth() == F.was && F.boss.worn() == 12;
+            return F.blow(5) && F.was - F.boss.getHealth() < 2 && F.boss.getHealth() < F.was && F.boss.worn() == 12;
         });
         F.step("and in the end shakes that rat off", 30, () -> { }, () -> {
             F.bait(F.round(170, 4));
-            if (F.boss.worn() == 12) F.blow(8);
-            return F.boss.worn() == 11 && loose().size() == 1 && F.boss.getHealth() == F.was;
+            if (F.boss.worn() == 12) F.blow(5);
+            return F.boss.worn() == 11 && loose().size() == 1;
         });
-        F.step("from the front his teeth turn blows aside", 12, () -> {
+        F.step("when he comes teeth first, they turn blows aside", 60, () -> {
             F.place(0, 0, 0);
-            F.make("furrow");
             F.count = F.boss.worn();
             F.bait(F.round(0, 5));
-        }, () -> SelfTest.waited > 8 && !F.blow(60) && F.boss.worn() == F.count);
-        F.step("a killed rat leaves its echo in a hoard", 10, () -> loose().forEach(RatKingTest::slay), () -> F.boss.echoes() == 1 && lit() != null);
+            F.make("rake");
+        }, () -> F.during("rake", 1) && !F.blow(60) && F.boss.worn() == F.count);
+        F.step("knocked loose, that place is bare, and a blow there goes in", 0, () -> { }, () -> {
+            F.boss.endMove();
+            F.bait(F.round(170, 4));
+            F.was = F.boss.getHealth();
+            float covered = F.was;
+            for (int i = 0; i < 6; i++) {
+                unpry();
+                F.blow(3);
+            }
+            return F.boss.getHealth() < covered;
+        });
+        F.step("a killed rat leaves its echo in a hoard", 60, () -> { }, () -> {
+            if (F.boss.echoes() > 0) return F.boss.echoes() == 1 && lit() != null;
+            F.boss.endMove();
+            F.bait(F.round(170, 4));
+            if (loose().isEmpty()) {
+                unpry();
+                F.blow(5);
+            } else slay(loose().get(0));
+            return false;
+        });
         F.step("shrieks it up again", 70, () -> {
             F.bait(F.round(0, 9));
             F.make("shriek");
-        }, () -> loose().size() == 1 && F.boss.echoes() == 0 && lit() == null);
+        }, () -> loose().size() >= 1 && F.boss.echoes() == 0 && lit() == null);
         F.step("a loose rat climbs back on", 700, () -> { }, () -> {
             F.bait(F.d(0, 14));
             if (SelfTest.waited % 200 == 0) F.place(0, 0, 0);
@@ -120,10 +140,10 @@ public final class RatKingTest {
         });
         F.step("stuck, a blow from the front gets through", 0, () -> {
             F.bait(F.round(0, 5));
-            F.count = F.boss.worn();
+            F.was = F.boss.getHealth();
         }, () -> {
             unpry();
-            return F.blow(20) && F.boss.worn() < F.count;
+            return F.blow(10) && F.was - F.boss.getHealth() > 12;
         });
         F.step("tears a row of sculk out of the ground", 60, () -> {
             loose().forEach(Entity::discard);
@@ -132,7 +152,7 @@ public final class RatKingTest {
             F.make("furrow");
         }, () -> SelfTest.level.getEntitiesOfClass(GroundSpike.class, F.room()).size() >= 9);
         F.step("the row hurts", 40, () -> { }, () -> F.prey.getHealth() < F.prey.getMaxHealth());
-        F.step("where it is bare, it bleeds, and sheds at two thirds", 400, () -> { }, () -> {
+        F.step("where it is bare, it bleeds, and sheds at four fifths", 400, () -> { }, () -> {
             F.bait(F.round(180, 4));
             unpry();
             F.blow(18);
@@ -148,7 +168,7 @@ public final class RatKingTest {
             F.make("gnaw");
         }, () -> {
             F.bait(F.d(0, 0));
-            return F.boss.getHealth() > F.was && F.boss.worn() > F.count;
+            return F.boss.getHealth() <= F.was && F.boss.worn() > F.count;
         });
         F.step("hurt while it eats, it loses its meal", 260, () -> {
             check("rat king: another echo", F.boss.echoes() > 0, "" + F.boss.echoes());
@@ -220,7 +240,7 @@ public final class RatKingTest {
         });
         F.everyMove(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 4200);
         F.dies(180, 4, 40, 900, ForlornFossil.ECHO_TOOTH.get(), () -> loose().isEmpty() && standing() == 6);
-        F.footing(18, 19);
+        F.footing(18, 20);
         F.chooses(2300, 9, 9, 80);
         F.settles(() -> F.boss.worn() == 12 && standing() == 6 && loose().isEmpty());
         F.step("cheese: with a fight on, he stops at once and strolls over", 420, () -> {
@@ -243,10 +263,10 @@ public final class RatKingTest {
             if (SelfTest.waited % 40 == 0) F.blow(30);
             return SelfTest.waited > 280 && F.boss.getHealth() == F.boss.getMaxHealth() && !Fight.hurt(F.prey) && F.boss.move() == null;
         });
-        F.step("he keeps shop: diamonds for echo shards and moon things", 0, () -> { }, () -> {
+        F.step("he keeps shop, and wants cheese for it", 0, () -> { }, () -> {
             var all = F.boss.getOffers();
             check("rat king: trades", true, all.stream().map(o -> o.getBaseCostA() + " -> " + o.getResult()).toList().toString());
-            return all.size() >= 10 && all.stream().allMatch(o -> o.getBaseCostA().is(net.minecraft.world.item.Items.DIAMOND)) && all.stream().anyMatch(o -> o.getResult().is(net.minecraft.world.item.Items.ECHO_SHARD))
+            return all.size() >= 10 && all.stream().allMatch(o -> net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(o.getBaseCostA().getItem()).toString().equals("ad_astra:cheese")) && all.stream().anyMatch(o -> o.getResult().is(net.minecraft.world.item.Items.ECHO_SHARD))
                     && all.stream().anyMatch(o -> net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(o.getResult().getItem()).getNamespace().equals("ad_astra"));
         });
         F.step("saved and loaded, he is still a friend", 0, () -> { }, () -> {

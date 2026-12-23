@@ -324,6 +324,17 @@ public abstract class PhasedBoss extends Monster {
         if (isAlive()) kill();
     }
 
+    /**
+     * A sword counts what it is good against only when it meets the creature itself. These have boxes of their own, so that
+     * is made up for here: bane of arthropods, smite and the like work wherever it is struck.
+     */
+    public final float edge(DamageSource source, float amount) {
+        if (!(source.getEntity() instanceof Player p) || source.getDirectEntity() != p) return amount;
+        net.minecraft.world.item.ItemStack held = p.getMainHandItem();
+        float more = net.minecraft.world.item.enchantment.EnchantmentHelper.getDamageBonus(held, getMobType()) - net.minecraft.world.item.enchantment.EnchantmentHelper.getDamageBonus(held, net.minecraft.world.entity.MobType.UNDEFINED);
+        return more <= 0 ? amount : amount + more * Mth.clamp(amount / (float) Math.max(1, p.getAttributeValue(Attributes.ATTACK_DAMAGE)), 0.2F, 1);
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (letHurt || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
@@ -494,6 +505,13 @@ public abstract class PhasedBoss extends Monster {
 
     public final void say(SoundEvent sound, float volume, float pitch) {
         level().playSound(null, blockPosition(), sound, getSoundSource(), volume, pitch);
+    }
+
+    /** Stars round its head: it is helpless, hit it. The same for every boss. Call every tick. */
+    public final void stars(Vec3 head) {
+        if (tickCount % 3 != 0) return;
+        double a = tickCount * 0.35;
+        for (int i = 0; i < 3; i++) burst(new IGoByJake.forlornfossil.entity.Mote(0xFFE066, 2.2F, 9), head.add(Math.cos(a + i * 2.1) * 0.9, 0.9, Math.sin(a + i * 2.1) * 0.9), 1, 0, 0);
     }
 
     public final void shake(boolean big) {

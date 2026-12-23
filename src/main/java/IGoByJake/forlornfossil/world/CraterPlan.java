@@ -1,6 +1,5 @@
 package IGoByJake.forlornfossil.world;
 
-import IGoByJake.forlornfossil.ForlornFossil;
 import IGoByJake.forlornfossil.cratersting.Cratersting;
 import IGoByJake.forlornfossil.cratersting.StarMite;
 import net.minecraft.core.BlockPos;
@@ -21,7 +20,7 @@ public final class CraterPlan {
     public static final int RADIUS = 27, OUT = RADIUS + 5, DEEP = -5;
     /** Humps: x, z, radius, height. Never more than two high, so the boss walks over them and nobody hides for ever. */
     private static final double[][] HUMPS = {{12, 5, 3.4, 2}, {-10, 10, 4.0, 2}, {-13, -7, 3.2, 1.6}, {5, -13, 3.8, 2}, {15, -9, 2.6, 1.4}, {-2, 16, 2.8, 1.4}};
-    /** Star crystal: x, z, height. */
+    /** Amethyst: x, z, height. */
     private static final int[][] SPIRES = {{22, 9, 4}, {21, 11, 2}, {9, 23, 3}, {-16, 18, 5}, {-18, 17, 2}, {-24, -3, 3}, {-15, -19, 4}, {-13, -20, 2}, {8, -23, 5}, {10, -22, 2}, {23, -8, 3}};
 
     private CraterPlan() {
@@ -35,6 +34,11 @@ public final class CraterPlan {
         int h = x * 73428767 ^ y * 912931 ^ z * 42317861;
         h = (h ^ h >>> 13) * 1274126177;
         return (h >>> 16) % 100;
+    }
+
+    /** What it sleeps in. */
+    public static BlockState rock() {
+        return Arena.other("ad_astra:moon_sand", Blocks.LIGHT_GRAY_CONCRETE_POWDER);
     }
 
     /** How high the ground stands here. */
@@ -56,14 +60,14 @@ public final class CraterPlan {
         int top = height(x, z);
         for (int[] s : SPIRES) {
             int d = Math.abs(x - s[0]) + Math.abs(z - s[1]);
-            if (d <= 1 && y >= top && y < top + s[2] - d * 2) return ForlornFossil.STAR_CRYSTAL.get().defaultBlockState();
+            if (d <= 1 && y >= top && y < top + s[2] - d * 2) return Blocks.AMETHYST_BLOCK.defaultBlockState();
         }
         if (y >= top) return Blocks.AIR.defaultBlockState();
         int roll = roll(x, y, z);
         boolean dusty = y == top - 1 && (r < 19 || roll < 55) || y == -1 && roll < 60;
-        if (dusty) return ForlornFossil.REGOLITH.get().defaultBlockState();
-        if (roll < 3) return ForlornFossil.STAR_CRYSTAL.get().defaultBlockState();
-        return (roll < 82 ? ForlornFossil.CRATER_ROCK.get() : Blocks.SMOOTH_BASALT).defaultBlockState();
+        if (dusty) return rock();
+        if (roll < 3) return Blocks.AMETHYST_BLOCK.defaultBlockState();
+        return Arena.other("ad_astra:moon_stone", Blocks.ANDESITE);
     }
 
     /** Builds it round this point, gives it its own black sky, and lays the Cratersting to sleep in the middle. */

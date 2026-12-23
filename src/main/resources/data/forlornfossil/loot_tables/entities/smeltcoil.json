@@ -15,14 +15,14 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "forlornfossil:cooled_slag",
+          "name": "minecraft:magma_cream",
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
-                "min": 16,
-                "max": 32
+                "min": 6,
+                "max": 12
               }
             }
           ]

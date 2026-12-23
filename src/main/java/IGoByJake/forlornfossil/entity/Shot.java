@@ -43,17 +43,10 @@ public class Shot extends Entity {
         CLAW("claw", 0.9F, 0.0, 0.98, Turn.TUMBLE, 0xD9572E, SoundEvents.TURTLE_EGG_CRACK),
         BUBBLE("bubble", 0.9F, -0.002, 0.985, Turn.UPRIGHT, 0x9FE0F0, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP),
         MOTE("mote", 0.5F, 0.0, 0.99, Turn.UPRIGHT, 0xDDE4FF, SoundEvents.AMETHYST_BLOCK_CHIME),
-        PANEL("panel", 0.7F, 0.0, 1, Turn.POINT, 0x5E86FF, SoundEvents.GLASS_BREAK),
-        SCRAP("scrap", 0.8F, 0.02, 0.995, Turn.TUMBLE, 0xBFC6D0, SoundEvents.ANVIL_LAND),
         SLAB("slab", 1.0F, 0.055, 0.995, Turn.TUMBLE, 0xC8683C, SoundEvents.DEEPSLATE_BREAK),
-        GALE("gale", 0.6F, 0.0, 1, Turn.DRILL, 0xE8B06A, SoundEvents.PHANTOM_FLAP),
-        SPORE("spore", 0.6F, 0.004, 0.97, Turn.UPRIGHT, 0xFFB03A, SoundEvents.SLIME_BLOCK_BREAK),
         ACID("acid", 0.6F, 0.05, 0.99, Turn.TUMBLE, 0x9CFF3A, SoundEvents.SLIME_SQUISH),
-        SPLINTER("splinter", 0.5F, 0.0, 1, Turn.POINT, 0xFFF2C0, SoundEvents.GLASS_BREAK),
         FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT),
-        CLINKER("clinker", 0.8F, 0.05, 0.995, Turn.TUMBLE, 0xFF7A2A, SoundEvents.LAVA_EXTINGUISH),
-        BERG("berg", 1.1F, 0.055, 0.995, Turn.TUMBLE, 0xBFE8FF, SoundEvents.GLASS_BREAK),
-        ICICLE("icicle", 0.5F, 0.0, 1, Turn.POINT, 0xD8F4FF, SoundEvents.GLASS_BREAK);
+        CLINKER("clinker", 0.8F, 0.05, 0.995, Turn.TUMBLE, 0xFF7A2A, SoundEvents.LAVA_EXTINGUISH);
 
         public final String piece;
         public final float size;

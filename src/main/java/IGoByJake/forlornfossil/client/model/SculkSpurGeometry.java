@@ -20,6 +20,6 @@ public final class SculkSpurGeometry {
                 .texOffs(40, 0).addBox(-1.5F, -9.0F, -1.5F, 3.0F, 11.0F, 3.0F), PartPose.offsetAndRotation(-4.0F, 0.0F, 1.0F, 0.1396F, 0.0F, -0.4538F));
         p_blade.addOrReplaceChild("sp_side1", CubeListBuilder.create()
                 .texOffs(52, 0).addBox(-1.5F, -7.0F, -1.5F, 3.0F, 9.0F, 3.0F), PartPose.offsetAndRotation(4.0F, 0.0F, 1.0F, 0.1396F, 0.0F, 0.5236F));
-        return LayerDefinition.create(mesh, 64, 64);
+        return LayerDefinition.create(mesh, 64, 32);
     }
 }

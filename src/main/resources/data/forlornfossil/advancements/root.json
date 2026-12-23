@@ -10,7 +10,7 @@
       "translate": "advancements.forlornfossil.root.description"
     },
     "frame": "task",
-    "background": "forlornfossil:textures/block/hollowstone_bricks.png"
+    "background": "minecraft:textures/block/bone_block_side.png"
   },
   "criteria": {
     "done": {

@@ -132,7 +132,7 @@ public class Ray extends Entity {
         if (level().isClientSide) {
             endO = tickCount <= 1 ? end() : endN;
             endN = end();
-            if (hot()) for (int i = 0; i < 2; i++) level().addParticle(new Hue(colour()), endN.x, endN.y, endN.z, (random.nextDouble() - 0.5) * 0.4, random.nextDouble() * 0.3, (random.nextDouble() - 0.5) * 0.4);
+            show();
             return;
         }
         if (owner == null || owner.isRemoved() || owner instanceof LairBoss b && b.asleep() || tickCount > entityData.get(LIFE)) {
@@ -150,6 +150,23 @@ public class Ray extends Entity {
             if (damage > 0) Harm.hurt(owner, e, damage, b.subtract(a).multiply(1, 0, 1).normalize().scale(0.3).add(0, 0.1, 0));
             if (touch != null) touch.accept(e);
         }
+    }
+
+    /** Client: a thin row of motes while it only shows, a thick stream once it burns. */
+    private void show() {
+        Vec3 a = position(), d = endN.subtract(a);
+        double l = d.length();
+        if (l < 0.1) return;
+        Vec3 way = d.scale(1 / l);
+        boolean hot = hot();
+        double step = hot ? 0.34 : 0.8, w = width() * 0.35;
+        int n = (int) Math.min(130, l / step);
+        for (int i = 0; i < n; i++) {
+            Vec3 p = a.add(way.scale((i + random.nextDouble()) * l / n));
+            if (!hot) level().addParticle(new Mote(colour(), 0.6F, 4), true, p.x, p.y, p.z, way.x * 0.1, way.y * 0.1, way.z * 0.1);
+            else level().addParticle(new Mote(i % 3 == 0 ? 0xFFFFFF : colour(), 1.2F + width() * 1.6F, 3), true, p.x + (random.nextDouble() - 0.5) * w, p.y + (random.nextDouble() - 0.5) * w, p.z + (random.nextDouble() - 0.5) * w, way.x * 0.3, way.y * 0.3, way.z * 0.3);
+        }
+        if (hot) for (int i = 0; i < 3; i++) level().addParticle(new Hue(colour()), true, endN.x, endN.y, endN.z, (random.nextDouble() - 0.5) * 0.4, random.nextDouble() * 0.3, (random.nextDouble() - 0.5) * 0.4);
     }
 
     @Override

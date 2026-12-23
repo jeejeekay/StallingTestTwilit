@@ -2,8 +2,9 @@
   "trades": [
     {
       "cost": {
-        "item": "minecraft:diamond",
-        "count": 1
+        "item": "ad_astra:cheese",
+        "else": "minecraft:honeycomb",
+        "count": 6
       },
       "result": {
         "item": "minecraft:echo_shard",
@@ -12,8 +13,9 @@
     },
     {
       "cost": {
-        "item": "minecraft:diamond",
-        "count": 1
+        "item": "ad_astra:cheese",
+        "else": "minecraft:honeycomb",
+        "count": 4
       },
       "result": {
         "item": "ad_astra:ice_shard",
@@ -22,18 +24,9 @@
     },
     {
       "cost": {
-        "item": "minecraft:diamond",
-        "count": 1
-      },
-      "result": {
         "item": "ad_astra:cheese",
+        "else": "minecraft:honeycomb",
         "count": 12
-      }
-    },
-    {
-      "cost": {
-        "item": "minecraft:diamond",
-        "count": 2
       },
       "result": {
         "item": "ad_astra:desh_ingot",
@@ -42,8 +35,9 @@
     },
     {
       "cost": {
-        "item": "minecraft:diamond",
-        "count": 1
+        "item": "ad_astra:cheese",
+        "else": "minecraft:honeycomb",
+        "count": 4
       },
       "result": {
         "item": "minecraft:amethyst_shard",
@@ -52,8 +46,9 @@
     },
     {
       "cost": {
-        "item": "minecraft:diamond",
-        "count": 1
+        "item": "ad_astra:cheese",
+        "else": "minecraft:honeycomb",
+        "count": 6
       },
       "result": {
         "item": "minecraft:ender_pearl",
@@ -62,8 +57,9 @@
     },
     {
       "cost": {
-        "item": "minecraft:diamond",
-        "count": 1
+        "item": "ad_astra:cheese",
+        "else": "minecraft:honeycomb",
+        "count": 4
       },
       "result": {
         "item": "minecraft:sculk",
@@ -72,8 +68,9 @@
     },
     {
       "cost": {
-        "item": "minecraft:diamond",
-        "count": 2
+        "item": "ad_astra:cheese",
+        "else": "minecraft:honeycomb",
+        "count": 10
       },
       "result": {
         "item": "minecraft:sculk_sensor",
@@ -82,8 +79,9 @@
     },
     {
       "cost": {
-        "item": "minecraft:diamond",
-        "count": 4
+        "item": "ad_astra:cheese",
+        "else": "minecraft:honeycomb",
+        "count": 20
       },
       "result": {
         "item": "minecraft:sculk_shrieker",
@@ -92,8 +90,9 @@
     },
     {
       "cost": {
-        "item": "minecraft:diamond",
-        "count": 3
+        "item": "ad_astra:cheese",
+        "else": "minecraft:honeycomb",
+        "count": 16
       },
       "result": {
         "item": "minecraft:sculk_catalyst",
@@ -102,8 +101,9 @@
     },
     {
       "cost": {
-        "item": "minecraft:diamond",
-        "count": 8
+        "item": "ad_astra:cheese",
+        "else": "minecraft:honeycomb",
+        "count": 48
       },
       "result": {
         "item": "minecraft:recovery_compass",
@@ -112,8 +112,9 @@
     },
     {
       "cost": {
-        "item": "minecraft:diamond",
-        "count": 1
+        "item": "ad_astra:cheese",
+        "else": "minecraft:honeycomb",
+        "count": 8
       },
       "result": {
         "item": "forlornfossil:rat_hoard",

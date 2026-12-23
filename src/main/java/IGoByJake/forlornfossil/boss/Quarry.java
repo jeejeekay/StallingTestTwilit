@@ -44,7 +44,8 @@ public abstract class Quarry extends LairBoss {
     public static <T extends Quarry> T lay(EntityType<T> type, ServerLevelAccessor level, BlockPos home) {
         T boss = type.create(level.getLevel());
         boss.home = home.immutable();
-        boss.moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0, 0);
+        Vec3 bed = ((Quarry) boss).bed();
+        boss.moveTo(bed.x, bed.y, bed.z, 0, 0);
         boss.face(0);
         level.addFreshEntity(boss);
         return boss;

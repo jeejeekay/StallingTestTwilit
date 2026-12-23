@@ -35,7 +35,7 @@ public class StingPart extends PartEntity<Cratersting> {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return getParent().hit(index, source, amount);
+        return getParent().hit(index, source, getParent().edge(source, amount));
     }
 
     @Override

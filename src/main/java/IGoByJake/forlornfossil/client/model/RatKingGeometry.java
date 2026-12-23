@@ -15,7 +15,7 @@ public final class RatKingGeometry {
                 .texOffs(200, 77).addBox(-5.0F, 6.0F, -11.0F, 10.0F, 4.0F, 18.0F)
                 .texOffs(56, 155).addBox(-4.0F, -1.0F, -15.0F, 8.0F, 7.0F, 4.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
         p_chest.addOrReplaceChild("ch_round", CubeListBuilder.create()
-                .texOffs(164, 0).addBox(-8.0F, -8.0F, -12.0F, 16.0F, 16.0F, 22.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -1.0F, 0.0F, 0.0F, 0.7854F));
+                .texOffs(164, 0).addBox(-8.0F, -8.0F, -12.0F, 16.0F, 16.0F, 22.0F, new CubeDeformation(0.06F)), PartPose.offsetAndRotation(0.0F, 0.0F, -1.0F, 0.0F, 0.0F, 0.7854F));
         p_chest.addOrReplaceChild("ch_moss", CubeListBuilder.create()
                 .texOffs(0, 77).addBox(-6.0F, -2.0F, -10.0F, 12.0F, 4.0F, 20.0F), PartPose.offset(0.0F, -8.0F, 0.0F));
         p_chest.addOrReplaceChild("ch_spine0", CubeListBuilder.create()
@@ -35,12 +35,12 @@ public final class RatKingGeometry {
                 .texOffs(82, 0).addBox(-9.0F, -9.0F, -11.0F, 18.0F, 17.0F, 23.0F)
                 .texOffs(0, 123).addBox(-6.0F, -12.0F, -8.0F, 12.0F, 4.0F, 15.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
         p_hips.addOrReplaceChild("hp_round", CubeListBuilder.create()
-                .texOffs(0, 40).addBox(-9.0F, -9.0F, -9.0F, 18.0F, 18.0F, 19.0F), PartPose.offsetAndRotation(0.0F, -1.0F, 1.0F, 0.0F, 0.0F, 0.7854F));
+                .texOffs(0, 40).addBox(-9.0F, -9.0F, -9.0F, 18.0F, 18.0F, 19.0F, new CubeDeformation(0.06F)), PartPose.offsetAndRotation(0.0F, -1.0F, 1.0F, 0.0F, 0.0F, 0.7854F));
         p_hips.addOrReplaceChild("hp_bloom_l", CubeListBuilder.create()
-                .texOffs(0, 155).addBox(-3.0F, -2.0F, -4.0F, 6.0F, 3.0F, 8.0F)
+                .texOffs(0, 155).addBox(-3.0F, -2.0F, -4.0F, 6.0F, 3.0F, 8.0F, new CubeDeformation(0.06F))
                 .texOffs(64, 166).addBox(-2.0F, -3.0F, -2.0F, 4.0F, 2.0F, 4.0F), PartPose.offsetAndRotation(8.0F, -7.0F, 3.0F, 0.0F, 0.0F, 0.6632F));
         p_hips.addOrReplaceChild("hp_bloom_r", CubeListBuilder.create()
-                .texOffs(28, 155).addBox(-3.0F, -2.0F, -4.0F, 6.0F, 3.0F, 8.0F)
+                .texOffs(28, 155).addBox(-3.0F, -2.0F, -4.0F, 6.0F, 3.0F, 8.0F, new CubeDeformation(0.06F))
                 .texOffs(80, 166).addBox(-2.0F, -3.0F, -2.0F, 4.0F, 2.0F, 4.0F), PartPose.offsetAndRotation(-8.0F, -7.0F, 3.0F, 0.0F, 0.0F, -0.6632F));
         root.addOrReplaceChild("neck", CubeListBuilder.create()
                 .texOffs(124, 40).addBox(-5.5F, -5.5F, -13.0F, 11.0F, 11.0F, 15.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
@@ -48,14 +48,14 @@ public final class RatKingGeometry {
         p_ruff.addOrReplaceChild("rf", CubeListBuilder.create()
                 .texOffs(44, 101).addBox(-7.0F, -7.0F, -7.0F, 14.0F, 14.0F, 8.0F), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.7854F));
         p_ruff.addOrReplaceChild("rf_b", CubeListBuilder.create()
-                .texOffs(138, 101).addBox(-7.5F, -7.5F, -5.0F, 15.0F, 15.0F, 6.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+                .texOffs(138, 101).addBox(-7.5F, -7.5F, -5.0F, 15.0F, 15.0F, 6.0F, new CubeDeformation(0.06F)), PartPose.offset(0.0F, 0.0F, 0.0F));
         PartDefinition p_head = root.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(176, 40).addBox(-7.0F, -7.0F, -10.0F, 14.0F, 12.0F, 13.0F)
                 .texOffs(54, 123).addBox(-5.0F, -4.0F, -19.0F, 10.0F, 8.0F, 10.0F)
                 .texOffs(40, 142).addBox(-5.0F, -8.5F, -8.0F, 10.0F, 2.0F, 10.0F)
-                .texOffs(96, 166).addBox(4.0F, -4.0F, -11.0F, 4.0F, 3.0F, 3.0F)
+                .texOffs(96, 166).addBox(4.0F, -4.0F, -11.0F, 4.0F, 3.0F, 3.0F, new CubeDeformation(0.06F))
                 .texOffs(136, 166).addBox(5.0F, -3.4F, -11.6F, 3.0F, 2.0F, 2.0F)
-                .texOffs(110, 166).addBox(-7.6F, -4.0F, -11.0F, 4.0F, 3.0F, 3.0F)
+                .texOffs(110, 166).addBox(-7.6F, -4.0F, -11.0F, 4.0F, 3.0F, 3.0F, new CubeDeformation(0.06F))
                 .texOffs(146, 166).addBox(-7.9F, -3.4F, -11.6F, 3.0F, 2.0F, 2.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
         PartDefinition p_hd_snout = p_head.addOrReplaceChild("hd_snout", CubeListBuilder.create()
                 .texOffs(164, 123).addBox(-4.5F, -3.5F, -4.5F, 9.0F, 7.0F, 9.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -19.0F, 0.0F, 0.7854F, 0.0F));
@@ -127,29 +127,29 @@ public final class RatKingGeometry {
                 .texOffs(128, 155).addBox(-2.5F, -3.0F, -3.0F, 5.0F, 3.0F, 6.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
         p_hand.addOrReplaceChild("hand_toe0", CubeListBuilder.create()
                 .texOffs(244, 142).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
-                .texOffs(156, 166).addBox(-0.7F, -0.5F, -7.5F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-2.55F, -1.0F, -3.0F, 0.0F, 0.3403F, 0.0F));
+                .texOffs(156, 166).addBox(-0.7F, -0.5F, -7.5F, 1.0F, 1.0F, 3.0F, new CubeDeformation(0.06F)), PartPose.offsetAndRotation(-2.55F, -1.0F, -3.0F, 0.0F, 0.3403F, 0.0F));
         p_hand.addOrReplaceChild("hand_toe1", CubeListBuilder.create()
-                .texOffs(214, 155).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
+                .texOffs(214, 155).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
                 .texOffs(164, 166).addBox(-0.7F, -0.5F, -7.5F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-0.85F, -1.0F, -3.0F, 0.0F, 0.1134F, 0.0F));
         p_hand.addOrReplaceChild("hand_toe2", CubeListBuilder.create()
-                .texOffs(226, 155).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
+                .texOffs(226, 155).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
                 .texOffs(172, 166).addBox(-0.7F, -0.5F, -7.5F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(0.85F, -1.0F, -3.0F, 0.0F, -0.1134F, 0.0F));
         p_hand.addOrReplaceChild("hand_toe3", CubeListBuilder.create()
                 .texOffs(238, 155).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
-                .texOffs(180, 166).addBox(-0.7F, -0.5F, -7.5F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(2.55F, -1.0F, -3.0F, 0.0F, -0.3403F, 0.0F));
+                .texOffs(180, 166).addBox(-0.7F, -0.5F, -7.5F, 1.0F, 1.0F, 3.0F, new CubeDeformation(0.06F)), PartPose.offsetAndRotation(2.55F, -1.0F, -3.0F, 0.0F, -0.3403F, 0.0F));
         PartDefinition p_foot = root.addOrReplaceChild("foot", CubeListBuilder.create()
                 .texOffs(200, 123).addBox(-3.0F, -3.0F, -6.0F, 6.0F, 3.0F, 12.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
         p_foot.addOrReplaceChild("foot_toe0", CubeListBuilder.create()
-                .texOffs(0, 166).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
+                .texOffs(0, 166).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
                 .texOffs(188, 166).addBox(-0.7F, -0.5F, -7.5F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-2.55F, -1.0F, -6.0F, 0.0F, 0.3403F, 0.0F));
         p_foot.addOrReplaceChild("foot_toe1", CubeListBuilder.create()
-                .texOffs(12, 166).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
+                .texOffs(12, 166).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
                 .texOffs(196, 166).addBox(-0.7F, -0.5F, -7.5F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-0.85F, -1.0F, -6.0F, 0.0F, 0.1134F, 0.0F));
         p_foot.addOrReplaceChild("foot_toe2", CubeListBuilder.create()
-                .texOffs(24, 166).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
+                .texOffs(24, 166).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
                 .texOffs(204, 166).addBox(-0.7F, -0.5F, -7.5F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(0.85F, -1.0F, -6.0F, 0.0F, -0.1134F, 0.0F));
         p_foot.addOrReplaceChild("foot_toe3", CubeListBuilder.create()
-                .texOffs(36, 166).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
+                .texOffs(36, 166).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
                 .texOffs(212, 166).addBox(-0.7F, -0.5F, -7.5F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(2.55F, -1.0F, -6.0F, 0.0F, -0.3403F, 0.0F));
         root.addOrReplaceChild("tailbone", CubeListBuilder.create()
                 .texOffs(80, 142).addBox(-2.0F, -2.0F, -7.0F, 4.0F, 4.0F, 8.0F), PartPose.offset(0.0F, 0.0F, 0.0F));

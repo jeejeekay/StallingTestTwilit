@@ -22,10 +22,11 @@ final class FossilDemo {
         s.act("16_kick", 0, "kick", null, s.d(0, 0, -5), s.d(-10, 3.5, -4), s.d(0, 2, -1), 8, 5, 3);
         s.act("17_tail", 0, "tail", null, s.d(5, 0, -3), high, mid, 12, 5, 4);
         s.act("18_rampage", 0, "flinch", null, s.d(0, 0, 9), s.d(-3, 8, -12), s.d(0, 2, 12), 14, 10, 8);
-        s.act("19_quake", 1, "quake", null, s.d(0, 0, 8), side, s.d(0, 2.5, 3), 22, 8, 4);
         s.act("20_gore", 1, "gore", null, s.d(0, 0, 8), quarter, s.d(0, 2, 3), 26, 8, 4);
-        s.act("21_stampede", 1, "stampede", null, s.d(0, 0, 9), high, s.d(0, 1, 3), 36, 18, 4);
-        s.act("22_wallrun", 1, "wallrun", null, s.d(0, 0, 0), s.d(0, 13, 1), s.d(-14, 2, 0), 50, 16, 6);
+        s.act("21_gallop", 1, "gallop", null, s.d(0, 0, 4), s.d(0, 16, 1), s.d(-14, 1, 0), 60, 14, 4);
+        for (int i = 0; i < 8; i++) s.then("21_gallop_side_" + i, 2, p -> Demo.look(p, s.d(0, 2.5, 0), s.boss.position().add(0, 2, 0)));
+        s.act("22_barrel", 1, "barrel", null, s.d(0, 0, 11), s.d(-9, 6, 12), s.d(0, 1.5, 5), 24, 7, 6);
+        s.act("22_tumble", 1, "tumble", null, s.d(0, 0, 12), s.d(-6, 4, 14), s.d(0, 1, 7), 5, 6, 8);
         s.act("23_crumble", 2, "crumble", null, s.d(0, 0, 9), quarter, s.d(0, 1.5, 3), 14, 18, 5);
         s.act("24_stagger", 1, "stagger", null, s.d(0, 0, 9), quarter, mid, 20, 10, 1);
         s.act("25_death", 2, "death", null, s.d(0, 0, 9), quarter, mid, 30, 30, 4);

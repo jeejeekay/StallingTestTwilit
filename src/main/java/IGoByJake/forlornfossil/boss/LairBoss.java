@@ -244,9 +244,14 @@ public abstract class LairBoss extends PhasedBoss {
         setHealth(getMaxHealth());
         settled();
         entityData.set(ASLEEP, true);
-        Vec3 m = middle();
+        Vec3 m = bed();
         moveTo(m.x, m.y, m.z, getYRot(), 0);
         setPhase(0);
+    }
+
+    /** Where it sleeps, if not in the very middle. */
+    protected Vec3 bed() {
+        return middle();
     }
 
     // ------------------------------------------------------------------ moving
@@ -257,6 +262,8 @@ public abstract class LairBoss extends PhasedBoss {
      */
     public double run(Vec3 to, double speed, double turn) {
         ran = true;
+        Vec3 goal = to;
+        to = round(to);
         float gap = Math.abs(gap(to));
         double fast = Math.min(1, pace / 0.65);
         turnTo(to, (float) (turn * (1 - 0.4 * fast)));
@@ -264,7 +271,46 @@ public abstract class LairBoss extends PhasedBoss {
         boolean skids = gap > 55 && slide.length() > 0.28;
         slide = slide.lerp(forward().scale(pace), skids ? 0.1 : 0.3);
         if (skids && tickCount % 2 == 0) burst(soil(), position().add(0, 0.1, 0), 8, 0.7, 0.1);
-        return to.subtract(position()).horizontalDistance();
+        return goal.subtract(position()).horizontalDistance();
+    }
+
+    /** How wide it is where it might catch on something, for finding its way; 0 = it goes through things or never meets any. */
+    protected double girth() {
+        return 0;
+    }
+
+    private int dodge;
+
+    /** If something solid stands between it and where it is going, a point past the nearer side of that instead. */
+    private Vec3 round(Vec3 to) {
+        double wide = girth();
+        if (wide <= 0) return to;
+        Vec3 d = to.subtract(position()).multiply(1, 0, 1);
+        double far = d.length();
+        if (far < 1.5) return to;
+        d = d.scale(1 / far);
+        double look = Math.min(far, 5 + 9 * pace);
+        if (free(d, look, wide)) {
+            if (dodge != 0 && tickCount % 10 == 0) dodge = 0;
+            return to;
+        }
+        for (int k = 1; k <= 7; k++) for (int s : dodge >= 0 ? new int[]{1, -1} : new int[]{-1, 1}) {
+            Vec3 way = d.yRot((float) (s * k * 0.21));
+            if (!free(way, look, wide)) continue;
+            dodge = s;
+            return position().add(way.scale(look + 2));
+        }
+        return to;
+    }
+
+    private boolean free(Vec3 way, double look, double wide) {
+        Vec3 left = new Vec3(way.z, 0, -way.x);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (double at = 1; at <= look; at += 0.9) for (int s = -1; s <= 1; s++) {
+            Vec3 q = position().add(way.scale(at)).add(left.scale(s * wide * 0.5));
+            for (int up = 1; up <= 2; up++) if (!level().getBlockState(p.set(Mth.floor(q.x), Mth.floor(getY() + up + 0.2), Mth.floor(q.z))).getCollisionShape(level(), p).isEmpty()) return false;
+        }
+        return true;
     }
 
     /** Round this point at a distance, body along the circle, eyes on the middle; the other way round now and then. */

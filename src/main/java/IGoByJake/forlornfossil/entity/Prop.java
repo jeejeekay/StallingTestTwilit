@@ -32,15 +32,8 @@ import javax.annotation.Nullable;
  */
 public class Prop extends Entity {
     public enum Kind {
-        TOADSTOOL("toadstool", 1.9F, 1.3F, 10, true, 1.15, 0xFF9A3A, SoundEvents.SLIME_BLOCK_PLACE, SoundEvents.FUNGUS_BREAK),
-        BIG_TOADSTOOL("toadstool", 2.9F, 2.0F, 24, true, 1.5, 0xFF9A3A, SoundEvents.SLIME_BLOCK_PLACE, SoundEvents.FUNGUS_BREAK),
-        MIRROR("mirror", 1.5F, 2.6F, 60, true, 0, 0xFFF2C0, SoundEvents.COPPER_STEP, SoundEvents.GLASS_BREAK),
-        KNOT("knot", 1.4F, 1.4F, 16, false, 0, 0xE8B06A, SoundEvents.PHANTOM_FLAP, SoundEvents.FIRE_EXTINGUISH),
-        ICE("iceblock", 1.7F, 2.4F, 18, true, 0, 0xBFE8FF, SoundEvents.GLASS_HIT, SoundEvents.GLASS_BREAK),
-        STILT("stilt", 1.6F, 2.2F, 30, true, 0, 0xC8683C, SoundEvents.DEEPSLATE_HIT, SoundEvents.DEEPSLATE_BREAK),
-        COCOON("cocoon", 1.4F, 2.0F, 22, true, 0, 0xDDE4FF, SoundEvents.WOOL_HIT, SoundEvents.WOOL_BREAK),
-        SATELLITE("satellite", 1.8F, 1.4F, 26, true, 0, 0x5E86FF, SoundEvents.COPPER_HIT, SoundEvents.GENERIC_EXPLODE),
-        LODESTONE("lodestone", 1.6F, 2.8F, 40, true, 0, 0xB9C4D8, SoundEvents.CHAIN_HIT, SoundEvents.ANVIL_DESTROY),
+        /** One arrow will do. */
+        EGG("egg", 0.9F, 1.1F, 3, true, 0, 0xE6DCE6, SoundEvents.SNIFFER_EGG_CRACK, SoundEvents.SNIFFER_EGG_HATCH),
         VENT("vent", 1.5F, 0.6F, 20, true, 0, 0xFF7A2A, SoundEvents.BASALT_HIT, SoundEvents.BASALT_BREAK);
 
         public final String piece;
@@ -137,7 +130,6 @@ public class Prop extends Entity {
         super.tick();
         if (shook > 0) shook--;
         if (sprang > 0) sprang--;
-        if (!level().isClientSide && kind() == Kind.MIRROR && state() > 0) state(state() - 1);
         turnO = turn;
         turn += Mth.wrapDegrees(yaw() - turn) * 0.35F;
         Kind k = kind();
@@ -195,28 +187,14 @@ public class Prop extends Entity {
         return true;
     }
 
-    /** Turned by hand to face the way you look; a little at a time while sneaking. */
+    /** Opened by hand, those that open. */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        net.minecraft.world.item.ItemStack held = player.getItemInHand(hand);
-        if (kind() == Kind.KNOT && held.is(net.minecraft.world.item.Items.GLASS_BOTTLE)) {          // in it goes
-            if (!level().isClientSide) {
-                player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(held, player, new net.minecraft.world.item.ItemStack(ForlornFossil.STORM_BOTTLE.get())));
-                playSound(SoundEvents.BOTTLE_FILL_DRAGONBREATH, 1.4F, 1);
-                crumble(player);
-            }
-            return InteractionResult.sidedSuccess(level().isClientSide);
-        }
         if (kind() == Kind.VENT) {
             if (!level().isClientSide && boss != null) boss.touched(this, player);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        if (kind() != Kind.MIRROR) return InteractionResult.PASS;
-        if (!level().isClientSide) {
-            yaw(player.isShiftKeyDown() ? yaw() + 15 : player.getYRot());
-            playSound(SoundEvents.COPPER_PLACE, 1.2F, 0.6F);
-        }
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return InteractionResult.PASS;
     }
 
     @Override
@@ -227,26 +205,12 @@ public class Prop extends Entity {
 
     public void draw(float partial, float age, Pieces.Sink out) {
         Kind k = kind();
-        double grow = Gait.ease(Math.min(1, age / 9)), size = k == Kind.BIG_TOADSTOOL ? 1.5 : 1, squash = sprang > 0 ? 1 - 0.35 * Math.sin((sprang - partial) / 8 * Math.PI) : 1;
+        double grow = Gait.ease(Math.min(1, age / 9)), size = 1, squash = sprang > 0 ? 1 - 0.35 * Math.sin((sprang - partial) / 8 * Math.PI) : 1;
         double shake = shook > 0 ? 0.12 * Math.sin(age * 2.7) * (shook - partial) / 8 : 0, worn = entityData.get(WORN) / k.tough;
         Vec3 f = Gait.forward(turnO + Mth.wrapDegrees(turn - turnO) * partial), l = new Vec3(f.z, 0, -f.x), up = new Vec3(0, 1, 0).add(l.scale(shake)).add(f.scale(0.12 * worn)).normalize(), at = getPosition(partial);
-        if (hangs()) {
-            at = at.add(0, getBbHeight() / 2 + 0.12 * Math.sin(age * 0.07), 0);
-            if (k == Kind.KNOT) {
-                f = Gait.forward(age * 11);
-                l = new Vec3(f.z, 0, -f.x);
-                up = new Vec3(0, 1, 0).add(l.scale(0.2)).normalize();
-            }
-        }
         // these are modelled standing: their length is their height, so up is the way they point
-        out.piece(k.piece + (state() > 0 && k == Kind.MIRROR ? "_lit" : ""), at, up, Pieces.square(up, f.scale(-1)), grow * size / Math.sqrt(squash), grow * size * squash, 0.7 + 0.3 * Math.sin(age * 0.1));
-        if (k == Kind.ICE && state() > 0) out.piece("frozen" + state(), at.add(0, 0.95, 0), f, new Vec3(0, 1, 0), grow, grow, 0.4);
+        out.piece(k.piece, at, up, Pieces.square(up, f.scale(-1)), grow * size / Math.sqrt(squash), grow * size * squash, 0.7 + 0.3 * Math.sin(age * 0.1));
         if (k == Kind.VENT && state() > 0) out.piece("vent_lid", at.add(0, 0.55, 0), up, f.scale(-1), grow, grow, 0.2);
-    }
-
-    private boolean hangs() {
-        Kind k = kind();
-        return k == Kind.KNOT || k == Kind.SATELLITE;
     }
 
     @Override

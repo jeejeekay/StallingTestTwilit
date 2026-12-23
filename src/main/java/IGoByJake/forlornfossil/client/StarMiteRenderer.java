@@ -23,16 +23,16 @@ public class StarMiteRenderer extends MobRenderer<StarMite, StarMiteRenderer.Mod
     }
 
     public static class Model extends HierarchicalModel<StarMite> {
-        private final ModelPart root, body;
-        private final ModelPart[] thigh = new ModelPart[5], shin = new ModelPart[5];
+        private final ModelPart root, body, head;
+        private final ModelPart[] tail = new ModelPart[3];
 
         Model(ModelPart root) {
             this.root = root;
             body = root.getChild("body");
-            for (int i = 0; i < 5; i++) {
-                thigh[i] = body.getChild("leg" + i).getChild("thigh" + i);
-                shin[i] = thigh[i].getChild("shin" + i);
-            }
+            head = body.getChild("head");
+            tail[0] = body.getChild("tail0");
+            tail[1] = tail[0].getChild("tail1");
+            tail[2] = tail[1].getChild("tail2");
         }
 
         @Override
@@ -40,20 +40,17 @@ public class StarMiteRenderer extends MobRenderer<StarMite, StarMiteRenderer.Mod
             return root;
         }
 
-        /** Five legs, each two fifths of a step after the last: it rolls along more than it walks. */
+        /** Like a silverfish, all wriggle; the tail stands up over it and comes down when it stings. */
         @Override
         public void setupAnim(StarMite e, float swing, float amount, float age, float headYaw, float headPitch) {
             root.getAllParts().forEach(ModelPart::resetPose);
-            float a = Math.min(1, amount * 1.6F), s = swing * 1.3F;
-            for (int i = 0; i < 5; i++) {
-                float at = s + i * Mth.TWO_PI * 0.4F;
-                thigh[i].yRot += Mth.sin(at) * 0.45F * a;
-                thigh[i].xRot -= Math.max(0, Mth.cos(at)) * 0.5F * a - Mth.sin(age * 0.15F + i) * 0.04F;
-                shin[i].xRot += Math.max(0, Mth.cos(at)) * 0.35F * a;
+            float a = 0.15F + Math.min(1, amount * 1.6F), s = age * 0.9F, sting = Mth.sin(attackTime * Mth.PI);
+            head.yRot += Mth.cos(s) * 0.22F * a + headYaw * Mth.DEG_TO_RAD * 0.4F;
+            body.yRot += Mth.cos(s + 0.8F) * 0.14F * a;
+            for (int i = 0; i < 3; i++) {
+                tail[i].yRot += Mth.cos(s + 1.6F + i * 0.7F) * 0.28F * a;
+                tail[i].xRot += 0.62F + Mth.sin(age * 0.12F + i) * 0.05F + sting * (i == 0 ? 0.5F : 0.3F);
             }
-            body.y += Mth.sin(s * 2) * 0.5F * a;
-            body.yRot += Mth.sin(s * 0.5F) * 0.25F * a;
-            body.xRot -= Mth.sin(attackTime * Mth.PI) * 0.8F;
         }
     }
 }

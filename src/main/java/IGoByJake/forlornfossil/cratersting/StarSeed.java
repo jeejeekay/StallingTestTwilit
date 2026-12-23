@@ -1,7 +1,7 @@
 package IGoByJake.forlornfossil.cratersting;
 
 import IGoByJake.forlornfossil.ForlornFossil;
-import net.minecraft.core.particles.ParticleTypes;
+import IGoByJake.forlornfossil.entity.Mote;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -12,20 +12,17 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 
 import javax.annotation.Nullable;
 
-/** One star of the Cratersting's constellation, lodged in the ground. A single hit breaks it, and its lines with it. */
+/** A diamond off the Cratersting's back, lodged in the ground: one of the places it is going to leap to. A single hit breaks it. */
 public class StarSeed extends Entity {
-    /** Nothing; a thin line to show where; the line burns. */
-    public static final int QUIET = 0, DRAWN = 1, BURNING = 2;
+    /** Waiting; the one it is making for. */
+    public static final int QUIET = 0, BURNING = 1;
     public static final double HEIGHT = 0.75, PULL = 0.05;
-    private static final EntityDataAccessor<Integer> LINK = SynchedEntityData.defineId(StarSeed.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(StarSeed.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> LODGED = SynchedEntityData.defineId(StarSeed.class, EntityDataSerializers.BOOLEAN);
     @Nullable
@@ -55,10 +52,11 @@ public class StarSeed extends Entity {
         super.tick();
         if (level().isClientSide) {
             if (!lodged()) level().addParticle(ForlornFossil.STAR_STREAK.get(), getX(), getY() + 0.5, getZ(), 0, 0.03, 0);
-            else if (state() == BURNING && random.nextInt(3) == 0) level().addParticle(ParticleTypes.END_ROD, getX(), getY() + HEIGHT, getZ(), (random.nextDouble() - 0.5) * 0.15, 0.08, (random.nextDouble() - 0.5) * 0.15);
+            else if (state() == BURNING) for (int i = 0; i < 3; i++) level().addParticle(new Mote(0x6CF0E2, 2.2F, 22), getX() + (random.nextDouble() - 0.5) * 0.8, getY() + random.nextDouble(), getZ() + (random.nextDouble() - 0.5) * 0.8, 0, 0.16, 0);
+            else if (random.nextInt(8) == 0) level().addParticle(ForlornFossil.STAR_STREAK.get(), getRandomX(0.6), getY() + HEIGHT, getRandomZ(0.6), 0, 0.05, 0);
             return;
         }
-        if (boss == null || boss.isRemoved() || tickCount > 260) {
+        if (boss == null || boss.isRemoved() || tickCount > 400) {
             shatter();
             return;
         }
@@ -75,10 +73,6 @@ public class StarSeed extends Entity {
         }
     }
 
-    void link(StarSeed other) {
-        entityData.set(LINK, other.getId());
-    }
-
     void state(int state) {
         entityData.set(STATE, state);
     }
@@ -91,22 +85,8 @@ public class StarSeed extends Entity {
         return entityData.get(LODGED);
     }
 
-    /** The star at the other end of its line, if there is one and both still stand. */
-    @Nullable
-    public StarSeed other() {
-        return state() != QUIET && lodged() && !isRemoved() && level().getEntity(entityData.get(LINK)) instanceof StarSeed s && s != this && s.lodged() && !s.isRemoved() ? s : null;
-    }
-
     public Vec3 light() {
         return position().add(0, HEIGHT, 0);
-    }
-
-    /** Whether its burning line goes through someone. */
-    boolean burns(LivingEntity e) {
-        StarSeed o = state() == BURNING ? other() : null;
-        if (o == null) return false;
-        AABB box = e.getBoundingBox().inflate(0.2);
-        return box.contains(light()) || box.clip(light(), o.light()).isPresent();
     }
 
     void shatter() {
@@ -130,7 +110,6 @@ public class StarSeed extends Entity {
 
     @Override
     protected void defineSynchedData() {
-        entityData.define(LINK, -1);
         entityData.define(STATE, QUIET);
         entityData.define(LODGED, false);
     }

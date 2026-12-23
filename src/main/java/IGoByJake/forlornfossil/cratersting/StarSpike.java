@@ -36,7 +36,7 @@ public class StarSpike extends Entity {
     static void raise(Cratersting boss, Vec3 at, int wait, float size) {
         StarSpike s = new StarSpike(ForlornFossil.STAR_SPIKE.get(), boss.level());
         s.boss = boss;
-        s.entityData.set(WAIT, wait);
+        s.entityData.set(WAIT, Math.max(14, wait));
         s.entityData.set(SIZE, size);
         s.moveTo(at.x, boss.rigGround(at), at.z, boss.getRandom().nextFloat() * 360, 0);
         boss.level().addFreshEntity(s);
@@ -44,6 +44,11 @@ public class StarSpike extends Entity {
 
     public float size() {
         return entityData.get(SIZE);
+    }
+
+    /** How far along the warning is that shows before it breaks through: 0 to 1. */
+    public float warns(float partial) {
+        return Math.min(1, (tickCount + partial) / Math.max(1, entityData.get(WAIT)));
     }
 
     /** How far out of the ground it is, 0 to 1 (a little over as it breaks through). */

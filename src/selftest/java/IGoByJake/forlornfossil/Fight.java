@@ -318,4 +318,9 @@ public class Fight<T extends PhasedBoss> {
             throw new IllegalStateException(e);
         }
     }
+
+    /** One of those that drift by, for whoever cannot make one. */
+    public static void adrift(net.minecraft.server.level.ServerLevel level, Vec3 at, float way) {
+        IGoByJake.forlornfossil.earth.Driftback.pass(level, at, way);
+    }
 }

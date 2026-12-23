@@ -199,7 +199,7 @@ public class Vesper extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
-        return List.of(new Act<>(this, "dusk", 0.66, this::choose, this::range, () -> { }), new Act<>(this, "night", 0.33, this::choose, this::range, () -> startMove(swarm)),
+        return List.of(new Act<>(this, "dusk", 0.8, this::choose, this::range, () -> { }), new Act<>(this, "night", 0.5, this::choose, this::range, () -> startMove(swarm)),
                 new Act<>(this, "blood", -1, this::choose, this::range, () -> startMove(roost)));
     }
 
@@ -245,8 +245,8 @@ public class Vesper extends Quarry {
 
     @Override
     protected void wounded(DamageSource source, float amount) {
-        say(SoundEvents.BAT_HURT, 2F, 0.45F);
-        if (held != null && pain > 14) endMove();
+        if (tickCount % 4 == 0) say(SoundEvents.PHANTOM_HURT, 1F, 0.4F);
+        if (held != null && pain > 8) endMove();
     }
 
     private final LairMove<Vesper> wake = new LairMove<>(this, "wake", 26, 26, 34, 16) {
@@ -259,7 +259,6 @@ public class Vesper extends Quarry {
         @Override
         public void windup(int t) {
             boss.hover(boss.middle().add(0, ROOF - 4.6, 0));
-            if (t % 7 == 2) boss.say(SoundEvents.BAT_AMBIENT, 2F, 0.4F);
         }
 
         @Override
@@ -271,8 +270,7 @@ public class Vesper extends Quarry {
         public void recover(int t) {
             boss.hover(boss.middle().add(0, 5, 0));
             if (t != 5) return;
-            boss.say(SoundEvents.WARDEN_ROAR, 3F, 1.7F);
-            boss.say(SoundEvents.BAT_DEATH, 4F, 0.4F);
+            boss.say(SoundEvents.WARDEN_ROAR, 3F, 1.1F);
             boss.flare(boss.body.now.head, 50, 1.1, 0.4);
             boss.shake(true);
             LivingEntity e = boss.nearest();
@@ -291,14 +289,13 @@ public class Vesper extends Quarry {
         public void active(int t) {
             boss.hover(boss.middle().add(0, 4, 0));
             if (t % 20 != 0) return;
-            boss.say(SoundEvents.BAT_AMBIENT, 4F, 0.5F);
-            boss.say(SoundEvents.SCULK_CLICKING, 3F, 1.5F);
+            boss.say(SoundEvents.WARDEN_TENDRIL_CLICKS, 3F, 0.5F);
             Vec3 at = new Vec3(boss.getX(), boss.middle().y, boss.getZ());
             Field.ring(boss, at, 24, 34, 0xF98A98, 0).touches(1, e -> {
                 if (e.isDiscrete() || e.isInvisible()) return;
                 boss.hears(e.position(), null);
                 e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false));
-                boss.level().playSound(null, e.blockPosition(), SoundEvents.SCULK_CLICKING, boss.getSoundSource(), 2F, 0.8F);
+                boss.level().playSound(null, e.blockPosition(), SoundEvents.SCULK_CLICKING, boss.getSoundSource(), 1F, 0.6F);
             });
         }
 
@@ -314,9 +311,13 @@ public class Vesper extends Quarry {
         public void windup(int t) {
             Vec3 p = prey(), back = boss.position().subtract(p).multiply(1, 0, 1).normalize();
             boss.hover(boss.inside(p.add(back.scale(9)), 0).add(0, 5, 0));
-            boss.turnTo(p, 11);
-            aim = p;
-            if (t == 6) boss.say(SoundEvents.PHANTOM_AMBIENT, 4F, 0.8F);
+            if (t < 6) aim = p;
+            boss.turnTo(aim, 11);
+            if (t == 6) {
+                Vec3 way = aim.subtract(boss.position()).multiply(1, 0, 1).normalize();
+                lane(aim.subtract(way.scale(6)), aim.add(way.scale(6)), 2.4, 14, 1.1);
+            }
+            if (t == 6) boss.say(SoundEvents.PHANTOM_FLAP, 3F, 0.5F);
         }
 
         @Override
@@ -342,7 +343,11 @@ public class Vesper extends Quarry {
             Vec3 p = prey(), back = boss.position().subtract(p).multiply(1, 0, 1).normalize();
             boss.hover(p.add(back.scale(7)).add(0, 1.2, 0));
             boss.turnTo(p, 9);
-            if (t == 4) boss.say(SoundEvents.WARDEN_SONIC_CHARGE, 3F, 1.7F);
+            if (t == 8) {
+                Vec3 way = p.subtract(boss.position()).multiply(1, 0, 1).normalize();
+                for (int i = -1; i <= 1; i++) lane(boss.position().add(way.scale(3)), boss.position().add(way.yRot(i * 0.36F).scale(14)), 2.4, 14, 3);
+            }
+            if (t == 4) boss.say(SoundEvents.WARDEN_SONIC_CHARGE, 2.5F, 1F);
         }
 
         @Override
@@ -350,14 +355,13 @@ public class Vesper extends Quarry {
             boss.hover(boss.position());
             boss.turnTo(prey(), 1.6F);
             Vec3 mouth = boss.body.now.head.add(boss.body.now.headWay.scale(0.6));
-            if (t % 6 == 0) boss.say(SoundEvents.BAT_HURT, 4F, 0.4F + t * 0.01F);
-            for (int i = -2; i <= 2; i++) boss.burst(boss.light(), mouth.add(boss.forward().yRot(i * 0.16F).scale(2 + t % 5 * 2.4)), 2, 0.3, 0.02);
+            if (t == 0) boss.say(SoundEvents.WARDEN_SONIC_BOOM, 2.5F, 0.8F);
+            for (int i = -2; i <= 2; i++) boss.burst(new IGoByJake.forlornfossil.entity.Mote(0xF98A98, 2.4F, 10), mouth.add(boss.forward().yRot(i * 0.16F).scale(2 + t % 5 * 2.6)), 5, 0.35, 0.03);
             if (t % 7 != 3) return;
             for (LivingEntity e : near(new Vec3(boss.getX(), boss.middle().y + 1, boss.getZ()), 15, 0.86)) {
                 boolean low = e.isDiscrete();
                 e.hurt(boss.damageSources().sonicBoom(boss), low ? 2 : 6);
                 Harm.shove(e, away(e, low ? 0.15 : 0.6, 0.1));
-                if (!low) e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0, false, false));
             }
         }
     };
@@ -367,6 +371,7 @@ public class Vesper extends Quarry {
         @Override
         public void windup(int t) {
             boss.wing(prey().add(0, 0.4, 0), 0.5, 14, prey());
+            if (t == 1) warn(prey(), 2.4, 15);
         }
 
         @Override
@@ -392,11 +397,11 @@ public class Vesper extends Quarry {
         @Override
         public void active(int t) {
             boss.hover(boss.middle().add(0, ROOF - 4.6, 0));
-            if (t % 22 == 0) boss.say(SoundEvents.BAT_AMBIENT, 4F, 0.4F);
+            if (t % 44 == 0) boss.say(SoundEvents.WARDEN_LISTENING, 3F, 0.6F);
             if (t % (9 - boss.phaseIndex()) != 0) return;
             Vec3 at = boss.inside(t % 2 == 0 && !boss.deaf() ? prey() : boss.middle().add((boss.random.nextDouble() - 0.5) * 34, 0, (boss.random.nextDouble() - 0.5) * 34), 1);
             at = new Vec3(at.x, boss.ground(at.x, at.z, boss.middle().y), at.z);
-            Field.mark(boss, at, 1.4, 24, glow, 0);
+            warn(at, 1.4, 24);
             Shot.fire(boss, Shot.Kind.SLAB, at.add(0, ROOF - 1, 0), new Vec3(0, -0.12, 0), 9).lands((s, on) -> {
                 boss.burst(boss.soil(), s.position(), 20, 0.5, 0.2);
                 boss.hears(s.position(), null);                        // and so she deceives herself, now and then
@@ -414,7 +419,8 @@ public class Vesper extends Quarry {
 
         @Override
         public void windup(int t) {
-            aim = prey();
+            if (t < 6) aim = prey();
+            if (t == 6) warn(aim, 1.9, 16);
             boss.wing(aim.add(0, 3.4, 0), 0.6, 14, aim);
             if (t == 8) boss.say(SoundEvents.PHANTOM_BITE, 3F, 0.6F);
         }
@@ -432,7 +438,7 @@ public class Vesper extends Quarry {
                 return;
             }
             boss.hover(boss.middle().add(0, 6, 0).lerp(boss.position(), 0.6));
-            if (!held.isAlive() || boss.pain > 14) {
+            if (!held.isAlive() || boss.pain > 8 || t > 44) {
                 boss.nextStage();
                 return;
             }
@@ -441,8 +447,6 @@ public class Vesper extends Quarry {
             held.fallDistance = 0;
             if (t % 10 != 0) return;
             boss.strike(held, 3, Vec3.ZERO);
-            boss.heal(5);
-            boss.showProgress();
             boss.flare(held.position().add(0, 1, 0), 8, 0.2, 1);
             boss.say(SoundEvents.HONEY_DRINK, 2F, 0.5F);
         }
@@ -458,7 +462,7 @@ public class Vesper extends Quarry {
         @Override
         public void windup(int t) {
             boss.wing(boss.middle().add(0, 6, 0), 0.5, 10, prey());
-            if (t == 4) boss.say(SoundEvents.BAT_LOOP, 3F, 0.8F);
+            if (t == 4) boss.say(SoundEvents.WARDEN_LISTENING_ANGRY, 3F, 0.7F);
         }
 
         @Override
@@ -475,7 +479,7 @@ public class Vesper extends Quarry {
         public void windup(int t) {
             if (bell != null) boss.turnTo(Vec3.atCenterOf(bell), 18);
             boss.hover(boss.position().add(0, 0.6, 0));
-            if (t == 2) boss.say(SoundEvents.PHANTOM_AMBIENT, 4F, 1.2F);
+            if (t == 2) boss.say(SoundEvents.PHANTOM_FLAP, 3F, 0.6F);
         }
 
         @Override
@@ -509,7 +513,7 @@ public class Vesper extends Quarry {
 
         @Override
         public void active(int t) {
-            if (t % 12 == 0) boss.burst(ParticleTypes.CRIT, boss.body.now.head.add(0, 0.8, 0), 6, 0.4, 0.05);
+            boss.stars(boss.body.now.head);
             if (boss.pain > boss.getMaxHealth() * 0.2F && t > 40) boss.nextStage();
         }
 
@@ -533,7 +537,7 @@ public class Vesper extends Quarry {
         public void windup(int t) {
             if (t == 0) {
                 boss.aloft(false);
-                boss.say(SoundEvents.BAT_DEATH, 4F, 0.3F);
+                boss.say(SoundEvents.WARDEN_DEATH, 3F, 0.8F);
             }
         }
 

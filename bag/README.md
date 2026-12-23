@@ -1,0 +1,40 @@
+# The bag
+
+What has been taken out of the mod but not thrown away: the code as it was, its pictures, and what it was for. Nothing here is compiled. `shared/` has the thrown things, props, small fry, drawing code, tests and generators from that time, because the bosses lean on them; the later versions of those files are in the mod.
+
+**To give an idea to another boss**, read the note, find the move by its name in the file (`new LairMove<>(this, "name", ...)`) and copy that.
+
+## Worth using again
+| Idea | From | How it would work next time |
+|---|---|---|
+| **Totems** | Gustwright | An attack puts up two or three simple totems. A beam of particles runs from each to the boss, so that it is plain they matter. While one stands the boss has something (a shield, a spear, a wall). Break them all: a long stun. |
+| **Four of it** | Meridian, `mirage` | All of them really attack, one at a time, the false ones first, and they do hurt. Hit one before it strikes and it is gone. An arrow in the back of the right one ends it. |
+| **Light and mirrors** | Meridian, `trace` | The mirrors on the arena walls, not on the floor, and a beam that is a threat all the time. |
+| **Shakes off its riders** | Sporestag, `young`, `kick`; Rat King does it too | Small ones come off when it shakes itself, on purpose, as an attack. |
+| **Mines** | Sporestag, `plant`, `ripen` | Things left behind where it ran, set off all at once or by stepping on them. |
+| **Things frozen in ice** | Tuskfall, `Prop.ICE` | You can see what is in a block before you break it: an enemy, a friend, something it cares about. |
+| **Runs through the walls it broke** | the herd, `herd/` | A row of small ones on a lane of crosses. |
+| **Satellites** | Perigee, `launch`, `downlink` | Three things that look at you and burn what they see. |
+| **Tears out the floor** | Perigee, `grab`, `hurl` | Takes a piece of the arena and throws it. |
+| **Shorter legs each time** | Hoodoo Strider, `topple` | A boss that gets lower and faster as it is broken. |
+
+## The bosses
+**Gustwright** (Mars). A weaver bird that tied storms into knots: spears, walls of whirlwinds, a nest nothing got through. Cut the knots and it fell. *Bagged:* too noisy, too many boxes, the knots did not look as if they mattered, and the stun was too short.
+
+**Meridian** (Mercury). A mantis in mirror plates with a beam of sunlight; six mirrors on the floor to turn it back. *Bagged:* the light was no threat and the mirrors were in the wrong place. The four images are the good part.
+
+**Hoodoo Strider** (Mars). A heron on legs of stacked rock. Break a stilt and it came down. *Bagged:* no fun, mostly because of its shape: what you could reach was not what you wanted to hit.
+
+**Sporestag** (Venus). A stag with a toadstool forest on its head. Bounce up and hit the crown. *Bagged:* too many boxes. Shaking off small ones and the mines are worth keeping.
+
+**Perigee** (Earth orbit). A vulture made of dead satellites, over a ring of rafts. *Bagged.*
+
+**Tuskfall** (Glacio). A mammoth under a glacier. *Bagged:* needs a far simpler design from the start.
+
+**The herd** (Forlorn Fossil). Three small triceratops at a time ran out of the walls the fossil had broken. *Bagged:* the fossil itself is the runner now.
+
+## What went wrong in general
+- Too many boxes, and textures with a speck in every pixel. Flat colours, few shapes.
+- Anything that moves the player about (pulling, magnets), blinds them, or heals the boss.
+- Drawn lines and swirls. Particles are better.
+- Phases that change when the fight is nearly over.

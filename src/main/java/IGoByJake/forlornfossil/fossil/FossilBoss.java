@@ -8,14 +8,13 @@ import IGoByJake.forlornfossil.boss.BossMove;
 import IGoByJake.forlornfossil.boss.BossPart;
 import IGoByJake.forlornfossil.boss.BossPhase;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
+import IGoByJake.forlornfossil.entity.Mote;
+import IGoByJake.forlornfossil.world.BoneyardPlan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -46,22 +45,21 @@ import java.util.List;
  * The Forlorn Fossil: the last of a herd of great horned beasts, held together by a string of amber in its gullet.
  * <p>
  * While it has its face nothing gets through from outside. The way in is its open mouth: strike the amber and it chokes,
- * bolts blind and breaks its face on the first wall it meets. Three walls, and the face comes off. Then it is bare bone,
- * quicker and angrier; the amber hangs out in the open, and it calls the herd out of the walls it has broken.
+ * bolts blind and breaks its face on the first wall it meets. Two walls, and the face comes off. Then it is bare bone,
+ * quicker and angrier: it gallops round and round the wall while the middle of the hall comes up in spikes, so the only
+ * place left is in front of it. The amber hangs out in the open there; hit it as it comes and it goes down.
  * The body is {@link Gait}, the poses {@link FossilPoses}, the moves {@link FossilMoves}.
  */
 public class FossilBoss extends BeastBoss {
     private static final EntityDataAccessor<Integer> CRACKS = SynchedEntityData.defineId(FossilBoss.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> FACE = SynchedEntityData.defineId(FossilBoss.class, EntityDataSerializers.BOOLEAN);
-    public static final double ARENA = 19.6;
-    public static final int WALLS = 3;
+    public static final double ARENA = 20.6;
+    public static final int WALLS = 2;
     /** Share of its health that each wall costs it, and what is left when the face has gone. */
-    private static final float WALL_COST = 0.15F, BARE = 0.55F;
+    private static final float WALL_COST = 0.14F, BARE = 0.7F;
     /** This much damage to the hanging amber, and its legs go. */
-    private static final float DROPS_AT = 55;
+    private static final float DROPS_AT = 48;
 
-    /** Where it has gone through the wall. The herd comes out of these. */
-    final List<BlockPos> breaches = new ArrayList<>();
     /** Whom it has just thrown into the air. */
     @Nullable
     LivingEntity tossed;
@@ -107,7 +105,7 @@ public class FossilBoss extends BeastBoss {
     @Override
     protected List<BossPhase<?>> createPhases() {
         moves = new FossilMoves(this);
-        return List.of(new Act("face", -1), new Act("herd", 0.22), new Act("forlorn", -1));
+        return List.of(new Act("face", -1), new Act("gallop", 0.35), new Act("forlorn", -1));
     }
 
     @Override
@@ -133,7 +131,7 @@ public class FossilBoss extends BeastBoss {
             if (asleep() || id.equals("face")) return;
             if (hasFace()) loseFace();
             if (getHealth() > getMaxHealth() * BARE) setHealth(getMaxHealth() * BARE);
-            if (id.equals("forlorn")) startMove(moves.stampede);
+            startMove(id.equals("forlorn") ? moves.crumble : moves.gallop);
         }
 
         @Override
@@ -146,7 +144,7 @@ public class FossilBoss extends BeastBoss {
         public void idle() {
             LivingEntity e = nearest();
             if (asleep() || dying() || e == null) return;
-            prowl(e.position(), hasFace() ? 8 : 9.5, hasFace() ? 0.15 : 0.27, hasFace() ? 3.6 : 5);
+            prowl(e.position(), hasFace() ? 8 : 9.5, hasFace() ? 0.17 : 0.34, hasFace() ? 3.8 : 5);
         }
     }
 
@@ -172,6 +170,18 @@ public class FossilBoss extends BeastBoss {
         FossilPoses.cue(gait, move, stage, t, n, hasFace() ? 0 : 1, asleep(), side(), tickCount);
     }
 
+    /** What it was goes for the dead. */
+    @Override
+    public net.minecraft.world.entity.MobType getMobType() {
+        return net.minecraft.world.entity.MobType.UNDEAD;
+    }
+
+    /** It goes round what stands in its way, unless it cannot see. */
+    @Override
+    protected double girth() {
+        return doing("rampage") || doing("tumble") ? 0 : 2.4;
+    }
+
     @Override
     protected SoundEvent footfall() {
         return SoundEvents.RAVAGER_STEP;
@@ -190,7 +200,6 @@ public class FossilBoss extends BeastBoss {
     @Override
     protected void settled() {
         gate(true);
-        breaches.clear();
         entityData.set(CRACKS, 0);
         entityData.set(FACE, true);
         amber = 0;
@@ -236,7 +245,7 @@ public class FossilBoss extends BeastBoss {
 
     /** It is down: blows from any side count. */
     public boolean open() {
-        return doing("crash") && stage() != BossMove.Stage.WINDUP || doing("stagger") || (doing("quake") || doing("wallrun")) && stage() == BossMove.Stage.RECOVER;
+        return doing("crash") && stage() != BossMove.Stage.WINDUP || doing("stagger") || doing("tumble");
     }
 
     // ------------------------------------------------------------------ walls
@@ -253,19 +262,31 @@ public class FossilBoss extends BeastBoss {
         return null;
     }
 
-    /** Goes face first through whatever this is and leaves a hole, with old bones showing in the back of it. */
-    void breach(Vec3 at) {
+    /** Goes face first through whatever this is: a hole in a wall, with old bones showing in the back of it; of a pillar nothing is left. */
+    public void breach(Vec3 at) {
+        int floor = Mth.floor(middle().y);
         BlockPos c = BlockPos.containing(at.add(forward().scale(1.2)));
-        double r = 3.1;
-        for (BlockPos p : BlockPos.betweenClosed(c.offset(-5, -2, -5), c.offset(5, 5, 5))) {
-            BlockState s = level().getBlockState(p);
-            if (p.getY() < Mth.floor(middle().y) || !s.is(ForlornFossil.FOSSIL_BREAKS)) continue;
-            double d = Math.sqrt(p.distSqr(c)) + ((p.hashCode() & 7) - 3.5) * 0.09;
-            if (d < r) mess.set(level(), p.immutable(), Blocks.AIR.defaultBlockState());
-            else if (d < r + 1.1 && random.nextInt(3) == 0) mess.set(level(), p.immutable(), Blocks.BONE_BLOCK.defaultBlockState());
+        Vec3 pillar = null;
+        for (int[] p : BoneyardPlan.PILLARS) {
+            Vec3 q = middle().add(p[0], 0, p[1]);
+            if (q.subtract(at).horizontalDistance() < 4.5) pillar = q;
         }
-        breaches.add(new BlockPos(c.getX(), Mth.floor(middle().y), c.getZ()));
-        burst(new BlockParticleOption(ParticleTypes.BLOCK, ForlornFossil.HOLLOWSTONE_BRICKS.get().defaultBlockState()), at, 220, 1.7, 0.4);
+        ParticleOptions chips = new BlockParticleOption(ParticleTypes.BLOCK, level().getBlockState(BlockPos.containing(at)).isAir() ? Blocks.BONE_BLOCK.defaultBlockState() : level().getBlockState(BlockPos.containing(at)));
+        if (pillar != null) {
+            BlockPos q = BlockPos.containing(pillar);
+            for (BlockPos p : BlockPos.betweenClosed(q.offset(-3, 0, -3), q.offset(3, 16, 3))) {
+                if (p.getY() < floor || Math.hypot(p.getX() - q.getX(), p.getZ() - q.getZ()) > 3.2 || !level().getBlockState(p).is(ForlornFossil.FOSSIL_BREAKS)) continue;
+                if (random.nextInt(4) == 0) burst(chips, Vec3.atCenterOf(p), 4, 0.4, 0.1);
+                mess.set(level(), p.immutable(), Blocks.AIR.defaultBlockState());
+            }
+        } else for (BlockPos p : BlockPos.betweenClosed(c.offset(-5, -2, -5), c.offset(5, 5, 5))) {
+            BlockState s = level().getBlockState(p);
+            if (p.getY() < floor || !s.is(ForlornFossil.FOSSIL_BREAKS)) continue;
+            double d = Math.sqrt(p.distSqr(c)), r = 3.3;
+            if (d < r) mess.set(level(), p.immutable(), Blocks.AIR.defaultBlockState());
+            else if (d < r + 1 && random.nextInt(3) == 0) mess.set(level(), p.immutable(), Blocks.BONE_BLOCK.defaultBlockState());
+        }
+        burst(chips, at, 220, 1.7, 0.4);
         burst(ParticleTypes.CAMPFIRE_COSY_SMOKE, at, 30, 1.3, 0.05);
         say(SoundEvents.GENERIC_EXPLODE, 3F, 0.55F);
         say(SoundEvents.DEEPSLATE_BREAK, 4F, 0.5F);
@@ -282,7 +303,7 @@ public class FossilBoss extends BeastBoss {
         darts(ForlornFossil.STREAK.get(), gait.now.head, 26, 0.9, 0.7);
     }
 
-    /** The face comes off in five pieces that stand round the room. */
+    /** The face comes off in five pieces. They come down round the room, and break. */
     void loseFace() {
         entityData.set(FACE, false);
         entityData.set(CRACKS, WALLS);
@@ -333,7 +354,7 @@ public class FossilBoss extends BeastBoss {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
         if (level().isClientSide) return false;
         if (dying()) return super.hurt(source, amount);                               // only its own end gets through
-        if (source.getEntity() == this || source.getDirectEntity() instanceof HerdBeast) return false;
+        if (source.getEntity() == this) return false;
         if (asleep()) {
             if (source.getEntity() != null) rouse();
             return false;
@@ -363,7 +384,10 @@ public class FossilBoss extends BeastBoss {
         say(SoundEvents.AMETHYST_BLOCK_HIT, 2F, 0.7F);
         darts(ForlornFossil.STREAK.get(), throat(), 10, 0.5, 0.6);
         amber += much;
-        if (amber > DROPS_AT && !dying() && !doing("stagger") && !doing("stampede")) {
+        if ((doing("gallop") && stage() == BossMove.Stage.ACTIVE || doing("barrel") && stage() == BossMove.Stage.ACTIVE) && !dying()) {           // in full career: its legs go
+            amber = 0;
+            startMove(moves.tumble);
+        } else if (amber > DROPS_AT && !dying() && !open() && !doing("crumble")) {
             amber = 0;
             startMove(moves.stagger);
         }
@@ -419,20 +443,18 @@ public class FossilBoss extends BeastBoss {
         shake(true);
     }
 
-    /** While it draws breath, everyone it faces is dragged toward it; each player's own game does that for them. */
+    /** Sparks fall from the amber whenever a blow would reach it: that is where to look. */
     @Override
     public void tick() {
         super.tick();
-        if (isRemoved() || !doing("breath") || stage() != BossMove.Stage.WINDUP || stageTicks() < 8) return;
-        Vec3 mouth = gait.now.head.add(gait.now.headWay);
-        for (LivingEntity e : level().isClientSide ? level().players() : challengers()) {
-            if (level().isClientSide ? !((Player) e).isLocalPlayer() : e instanceof Player) continue;
-            Vec3 d = mouth.subtract(e.position().add(0, 1, 0));
-            double far = d.length();
-            if (e.isSpectator() || far > 15 || far < 2 || d.scale(-1 / far).dot(forward()) < 0.45) continue;
-            e.setDeltaMovement(e.getDeltaMovement().add(d.multiply(1, 0, 1).normalize().scale(e.onGround() ? 0.075 : 0.03)));
+        if (!level().isClientSide || isRemoved() || asleep() || dying()) return;
+        if (gapes() || !hasFace() && tickCount % 2 == 0) {
+            Vec3 at = throat();
+            for (int i = 0; i < (hasFace() ? 3 : 1); i++) level().addParticle(new Mote(0xFFB52E, 1.8F, 12), at.x + (random.nextDouble() - 0.5) * 0.9, at.y + (random.nextDouble() - 0.5) * 0.7, at.z + (random.nextDouble() - 0.5) * 0.9, 0, -0.04, 0);
         }
-        if (level().isClientSide) for (int i = 0; i < 4; i++) {
+        if (!doing("breath") || stage() != BossMove.Stage.WINDUP || stageTicks() < 8) return;
+        Vec3 mouth = gait.now.head.add(gait.now.headWay);
+        for (int i = 0; i < 4; i++) {
             Vec3 from = mouth.add(forward().yRot((random.nextFloat() - 0.5F) * 1.5F).scale(5 + random.nextDouble() * 8)).add(0, random.nextDouble() * 2 - 1.8, 0), v = mouth.subtract(from).scale(0.09);
             level().addParticle(ParticleTypes.CLOUD, from.x, from.y, from.z, v.x, v.y, v.z);
         }
@@ -452,9 +474,6 @@ public class FossilBoss extends BeastBoss {
         super.addAdditionalSaveData(tag);
         tag.putInt("Cracks", cracks());
         tag.putBoolean("Face", hasFace());
-        ListTag all = new ListTag();
-        breaches.forEach(p -> all.add(NbtUtils.writeBlockPos(p)));
-        tag.put("Breaches", all);
     }
 
     @Override
@@ -462,7 +481,5 @@ public class FossilBoss extends BeastBoss {
         super.readAdditionalSaveData(tag);
         entityData.set(CRACKS, tag.getInt("Cracks"));
         entityData.set(FACE, !tag.contains("Face") || tag.getBoolean("Face"));
-        breaches.clear();
-        for (Tag t : tag.getList("Breaches", Tag.TAG_COMPOUND)) breaches.add(NbtUtils.readBlockPos((CompoundTag) t));
     }
 }

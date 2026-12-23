@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Poses {
     public static final int WINDUP = 0, ACTIVE = 1, RECOVER = 2;
     /** Ticks of one jab, and the tick it lands. */
-    public static final int JAB = 14, JAB_LANDS = 9;
+    public static final int JAB = 20, JAB_LANDS = 15;
     /** Ticks into a swipe when the second claw goes. */
     public static final int SECOND = 11;
 

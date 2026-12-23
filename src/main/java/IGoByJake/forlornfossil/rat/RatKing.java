@@ -8,6 +8,7 @@ import IGoByJake.forlornfossil.boss.BossMove;
 import IGoByJake.forlornfossil.boss.BossPart;
 import IGoByJake.forlornfossil.boss.BossPhase;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
+import IGoByJake.forlornfossil.entity.Mote;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -26,8 +27,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -58,9 +57,10 @@ import java.util.Map;
  * The Sculk Rat King: a rat the size of a horse, crowned by the sculk that has grown through him, with twelve of his
  * people riding on his back.
  * <p>
- * A blow lands on whoever is nearest on that side. While that place is taken, the rat there takes it and in the end is
- * shaken off, a real {@link SculkRat}; only where the hide is bare does a blow reach the King. Each part of the hide is
- * also what lets him do something ({@link Hide}). He hears rather than sees: whoever sneaks is where he last heard them.
+ * His people are his armour. A blow lands on whoever is nearest on that side: while a rat sits there it takes most of it,
+ * and is knocked off, a real {@link SculkRat}; where the hide is bare it glows, and a blow there hurts him in full. Dazed,
+ * stars go round his head and he can be hurt anywhere, twice over. Each part of the hide is also what lets him do
+ * something ({@link Hide}). He hears rather than sees: whoever sneaks is where he last heard them.
  * And he can be bought: a block of cheese ends the fight at once, and he keeps shop from then on.
  */
 public class RatKing extends BeastBoss implements Merchant {
@@ -69,7 +69,7 @@ public class RatKing extends BeastBoss implements Merchant {
     private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(RatKing.class, EntityDataSerializers.VECTOR3);
     public static final double ARENA = 19.5;
     /** What one rat can take before it lets go. */
-    public static final float GRIP = 13;
+    public static final float GRIP = 8;
 
     private final float[] grip = new float[Hide.SEATS];
     /** Hoards with an echo in them, and whose it is. */
@@ -129,7 +129,7 @@ public class RatKing extends BeastBoss implements Merchant {
     @Override
     protected List<BossPhase<?>> createPhases() {
         moves = new RatMoves(this);
-        return List.of(new Stretch("hide", 0.66), new Stretch("pack", 0.33), new Stretch("bare", -1));
+        return List.of(new Stretch("hide", 0.8), new Stretch("pack", 0.5), new Stretch("bare", -1));
     }
 
     @Override
@@ -262,8 +262,23 @@ public class RatKing extends BeastBoss implements Merchant {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide || isRemoved() || asleep()) return;
+        if (isRemoved() || asleep()) return;
         Gait.Frame f = gait.now;
+        if (!level().isClientSide) {
+            if (friend() || dying()) return;
+            barColour(open() ? net.minecraft.world.BossEvent.BossBarColor.YELLOW : net.minecraft.world.BossEvent.BossBarColor.BLUE);
+            return;
+        }
+        if (!friend() && !dying()) {
+            if (open()) for (int i = 0; i < 3; i++) {                               // seeing stars: hit him anywhere
+                double a = tickCount * 0.25 + i * Math.PI * 2 / 3;
+                level().addParticle(new Mote(0xFFE066, 1.8F, 4), f.head.x + Math.cos(a) * 1.1, f.head.y + 1.1, f.head.z + Math.sin(a) * 1.1, 0, 0, 0);
+            } else for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 0 && (tickCount + i * 5) % 6 == 0) {                     // bare: here is where it hurts
+                Hide.Seat seat = Hide.seat(f, i);
+                Vec3 at = seat.at().add(seat.out().scale(0.35));
+                level().addParticle(new Mote(0x29DFEB, 2, 12), at.x + (random.nextDouble() - 0.5) * 0.4, at.y + (random.nextDouble() - 0.5) * 0.4, at.z + (random.nextDouble() - 0.5) * 0.4, seat.out().x * 0.05, 0.02 + seat.out().y * 0.05, seat.out().z * 0.05);
+            }
+        }
         if (random.nextInt(5) == 0) level().addParticle(ParticleTypes.SCULK_CHARGE_POP, f.back.x + (random.nextDouble() - 0.5), f.back.y + 0.4, f.back.z + (random.nextDouble() - 0.5), 0, 0.03, 0);
         if (friend() && move() == null && tickCount % 60 == 0) level().addParticle(ParticleTypes.HEART, f.head.x, f.head.y + 1.2, f.head.z, 0, 0.05, 0);
     }
@@ -562,8 +577,6 @@ public class RatKing extends BeastBoss implements Merchant {
             grip[i] = GRIP;
             count--;
         }
-        heal(18);
-        showProgress();
     }
 
     /** The standing hoard he would run into, if any. */
@@ -593,10 +606,9 @@ public class RatKing extends BeastBoss implements Merchant {
 
     // ------------------------------------------------------------------ being hurt
 
-    /** A blow from here meets his teeth: they cover what is in front of his face. */
+    /** Coming at you teeth first, there is nothing but teeth to hit from in front. */
     boolean parries(Vec3 from) {
-        if (open() || doing("shriek") || doing("scream") || doing("shed") || doing("wake") || doing("gnaw")) return false;
-        return Math.abs(Mth.wrapDegrees(gap(from) - glance())) < 40;
+        return (doing("rake") || doing("charge") || doing("crosscut")) && stage() == BossMove.Stage.ACTIVE && Math.abs(Mth.wrapDegrees(gap(from) - glance())) < 40;
     }
 
     @Override
@@ -620,30 +632,23 @@ public class RatKing extends BeastBoss implements Merchant {
             burst(ParticleTypes.CRIT, gait.now.head.add(gait.now.headWay.scale(1.2)), 8, 0.3, 0.3);
             return false;
         }
+        if (open()) return wounded(source, amount * 2);
         int seat = seatFacing(from);
-        if ((bound() >> seat & 1) == 0) return wounded(source, amount * (open() ? 1.5F : 1));
+        if ((bound() >> seat & 1) == 0) return wounded(source, amount * 1.25F);
         if (pryWait > 0) return false;
         pryWait = 6;
-        pain += amount * 0.5F;
-        float left = amount * (open() ? 2 : 1);
-        for (int i : nearestTo(from)) {                                               // what one cannot hold goes on to the next
-            float had = grip[i];
-            grip[i] -= left;
-            say(SoundEvents.RABBIT_HURT, 1.2F, 0.8F);
-            burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()), seatAt(i), 8, 0.25, 0.05);
-            if (grip[i] > 0) break;
-            loosen(i, 0.45);
-            left = (left - had) * 0.6F;
-            if (left < 2) break;
-        }
-        return true;
+        grip[seat] -= amount;
+        say(SoundEvents.RABBIT_HURT, 1.2F, 0.8F);
+        burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()), seatAt(seat), 12, 0.25, 0.05);
+        if (grip[seat] <= 0) loosen(seat, 0.45);
+        return super.hurt(source, amount * 0.35F);                                    // some of it always gets through
     }
 
     private boolean wounded(DamageSource source, float amount) {
         if (!super.hurt(source, amount)) return false;
         pain += amount;
-        say(SoundEvents.WARDEN_HURT, 1.6F, 1.4F);
-        echo(gait.now.back, 5, 0.3, 0.5);
+        say(SoundEvents.WARDEN_HURT, 1.8F, 1.1F);
+        burst(new Mote(0x29DFEB, 2.6F, 16), source.getSourcePosition() == null ? gait.now.back : source.getSourcePosition().add(0, 1, 0).lerp(gait.now.back, 0.7), 26, 0.35, 0.25);
         return true;
     }
 
@@ -667,12 +672,10 @@ public class RatKing extends BeastBoss implements Merchant {
         darts(ForlornFossil.SOUL_STREAK.get(), at, count, speed, lift);
     }
 
-    /** Everyone near goes half blind with it. */
-    void shriek(float pitch, double reach) {
+    void shriek(float pitch) {
         say(SoundEvents.SCULK_SHRIEKER_SHRIEK, 4F, 0.7F * pitch);
         say(SoundEvents.WARDEN_ROAR, 1.6F, 1.6F * pitch);
         shake(true);
-        for (LivingEntity e : challengers()) if (e.distanceTo(this) < reach) e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 120, 0, false, false), this);
     }
 
     // ------------------------------------------------------------------ entity plumbing

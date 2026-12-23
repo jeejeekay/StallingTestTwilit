@@ -67,4 +67,32 @@ final class EarthDemo {
         s.act("26_boomerang", -1, "boomerang", null, s.d(0, 0, 11), s.d(-9, 5, 10), s.d(0, 1.4, 4), 24, 8, 5);
         s.act("27_death", -1, "death", null, s.d(0, 0, 9), s.d(-6, 4, 7), s.d(0, 0.8, 0), 40, 26, 3);
     }
+
+    /** Passing by, on a patch of sea of its own. */
+    static void drifting() {
+        Vec3[] at = new Vec3[1];
+        Demo.shot("turtle_30_drifts_0", 120, p -> {
+            var l = p.serverLevel();
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            int sea = l.getSeaLevel();
+            at[0] = new Vec3(8.5, sea, 7008.5);
+            for (int x = -40; x <= 40; x++) for (int z = -40; z <= 40; z++) for (int y = -9; y < 0; y++)
+                l.setBlock(net.minecraft.core.BlockPos.containing(at[0].add(x, y, z)), (y == -9 || Math.max(Math.abs(x), Math.abs(z)) == 40 ? net.minecraft.world.level.block.Blocks.SAND : net.minecraft.world.level.block.Blocks.WATER).defaultBlockState(), 2 | 16);
+            IGoByJake.forlornfossil.Fight.adrift(l, at[0], 40);
+            Demo.look(p, at[0].add(-9, 5, 9), at[0].add(0, 0.5, 0));
+        });
+        Demo.shot("turtle_30_drifts_1", 30, p -> Demo.look(p, at[0].add(5, 2.2, 8), at[0].add(0, 0.6, 0)));
+        Demo.shot("turtle_31_rises_0", 12, p -> {
+            var t = p.serverLevel().getEntitiesOfClass(Driftback.class, new net.minecraft.world.phys.AABB(net.minecraft.core.BlockPos.containing(at[0])).inflate(40)).get(0);
+            net.minecraft.world.entity.animal.IronGolem who = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(p.level());
+            who.setNoAi(true);
+            who.moveTo(at[0].add(3, 1, 0));
+            p.level().addFreshEntity(who);
+            t.hurt(p.damageSources().mobAttack(who), 3);
+            Demo.look(p, at[0].add(-26, 16, 26), at[0].add(0, 2, 0));
+        });
+        for (int i = 1; i < 6; i++) Demo.shot("turtle_31_rises_" + i, 18, p -> { });
+    }
 }

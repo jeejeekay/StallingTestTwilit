@@ -8,10 +8,17 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** A crater somebody once made a garden in: eight lamps on posts, pale crystal for flowers, broken arches round the rim, and something white asleep in the middle. */
+/**
+ * A round garden of pale stone on the Moon. In the middle of it a spire, fifteen blocks high, with one flight of steps
+ * winding once round it from the south; and at the top of that, one lamp.
+ */
 public final class LampGarden extends Arena {
+    /** How high the platform is, how wide the core, how far out the steps go. */
+    public static final int HIGH = 15;
+    public static final double CORE = 2.7, STEPS = 6.4;
+
     public LampGarden() {
-        super("garden", 28, -5, 16, "lamp_garden");
+        super("garden", 27, -5, HIGH + 12, "lamp_garden");
     }
 
     @Override
@@ -19,35 +26,37 @@ public final class LampGarden extends Arena {
         return Selenmoth.lay(level, centre);
     }
 
+    /** Which step lies here, 0 to 14, counted from the south and round to the east. */
+    public static int step(double x, double z) {
+        double a = Math.toDegrees(Math.atan2(x, z));
+        return (int) Math.floor(((a + 372) % 360) / 24);
+    }
+
     private static BlockState stone(int x, int y, int z) {
-        return roll(x, y, z) < 26 ? other("ad_astra:moon_cobblestone", Blocks.COBBLESTONE) : other("ad_astra:moon_stone", Blocks.ANDESITE);
+        int roll = roll(x, y, z);
+        return roll < 14 ? other("ad_astra:cracked_moon_stone_bricks", Blocks.CRACKED_STONE_BRICKS) : other("ad_astra:moon_stone_bricks", Blocks.STONE_BRICKS);
     }
 
     @Override
     public BlockState at(int x, int y, int z) {
-        double r = Math.sqrt(x * x + z * z), a = Math.atan2(z, x);
+        double r = Math.sqrt(x * x + z * z);
         if (r > out - 0.5) return null;
         if (y < 0) {
-            if (y < -1 || r > 24.5) return stone(x, y, z);
-            boolean path = Math.abs(r - 14) < 1.2 || Math.abs(Math.sin(a * 4)) * r < 0.75;
-            if (path) return roll(x, y, z) < 75 ? other("ad_astra:polished_moon_stone", Blocks.POLISHED_ANDESITE) : stone(x, y, z);
-            return other("ad_astra:moon_sand", Blocks.LIGHT_GRAY_CONCRETE_POWDER);
+            if (r > 25 || y < -1) return y < -1 && r > 25.5 ? null : other("ad_astra:moon_stone", Blocks.STONE);
+            if (r < STEPS + 1.6) return other("ad_astra:polished_moon_stone", Blocks.POLISHED_ANDESITE);
+            double band = Math.abs(r - 14);
+            if (band < 0.7) return other("ad_astra:polished_moon_stone", Blocks.POLISHED_ANDESITE);
+            return wave(x, 0, z, 6) > 0.35 ? other("ad_astra:moon_stone", Blocks.STONE) : other("ad_astra:moon_sand", Blocks.LIGHT_GRAY_CONCRETE_POWDER);
         }
-        for (int i = 0; i < 8; i++) {                              // the lamps, on posts
-            double b = Math.PI * (i + 0.5) / 4;
-            int px = (int) Math.round(Math.cos(b) * 14), pz = (int) Math.round(Math.sin(b) * 14);
-            if (x == px && z == pz && y <= 1) return y == 0 ? Blocks.POLISHED_DIORITE.defaultBlockState() : ForlornFossil.MOTH_LAMP.get().defaultBlockState();
+        if (r <= CORE && y <= HIGH) return y == HIGH ? other("ad_astra:chiseled_moon_stone_bricks", Blocks.CHISELED_STONE_BRICKS) : y % 5 == 4 ? Blocks.AMETHYST_BLOCK.defaultBlockState() : other("ad_astra:moon_pillar", Blocks.QUARTZ_PILLAR);
+        if (x == 0 && z == 0 && y == HIGH + 1) return ForlornFossil.MOTH_LAMP.get().defaultBlockState();
+        if (r <= STEPS && y <= HIGH) {
+            int s = step(x, z), half = (int) Math.floor(((Math.toDegrees(Math.atan2(x, z)) + 372) % 360) / 12) % 2;
+            if (y == HIGH && s < 10) return r > STEPS - 1 && s % 3 == 1 ? Blocks.AMETHYST_BLOCK.defaultBlockState() : other("ad_astra:polished_moon_stone", Blocks.POLISHED_ANDESITE);      // the platform; open over the last steps
+            if (y == s) return half == 0 ? other("ad_astra:moon_stone_brick_slab", Blocks.STONE_BRICK_SLAB) : stone(x, y, z);       // half a block at a time: nobody has to jump
+            if (y == s - 1) return stone(x, y, z);
         }
-        for (int i = 0; i < 12; i++) {                             // arches round the rim, some of them down
-            double b = Math.PI * 2 * i / 12, dx = x - Math.cos(b) * 22.5, dz = z - Math.sin(b) * 22.5, along = -dx * Math.sin(b) + dz * Math.cos(b), across = dx * Math.cos(b) + dz * Math.sin(b);
-            if (Math.abs(across) > 0.8 || i == 3) continue;
-            int whole = roll(i, 3, 5) < 60 ? 9 : 3 + i % 4;
-            double curve = Math.hypot(along / 3.4, (y - 3) / 5.0);
-            if (y <= whole && (y < 3 ? Math.abs(Math.abs(along) - 3.2) < 0.8 : curve > 0.8 && curve < 1.12)) return roll(x, y, z) < 30 ? Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState() : Blocks.SMOOTH_QUARTZ.defaultBlockState();
-        }
-        boolean gap = z > 0 && Math.abs(x) < 3;
-        if (!gap && r > 25 + wave(x, 0, z, 6) && y < (r - 24) * 1.6 + wave(x, 1, z, 5)) return stone(x, y, z);
-        if (y == 0 && r > 5 && !(Math.abs(r - 14) < 1.6) && wave(x, 0, z, 4) > 0.45 && roll(x, y, z) < 26) return roll(x, 2, z) < 50 ? Blocks.AMETHYST_CLUSTER.defaultBlockState() : Blocks.MEDIUM_AMETHYST_BUD.defaultBlockState();
-        return lit(x, y, z, 7, 4);
+        if (r > 23.4 && y <= 1 + roll((int) Math.round(Math.toDegrees(Math.atan2(z, x)) / 9), 0, 0) % 3 && !(z > 0 && Math.abs(x) < 4)) return stone(x, y, z);      // what is left of a wall
+        return lit(x, y, z, 7, 11);
     }
 }

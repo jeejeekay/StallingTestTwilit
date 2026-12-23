@@ -82,11 +82,13 @@ public final class Gait {
         public double rear, roll, swing;
         /** Hind feet thrown out behind, 0 to 1. */
         public double kick;
+        /** Flat out it gallops like a horse: hind feet, then fore, then all off the ground. How long a bound is, in blocks; 0 = it trots faster instead. */
+        public double bound;
 
         public void rest() {
             fore = hind = snap = 1;
             head = new Vec3(0, 0.25, 0.95);
-            nod = tilt = glance = stretch = lash = curl = rear = roll = swing = kick = 0;
+            nod = tilt = glance = stretch = lash = curl = rear = roll = swing = kick = bound = 0;
             jaw = 0.08;
             air = false;
             paw[0] = paw[1] = 0;
@@ -161,6 +163,10 @@ public final class Gait {
     public Landing landing = (leg, at, force) -> { };
     private boolean started;
     private Vec3 pos = Vec3.ZERO, going = Vec3.ZERO, hipSpot = Vec3.ZERO, headAt = Vec3.ZERO, headWay = new Vec3(0, 0, 1);
+    /** When in the bound each foot comes down, and what share of it the foot stays down. */
+    private static final double[] BEAT = {0.6, 0.45, 0.1, 0};
+    private static final double DOWN = 0.36;
+    private double beat, horse;
     private double yaw, turning, foreY, foreV, hindY, hindV, lean, leanV, bound, gallop, jaw, tilt, floorFore, floorHind, rear, roll, swing;
     private final Vec3[] tail;
 
@@ -194,6 +200,11 @@ public final class Gait {
 
     public boolean ready() {
         return started;
+    }
+
+    /** The next tick puts it together afresh, wherever it is then. */
+    public void again() {
+        started = false;
     }
 
     /** How sharply the back is bent, in degrees: + when the head end has gone right. */
@@ -252,12 +263,51 @@ public final class Gait {
             }
         }
         if (!fresh) before.copy(now);
-        step(ground, speed);
+        horse = Mth.lerp(0.18, horse, cues.bound > 0 && !cues.air && speed > 0.3 ? 1 : 0);
+        if (horse > 0.35 && cues.bound > 0) leap(ground, speed);
+        else step(ground, speed);
         gallop = Mth.lerp(0.15, gallop, cues.air ? 0 : Mth.clamp((speed - 0.3) * 4, 0, 1));
         bound += speed * 1.15;
         body(f, chest, hipYaw, speed);
         pose(look, speed);
         if (fresh) before.copy(now);
+    }
+
+    /** One tick of a gallop: every foot has its own moment in the bound, and stays where it was put until the next. */
+    private void leap(Ground ground, double speed) {
+        double go = speed / cues.bound, ticks = 1 / Math.max(0.02, go);
+        beat += go;
+        double n = 0, m = 0;
+        for (Leg leg : legs) {
+            double q = Mth.frac(beat + BEAT[leg.index]);
+            Vec3 h = leg.home;
+            if (q < DOWN) {
+                if (!leg.down) {
+                    leg.foot = new Vec3(leg.to.x, ground.at(leg.to.x, leg.to.z, pos.y), leg.to.z);
+                    leg.down = true;
+                    leg.t = 1;
+                    if (leg.front) foreV -= 0.05;
+                    else hindV -= 0.05;
+                    landing.paw(leg.index, leg.foot, 1);
+                }
+            } else {
+                if (leg.down) {
+                    leg.down = false;
+                    leg.from = leg.foot;
+                }
+                double t = (q - DOWN) / (1 - DOWN), left = (1 - t) * (1 - DOWN) * ticks;
+                Vec3 want = h.add(leg.run.scale(left + DOWN * ticks * 0.5));
+                leg.to = new Vec3(want.x, ground.at(want.x, want.z, pos.y), want.z);
+                leg.t = t;
+                leg.length = Math.max(2, (1 - DOWN) * ticks);
+                leg.foot = leg.from.lerp(leg.to, ease(t)).add(0, Math.sin(Math.PI * t) * 0.62 * build.step(), 0);
+            }
+            double y = leg.down ? leg.foot.y : Math.min(leg.from.y, leg.to.y);
+            if (leg.front) n += y;
+            else m += y;
+        }
+        floorFore = Mth.lerp(0.4, floorFore, n / 2);
+        floorHind = Mth.lerp(0.4, floorHind, m / 2);
     }
 
     private void step(Ground ground, double speed) {
@@ -353,12 +403,14 @@ public final class Gait {
         foreY += foreV;
         hindV = hindV * 0.58 + (build.stand * cues.hind - hindY) * pull;
         hindY += hindV;
-        double fy = floorFore + foreY + Math.sin(bound) * wave, hy = floorHind + hindY + Math.sin(bound + 2.4) * wave;
+        double rock = horse * 0.36 * build.step(), b = beat * Math.PI * 2;                     // shoulders and hips see-saw, each lowest over its own feet
+        wave *= 1 - horse;
+        double fy = floorFore + foreY + Math.sin(bound) * wave - Math.cos(b - 4.1) * rock, hy = floorHind + hindY + Math.sin(bound + 2.4) * wave - Math.cos(b - 0.8) * rock;
         leanV = leanV * 0.6 + (Mth.clamp(turning * (1.2 + speed * 5) * build.lean, -24, 24) - lean) * 0.16;           // into the turn, more the faster
         lean += leanV;
         Vec3 c = new Vec3(chest.x, fy, chest.z), h = new Vec3(hipSpot.x, hy, hipSpot.z);
         // flat out the hips are drawn up under it and thrown back again
-        h = h.add(forward(hipYaw).scale(Math.max(0, Math.cos(bound + 0.6)) * gallop * 0.4));
+        h = h.add(forward(hipYaw).scale(Mth.lerp(horse, Math.max(0, Math.cos(bound + 0.6)) * gallop * 0.4, 0.45 * Math.max(0, -Math.cos(b - 2.4)) * build.step())));
         rear += Mth.clamp(cues.rear - rear, -0.3, 0.13 * cues.snap);
         roll = Mth.lerp(0.22 * Math.min(1.5, cues.snap), roll, cues.roll);
         if (rear > 0.01) {                                         // the shoulders swing up round the hips

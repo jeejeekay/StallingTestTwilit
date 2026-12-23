@@ -64,6 +64,6 @@ public final class SmeltHeadGeometry {
                 .texOffs(160, 40).addBox(-1.5F, -16.0F, -1.0F, 3.0F, 18.0F, 8.0F), PartPose.offsetAndRotation(-8.0F, -9.0F, 4.0F, 0.4887F, -0.384F, -0.6632F));
         p_fin_r.addOrReplaceChild("fin_tip_r", CubeListBuilder.create()
                 .texOffs(206, 40).addBox(-1.0F, -5.0F, -5.0F, 2.0F, 10.0F, 10.0F), PartPose.offsetAndRotation(0.0F, -15.0F, 3.0F, 0.7854F, 0.0F, 0.0F));
-        return LayerDefinition.create(mesh, 256, 256);
+        return LayerDefinition.create(mesh, 256, 128);
     }
 }

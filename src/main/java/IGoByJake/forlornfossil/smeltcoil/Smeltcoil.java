@@ -4,6 +4,7 @@ import IGoByJake.forlornfossil.ForlornFossil;
 import IGoByJake.forlornfossil.boss.BossMove;
 import IGoByJake.forlornfossil.boss.BossPhase;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
+import IGoByJake.forlornfossil.entity.Mote;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -44,6 +45,8 @@ import java.util.Map;
  * walks out over it. Ordinary health, any weapon; the art is reaching it. The moves are in {@link SmeltMoves}.
  */
 public class Smeltcoil extends PhasedBoss {
+    /** What it spits over its old holes: hard enough to stop its own drill. */
+    public static final net.minecraft.world.level.block.Block SLAG = Blocks.POLISHED_BLACKSTONE;
     public static final int NO_BEAM = 0, AIMING = 1, FIRING = 2, FIRING_TWIN = 3;
     private static final EntityDataAccessor<Integer> BEAM = SynchedEntityData.defineId(Smeltcoil.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3f> BEAM_AT = SynchedEntityData.defineId(Smeltcoil.class, EntityDataSerializers.VECTOR3);
@@ -98,7 +101,7 @@ public class Smeltcoil extends PhasedBoss {
     @Override
     protected List<BossPhase<?>> createPhases() {
         moves = new SmeltMoves(this);
-        return List.of(new Stretch("hunt", 0.66), new Stretch("overheat", 0.33), new Stretch("meltdown", -1));
+        return List.of(new Stretch("hunt", 0.8), new Stretch("overheat", 0.5), new Stretch("meltdown", -1));
     }
 
     @Override
@@ -195,6 +198,7 @@ public class Smeltcoil extends PhasedBoss {
     public void tick() {
         super.tick();
         Vec3 c = centre();
+        if (level().isClientSide && beam() != NO_BEAM) for (int i = 0; i < (beam() == FIRING_TWIN ? 2 : 1); i++) sparks(c.add(getLookAngle().scale(i == 0 ? 1.5 : -1)), beamEnd(c, i == 1), beam() == AIMING);
         if (doing("thrash") && stage() != BossMove.Stage.RECOVER) body.coil(c, c, floorHere(), tickCount, stage() == BossMove.Stage.ACTIVE ? 1 : 0.4);
         else body.follow(c);
         for (int i = 0; i < parts.length; i++) {
@@ -326,7 +330,7 @@ public class Smeltcoil extends PhasedBoss {
         BlockPos c = BlockPos.containing(at.x, floor() - 1, at.z);
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
             BlockPos p = c.offset(x, 0, z);
-            if (x * x + z * z <= 10 && level().getBlockState(p).isAir() && Vec3.atCenterOf(p).subtract(middle()).horizontalDistance() < ARENA + 2) set(p, ForlornFossil.COOLED_SLAG.get().defaultBlockState());
+            if (x * x + z * z <= 10 && level().getBlockState(p).isAir() && Vec3.atCenterOf(p).subtract(middle()).horizontalDistance() < ARENA + 2) set(p, SLAG.defaultBlockState());
         }
         holes.removeIf(h -> h.subtract(at).horizontalDistance() < 2.5);
     }
@@ -335,7 +339,7 @@ public class Smeltcoil extends PhasedBoss {
     boolean plugged(Vec3 at) {
         int n = 0;
         BlockPos c = BlockPos.containing(at.x, floor() - 1, at.z);
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (level().getBlockState(c.offset(x, 0, z)).is(ForlornFossil.COOLED_SLAG.get())) n++;
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (level().getBlockState(c.offset(x, 0, z)).is(SLAG)) n++;
         return n >= 5;
     }
 
@@ -372,6 +376,17 @@ public class Smeltcoil extends PhasedBoss {
         Vec3 way = to.subtract(from);
         if (way.lengthSqr() < 1.0E-4) return to;
         return level().clip(new ClipContext(from, to.add(way.normalize().scale(2)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this)).getLocation();
+    }
+
+    /** What you see of it: a few embers along the line while it takes aim, then a solid jet of them. */
+    private void sparks(Vec3 from, Vec3 to, boolean aiming) {
+        Vec3 d = to.subtract(from);
+        double l = d.length(), every = aiming ? 0.9 : 0.24;
+        for (double at = random.nextDouble() * every; at < l; at += every) {
+            Vec3 p = from.add(d.scale(at / l));
+            double off = aiming ? 0.02 : 0.12;
+            level().addParticle(new Mote(aiming ? 0xD0261C : random.nextInt(3) == 0 ? 0xFFE9D0 : 0xFF3A20, aiming ? 0.9F : 2.6F, aiming ? 3 : 5), p.x + random.nextGaussian() * off, p.y + random.nextGaussian() * off, p.z + random.nextGaussian() * off, 0, 0, 0);
+        }
     }
 
     /** Hurts whoever is in the beam. */

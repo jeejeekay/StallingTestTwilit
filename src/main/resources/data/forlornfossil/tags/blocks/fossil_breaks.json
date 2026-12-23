@@ -1,13 +1,31 @@
 {
   "replace": false,
   "values": [
-    "forlornfossil:hollowstone",
-    "forlornfossil:hollowstone_bricks",
-    "forlornfossil:cracked_hollowstone_bricks",
-    "forlornfossil:chiseled_hollowstone",
-    "forlornfossil:bone_dust",
     "minecraft:bone_block",
-    "forlornfossil:amber",
-    "minecraft:dripstone_block"
+    "minecraft:calcite",
+    "minecraft:smooth_sandstone",
+    "minecraft:chiseled_sandstone",
+    "minecraft:honeycomb_block",
+    "minecraft:packed_mud",
+    {
+      "id": "alexscaves:limestone",
+      "required": false
+    },
+    {
+      "id": "alexscaves:smooth_limestone",
+      "required": false
+    },
+    {
+      "id": "alexscaves:limestone_chiseled",
+      "required": false
+    },
+    {
+      "id": "alexscaves:limestone_pillar",
+      "required": false
+    },
+    {
+      "id": "alexscaves:amber",
+      "required": false
+    }
   ]
 }

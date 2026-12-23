@@ -4,6 +4,8 @@ import IGoByJake.forlornfossil.ForlornFossil;
 import IGoByJake.forlornfossil.boss.BossMove;
 import IGoByJake.forlornfossil.boss.BossPhase;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
+import IGoByJake.forlornfossil.entity.Mote;
+import IGoByJake.forlornfossil.world.CraterPlan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -100,7 +102,7 @@ public class Cratersting extends PhasedBoss {
     @Override
     protected List<BossPhase<?>> createPhases() {
         moves = new StingMoves(this);
-        return List.of(new Stretch("shell", 0.66), new Stretch("stars", 0.33), new Stretch("heart", -1));
+        return List.of(new Stretch("shell", 0.8), new Stretch("stars", 0.5), new Stretch("heart", -1));
     }
 
     @Override
@@ -191,7 +193,16 @@ public class Cratersting extends PhasedBoss {
         int broken = broken(), stage = stage().ordinal();
         for (int i = 0; i < Rig.LEGS; i++) rig.legs[i].broken = (broken >> i & 1) == 1;
         int n = m == null ? 1 : m.length(stage());
-        Poses.cue(rig, m == null ? "" : m.id, stage, Math.min(stageTicks(), n), n, aim(), side(), phaseIndex(), asleep(), tickCount);
+        String pose = m == null ? "" : m.id;
+        int at = Math.min(stageTicks(), n);
+        if (pose.equals("constellation") && stage == 1) {                 // one leap after another
+            int k = at % StingMoves.HOP;
+            pose = "vault";
+            stage = k < StingMoves.CROUCH ? 0 : 1;
+            at = k < StingMoves.CROUCH ? k * 18 / StingMoves.CROUCH : k - StingMoves.CROUCH;
+            n = k < StingMoves.CROUCH ? 18 : StingMoves.HOP - StingMoves.CROUCH;
+        }
+        Poses.cue(rig, pose, stage, at, n, aim(), side(), phaseIndex(), asleep(), tickCount);
         rig.tick(position(), getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), this::ground);
         Rig.Frame f = rig.now;
         for (int i = 0; i < Rig.LEGS; i++) parts[i].middle(f.ankle[i].lerp(f.foot[i], 0.5).add(0, 0.35, 0));
@@ -291,6 +302,11 @@ public class Cratersting extends PhasedBoss {
     }
 
     @Override
+    public net.minecraft.world.entity.MobType getMobType() {
+        return net.minecraft.world.entity.MobType.ARTHROPOD;
+    }
+
+    @Override
     protected int turnWeight() {
         return doing("pivot") ? 4 : 7;
     }
@@ -338,7 +354,7 @@ public class Cratersting extends PhasedBoss {
 
     /** The star on its back is open: everything hurts more. */
     public boolean open() {
-        return doing("stuck") || doing("collapse") || doing("constellation") && stage() == BossMove.Stage.ACTIVE;
+        return doing("stuck") || doing("collapse");
     }
 
     /** Kept inside the crater. */
@@ -474,20 +490,15 @@ public class Cratersting extends PhasedBoss {
     // ------------------------------------------------------------------ effects
 
     ParticleOptions rock() {
-        return new BlockParticleOption(ParticleTypes.BLOCK, ForlornFossil.REGOLITH.get().defaultBlockState());
+        return new BlockParticleOption(ParticleTypes.BLOCK, CraterPlan.rock());
     }
 
-    /** One short upright glimmer, for marking the ground. Gone in a second. */
-    void glint(Vec3 at) {
-        if (level() instanceof ServerLevel l) l.sendParticles(ForlornFossil.STAR_STREAK.get(), at.x, at.y, at.z, 0, 0, 1, 0, 0.1);
-    }
-
-    /** Darts of starlight in a ring; lift is how much of it goes up. */
+    /** Darts of starlight in a ring, amethyst and diamond by turns; lift is how much of it goes up. */
     void glints(Vec3 at, int count, double speed, double lift) {
         if (!(level() instanceof ServerLevel l)) return;
         for (int i = 0; i < count; i++) {
             double a = Math.PI * 2 * (i + random.nextDouble() * 0.7) / count;
-            l.sendParticles(ForlornFossil.STAR_STREAK.get(), at.x, at.y, at.z, 0, Math.cos(a), lift * (0.3 + random.nextDouble()), Math.sin(a), speed * (0.7 + random.nextDouble() * 0.6));
+            l.sendParticles(i % 2 == 0 ? new Mote(0x6CF0E2, 2, 18) : ForlornFossil.STAR_STREAK.get(), at.x, at.y, at.z, 0, Math.cos(a), lift * (0.3 + random.nextDouble()), Math.sin(a), speed * (0.7 + random.nextDouble() * 0.6));
         }
     }
 

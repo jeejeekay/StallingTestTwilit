@@ -15,7 +15,7 @@ import javax.annotation.Nullable;
 
 /**
  * The Rat King's warren under the Moon: a round cave gnawed out of moon stone and grown over with sculk, six hoards of
- * what his people have carried home, holes all round the foot of the wall, and seams of cheese that have been nibbled at.
+ * what his people have carried home, holes all round the foot of the wall, and here and there what is left of the cheese.
  * Built from Ad Astra's own moon blocks where that mod is there.
  */
 final class WarrenPlan extends Arena {
@@ -41,11 +41,19 @@ final class WarrenPlan extends Arena {
     }
 
     private static BlockState rock(int x, int y, int z) {
-        int roll = roll(x, y, z);
-        double grown = wave(x, y, z, 6), seam = Math.abs(wave(x + 40, y * 1.6, z, 9) - 0.2);
-        if (seam < 0.03) return moon("moon_cheese_ore", Blocks.HONEYCOMB_BLOCK);
+        double grown = wave(x, y, z, 6);
+        if (cheese(x, y, z)) return moon("moon_cheese_ore", Blocks.HONEYCOMB_BLOCK);
         if (grown > 0.42) return Blocks.SCULK.defaultBlockState();
-        return roll < 22 ? moon("moon_cobblestone", Blocks.COBBLESTONE) : roll < 30 ? Blocks.TUFF.defaultBlockState() : moon("moon_stone", Blocks.ANDESITE);
+        return moon("moon_stone", Blocks.ANDESITE);
+    }
+
+    /** Three small pockets of it in the wall, and that is all he has. */
+    private static boolean cheese(int x, int y, int z) {
+        for (int i = 0; i < 3; i++) {
+            double b = Math.PI * 2 * i / 3 + 0.35;
+            if (Math.hypot(x - Math.cos(b) * 23, z - Math.sin(b) * 23) + Math.abs(y - 3) * 1.1 < 1.7) return true;
+        }
+        return false;
     }
 
     private static double inner(double a, int y) {
@@ -60,7 +68,7 @@ final class WarrenPlan extends Arena {
             if (r > out - 1) return null;
             if (y < -1 || r > 21) return rock(x, y, z);
             double path = wave(x, 0, z, 6);
-            return path > 0.3 ? Blocks.SCULK.defaultBlockState() : path > -0.35 ? moon("moon_sand", Blocks.LIGHT_GRAY_CONCRETE_POWDER) : roll < 55 ? moon("moon_cobblestone", Blocks.COBBLESTONE) : moon("moon_stone", Blocks.ANDESITE);
+            return path > 0.3 ? Blocks.SCULK.defaultBlockState() : path > -0.35 ? moon("moon_sand", Blocks.LIGHT_GRAY_CONCRETE_POWDER) : moon("moon_stone", Blocks.ANDESITE);
         }
         boolean gate = z > 0 && Math.abs(x) <= 2 && y <= (Math.abs(x) == 2 ? 2 : 3);
         double in = inner(a, y), shell = Math.max(in + 3.4, 26.5 - y * 0.55);
@@ -85,8 +93,8 @@ final class WarrenPlan extends Arena {
             double b = Math.PI * 2 * (i + 0.25) / 14;
             if (y == 0 && x == (int) Math.round(Math.cos(b) * 20) && z == (int) Math.round(Math.sin(b) * 20)) return Blocks.SOUL_LANTERN.defaultBlockState();
         }
-        if (y > 6 && r > in - 1.4 && roll < 9) return Blocks.AMETHYST_BLOCK.defaultBlockState();
-        return lit(x, y, z, 6, 14);
+        if (y > 6 && r > in - 1.4 && roll < 2) return Blocks.AMETHYST_BLOCK.defaultBlockState();
+        return lit(x, y, z, 5, 15);
     }
 
     /** One hoard: whatever they liked the look of, in a heap, with the nest that echoes on top. */

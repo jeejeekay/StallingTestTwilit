@@ -83,17 +83,11 @@ public final class SelfTest {
                 all.put("cratersting", SelfTest::cratersting);
                 all.put("rat", RatKingTest::steps);
                 all.put("fossil", FossilTest::steps);
-                all.put("strider", MarsTest::strider);
-                all.put("gustwright", MarsTest::gustwright);
                 all.put("vesper", MarsTest::vesper);
                 all.put("selenmoth", SkyTest::selenmoth);
-                all.put("perigee", SkyTest::perigee);
-                all.put("sporestag", VenusTest::sporestag);
                 all.put("halflife", VenusTest::halflife);
-                all.put("meridian", MercuryTest::meridian);
                 all.put("rams", MercuryTest::rams);
                 all.put("kilnback", MercuryTest::kilnback);
-                all.put("tuskfall", GlacioTest::tuskfall);
                 all.put("driftback", EarthTest::driftback);
                 all.put("wreckhermit", EarthTest::wreckhermit);
                 all.put("worlds", SelfTest::worlds);
@@ -153,7 +147,7 @@ public final class SelfTest {
     // ------------------------------------------------------------------ the checks
 
     private static void still() {
-        check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 6, "");
+        check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 1, "");
         check("advancements load", level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("win")) != null && level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("cheese")) != null, "");
         check("Ad Astra is here", net.minecraftforge.fml.ModList.get().isLoaded("ad_astra"), "");
         placed("boneyard", 600, IGoByJake.forlornfossil.fossil.FossilBoss.class);
@@ -167,16 +161,10 @@ public final class SelfTest {
             for (var e : all.entrySet()) if (e.getKey().location().getNamespace().equals(ForlornFossil.MODID))
                 check("somewhere for " + e.getKey().location().getPath(), e.getValue().biomes().size() > 0, e.getValue().biomes().stream().map(b -> b.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList().toString());
             placed("moon", "lamp_garden", 1400, IGoByJake.forlornfossil.moon.Selenmoth.class);
-            placed("earth_orbit", "low_orbit", 600, IGoByJake.forlornfossil.orbit.Perigee.class);
-            placed("mars", "stilt_canyon", 600, IGoByJake.forlornfossil.mars.HoodooStrider.class);
-            placed("mars", "weaver_ground", 1000, IGoByJake.forlornfossil.mars.Gustwright.class);
             placed("mars", "bell_cave", 1400, IGoByJake.forlornfossil.mars.Vesper.class);
-            placed("venus", "crown_glade", 600, IGoByJake.forlornfossil.venus.Sporestag.class);
             placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Halflife.class);
-            placed("mercury", "dial_floor", 600, IGoByJake.forlornfossil.mercury.Meridian.class);
             placed("mercury", "lode_yard", 1000, IGoByJake.forlornfossil.mercury.Ram.class);
             placed("mercury", "slag_works", 1400, IGoByJake.forlornfossil.mercury.Kilnback.class);
-            placed("glacio", "frozen_pass", 600, IGoByJake.forlornfossil.glacio.Tuskfall.class);
         }, () -> true, 0));
     }
 
@@ -278,7 +266,7 @@ public final class SelfTest {
         });
         step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
         step("smeltcoil: sweeps the beam round it", 200, () -> { }, () -> sees("sweep") && coil.beam() == Smeltcoil.FIRING);
-        step("smeltcoil: two thirds health, it overheats", 1200, () -> { }, () -> {
+        step("smeltcoil: four fifths health, it overheats", 1200, () -> { }, () -> {
             stand(shelf(6, 0, 3));
             if (coil.phaseIndex() == 0 && !coil.under()) strikeCoil(30);
             return coil.phaseIndex() == 1 && coil.doing("overheat");
@@ -288,7 +276,7 @@ public final class SelfTest {
             stand(shelf(6, 0, 3));
             if (coil.doing("breach") && coil.stage().ordinal() == 0) {
                 BlockPos p = BlockPos.containing(coil.position());
-                for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setBlockAndUpdate(SHELF.offset(6 + x, -1, 3 + z), ForlornFossil.COOLED_SLAG.get().defaultBlockState());
+                for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setBlockAndUpdate(SHELF.offset(6 + x, -1, 3 + z), Smeltcoil.SLAG.defaultBlockState());
             }
             return coil.doing("wedged") && coil.stage().ordinal() == 1;
         });
@@ -440,10 +428,17 @@ public final class SelfTest {
         });
         step("cratersting: a leg breaks and trails", 10, () -> cost(6, 20), () -> scorpion.broken() == 1 << 6 && scorpion.rig.legs[6].broken);
         step("cratersting: three broken legs bring it down", 30, () -> {
-            for (int leg : new int[]{0, 3}) for (int i = 0; i < 2; i++) cost(leg, 20);
+            scorpion.setHealth(scorpion.getMaxHealth());
+            for (int leg : new int[]{0, 3}) for (int i = 0; i < 2; i++) {
+                cost(leg, 20);
+                scorpion.setHealth(scorpion.getMaxHealth());
+            }
         }, () -> during("collapse", 1) && scorpion.rig.now.centre.y < CRATER.getY() + 1.4);
-        step("cratersting: open, everything hurts more", 0, () -> { }, () -> cost(-1, 10) > 9);
-        step("cratersting: rises with its legs whole", 160, () -> bait(round(0, 9)), () -> during("rise", 1) && scorpion.broken() == 0);
+        step("cratersting: open, everything hurts more", 0, () -> scorpion.setHealth(scorpion.getMaxHealth()), () -> cost(-1, 10) > 9);
+        step("cratersting: rises with its legs whole", 160, () -> {
+            scorpion.setHealth(scorpion.getMaxHealth());
+            bait(round(0, 9));
+        }, () -> during("rise", 1) && scorpion.broken() == 0);
         step("cratersting: the claw splits the ground", 60, () -> {
             bait(round(0, 5));
             make("maul");
@@ -457,7 +452,7 @@ public final class SelfTest {
             bait(round(0, 4));
             make("sting");
         }, () -> {
-            if (scorpion.doing("sting")) bait(round(scorpion.stage().ordinal() == 1 && scorpion.stageTicks() % 14 >= 6 ? 60 : 0, scorpion.stageTicks() % 14 >= 6 ? 8 : 4));
+            if (scorpion.doing("sting")) bait(round(scorpion.stage().ordinal() == 1 && scorpion.stageTicks() % 20 >= 5 ? 60 : 0, scorpion.stageTicks() % 20 >= 5 ? 8 : 4));
             return during("stuck", 1) && scorpion.open();
         });
         step("cratersting: behind its claws nothing gets through from in front", 30, () -> {
@@ -479,32 +474,33 @@ public final class SelfTest {
             worst = Math.max(worst, scorpion.getY() - CRATER.getY());
             return during("vault", 2) && scorpion.position().subtract(last).horizontalDistance() > 5 && worst > 3 && Math.abs(scorpion.gap(rider.position())) < 25 && !scorpion.noPhysics;
         });
-        step("cratersting: two thirds health, it sheds", 200, () -> { }, () -> {
+        step("cratersting: four fifths health, it sheds", 200, () -> { }, () -> {
             bait(round(0, 8));
             if (scorpion.phaseIndex() == 0) cost(-1, 40);
             return scorpion.phaseIndex() == 1 && during("shed", 1);
         });
-        step("cratersting: draws a constellation", 120, () -> {
+        step("cratersting: throws diamonds round you", 120, () -> {
             bait(crater(0, 0));
             make("constellation");
-        }, () -> level.getEntitiesOfClass(StarSeed.class, new AABB(CRATER).inflate(30), s -> s.lodged() && s.other() != null).size() == 5);
-        step("cratersting: its lines burn", 60, () -> { }, () -> {
-            StarSeed s = level.getEntitiesOfClass(StarSeed.class, new AABB(CRATER).inflate(30), x -> x.other() != null).get(0);
-            Vec3 half = s.position().lerp(s.other().position(), 0.4);
-            if (rider.getHealth() == rider.getMaxHealth()) rider.moveTo(half.x, half.y, half.z);
-            return rider.getHealth() < rider.getMaxHealth() && s.state() == StarSeed.BURNING;
+        }, () -> level.getEntitiesOfClass(StarSeed.class, new AABB(CRATER).inflate(30), StarSeed::lodged).size() == 4);
+        step("cratersting: leaps to one, and it bursts", 90, () -> worst = 0, () -> {
+            worst = Math.max(worst, scorpion.getY() - CRATER.getY());
+            return worst > 3 && level.getEntitiesOfClass(StarSeed.class, new AABB(CRATER).inflate(30)).size() == 3;
         });
-        step("cratersting: a broken star takes its lines along", 0, () -> { }, () -> {
-            List<StarSeed> all = level.getEntitiesOfClass(StarSeed.class, new AABB(CRATER).inflate(30), x -> x.other() != null);
-            all.get(0).hurt(level.damageSources().mobAttack(rider), 1);
-            long left = all.stream().filter(s -> !s.isRemoved() && s.other() != null).count();
-            return all.get(0).isRemoved() && left == 3;
+        step("cratersting: with that one broken it has nothing to land on", 90, () -> { }, () -> {
+            for (StarSeed s : level.getEntitiesOfClass(StarSeed.class, new AABB(CRATER).inflate(30))) if (s.state() == StarSeed.BURNING) s.hurt(level.damageSources().mobAttack(rider), 1);
+            return scorpion.doing("collapse") && !scorpion.noPhysics;
         });
-        step("cratersting: shakes off its young", 60, () -> make("brood"), () -> level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(30)).size() >= 3);
-        step("cratersting: last third", 300, () -> level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(40)).forEach(Entity::discard), () -> {
+        step("cratersting: (up again)", 160, () -> { }, () -> scorpion.move() == null);
+        step("cratersting: shakes off its young", 60, () -> make("brood"), () -> level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(30)).size() >= 6);
+        step("cratersting: half its health, the last stretch", 300, () -> level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(40)).forEach(Entity::discard), () -> {
             bait(round(0, 8));
             if (scorpion.phaseIndex() == 1 && !scorpion.doing("shed")) cost(-1, 40);
             return scorpion.phaseIndex() == 2 && during("shed", 2);
+        });
+        step("cratersting: and there come its young, unasked", 200, () -> { }, () -> {
+            bait(round(0, 8));
+            return level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(30)).size() >= 6;
         });
         step("cratersting: waltzes across the crater", 260, () -> {
             Vec3 m = crater(-9, -9);
@@ -512,6 +508,7 @@ public final class SelfTest {
             bait(crater(6, 6));
             last = m;
             travelled = turned = worst = 0;
+            level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(40)).forEach(Entity::discard);
             make("waltz");
         }, () -> {
             bait(crater(6, 6));

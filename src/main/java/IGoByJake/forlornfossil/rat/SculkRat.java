@@ -9,8 +9,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -139,7 +137,7 @@ public class SculkRat extends Monster {
             setDeltaMovement(d.x * 0.5, 0.32, d.z * 0.5);
         }
         if (far < 1.7) {
-            if (doHurtTarget(prey)) prey.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0), this);
+            doHurtTarget(prey);
             state(CIRCLING);
             Vec3 d = position().subtract(prey.position()).multiply(1, 0, 1).normalize();
             setDeltaMovement(d.x * 0.45, 0.25, d.z * 0.45);

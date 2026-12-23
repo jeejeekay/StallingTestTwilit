@@ -20,7 +20,7 @@ public final class SlagWorks extends Arena {
 
     private static BlockState slag(int x, int y, int z) {
         int n = roll(x, y, z);
-        return n < 9 ? Blocks.MAGMA_BLOCK.defaultBlockState() : n < 40 ? Blocks.SMOOTH_BASALT.defaultBlockState() : n < 60 ? Blocks.BLACKSTONE.defaultBlockState() : other("ad_astra:mercury_stone", Blocks.BASALT);
+        return n < 6 ? Blocks.MAGMA_BLOCK.defaultBlockState() : other("ad_astra:mercury_stone", Blocks.BASALT);
     }
 
     @Override
@@ -39,7 +39,7 @@ public final class SlagWorks extends Arena {
             if (r < 3) return Blocks.OXIDIZED_COPPER.defaultBlockState();
             double crust = wave(x, 0, z, 5);
             if (Math.abs(crust) < 0.05 && r > 14) return Blocks.MAGMA_BLOCK.defaultBlockState();
-            return (crust > 0.3 ? Blocks.POLISHED_BLACKSTONE : roll(x, y, z) < 34 ? Blocks.SMOOTH_BASALT : Blocks.POLISHED_BASALT).defaultBlockState();
+            return crust > 0.3 ? other("ad_astra:polished_mercury_stone", Blocks.POLISHED_BLACKSTONE) : other("ad_astra:mercury_stone_bricks", Blocks.POLISHED_BLACKSTONE_BRICKS);
         }
         boolean gap = z > 0 && Math.abs(x) < 3;
         for (int i = 0; i < 9; i++) {                              // the chimneys: waisted, hollow, alight at the lip

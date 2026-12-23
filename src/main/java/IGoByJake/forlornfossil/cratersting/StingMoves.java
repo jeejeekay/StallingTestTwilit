@@ -19,12 +19,16 @@ import java.util.Set;
 
 /**
  * Everything the Cratersting does, and how it chooses. It reacts to where you are: under it, beside it, behind it or
- * out of reach. From the second stretch it draws a constellation and sends out its young; in the third it waltzes.
+ * out of reach. From the second stretch it throws diamonds round you and leaps from one to the next; at half its health its young come
+ * off its back, and it waltzes.
  */
 final class StingMoves {
     private final Cratersting boss;
     final Move wake, swipe, maul, sting, stuck, pivot, scuttle, vault, guard, press, constellation, brood, waltz, collapse, rise, shed, death;
     private final List<StarSeed> seeds = new ArrayList<>();
+    /** One leap from diamond to diamond, and how much of that it crouches. */
+    static final int HOP = 40, CROUCH = 20;
+    private boolean owes;
     private int starsAgain, broodAgain, guardAgain;
 
     StingMoves(Cratersting boss) {
@@ -60,10 +64,11 @@ final class StingMoves {
         String last = boss.lastMove();
         int phase = boss.phaseIndex(), now = boss.tickCount;
         if (last.equals("collapse")) return rise;
+        if (owes && boss.young() > 0) return brood;
         double far = e.position().subtract(boss.position()).horizontalDistance();
         float gap = Math.abs(boss.gap(e.position()));
         if (far < 2.3 && !last.equals("press")) return press;
-        if (gap > 120) return phase >= 1 && !last.equals("vault") && boss.getRandom().nextInt(100) < 45 ? vault : pivot;
+        if (gap > 120) return phase >= 1 && !last.equals("vault") && boss.getRandom().nextInt(100) < 25 ? vault : pivot;
         if (gap > 55) return pivot;
         List<Move> hat = new ArrayList<>();
         if (far < 6) {
@@ -75,7 +80,7 @@ final class StingMoves {
             put(hat, sting, far < 9 ? 4 : 1);
             put(hat, maul, 3);
             put(hat, scuttle, 5);
-            put(hat, vault, far > 8 ? 4 : 2);
+            put(hat, vault, far > 8 ? 3 : 1);
         }
         if (phase >= 1 && now > starsAgain) put(hat, constellation, 9);
         if (phase >= 1 && boss.young() > 0 && now > broodAgain) put(hat, brood, 5);
@@ -166,12 +171,9 @@ final class StingMoves {
             if (at.subtract(boss.middle()).horizontalDistance() < Cratersting.ARENA + 4) StarSpike.raise(boss, at, wait, size);
         }
 
-        /** Shows where something is about to come down. */
-        void mark(Vec3 at, double r, int count) {
-            for (int i = 0; i < count; i++) {
-                double a = Math.PI * 2 * i / count + boss.tickCount * 0.15;
-                boss.glint(at.add(Math.cos(a) * r, 0.3, Math.sin(a) * r));
-            }
+        /** Shows where something is about to come down: the red cross grows for so many ticks. */
+        void warn(Vec3 at, double r, int ticks) {
+            IGoByJake.forlornfossil.entity.Field.warn(boss, new Vec3(at.x, boss.rigGround(at), at.z), r, ticks);
         }
 
         void boom(Vec3 at, boolean big) {
@@ -242,6 +244,7 @@ final class StingMoves {
         public void windup(int t) {
             boss.bear(prey(), 6);
             if (far() > 4) boss.wish(toPrey().scale(0.24));
+            if (t == 2) warn(boss.position().add(toPrey().scale(Mth.clamp(far(), 2.8, 4.4))), 1.7, 14);
             if (t == 2) boss.say(SoundEvents.RAVAGER_ATTACK, 1.5F, 0.6F);
         }
 
@@ -278,12 +281,12 @@ final class StingMoves {
 
         @Override
         public void windup(int t) {
-            if (t < 16) {
-                boss.bear(prey(), 5.5F);
+            if (t < 6) {
+                boss.bear(prey(), 7);
                 boss.aim(boss.position().add(boss.forward().scale(Mth.clamp(far(), 3.6, 5.2))).add(Rig.left(boss.getYRot()).scale(-0.6)));
             }
             if (t == 3) boss.say(SoundEvents.RAVAGER_STUNNED, 1.8F, 0.5F);
-            mark(boss.aim(), 2.1, 6);
+            if (t == 6) warn(boss.aim(), 2.4, 18);
         }
 
         @Override
@@ -331,13 +334,13 @@ final class StingMoves {
                 struck.clear();
                 landed = false;
             }
-            if (k < 6) {
+            if (k < 4) {
                 boss.bear(prey(), 5.5F);
                 if (far() > 4) boss.wish(toPrey().scale(0.3));
                 track();
             }
-            if (k == 6) boss.say(SoundEvents.TRIDENT_THROW, 2.5F, 0.5F);
-            if (k < Poses.JAB_LANDS) mark(boss.aim(), 1.3, 5);
+            if (k == 4) warn(boss.aim(), 1.5, Poses.JAB_LANDS - 4);
+            if (k == Poses.JAB_LANDS - 3) boss.say(SoundEvents.TRIDENT_THROW, 2.5F, 0.5F);
             if (k != Poses.JAB_LANDS) return;
             boom(boss.aim(), false);
             for (LivingEntity e : boss.challengers()) {
@@ -366,6 +369,7 @@ final class StingMoves {
 
         @Override
         public void active(int t) {
+            boss.stars(boss.rig.now.spine[1].add(0, 1.2, 0));
             if (t % 11 == 0) {
                 boss.say(SoundEvents.CHAIN_FALL, 1.8F, 0.5F);
                 boss.burst(boss.rock(), boss.aim().add(0, 0.2, 0), 14, 0.3, 0.2);
@@ -453,7 +457,7 @@ final class StingMoves {
         private float yaw, turn;
 
         Vault() {
-            super("vault", 18, 22, 16);
+            super("vault", 28, 22, 16);
         }
 
         @Override
@@ -472,9 +476,12 @@ final class StingMoves {
 
         @Override
         public void windup(int t) {
+            boss.bear(prey(), 4);
             if (t < 9) plan();
-            if (t == 9) boom(boss.aim(), false);
-            mark(to, 3.2, 14);
+            if (t == 9) {
+                boom(boss.aim(), false);
+                warn(to, 3.8, 19 + 22);
+            }
         }
 
         @Override
@@ -495,7 +502,6 @@ final class StingMoves {
             boss.setPos(p.x, p.y + 4 * q * (1 - q) * 4.6, p.z);
             boss.setDeltaMovement(Vec3.ZERO);
             boss.swung(yaw + turn * (float) Rig.ease(q));                 // swung round by the tail it hangs from
-            mark(to, 3.2, 12);
         }
 
         @Override
@@ -572,7 +578,7 @@ final class StingMoves {
 
         @Override
         public void windup(int t) {
-            mark(boss.position(), 3.1, 10);
+            if (t == 0) warn(boss.position(), 3.2, 20);
         }
 
         @Override
@@ -587,78 +593,109 @@ final class StingMoves {
     // ------------------------------------------------------------------ stars and young
 
     /**
-     * Throws stars off its back that lodge in the ground round you, then draws lines between them: thin first, then
-     * burning. Break a star and its lines are gone. All the while its own star stands open.
+     * Throws diamonds off its back that lodge in the ground round you. Then it hooks its tail into the ground and flings
+     * itself at them, one after another, and each it lands on goes up in splinters. The one it is making for shines, with
+     * the cross under it: break that one before it gets there and it has nothing to land on.
      */
     private final class Constellation extends Move {
-        private static final int DRAWN = 32, LIT = 56, OUT = 68, AGAIN = 74, LIT2 = 96, OUT2 = 108;
+        private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
+        private float yaw, turn;
+        @Nullable
+        private StarSeed next;
 
         Constellation() {
-            super("constellation", 24, 122, 14);
+            super("constellation", 34, HOP * 7, 14);
         }
 
         @Override
         public void start() {
             clear();
-            starsAgain = boss.tickCount + 620;
+            next = null;
+            starsAgain = boss.tickCount + 560;
             boss.say(SoundEvents.AMETHYST_BLOCK_CHIME, 3F, 0.5F);
-            boss.say(SoundEvents.BEACON_ACTIVATE, 2F, 1.4F);
         }
 
         @Override
         public void windup(int t) {
             boss.bear(prey(), 5);
-            if (t != 20) return;
-            int n = boss.phaseIndex() >= 2 ? 7 : 5;
-            Vec3 c = boss.inside(prey().lerp(boss.middle(), 0.25), 7);
-            double turn = boss.getRandom().nextDouble() * 6;
+            if (t != 6) return;
+            int n = boss.phaseIndex() >= 2 ? 6 : 4;
+            Vec3 c = boss.inside(prey().lerp(boss.middle(), 0.3), 7);
+            double at = boss.getRandom().nextDouble() * 6;
             for (int i = 0; i < n; i++) {
-                double a = turn + Math.PI * 2 * i / n, r = 6.2 + (i % 2) * 0.9;
-                seeds.add(StarSeed.fling(boss, c.add(Math.cos(a) * r, 0, Math.sin(a) * r), 26));
+                double a = at + Math.PI * 2 * i / n, r = 6.5 + (i % 2) * 1.5;
+                Vec3 p = boss.inside(c.add(Math.cos(a) * r, 0, Math.sin(a) * r), 2);
+                warn(p, 0.8, 26);
+                seeds.add(StarSeed.fling(boss, p, 26));
             }
             boss.say(SoundEvents.FIREWORK_ROCKET_BLAST_FAR, 3F, 0.6F);
             boss.glints(boss.position().add(0, 3, 0), 24, 0.9, 1);
         }
 
-        private void link(int skip) {
-            for (int i = 0; i < seeds.size(); i++) seeds.get(i).link(seeds.get((i + skip) % seeds.size()));
-            boss.say(SoundEvents.BEACON_POWER_SELECT, 2.5F, 1.7F);
-        }
-
-        private void state(int state) {
-            seeds.forEach(s -> s.state(state));
-            if (state == StarSeed.BURNING) boss.say(SoundEvents.WARDEN_SONIC_BOOM, 1.6F, 1.8F);
+        /** The next one, farthest first so that it crosses the crater. */
+        private void aims() {
+            seeds.removeIf(StarSeed::isRemoved);
+            next = null;
+            for (StarSeed s : seeds) if (next == null || s.distanceTo(boss) > next.distanceTo(boss)) next = s;
+            if (next == null) {
+                boss.nextStage();
+                return;
+            }
+            next.state(StarSeed.BURNING);
+            from = boss.position();
+            to = next.position();
+            boss.aim(from.lerp(to, 0.4));
+            warn(to, 3.4, HOP - 1);
+            boss.say(SoundEvents.TRIDENT_THROW, 3F, 0.4F);
         }
 
         @Override
         public void active(int t) {
-            if (t < DRAWN) boss.bear(prey(), 3);
-            switch (t) {
-                case DRAWN -> {
-                    link(2);
-                    state(StarSeed.DRAWN);
-                }
-                case LIT, LIT2 -> {
-                    struck.clear();
-                    state(StarSeed.BURNING);
-                }
-                case OUT, OUT2 -> state(StarSeed.QUIET);
-                case AGAIN -> {
-                    link(boss.phaseIndex() >= 2 ? 3 : 1);
-                    state(StarSeed.DRAWN);
-                }
-                default -> {
-                }
+            int k = t % HOP;
+            if (k == 0) aims();
+            if (next == null) return;
+            if (k < CROUCH) {
+                boss.bear(to, 7);
+                if (k == 9) boom(boss.aim(), false);
+                return;
             }
-            if (t >= LIT && t < OUT || t >= LIT2 && t < OUT2) {
-                for (StarSeed s : seeds) for (LivingEntity e : boss.challengers()) {
-                    if (s.burns(e)) blow(e, 9, new Vec3(0, 0.25, 0));
-                }
+            if (k == CROUCH) {
+                struck.clear();
+                from = boss.position();
+                yaw = boss.getYRot();
+                Vec3 back = prey().subtract(to);
+                turn = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(back.z, back.x)) - 90 - yaw);
+                boss.setNoGravity(true);
+                boss.noPhysics = true;
+                boss.say(SoundEvents.TRIDENT_RIPTIDE_2, 3F, 0.6F);
             }
+            double q = (k - CROUCH + 1.0) / (HOP - CROUCH);
+            Vec3 p = from.lerp(new Vec3(to.x, boss.rigGround(to), to.z), q);
+            boss.held = true;
+            boss.setPos(p.x, p.y + 4 * q * (1 - q) * 4.2, p.z);
+            boss.setDeltaMovement(Vec3.ZERO);
+            boss.swung(yaw + turn * (float) Rig.ease(q));
+            if (k != HOP - 1) return;
+            down();
+            boom(boss.position(), true);
+            if (next.isRemoved()) {                                 // nothing there to catch it
+                next = null;
+                boss.fall();
+                return;
+            }
+            next.shatter();
+            pound(boss.position(), 3.6, 11, 1.0, 0.5);
+            ring(boss.position(), 4.6, 9, 14);
+        }
+
+        private void down() {
+            boss.setNoGravity(false);
+            boss.noPhysics = false;
         }
 
         @Override
         public void stop() {
+            down();
             clear();
         }
     }
@@ -671,13 +708,20 @@ final class StingMoves {
 
         @Override
         public void start() {
+            owes = false;
             broodAgain = boss.tickCount + 700;
-            boss.say(SoundEvents.SPIDER_AMBIENT, 3F, 1.5F);
+            boss.say(SoundEvents.SPIDER_AMBIENT, 2F, 0.8F);
         }
 
         @Override
         public void active(int t) {
             if (t % 4 != 1 || boss.young() <= 0 || !(boss.level() instanceof ServerLevel l)) return;
+            for (int i = 0; i < 2; i++) drop(l);
+            boss.young(boss.young() - 1);
+            boss.say(SoundEvents.AMETHYST_BLOCK_STEP, 2F, 1.2F);
+        }
+
+        private void drop(ServerLevel l) {
             StarMite mite = ForlornFossil.STAR_MITE.get().create(l);
             double a = boss.getRandom().nextDouble() * Math.PI * 2;
             Vec3 at = boss.rig.now.spine[1];
@@ -685,8 +729,6 @@ final class StingMoves {
             mite.setDeltaMovement(Math.cos(a) * 0.4, 0.35, Math.sin(a) * 0.4);
             if (boss.nearest() != null) mite.setTarget(boss.nearest());
             l.addFreshEntity(mite);
-            boss.young(boss.young() - 1);
-            boss.say(SoundEvents.AMETHYST_BLOCK_STEP, 2F, 1.6F);
         }
     }
 
@@ -697,13 +739,13 @@ final class StingMoves {
      * the crater like a pair of compasses. Jump the tail, or go for the planted claw and bring it down.
      */
     private final class Waltz extends Move {
-        private static final int SWING = 30, STEP = 7, BAR = SWING + STEP, SWINGS = 4;
+        private static final int SWING = 34, STEP = 9, BAR = SWING + STEP, SWINGS = 4;
         private Vec3 arm = Vec3.ZERO;
         private float yaw;
         private double total;
 
         Waltz() {
-            super("waltz", 20, BAR * SWINGS - STEP, 18);
+            super("waltz", 26, BAR * SWINGS - STEP, 18);
         }
 
         @Override
@@ -728,8 +770,8 @@ final class StingMoves {
             if (t < 11) {
                 boss.bear(prey(), 6);
                 plant();
-                mark(boss.aim(), 1.4, 7);
             }
+            if (t == 3) warn(boss.aim(), 1.6, 13);
             if (t == 16) stab();
         }
 
@@ -743,6 +785,7 @@ final class StingMoves {
                 boss.tripped = 0;
                 struck.clear();
                 boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 3F, 0.35F);
+                for (int i = 2; i <= 6; i++) warn(boss.aim().add(Rig.turn(arm, total * i / 6)), 2, (int) (SWING * (0.12 + 0.76 * i / 6)));
             }
             if (k < SWING) {
                 double a = total * Rig.ease((k + 1.0) / SWING);
@@ -759,7 +802,8 @@ final class StingMoves {
                     boss.side(-boss.side());
                     plant();
                 }
-                if (k == SWING + 4) stab();
+                if (k == SWING) warn(boss.aim(), 1.6, 6);
+                if (k == SWING + 6) stab();
             }
         }
 
@@ -800,6 +844,7 @@ final class StingMoves {
 
         @Override
         public void active(int t) {
+            boss.stars(boss.rig.now.spine[1].add(0, 1.2, 0));
             if (t % 9 == 0) boss.glints(boss.rig.now.spine[1].add(0, 0.8, 0), 7, 0.4, 1.2);
             if (t % 16 == 0) boss.say(SoundEvents.WARDEN_HEARTBEAT, 3F, 1.3F);
         }
@@ -824,7 +869,7 @@ final class StingMoves {
 
         @Override
         public void windup(int t) {
-            mark(boss.position(), 4.6, 12);
+            if (t == 0) warn(boss.position(), 4.8, 17);
         }
 
         @Override
@@ -846,7 +891,8 @@ final class StingMoves {
         public void start() {
             struck.clear();
             boss.mendAll();
-            boss.young(3 + boss.phaseIndex());
+            boss.young(3);
+            owes = boss.phaseIndex() >= 2;                         // half gone: here they come
             starsAgain = broodAgain = 0;
         }
 

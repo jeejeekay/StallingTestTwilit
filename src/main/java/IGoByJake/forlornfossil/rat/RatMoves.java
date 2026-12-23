@@ -92,6 +92,15 @@ final class RatMoves {
             return boss.prey();
         }
 
+        void warn(Vec3 at, double radius, int ticks) {
+            IGoByJake.forlornfossil.entity.Field.warn(boss, new Vec3(at.x, boss.ground(at.x, at.z, boss.middle().y), at.z), radius, ticks);
+        }
+
+        /** A row of crosses along the way he will come, each full grown as he gets there. */
+        void lane(Vec3 from, Vec3 way, double far, double wide, int ticks, double speed) {
+            for (double d = wide * 0.5; d < far; d += wide * 1.05) warn(from.add(way.scale(d)), wide * 0.5, ticks + (int) (d / speed));
+        }
+
         /** Hits everyone in front of its shoulders within reach. True if a raised shield met it. */
         boolean cut(double reach, double cone, float damage, double push) {
             Vec3 from = boss.gait.now.chest;
@@ -136,7 +145,8 @@ final class RatMoves {
         @Override
         public void active(int t) {
             boss.lookAt = prey();
-            if (t == 4) boss.shriek(1, 22);
+            if (t == 4) boss.shriek(1);
+            if (t == 6) for (LivingEntity e : boss.challengers()) if (e instanceof net.minecraft.world.entity.player.Player p) p.displayClientMessage(net.minecraft.network.chat.Component.translatable("hint.forlornfossil.rat_king"), true);
             if (t > 4 && t < 34 && t % 4 == 0) {
                 boss.echo(boss.gait.now.head.add(0, 0.6, 0), 18, 0.9, 0.9);
                 if (t % 8 == 0) boss.echo(boss.position().add(0, 0.3, 0), 22, 0.8, 0.05);
@@ -154,13 +164,14 @@ final class RatMoves {
 
         @Override
         public void windup(int t) {
-            if (t < 16) {
+            if (t < 9) {
                 Vec3 d = prey().subtract(boss.position()).multiply(1, 0, 1);
                 double far = Math.min(14, d.length());
                 boss.aim(boss.inside(boss.position().add(d.normalize().scale(Math.max(3, far - 0.6))), 1));
             }
             boss.turnTo(boss.aim(), 9);
             boss.lookAt = boss.aim();
+            if (t == 9) warn(boss.aim(), 2.9, 27);
             if (t == 4) boss.say(SoundEvents.WARDEN_SNIFF, 2.5F, 0.5F);
         }
 
@@ -220,6 +231,7 @@ final class RatMoves {
 
         @Override
         public void active(int t) {
+            if (t == 0) warn(boss.position().add(boss.forward().scale(3.4)), 1.8, RatPoses.CUT_TWO);
             if (t < RatPoses.CUT_TWO - 4) boss.turnTo(prey(), 3);
             if (t == 1 || t == RatPoses.CUT_TWO - 3) {
                 boss.dash(boss.forward().scale(0.36));
@@ -245,6 +257,10 @@ final class RatMoves {
             if (t % 8 == 4) {
                 boss.say(SoundEvents.SCULK_BLOCK_STEP, 2F, 0.5F);
                 boss.burst(boss.soil(), boss.gait.now.foot[(t / 8) % 2], 14, 0.3, 0.15);
+            }
+            if (t == 12) {
+                Vec3 d = prey().subtract(boss.position()).multiply(1, 0, 1).normalize();
+                lane(boss.position().add(d.scale(2)), d, Math.min(20, prey().distanceTo(boss.position()) + 3), 2, 14, 0.62);
             }
             if (t == 2) boss.say(SoundEvents.WARDEN_SNIFF, 3F, 0.4F);
         }
@@ -337,7 +353,8 @@ final class RatMoves {
         @Override
         public void windup(int t) {
             boss.lookAt = prey();
-            if (t == 1) boss.say(SoundEvents.WARDEN_SNIFF, 2F, 0.9F);
+            if (t == 0) warn(prey(), 1.4, 11);
+            if (t == 1) boss.say(SoundEvents.WARDEN_SNIFF, 2F, 0.7F);
         }
 
         @Override
@@ -366,7 +383,7 @@ final class RatMoves {
 
         @Override
         public void active(int t) {
-            if (t == 2) boss.shriek(1.1F, 22);
+            if (t == 2) boss.shriek(1.1F);
             if (t < 30 && t % 4 == 0) boss.echo(boss.gait.now.head.add(0, 0.6, 0), 14, 0.8, 0.9);
             if (t == 16) boss.raise();
             if (t == 24) boss.kin().forEach(SculkRat::dart);
@@ -388,7 +405,7 @@ final class RatMoves {
         public void active(int t) {
             if (t == 0) {
                 scattered = boss.tickCount;
-                boss.shriek(1.3F, 22);
+                boss.shriek(1.3F);
                 boss.echo(boss.gait.now.back, 40, 1, 0.4);
                 for (int i = 0; i < Hide.SEATS; i++) boss.loosen(i, 0.75);
             }
@@ -466,7 +483,11 @@ final class RatMoves {
 
         @Override
         public void windup(int t) {
-            if (t < 26) boss.aim(prey());
+            if (t < 18) boss.aim(prey());
+            if (t == 18) {
+                Vec3 d = boss.aim().subtract(boss.position()).multiply(1, 0, 1).normalize();
+                lane(boss.position().add(d.scale(3)), d, 19, 2.6, 17, 100);
+            }
             boss.turnTo(boss.aim(), 6);
             boss.lookAt = boss.aim();
             if (t == 1) boss.say(SoundEvents.WARDEN_SONIC_CHARGE, 4F, 1.1F);
@@ -519,13 +540,19 @@ final class RatMoves {
     /** The tail comes round behind him, all of it. */
     private final class Lash extends Move {
         Lash() {
-            super("lash", 9, 12, 8);
+            super("lash", 14, 12, 8);
         }
 
         @Override
         public void start() {
             super.start();
             boss.side(boss.gap(prey()) > 0 ? 1 : -1);
+        }
+
+        @Override
+        public void windup(int t) {
+            Vec3 back = boss.gait.now.hindWay.multiply(1, 0, 1).normalize().scale(-1);
+            if (t == 0) for (int i = -1; i <= 1; i++) warn(boss.gait.now.hips.add(back.yRot(i * 0.8F).scale(3.2)), 1.5, 17);
         }
 
         @Override
@@ -617,7 +644,8 @@ final class RatMoves {
         @Override
         public void active(int t) {
             int k = t % RatPoses.DASH;
-            if (k < 7) boss.turnTo(prey(), 17);
+            if (k < 4) boss.turnTo(prey(), 18);
+            if (k == 4) lane(boss.position().add(boss.forward().scale(2)), boss.forward(), 7, 2.2, 4, 1);
             if (k == 7) {
                 boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2.5F, 0.5F);
                 boss.say(SoundEvents.TRIDENT_RIPTIDE_1, 1.5F, 0.6F);
@@ -667,7 +695,7 @@ final class RatMoves {
         @Override
         public void active(int t) {
             if (t == 0) {
-                boss.shriek(0.9F, 22);
+                boss.shriek(0.9F);
                 boss.loosenNear(boss.gait.now.back, 4, 0.8);
                 for (LivingEntity e : boss.challengers()) {
                     Vec3 d = e.position().subtract(boss.position()).multiply(1, 0, 1);
@@ -687,7 +715,7 @@ final class RatMoves {
         @Override
         public void start() {
             super.start();
-            boss.shriek(0.7F, 22);
+            boss.shriek(0.7F);
         }
 
         @Override

@@ -7,12 +7,13 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** A round pit deep down where things have been poured for a very long time: seams of light in the walls, drums, crusted rims. */
+/** A round pit in the Toxic Caves with smooth walls and a flat lid, because something runs over all of it. Four small acid pools, a few drums. */
 public final class GlowPit extends Arena {
-    private static final int ROOF = 13;
+    /** The surfaces the salamander runs on. */
+    public static final double WALL = 21.4, ROOF = 12;
 
     public GlowPit() {
-        super("pit", 27, -4, ROOF + 4, "glow_pit");
+        super("pit", 27, -4, (int) ROOF + 4, "glow_pit");
     }
 
     @Override
@@ -22,33 +23,32 @@ public final class GlowPit extends Arena {
 
     @Override
     protected BlockState litter() {
-        return Blocks.LIME_CONCRETE_POWDER.defaultBlockState();
+        return other("alexscaves:radrock", Blocks.TUFF);
     }
 
     private static BlockState rock(int x, int y, int z) {
         double seam = Math.abs(wave(x, y * 1.4, z, 7));
-        if (seam < 0.06) return roll(x, y, z) < 55 ? Blocks.VERDANT_FROGLIGHT.defaultBlockState() : Blocks.LIME_TERRACOTTA.defaultBlockState();
-        if (seam < 0.12) return other("alexscaves:radrock", Blocks.GREEN_TERRACOTTA);
-        return roll(x, y, z) < 22 ? Blocks.TUFF.defaultBlockState() : other("alexscaves:radrock", Blocks.DEEPSLATE);
+        if (seam < 0.05) return other("alexscaves:sulfur", Blocks.VERDANT_FROGLIGHT);
+        return other("alexscaves:radrock", Blocks.TUFF);
     }
 
     @Override
     public BlockState at(int x, int y, int z) {
-        double r = Math.sqrt(x * x + z * z), wall = 22.6 + wave(x, y, z, 6) * 1.2 + (y > 7 ? -(y - 7) * 0.9 : 0), top = ROOF + wave(x, 0, z, 6) * 1.4;
+        double r = Math.sqrt(x * x + z * z), a = Math.atan2(z, x);
         if (r > out - 0.5) return null;
         boolean door = z > 0 && Math.abs(x) < 3 && y < 5 && y >= 0;
         if (y < 0) {
-            if (y < -1 || r > 23) return rock(x, y, z);
-            double puddle = wave(x, 0, z, 4.5);
-            if (puddle > 0.55 && r > 5) return Blocks.LIME_CONCRETE.defaultBlockState();
-            if (puddle > 0.38 && r > 5) return Blocks.LIME_TERRACOTTA.defaultBlockState();
-            return roll(x, y, z) < 30 ? Blocks.GRAVEL.defaultBlockState() : puddle < -0.4 ? Blocks.TUFF.defaultBlockState() : Blocks.MUD_BRICKS.defaultBlockState();
+            for (int i = 0; i < 4 && y == -1; i++) {                // the pools lie flush with the floor
+                double b = Math.PI / 2 * i + 0.8, d = Math.hypot(x - Math.cos(b) * 12, z - Math.sin(b) * 12);
+                if (d < 2.3) return other("alexscaves:acid", Blocks.LIME_STAINED_GLASS);
+                if (d < 3.4) return other("alexscaves:acidic_radrock", Blocks.LIME_TERRACOTTA);
+            }
+            if (y < -1 || r > WALL + 1) return rock(x, y, z);
+            return r % 7 < 1 ? other("alexscaves:radrock_chiseled", Blocks.CHISELED_DEEPSLATE) : other("alexscaves:radrock_bricks", Blocks.MUD_BRICKS);
         }
-        if (y > top || r > wall && !door) return rock(x, y, z);
-        for (int i = 0; i < 9; i++) {                               // drums, some lying down
-            double a = i * 0.72 + 0.35, dx = x - Math.cos(a) * 21, dz = z - Math.sin(a) * 21;
-            if (Math.abs(dx) < 0.6 && Math.abs(dz) < 0.6 && y < 1 + i % 2 && !(z > 0 && Math.abs(x) < 4)) return (i % 3 == 0 ? Blocks.YELLOW_CONCRETE : Blocks.YELLOW_TERRACOTTA).defaultBlockState();
-        }
-        return lit(x, y, z, 5, 12);
+        if (y >= ROOF || r > WALL + 0.4 && !door) return y > ROOF + 3 ? null : y >= ROOF && r < WALL && Math.floorMod(x, 7) == 0 && Math.floorMod(z, 7) == 0 ? other("alexscaves:radon_lamp_lime", Blocks.VERDANT_FROGLIGHT) : rock(x, y, z);
+        int drum = (int) Math.round(a / (Math.PI / 5));
+        if (y < 1 + Math.floorMod(drum, 2) && !door && r > 17 && Math.hypot(x - Math.cos(drum * Math.PI / 5 + 0.2) * 18.5, z - Math.sin(drum * Math.PI / 5 + 0.2) * 18.5) < 0.75) return other("alexscaves:waste_drum", Blocks.YELLOW_TERRACOTTA);
+        return lit(x, y, z, 5, 15);
     }
 }

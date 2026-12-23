@@ -34,6 +34,19 @@ public abstract class LairMove<B extends Quarry> extends BossMove<B> {
         return boss.prey();
     }
 
+    /** Shows where a blow of its own is about to land: the red cross grows for so many ticks. Do the hurting when they are up. */
+    protected final IGoByJake.forlornfossil.entity.Field warn(Vec3 at, double radius, int ticks) {
+        return IGoByJake.forlornfossil.entity.Field.warn(boss, boss.floor(at), radius, ticks);
+    }
+
+    /** The same for a run in a straight line: a row of crosses, each full grown as it gets there. */
+    protected final void lane(Vec3 from, Vec3 to, double wide, int ticks, double speed) {
+        Vec3 d = to.subtract(from).multiply(1, 0, 1);
+        double l = d.length();
+        if (l < 0.5) return;
+        for (double at = wide * 0.5; at < l; at += wide * 1.05) warn(from.add(d.scale(at / l)), wide * 0.5, ticks + (int) (at / speed));
+    }
+
     protected final double far() {
         return prey().subtract(boss.position()).horizontalDistance();
     }

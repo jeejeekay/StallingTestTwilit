@@ -97,12 +97,9 @@ final class SmeltMoves {
             return p == null ? boss.middle() : p;
         }
 
-        /** A ring of fire on the floor: this is where it will be. */
-        void mark(Vec3 at, double r, int count) {
-            for (int i = 0; i < count; i++) {
-                double a = Math.PI * 2 * i / count + boss.tickCount * 0.12;
-                boss.burst(ParticleTypes.FLAME, new Vec3(at.x + Math.cos(a) * r, boss.floor() + 0.1, at.z + Math.sin(a) * r), 1, 0.02, 0.005);
-            }
+        /** This is where it will be: the red cross grows until it is. */
+        void warn(Vec3 at, double r, int ticks) {
+            IGoByJake.forlornfossil.entity.Field.warn(boss, boss.at(at, 0), r, ticks);
         }
 
         @Override
@@ -138,7 +135,7 @@ final class SmeltMoves {
             double a = t * 0.3, r = 5 * (1 - t / (double) length(Stage.WINDUP));
             boss.swim(at.add(Math.cos(a) * r, -7, Math.sin(a) * r), 0.7, 16, 0);
             boss.wake(at, 1 + t / 12, true);
-            mark(at, 2.4 - t * 0.01, 4 + t / 6);
+            if (t == 0) warn(at, 2.4, length(Stage.WINDUP) + 5);
             if (first() && t % 10 == 0) {
                 boss.say(SoundEvents.BASALT_BREAK, 3F, 0.5F + t * 0.006F);
                 boss.shake(false);
@@ -236,17 +233,16 @@ final class SmeltMoves {
         @Override
         public void windup(int t) {
             Vec3 p = boss.inside(preyOrMiddle());
-            if (t < 27) boss.spot = t == 0 ? p : boss.spot.lerp(p, 0.35);
+            if (t < 20) boss.spot = t == 0 ? p : boss.spot.lerp(p, 0.35);
             boss.swim(boss.spot.add(boss.centre().subtract(boss.spot).multiply(1, 0, 1).normalize().scale(5)).add(0, 15, 0), 0.62, 13, 0);
             boss.lookAt = boss.spot;
-            mark(boss.spot, 3.2 - t * 0.02, 8 + t / 3);
-            if (t == 27) boss.say(SoundEvents.TRIDENT_RIPTIDE_3, 3F, 0.5F);
+            if (t == 20) warn(boss.spot, 3.6, 28);
+            if (t == 20) boss.say(SoundEvents.TRIDENT_RIPTIDE_3, 3F, 0.5F);
         }
 
         @Override
         public void active(int t) {
             boss.lookAt = null;
-            mark(boss.spot, 2.4, 10);
             Vec3 end = boss.at(boss.spot, 1.0);
             if (boss.swim(end, Math.min(1.7, 0.7 + t * 0.09), 30, 0) < 1.9 || boss.centre().y < boss.floor() + 1.2) {
                 boss.glide(end);
@@ -292,6 +288,7 @@ final class SmeltMoves {
         @Override
         public void active(int t) {
             writhe(t, 1);
+            boss.stars(boss.centre());
             if (t % 7 == 0) boss.say(SoundEvents.CHAIN_FALL, 1.6F, 0.6F);
             if (t % 11 == 0) {
                 boss.say(SoundEvents.IRON_GOLEM_HURT, 1.4F, 0.6F);
@@ -323,12 +320,11 @@ final class SmeltMoves {
         @Override
         public void windup(int t) {
             boss.swim(boss.at(boss.position().lerp(over, 0.1), 5.5), 0.34, 14, 0);
-            if (t > length(Stage.WINDUP) / 2) mark(over, 2.2, 10);
+            if (t == 0) warn(over, 2.2, length(Stage.WINDUP) + 12);
         }
 
         @Override
         public void active(int t) {
-            mark(over, 2.2, boss.under() ? 0 : 8);
             if (!boss.under()) {
                 Vec3 c = boss.centre();
                 double flat = c.subtract(over).horizontalDistance();
@@ -386,7 +382,7 @@ final class SmeltMoves {
         public void windup(int t) {
             boss.swim(boss.at(boss.spot, -8), 0.7, 26, 0);
             boss.wake(boss.spot, 1 + t / 6, true);
-            mark(boss.spot, 2.5 - t * 0.03, 6 + t / 2);
+            if (t == 0) warn(boss.spot, 2.6, 29);
             if (t % 6 == 0) boss.say(SoundEvents.LAVA_POP, 3F, 0.6F + t * 0.03F);
             if (t == 18) boss.shake(false);
         }
@@ -452,6 +448,7 @@ final class SmeltMoves {
         @Override
         public void active(int t) {
             stuck(t, 1);
+            boss.stars(boss.centre().add(0, 0.6, 0));
             if (t % 8 == 0) boss.say(SoundEvents.CHAIN_FALL, 1.8F, 0.5F);
             if (t % 3 == 0) boss.burst(ParticleTypes.CRIT, boss.at(boss.spot, 2.4), 4, 0.7, 0.2);
         }
@@ -521,7 +518,7 @@ final class SmeltMoves {
         private boolean bitten;
 
         Snap() {
-            super("snap", 16, 11, 16);
+            super("snap", 18, 11, 16);
         }
 
         @Override
@@ -531,7 +528,8 @@ final class SmeltMoves {
 
         @Override
         public void windup(int t) {
-            if (t < 12) at = preyOrMiddle();
+            if (t < 5) at = preyOrMiddle();
+            if (t == 5) warn(at, 1.7, 17);
             Vec3 back = boss.position().subtract(at).multiply(1, 0, 1);
             boss.swim(boss.at(boss.spot, 5.5).add((back.lengthSqr() < 0.1 ? Vec3.ZERO : back.normalize()).scale(2.5)), 0.3, 16, 0);
             boss.lookAt = at.add(0, 1, 0);
@@ -585,7 +583,7 @@ final class SmeltMoves {
                 if (to.subtract(from).horizontalDistance() < 6) to = boss.inside(from.add(Smeltcoil.outward(to.subtract(from)).scale(6)));
                 boss.say(SoundEvents.TRIDENT_RIPTIDE_2, 2F, 0.6F);
             }
-            mark(to, 2.3, 12);
+            if (k == 0) warn(to, 2.3, HOP - 4);
             double f = (k + 1.0) / HOP;
             Vec3 next = from.lerp(to, f).add(0, -6 + Math.sin(f * Math.PI) * 13, 0);
             Vec3 d = next.subtract(boss.centre());
