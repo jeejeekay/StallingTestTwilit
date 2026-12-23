@@ -87,7 +87,6 @@ public final class SelfTest {
                 all.put("selenmoth", SkyTest::selenmoth);
                 all.put("halflife", VenusTest::halflife);
                 all.put("rams", MercuryTest::rams);
-                all.put("kilnback", MercuryTest::kilnback);
                 all.put("driftback", EarthTest::driftback);
                 all.put("wreckhermit", EarthTest::wreckhermit);
                 all.put("worlds", SelfTest::worlds);
@@ -164,7 +163,6 @@ public final class SelfTest {
             placed("mars", "bell_cave", 1400, IGoByJake.forlornfossil.mars.Vesper.class);
             placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Halflife.class);
             placed("mercury", "lode_yard", 1000, IGoByJake.forlornfossil.mercury.Ram.class);
-            placed("mercury", "slag_works", 1400, IGoByJake.forlornfossil.mercury.Kilnback.class);
         }, () -> true, 0));
     }
 

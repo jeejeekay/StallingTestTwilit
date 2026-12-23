@@ -30,15 +30,12 @@ BESTIARY = {
     'vesper': ('Vesper', ('dusk_ear', 'Dusk Ear', 'A call that shows everything alive nearby, and slows it'), [(f'{M}:dusk_bell', (2, 4)), ('minecraft:leather', (8, 16)), ('minecraft:amethyst_shard', (6, 12))],
         'bells', 'bell_cave', 'Bell Cave', 'She cannot see you. Hush', air(0x1C1214, 0x1A1012, 0x4A2A30, 0x100A0C, 0x5A4038, 'ash', 0.004, 'ambient.crimson_forest.loop', 0.6),
         lies('buried', 46, ['?alexscaves:forlorn_hollows', '?ad_astra:martian_wastelands'], 32, 275190438), ('For Whom the Bell', 'Let Vesper ring her own knell')),
-    'halflife': ('Halflife', ('half_life', 'Half Life', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
+    'halflife': ('Radamander', ('half_life', 'Half Life', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
         'pit', 'glow_pit', 'Glow Pit', 'Look up', air(0x1C2A10, 0x182410, 0x4A7A20, 0x10200A, 0x6A9A30, 'warped_spore', 0.01, 'ambient.warped_forest.loop', 0.8),
-        lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring down the Halflife, however many of it there are')),
+        lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring down the Radamander, however many of it there are')),
     'ferrox_azur': ('Ferrox and Azur', ('twin_poles', 'Twin Poles', 'Draws in what is near; sneak to throw it off'), [('minecraft:iron_ingot', (24, 48)), ('minecraft:redstone', (12, 24)), ('minecraft:lapis_lazuli', (12, 24))],
-        'lodeyard', 'lode_yard', 'Lode Yard', 'Red sends red on its way. Red into blue is another matter', air(0x141420, 0x12121C, 0x3A3A5A, 0x0A0A14, 0x6A6A80, 'white_ash', 0.002, 'ambient.basalt_deltas.loop', 0.5),
+        'lodeyard', 'lode_yard', 'Lode Yard', 'Do not stand between him and the wall', air(0x141420, 0x12121C, 0x3A3A5A, 0x0A0A14, 0x6A6A80, 'white_ash', 0.002, 'ambient.basalt_deltas.loop', 0.5),
         lies('buried', 44, ['?alexscaves:magnetic_caves', '?ad_astra:mercury_deltas'], 30, 733901825), ('Opposites Attract', 'Introduce Ferrox to Azur')),
-    'kilnback': ('Kilnback', ('kiln_heart', 'Kiln Heart', 'Throws a fan of slag that goes on burning'), [('minecraft:basalt', (32, 64)), ('minecraft:magma_cream', (8, 16)), ('minecraft:blaze_powder', (8, 16))],
-        'slagworks', 'slag_works', 'Slag Works', 'Five valves in the floor. Lead it over them', air(0x2A1008, 0x24120C, 0x6A3A2A, 0x1A0A06, 0x8A5A3A, 'ash', 0.03, 'ambient.basalt_deltas.loop', 2.0),
-        lies('ground', 0, ['?ad_astra:mercury_deltas', '?quicreate:mercury_shattered_rift'], 32, 206637184), ('Put a Lid on It', 'Quench the Kilnback three times')),
     'driftback': ('Driftback', ('tide_shell', 'Tide Shell', 'Pushes everything back, like a wave going out'), [('minecraft:scute', (8, 16)), ('minecraft:prismarine_crystals', (12, 24)), ('minecraft:nautilus_shell', (3, 6))],
         'isle', 'drift_isle', 'Drift Isle', 'What a nice little island', air(0x78B8F0, 0xB8DCF0, 0x2A7AB0, 0x0A2A4A, 0x5FA03A, None, 0, None, 0.7),
         None, ('No Man Is', 'Take the island out from under the Driftback')),
@@ -95,7 +92,7 @@ for i, (name, how, tip) in ITEMS.items():
 # ------------------------------------------------------------------ creatures: name, English, has an egg
 CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('Smeltcoil', 1), 'cratersting': ('Cratersting', 1), 'star_mite': ('Star Mite', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
              **{b: (BESTIARY[b][0], 1) for b in READY},
-             'slag_glob': ('Slag', 0), 'star_spike': ('Star Spike', 0), 'star_seed': ('Diamond', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
+             'radamander': ('Young Radamander', 1), 'slag_glob': ('Slag', 0), 'star_spike': ('Star Spike', 0), 'star_seed': ('Diamond', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
              'shot': ('Projectile', 0), 'field': ('Hazard', 0), 'ray': ('Beam', 0), 'prop': ('Thing', 0), 'critter': ('Small Fry', 0)}
 for i, (name, egg) in CREATURES.items():
     ENGLISH[f'entity.{M}.{i}'] = name
@@ -115,6 +112,7 @@ loot('cratersting', drop(f'{M}:lodestar_sting'), drop('minecraft:amethyst_shard'
 loot('star_mite', drop('minecraft:amethyst_shard', (0, 1), more))
 loot('rat_king', drop(f'{M}:echo_tooth'), drop(f'{M}:rat_hoard', (2, 4)), drop('minecraft:echo_shard', (4, 8)), drop('minecraft:sculk', (12, 24)), drop('minecraft:diamond', (2, 5)))
 for b in READY: loot(b, drop(f'{M}:{BESTIARY[b][1][0]}'), *[drop(i, n) for i, n in BESTIARY[b][2]], drop('minecraft:diamond', (3, 6)))
+loot('radamander', drop('minecraft:slime_ball', (1, 4), more), drop('minecraft:glow_ink_sac', (0, 1), more))
 loot('sculk_rat', drop('minecraft:sculk_vein', (0, 1), more))
 
 # ------------------------------------------------------------------ recipes
@@ -131,7 +129,7 @@ tag(f'{M}/tags/blocks/rat_king_cheese', ['?ad_astra:cheese_block', '?#forge:stor
 tag('minecraft/tags/blocks/mineable/pickaxe', [f'{M}:{b}' for b in ALL if b != 'rat_hoard'])
 tag('minecraft/tags/blocks/mineable/hoe', [f'{M}:rat_hoard'])
 # Ad Astra: these are at home where there is no air
-SPACE = ['critter', *READY, 'rat_king', 'sculk_rat', 'smeltcoil', 'cratersting', 'star_mite', 'forlorn_fossil']
+SPACE = ['critter', 'radamander', *READY, 'rat_king', 'sculk_rat', 'smeltcoil', 'cratersting', 'star_mite', 'forlorn_fossil']
 for t in ('can_survive_in_space', 'lives_without_oxygen', 'can_survive_extreme_cold', 'can_survive_extreme_heat'): tag(f'ad_astra/tags/entity_types/{t}', [f'{M}:{e}' for e in SPACE])
 
 # ------------------------------------------------------------------ what the Rat King sells: an item more or less is one line in rat_king_trades/moon.json
@@ -181,3 +179,7 @@ adv('cheese', 'minecraft:yellow_glazed_terracotta', 'The Moon Is Made Of', 'End 
 
 put(f'{A}/lang/en_us.json', ENGLISH)
 put(f'{R}/pack.mcmeta', {'pack': {'description': 'Forlorn Fossil', 'pack_format': 15}})
+
+# ------------------------------------------------------------------ and what lives loose
+put(f'{D}/forge/biome_modifier/loose_radamanders.json', {'type': 'forge:add_spawns', 'biomes': f'#{M}:has_loose_radamanders', 'spawners': {'type': f'{M}:radamander', 'weight': 6, 'minCount': 1, 'maxCount': 1}})
+tag(f'{M}/tags/worldgen/biome/has_loose_radamanders', ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens', '?ad_astra:venus_wastelands'])

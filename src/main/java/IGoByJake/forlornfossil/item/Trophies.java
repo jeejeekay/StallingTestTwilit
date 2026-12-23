@@ -113,9 +113,6 @@ public final class Trophies {
             }
             Field.ring(p, p.position(), 11, 9, away ? 0xFF4A3A : 0x3484FF, 0);
         }));
-        t.put("kiln_heart", make(140, SoundEvents.FIRECHARGE_USE, 0.6, p -> {
-            for (int i = -2; i <= 2; i++) Shot.fire(p, Shot.Kind.CLINKER, eye(p), flat(p).yRot(i * 0.24F).scale(0.7).add(0, 0.45, 0), 7).lands((s, on) -> Field.pool(p, s.position(), 1.5, 70, 0xFF7A2A, 2).touches(10, e -> e.setSecondsOnFire(3)));
-        }));
         t.put("tide_shell", make(200, SoundEvents.CONDUIT_ACTIVATE, 0.8, p -> {
             Field.ring(p, p.position(), 9, 18, 0x5EC8E8, 5).touches(1, e -> {
                 if (!(e instanceof LairBoss)) Harm.shove(e, e.position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(1.2).add(0, 0.5, 0));

@@ -51,7 +51,10 @@ final class SmeltMoves {
         return switch (last) {
             case "rise", "launch" -> circle;
             case "circle", "constrict" -> bomb;
-            case "bomb" -> thrash;
+            case "bomb" -> {
+                boss.dives = 0;
+                yield boss.under() ? stalk : circle;
+            }
             case "thrash" -> burrow;
             case "overheat" -> boss.under() ? stalk : burrow;
             case "burrow" -> {
@@ -155,8 +158,8 @@ final class SmeltMoves {
 
         @Override
         public void recover(int t) {
-            double a = t * 0.11;
-            boss.swim(at.add(Math.sin(a) * 4, 8 + Math.sin(a * 2), Math.sin(a * 2) * 2.5), first() ? 0.2 : 0.4, 9, 0);
+            double a = t * 0.06;
+            boss.swim(at.add(Math.cos(a) * 7, 9.5, Math.sin(a) * 7), first() ? 0.24 : 0.42, 9, 0);          // one wide slow ring, never through itself
             Vec3 p = prey();
             boss.lookAt = p == null ? null : p.add(0, 1, 0);
             if (!first()) return;
@@ -187,8 +190,9 @@ final class SmeltMoves {
 
         private void fly() {
             angle += 0.036;
-            double r = 15 + Math.sin(angle * 3) * 3;
-            boss.swim(boss.middle().add(Math.cos(angle + 0.45) * r, 8.5 + Math.sin(angle * 2.3) * 2, Math.sin(angle + 0.45) * r), 0.58, 9, 0.35);
+            double r = 16.5;
+            boss.swim(boss.middle().add(Math.cos(angle + 0.45) * r, 9 + Math.sin(angle * 2) * 1.2, Math.sin(angle + 0.45) * r), 0.6, 9, 0.06);
+            boss.leads(5);
         }
 
         @Override
@@ -224,39 +228,78 @@ final class SmeltMoves {
         }
     }
 
-    /** Climbs, hangs, locks on, and comes down on its face. */
+    /**
+     * Climbs, hangs with its jaws open, locks on, and comes down head first, through the crust and into the lava. Unless
+     * somebody meets it: a shield held up to it, or anything shot into that open mouth, and it lands on its face instead.
+     */
     private final class Bomb extends Move {
+        private boolean through;
+
         Bomb() {
-            super("bomb", 36, 50, 1);
+            super("bomb", 44, 70, 1);
+        }
+
+        @Override
+        public void start() {
+            boss.choked = false;
+            through = false;
         }
 
         @Override
         public void windup(int t) {
             Vec3 p = boss.inside(preyOrMiddle());
-            if (t < 20) boss.spot = t == 0 ? p : boss.spot.lerp(p, 0.35);
+            if (t < 22) boss.spot = t == 0 ? p : boss.spot.lerp(p, 0.35);
             boss.swim(boss.spot.add(boss.centre().subtract(boss.spot).multiply(1, 0, 1).normalize().scale(5)).add(0, 15, 0), 0.62, 13, 0);
             boss.lookAt = boss.spot;
-            if (t == 20) warn(boss.spot, 3.6, 28);
-            if (t == 20) boss.say(SoundEvents.TRIDENT_RIPTIDE_3, 3F, 0.5F);
+            if (t == 22) {
+                warn(boss.spot, 3.6, 34);
+                Vec3 to = boss.at(boss.spot, 0.3);
+                IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("bomb") || through ? null : new Vec3[]{boss.centre(), to}, 0.7, 60, 0, 0xFF3A20, 0).through();
+                boss.say(SoundEvents.TRIDENT_RIPTIDE_3, 3F, 0.5F);
+                boss.say(SoundEvents.IRON_TRAPDOOR_OPEN, 4F, 0.5F);
+            }
+            if (t > 22 && t % 2 == 0) boss.burst(ParticleTypes.FLAME, boss.centre().add(boss.getLookAngle().scale(1.4)), 5, 0.4, 0.03);       // the open mouth
+        }
+
+        /** Someone behind a shield, looking at it as it comes. */
+        private boolean parried() {
+            for (LivingEntity e : boss.challengers()) {
+                if (!e.isBlocking() || e.position().subtract(boss.spot).horizontalDistance() > 3.8 || e.getY() > boss.floor() + 3) continue;
+                Vec3 d = boss.centre().subtract(e.getEyePosition());
+                if (d.lengthSqr() > 0.01 && d.normalize().dot(e.getLookAngle()) < -0.1 && d.y < 3) continue;
+                e.level().broadcastEntityEvent(e, (byte) 29);
+                Vec3 off = Smeltcoil.outward(e.position().subtract(boss.spot));
+                IGoByJake.forlornfossil.entity.Harm.shove(e, off.scale(0.7).add(0, 0.3, 0));
+                return true;
+            }
+            return false;
         }
 
         @Override
         public void active(int t) {
             boss.lookAt = null;
             Vec3 end = boss.at(boss.spot, 1.0);
-            if (boss.swim(end, Math.min(1.7, 0.7 + t * 0.09), 30, 0) < 1.9 || boss.centre().y < boss.floor() + 1.2) {
-                boss.glide(end);
+            if (through) {
+                if (boss.swim(boss.at(boss.spot, -9), 1.1, 30, 0) < 2 || boss.centre().y < boss.floor() - 6) boss.nextStage();
+                return;
+            }
+            if (boss.swim(end, Math.min(1.7, 0.7 + t * 0.09), 30, 0) < 2.2 || boss.centre().y < boss.floor() + 1.2) {
+                boolean met = boss.choked || parried();
                 boss.drill(boss.spot, 2.6, true);
                 boss.say(SoundEvents.GENERIC_EXPLODE, 3F, 0.6F);
-                boss.say(SoundEvents.ANVIL_LAND, 2F, 0.5F);
                 boss.shake(true);
                 boss.burst(Smeltcoil.stone(), end, 120, 2, 0.4);
                 boss.streaks(boss.at(boss.spot, 0.3), 32, 1.0, 0.15);
-                for (LivingEntity e : boss.challengers()) {
+                if (!met) for (LivingEntity e : boss.challengers()) {
                     Vec3 d = e.position().subtract(boss.spot);
                     if (d.horizontalDistance() < 4 && Math.abs(d.y) < 3) boss.strike(e, 12, Smeltcoil.outward(d).scale(1.0).add(0, 0.5, 0));
                 }
-                boss.startMove(thrash);
+                if (met) {
+                    boss.glide(end);
+                    boss.say(SoundEvents.ANVIL_LAND, 3F, 0.5F);
+                    boss.say(SoundEvents.SHIELD_BLOCK, 3F, 0.6F);
+                    boss.startMove(thrash);
+                } else through = true;
             } else if (t % 2 == 0) boss.streaks(boss.centre(), 4, 0.2, 0.8);
         }
     }
@@ -266,7 +309,7 @@ final class SmeltMoves {
         private Vec3 at = Vec3.ZERO;
 
         Thrash() {
-            super("thrash", 10, 125, 14);
+            super("thrash", 10, Smeltcoil.STUN, 14);
         }
 
         @Override
@@ -288,7 +331,7 @@ final class SmeltMoves {
         @Override
         public void active(int t) {
             writhe(t, 1);
-            boss.stars(boss.centre());
+            if (boss.comesRound()) boss.nextStage();
             if (t % 7 == 0) boss.say(SoundEvents.CHAIN_FALL, 1.6F, 0.6F);
             if (t % 11 == 0) {
                 boss.say(SoundEvents.IRON_GOLEM_HURT, 1.4F, 0.6F);
@@ -423,7 +466,7 @@ final class SmeltMoves {
     /** Its drill is stuck fast in its own slag. Hits count for half as much again. */
     private final class Wedged extends Move {
         Wedged() {
-            super("wedged", 5, 95, 14);
+            super("wedged", 5, Smeltcoil.STUN, 14);
         }
 
         @Override
@@ -448,7 +491,7 @@ final class SmeltMoves {
         @Override
         public void active(int t) {
             stuck(t, 1);
-            boss.stars(boss.centre().add(0, 0.6, 0));
+            if (boss.comesRound()) boss.nextStage();
             if (t % 8 == 0) boss.say(SoundEvents.CHAIN_FALL, 1.8F, 0.5F);
             if (t % 3 == 0) boss.burst(ParticleTypes.CRIT, boss.at(boss.spot, 2.4), 4, 0.7, 0.2);
         }
@@ -670,7 +713,7 @@ final class SmeltMoves {
 
         @Override
         public void active(int t) {
-            boss.swim(boss.at(at, 6).add(Math.sin(t * 0.3) * 2, 0, Math.cos(t * 0.3) * 2), 0.2, 14, 0);
+            boss.swim(boss.at(at, 6).add(Math.sin(t * 0.09) * 6, 1, Math.cos(t * 0.09) * 6), 0.42, 14, 0);
             if (t == 0) {
                 boss.roar();
                 for (LivingEntity e : boss.challengers()) {
@@ -703,7 +746,7 @@ final class SmeltMoves {
         }
 
         private void hang(int t) {
-            boss.swim(boss.at(at, 9).add(Math.sin(t * 0.16) * 3, Math.sin(t * 0.3), Math.cos(t * 0.16) * 3), 0.26, 12, 0);
+            boss.swim(boss.at(at, 9).add(Math.sin(t * 0.055) * 7, 0.6 * Math.sin(t * 0.1), Math.cos(t * 0.055) * 7), 0.38, 12, 0);
         }
 
         @Override

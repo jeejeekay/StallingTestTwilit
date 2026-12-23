@@ -20,10 +20,8 @@ def things():
     r.part('slab').box(-8, -5, -8, 16, 10, 16, 'strata')
     r.part('acid').box(-4, -4, -4, 8, 8, 8, 'toxic')
     r.part('filing').box(-1.5, -1.5, -12, 3, 3, 24, 'iron')
-    r.part('clinker').box(-6, -6, -6, 12, 12, 12, 'forge')
     # ---- planted: these point up, so their height is along -z
     r.part('egg').box(-7, -6, -16, 14, 12, 16, 'eggshell').box(-5, -4, -18, 10, 8, 2, 'eggshell')
-    r.part('vent').box(-12, -12, -4, 24, 24, 4, 'iron').box(-7, -7, -6, 14, 14, 2, 'frost'); r.part('vent_lid').box(-9, -9, -2, 18, 18, 3, 'iron')
     # ---- small fry
     q = r.part('crablet'); q.box(-5, -7, -4, 10, 5, 8, 'chitin').box(-3, -9, -4, 2, 3, 2, 'dark').box(1, -9, -4, 2, 3, 2, 'dark').box(-8, -6, -8, 4, 4, 5, 'chitin').box(4, -6, -8, 4, 4, 5, 'chitin'); r.part('crablet_limb').box(-.5, -.5, -5, 1, 1, 6, 'chitin')
     for n in ('crablet', 'crablet_limb'): next(k for k in r.kids if k.name == n).old = True
@@ -85,22 +83,32 @@ def limb(r, name, long, w1, w2, mat, over=1):
 
 
 def halflife():
-    """A flat black salamander with one bright stripe and a frill. 33 boxes."""
-    m = Model('halflife', (256, 256)); r = m.root; S, T = 'slime', 'toxic'
-    r.part('chest').box(-10, -7, -12, 20, 13, 25, S).box(-3, -8, -11, 6, 1, 23, T)
-    r.part('hips').box(-9, -6.5, -13, 18, 12, 25, S).box(-3, -7.5, -12, 6, 1, 23, T)
-    r.part('spine').box(-9.5, -6.8, -5, 19, 12, 10, S).box(-3, -7.8, -5, 6, 1, 10, T)
-    r.part('neck').box(-8, -5.5, -11, 16, 10, 13, S)
-    q = r.part('head'); q.box(-11, -5, -15, 22, 7, 22, S)
-    for s, n in SIDES: q.box(5 if s > 0 else -10, -8, -9, 5, 4, 6, T)
-    r.part('jaw').box(-10, -1, -19, 20, 4, 21, S).box(-8, -2, -17, 16, 1, 16, T)
-    r.part('frond').box(-1, -1, -15, 2, 2, 16, S).box(-4, 0, -19, 8, 1, 14, T)
-    r.part('gland').box(-3, -4, -3, 6, 6, 6, T)
+    """The Radamander: a broad, wet, black salamander with a coat of bright patches, a fan of gills and a keel of a tail."""
+    m = Model('halflife', (512, 256)); r = m.root; S, T, P = 'slime', 'toxic', 'patched'
+    q = r.part('chest'); q.box(-10, -7, -12, 20, 13, 25, S, P).box(-7, -9, -10, 14, 4, 22, S).box(-2, -10, -9, 4, 2, 20, T); q.box(-8, 5, -11, 16, 2, 22, 'membrane')
+    for s, n in SIDES: q.part(f'ch_s{n}', (s*9, -1, -6), (0, s*12, s*18)).box(-3, -4, -5, 6, 9, 11, S, P)
+    q = r.part('hips'); q.box(-9, -6.5, -13, 18, 12, 25, S, P).box(-6, -8.5, -11, 12, 4, 21, S).box(-2, -9.5, -10, 4, 2, 19, T)
+    for s, n in SIDES: q.part(f'hp_s{n}', (s*8, -1, 3), (0, s*-12, s*18)).box(-3, -4, -5, 6, 9, 11, S, P)
+    q = r.part('spine'); q.box(-9.5, -6.8, -5, 19, 12, 10, S, P).box(-6.5, -8.8, -5, 13, 4, 10, S).box(-2, -9.6, -4, 4, 2, 8, T)
+    r.part('neck').box(-8, -5.5, -11, 16, 10, 13, S, P).box(-6, 4, -9, 12, 2, 10, 'membrane')
+    q = r.part('head'); q.box(-11, -5, -11, 22, 7, 18, S, P).box(-9, -4, -17, 18, 6, 8, S).box(-6, -7, -9, 12, 3, 13, S, P)
+    for s, n in SIDES:
+        q.part(f'hd_e{n}', (s*8, -6, -7), (0, s*-14, s*14)).box(-3, -4, -4, 6, 6, 7, S).box(-2.4, -3.2, -4.7, 5, 4, 2, T).box(-.8, -3, -5.2, 2, 4, 1, 'dark')
+        q.part(f'hd_c{n}', (s*10, -1, 2), (0, s*18, 0)).box(-2.5, -4, -6, 5, 7, 12, S, P); q.box(s*2 - .5, -3.6, -17.6, 1, 1, 1, 'dark')
+    q = r.part('jaw'); q.box(-10, -1, -15, 20, 4, 17, S).box(-8, -1, -20, 16, 3, 6, S).box(-8, -2, -17, 16, 1, 16, 'membrane')
+    for s, n in SIDES:
+        for i in range(3): q.box(s*(7.4 - i*1.8) - .5, -3, -17.5 + (0 if i else 5), 1, 2, 1, 'ivory')
+    q = r.part('frond'); q.box(-1.5, -1.5, -13, 3, 3, 14, S).box(-1, -1, -21, 2, 2, 9, 'membrane')
+    for i in range(4):
+        for s, n in SIDES: q.part(f'fr_{n}{i}', (s*1, 0, -5 - i*4), (0, s*-38, 0)).box(-.5, -.5, -8 + i, 1, 1, 8 - i, T)
+    q = r.part('gland'); q.box(-3, -4, -3, 6, 6, 6, T).box(-4, -2, -4, 8, 4, 8, S)
     r.part('tongue').box(-1.5, -1, -16, 3, 2, 17, 'cap'); r.part('tongue_tip').box(-1.5, -1, -16, 3, 2, 17, 'cap').box(-3.5, -2, -19, 7, 4, 6, 'cap')
-    limb(r, 'arm', .75, 6, 6, S); limb(r, 'forearm', .72, 5, 5, S); limb(r, 'thigh', .8, 7, 7, S); limb(r, 'shin', .75, 5, 5, S)
-    for nm in ('hoof', 'hind_hoof'): r.part(nm).box(-3, -3.5, -3, 6, 4, 6, S).box(-5, -1, -10, 10, 1, 8, T)
-    r.part('tail').box(-4.5, -5, -9, 9, 9, 10, S).box(-1, -10, -9, 2, 5, 10, T)
-    r.part('tail_tip').box(-3, -5, -14, 6, 9, 15, S).box(-1, -9, -17, 2, 15, 16, T)
+    limb(r, 'arm', .75, 8, 6, S); limb(r, 'forearm', .72, 6, 6, S); limb(r, 'thigh', .8, 9, 7, S); limb(r, 'shin', .75, 6, 6, S)
+    for nm in ('hoof', 'hind_hoof'):
+        q = r.part(nm); q.box(-3.5, -3.5, -4, 7, 4, 8, S)
+        for i in range(4): q.part(f'{nm}_t{i}', ((i - 1.5)*2, -1, -3), (0, (i - 1.5)*-24, 0)).box(-1, -.8, -7, 2, 2, 8, S).box(-1.5, -1.3, -8.6, 3, 2, 3, T)
+    q = r.part('tail'); q.box(-4.5, -5, -9, 9, 9, 10, S, P).box(-1, -9, -9, 2, 5, 10, 'membrane').box(-1, -10, -9, 2, 1, 10, T)
+    q = r.part('tail_tip'); q.box(-3, -5, -14, 6, 9, 15, S, P).box(-1, -9, -20, 2, 15, 19, 'membrane').box(-1, -10, -17, 2, 1, 16, T)
     r.part('charm').box(-4, -6, -4, 8, 12, 8, T).box(-7, 4, -6, 14, 4, 12, S)
     return m
 
@@ -132,23 +140,6 @@ def ferrox_azur():
     for nm, h in (('hoof', 5), ('hind_hoof', 2)): r.part(nm).box(-6, -5, -7, 5, 5, 12, G).box(1, -5, -7, 5, 5, 12, G).box(-5, -7, -5, 10, 4, 10, H).box(-3.5, -h - 5, -3, 7, h + 1, 7, H)
     r.part('tail').box(-3, -3, -5, 6, 6, 6, W); r.part('tail_tip').box(-4, -3, -6, 8, 7, 7, W)
     q = r.part('charm'); q.box(-8, -2, -2, 16, 5, 5, G).box(-8, -9, -2, 5, 7, 5, 'poleN').box(3, -9, -2, 5, 7, 5, 'poleS')
-    return m
-
-
-def kilnback():
-    """A slug, and on it a furnace like a great snail's shell. 25 boxes."""
-    m = Model('kilnback', (512, 256)); r = m.root; F, B = 'slug', 'basalt'
-    r.part('foot').box(-15, -4, -8, 30, 8, 16, F); r.part('foot_tip').box(-11, -3, -8, 22, 7, 16, F)
-    r.part('scar').box(-9, -1, -7, 18, 2, 14, 'forge')
-    r.part('nape').box(-7, -7, -8, 14, 13, 9, F)
-    r.part('head').box(-7, -5, -10, 14, 9, 16, F); r.part('jaw').box(-6, -.6, -13, 12, 4, 14, F).box(-4, -1.6, -12, 8, 1, 11, 'forge')
-    r.part('stalk').box(-1.5, -1.5, -16, 3, 3, 17, F); r.part('eye').box(-2.5, -2.5, -3.5, 5, 5, 6, 'forge'); r.part('feeler').box(-1, -1, -11, 2, 2, 12, F)
-    # the shell: one drum, a smaller drum on each side of it, a hot line round the coil
-    q = r.part('shell'); q.box(-17, -25, -25, 34, 50, 50, B).box(-22, -17, -18, 44, 34, 36, 'gunmetal').box(-25, -9, -10, 50, 18, 20, B).box(-26, -4, -5, 52, 8, 10, 'forge').box(-14, -8, -29, 28, 26, 5, 'gunmetal')
-    r.part('spire').box(-9, -34, -5, 18, 12, 18, 'gunmetal').box(-6, -35, -2, 12, 1, 12, 'forge')
-    for nm, core in (('vent_hot', 'forge'), ('vent_cold', 'obsidian')): r.part(nm).box(-8, -8, -4, 16, 16, 8, 'gunmetal').box(-5, -5, -5.4, 10, 10, 3, core)
-    r.part('heart').box(-9, -9, -9, 18, 18, 18, 'forge')
-    r.part('charm').box(-6, -6, -6, 12, 12, 12, 'forge').box(-7, 2, -7, 14, 5, 14, B)
     return m
 
 
@@ -231,8 +222,8 @@ def wreckhermit():
     return m
 
 
-ALL = {things: 'ThingsGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', halflife: 'HalflifeGeometry', ferrox_azur: 'FerroxAzurGeometry', kilnback: 'KilnbackGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry'}
+ALL = {things: 'ThingsGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', halflife: 'HalflifeGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry'}
 SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture
-CHARMS = {'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'kilnback': (35, 24, .8, (0, 0, 0), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'halflife': (35, 24, .82, (0, 0, 0), 0)}
+CHARMS = {'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'halflife': (35, 24, .82, (0, 0, 0), 0)}

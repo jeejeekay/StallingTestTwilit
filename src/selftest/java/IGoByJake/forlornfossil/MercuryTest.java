@@ -3,7 +3,6 @@ package IGoByJake.forlornfossil;
 import IGoByJake.forlornfossil.body.Gait;
 import IGoByJake.forlornfossil.entity.Field;
 import IGoByJake.forlornfossil.entity.Prop;
-import IGoByJake.forlornfossil.mercury.Kilnback;
 import IGoByJake.forlornfossil.mercury.LodeYard;
 import IGoByJake.forlornfossil.mercury.Ram;
 import IGoByJake.forlornfossil.world.Arenas;
@@ -15,7 +14,6 @@ import java.util.Set;
 /** Build-only: the bosses of Mercury. */
 public final class MercuryTest {
     public static final Fight<Ram> R = new Fight<>("rams", Ram.class, Arenas.LODEYARD, 5208);
-    public static final Fight<Kilnback> K = new Fight<>("kilnback", Kilnback.class, Arenas.SLAGWORKS, 5608);
 
     private MercuryTest() {
     }
@@ -126,95 +124,4 @@ public final class MercuryTest {
     // ------------------------------------------------------------------ the snail
 
     private static Vec3 last;
-
-    static void kilnback() {
-        K.builds("slag_works");
-        K.generates("slag_works");
-        K.step("wakes, and there are five valves", 160, () -> K.bait(K.d(2, 8)), () -> !K.boss.asleep() && K.boss.move() == null && K.around(Prop.class).size() == 5);
-        K.step("a few times across the room and it is a maze", 420, () -> {
-            K.bait(K.d(0, 12));
-            K.make("spin");
-        }, () -> {
-            double a = SelfTest.waited * 0.02;
-            K.bait(K.d(Math.cos(a) * 9, Math.sin(a) * 9));
-            return K.boss.walls() > 45 && !K.boss.doing("spin");
-        });
-        K.step("two high, with ways through, and it stays", 160, () -> K.count = K.boss.walls(), () -> {
-            K.bait(K.d(12, 12));
-            if (K.boss.move() != null) K.boss.endMove();
-            return SelfTest.waited > 150 && K.boss.walls() >= K.count - 4;
-        });
-        K.step("the slug goes over what it built", 0, () -> { }, () -> K.boss.position().subtract(K.d(0, 0)).horizontalDistance() < Kilnback.ARENA + 1 && K.boss.getY() < K.centre.getY() + 3.1);
-        K.step("the shell is hard", 0, () -> K.bait(K.round(150, 3)), () -> {
-            K.was = K.boss.getHealth();
-            K.blow(10);
-            return K.was - K.boss.getHealth() < 3;
-        });
-        K.step("water under a hot shell", 60, () -> {
-            Prop v = K.around(Prop.class).stream().filter(p -> p.kind() == Prop.Kind.VENT).findFirst().orElseThrow();
-            K.boss.endMove();
-            K.boss.moveTo(v.getX(), v.getY(), v.getZ());
-            v.hurt(SelfTest.level.damageSources().mobAttack(K.prey), 3);
-        }, () -> K.boss.doing("quenched") && Integer.bitCount(K.boss.lit()) == 2);
-        K.step("it lies open", 30, () -> K.bait(K.round(0, 4)), () -> {
-            if (!K.boss.open()) return false;
-            K.was = K.boss.getHealth();
-            K.blow(10);
-            return K.was - K.boss.getHealth() > 12;
-        });
-        K.step("breathes out, and a wall is in the way of it", 130, () -> {
-            K.place(0, -4, 0);
-            for (net.minecraft.core.BlockPos p : net.minecraft.core.BlockPos.betweenClosed(K.centre.offset(-3, 0, -4), K.centre.offset(3, 4, 8))) SelfTest.level.removeBlock(p, false);     // its own walls from before
-            K.bait(K.d(0, 5));
-            for (int x = -3; x <= 3; x++) for (int y = 0; y < 5; y++) SelfTest.level.setBlockAndUpdate(K.centre.offset(x, y, 3), Blocks.OBSIDIAN.defaultBlockState());
-            K.make("bellows");
-        }, () -> {
-            if (!K.during("bellows", 1)) {                       // embers from before do not count
-                K.prey.clearFire();
-                K.prey.setHealth(K.prey.getMaxHealth());
-            } else SelfTest.check0("kilnback: burnt behind a wall", !Fight.hurt(K.prey), K.boss.stageTicks() + " " + K.prey.getHealth() + " " + K.prey.getLastDamageSource() + " at " + K.prey.position().subtract(K.d(0, 0)) + " boss " + K.boss.position().subtract(K.d(0, 0)) + " head " + K.boss.body.now.head.subtract(K.d(0, 0)) + " " + K.around(Field.class).stream().map(f -> f.kind() + "@" + f.position().subtract(K.d(0, 0))).toList());
-            return K.during("bellows", 2);
-        });
-        K.step("but not if there is none", 130, () -> {
-            for (int x = -3; x <= 3; x++) for (int y = 0; y < 5; y++) SelfTest.level.removeBlock(K.centre.offset(x, y, 3), false);
-            K.place(0, -4, 0);
-            K.bait(K.d(0, 4));
-            K.make("bellows");
-        }, () -> K.during("bellows", 1) && Fight.hurt(K.prey));
-        K.step("spins faster than you run", 120, () -> {
-            K.boss.endMove();
-            K.bait(K.d(0, 12));
-            K.make("spin");
-            K.count = 0;
-        }, () -> {
-            Vec3 at = K.boss.position();
-            if (last != null && at.distanceTo(last) > 1) K.count++;
-            last = at;
-            return K.count > 25;
-        });
-        K.step("the third time the shell goes", 460, () -> K.boss.endMove(), () -> {
-            K.bait(K.d(0, 18));
-            if (K.boss.bare()) return true;
-            for (Prop v : K.around(Prop.class)) if (v.kind() == Prop.Kind.VENT && v.state() == 1 && !K.boss.doing("quenched") && !K.boss.doing("crack") && SelfTest.waited % 100 == 5) {
-                K.boss.endMove();
-                K.boss.moveTo(v.getX(), v.getY(), v.getZ());
-                v.hurt(SelfTest.level.damageSources().mobAttack(K.prey), 3);
-                break;
-            }
-            return false;
-        });
-        K.step("bare, it is quick, and leaves fire", 160, () -> {
-            K.bait(K.d(0, 9));
-            K.boss.endMove();
-            K.make("slough");
-        }, () -> K.boss.phaseIndex() == 2 && K.boss.pace() > 0.5 && K.around(Field.class).stream().filter(f -> f.kind() == Field.POOL).count() > 3);
-        K.everyMove(Set.of("wake", "death"), K.d(3, 7), 5200);
-        K.dies(20, 3, 34, 1200, Fight.trophy("kiln_heart"), () -> {
-            int n = 0;
-            for (int x = -21; x <= 21; x++) for (int z = -21; z <= 21; z++) if (x * x + z * z < 440 && SelfTest.level.getBlockState(K.centre.offset(x, 1, z)).is(Blocks.BASALT)) n++;
-            return n == 0 && K.around(Prop.class).isEmpty();
-        });
-        K.chooses(2400, 6, 8, 80);
-        K.settles(() -> !K.boss.bare() && K.boss.lit() == 7 && K.boss.walls() == 0);
-    }
 }

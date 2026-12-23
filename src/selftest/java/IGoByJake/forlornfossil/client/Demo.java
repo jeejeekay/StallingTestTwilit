@@ -60,7 +60,6 @@ public final class Demo {
                 all.put("selenmoth", BestiaryDemo::selenmoth);
                 all.put("halflife", VenusDemo::halflife);
                 all.put("rams", MercuryDemo::rams);
-                all.put("kilnback", MercuryDemo::kilnback);
                 all.put("driftback", () -> {
                     EarthDemo.driftback();
                     EarthDemo.drifting();

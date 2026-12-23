@@ -46,8 +46,7 @@ public class Shot extends Entity {
         MOTE("mote", 0.5F, 0.0, 0.99, Turn.UPRIGHT, 0xDDE4FF, SoundEvents.AMETHYST_BLOCK_CHIME),
         SLAB("slab", 1.0F, 0.055, 0.995, Turn.TUMBLE, 0xC8683C, SoundEvents.DEEPSLATE_BREAK),
         ACID("acid", 0.6F, 0.05, 0.99, Turn.TUMBLE, 0x9CFF3A, SoundEvents.SLIME_SQUISH),
-        FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT),
-        CLINKER("clinker", 0.8F, 0.05, 0.995, Turn.TUMBLE, 0xFF7A2A, SoundEvents.LAVA_EXTINGUISH);
+        FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT);
 
         public final String piece;
         public final float size;

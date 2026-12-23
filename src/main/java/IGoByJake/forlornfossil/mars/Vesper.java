@@ -502,7 +502,13 @@ public class Vesper extends Quarry {
         }
     };
 
-    private final LairMove<Vesper> stunned = new LairMove<>(this, "stunned", 8, 96, 22, 14) {
+    @Override
+    @Nullable
+    public Vec3 dizzy() {
+        return body.ready() && doing("stunned") && stage() == BossMove.Stage.ACTIVE ? body.now.head.add(0, 1.3, 0) : null;
+    }
+
+    private final LairMove<Vesper> stunned = new LairMove<>(this, "stunned", 8, STUN, 22, 14) {
         @Override
         public void windup(int t) {
             if (t == 0) {
@@ -513,8 +519,7 @@ public class Vesper extends Quarry {
 
         @Override
         public void active(int t) {
-            boss.stars(boss.body.now.head);
-            if (boss.pain > boss.getMaxHealth() * 0.2F && t > 40) boss.nextStage();
+            if (boss.comesRound()) boss.nextStage();
         }
 
         @Override

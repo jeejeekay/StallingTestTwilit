@@ -126,6 +126,10 @@ public abstract class LairBoss extends PhasedBoss {
     public void lost(IGoByJake.forlornfossil.entity.Critter c) {
     }
 
+    /** One of them has burst. */
+    public void bursts(IGoByJake.forlornfossil.entity.Critter c) {
+    }
+
     public void bitten(IGoByJake.forlornfossil.entity.Critter by, float amount) {
         take(amount, null);
     }

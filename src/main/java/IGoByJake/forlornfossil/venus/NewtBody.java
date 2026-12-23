@@ -44,10 +44,12 @@ public final class NewtBody {
                 c.snap = 1.5;
             }
             case "snap" -> {
-                if (stage == 0) {
-                    c.fore = c.hind = 1 - 0.3 * in;
-                    c.head = new Vec3(0, 0.02, 0.35).scale(k);
-                    c.jaw = 0.5 * in;
+                if (stage == 0) {                                   // back on its haunches, chin up, tail going
+                    c.fore = 1 + 0.45 * in;
+                    c.hind = 1 - 0.42 * in;
+                    c.nod = 20 * in;
+                    c.head = new Vec3(0, 0.16 * in, 0.75 - 0.42 * in).scale(k);
+                    c.jaw = 0.9 * in;
                     c.lash = Math.sin(age * 0.9) * 2 * in;
                 } else {
                     c.head = new Vec3(0, 0.08, 1).scale(k);
@@ -58,7 +60,9 @@ public final class NewtBody {
             case "tail" -> {
                 c.swing = side * (stage == 0 ? -46 * in : stage == 1 ? 70 * Math.sin(Math.min(1, t / 7) * Math.PI / 2) : 60 * in);
                 c.lash = side * (stage == 0 ? -4 * in : stage == 1 ? 7 : 2 * in);
-                c.hind = 1 + 0.35 * in;
+                c.hind = 1 + 0.5 * in;
+                c.fore = 1 - 0.3 * in;
+                c.glance = side * -60 * in;                          // looks at you over its shoulder
                 c.snap = stage == 1 ? 2 : 1.2;
             }
             case "tongue" -> {
@@ -70,7 +74,10 @@ public final class NewtBody {
             }
             case "skitter" -> {
                 c.head = new Vec3(0, -0.04, 0.85).scale(k);
-                c.fore = c.hind = 1 - 0.14 * in;
+                c.fore = 1 - (stage == 0 ? 0.45 : 0.14) * in;       // chest down, rump up, treading: here it comes
+                c.hind = 1 + (stage == 0 ? 0.35 : -0.14) * in;
+                if (stage == 0) c.swing = 12 * Math.sin(t * 0.9) * in;
+                c.jaw = stage == 0 ? 0.6 * in : 0.3;
                 c.lash = Math.sin(age * 0.5) * 3 * in;
                 c.glance = Math.sin(age * 0.5) * 12 * in;
             }
@@ -95,8 +102,30 @@ public final class NewtBody {
                 c.jaw = stage == 1 ? 0.45 : 0.05;
                 c.lash = Math.sin(age * 0.3) * 2;
             }
+            case "spray" -> {                                       // hangs its head down and lets go
+                gape(c, in, age, k);
+                c.head = new Vec3(0.12 * Math.sin(age * 0.3), 0.5 * in, 0.6).scale(k);
+                c.nod = 62 * in;
+                c.jaw = 1.2 * in;
+                c.snap = 1.3;
+            }
+            case "drop" -> {
+                if (stage == 0) {                                   // the front of it lets go first
+                    double q = Mth.clamp((t - 24) / 22, 0, 1);
+                    c.fore = 1 + 0.9 * q * (0.85 + 0.15 * Math.sin(age * 0.5));
+                    c.head = new Vec3(0, 0.3 * q, 0.75).scale(k);
+                    c.nod = 40 * q;
+                    c.jaw = 0.8 * q;
+                    c.lash = Math.sin(age * 0.7) * 3 * q;
+                } else c.fore = c.hind = 1 - 0.45 * in;
+            }
             case "leap" -> {
-                if (stage == 0) c.fore = c.hind = 1 - 0.4 * in;
+                if (stage == 0) {
+                    c.fore = c.hind = 1 - 0.5 * in;
+                    c.nod = 14 * in;
+                    c.lash = Math.sin(age * 0.9) * 3 * in;
+                    c.swing = 9 * Math.sin(t * 0.8) * in;
+                }
                 else if (stage == 1) {
                     c.air = true;
                     c.stretch = 1 - 1.6 * p;

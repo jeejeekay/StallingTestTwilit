@@ -189,6 +189,7 @@ class Model:
                 seed = zlib.crc32(f'{self.name}/{p.name}/{n}/{face}'.encode())
                 if p.first(): import oldpaint; tone = oldpaint.paint_face(w, h, c['mat'], c['style'], face, seed, cracks); rgb = oldpaint.shade(c['mat'], tone)
                 else: tone = paint_face(w, h, c['mat'], c['style'], face, seed, cracks); rgb = shade(c['mat'], tone)
+                if c['style'] == 'patched' and min(w, h) >= 4: rgb, lit = patches(rgb, w, h, seed); glow[y:y+h, x:x+w][lit] = np.concatenate([rgb[lit] * .55, np.full((lit.sum(), 1), 255)], 1)
                 img[y:y+h, x:x+w, :3] = rgb; img[y:y+h, x:x+w, 3] = 255
                 if c['mat'] in EMISSIVE:
                     glow[y:y+h, x:x+w, :3] = rgb * SHINE.get(c['mat'], 1); glow[y:y+h, x:x+w, 3] = 255
@@ -373,8 +374,14 @@ def paint_face(w, h, mat, style, face, seed, cracks):
     elif mat == 'sculk':
         t = 2.3 + (smooth_noise(rng, w, h, 4) - .5) * 2.2
         for px, py in zip(rng.integers(0, max(1, w - 1), max(1, w * h // 70)), rng.integers(0, h, max(1, w * h // 70))): t[py:py+1, px:px+2] = 6
-    if style and not side and min(w, h) >= 4: t = STYLES[style](t, w, h, x, y)
+    if style in STYLES and not side and min(w, h) >= 4: t = STYLES[style](t, w, h, x, y)
     return t
+
+
+def patches(rgb, w, h, seed, mat='toxic'):
+    """A fire salamander's coat: ragged bright patches on a dark skin, each with a dark line round it."""
+    rng = np.random.default_rng(seed + 1); n = smooth_noise(rng, w, h, 5) + (smooth_noise(rng, w, h, 2) - .5) * .25; on, rim = n > .62, (n > .54) & (n <= .62)
+    out = rgb.copy(); out[rim] = out[rim] * .55; out[on] = shade(mat, 1.2 + (n - .62) * 9)[on]; return out, on
 
 
 def eyespot(t, w, h, x, y):

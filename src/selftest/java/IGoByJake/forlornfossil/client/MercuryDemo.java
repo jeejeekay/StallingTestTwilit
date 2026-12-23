@@ -2,7 +2,6 @@ package IGoByJake.forlornfossil.client;
 
 import IGoByJake.forlornfossil.MercuryTest;
 import IGoByJake.forlornfossil.entity.Prop;
-import IGoByJake.forlornfossil.mercury.Kilnback;
 import IGoByJake.forlornfossil.mercury.Ram;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -71,42 +70,5 @@ final class MercuryDemo {
             Vec3 at = s.d(4, 0, 0);
             b.other().moveTo(at.x, at.y, at.z);
         }, s.d(0, 0, 9), s.d(0, 5, 9), s.d(2, 1, 0), 40, 28, 3);
-    }
-
-    static void kilnback() {
-        Stage<Kilnback> s = new Stage<>("kiln", MercuryTest.K);
-        s.keeps = true;
-        s.open(s.d(0, 17, 26), s.d(-6, 3, 19), s.d(-5, 4, 9), 5);
-        Vec3 mid = s.d(0, 2, 0);
-        s.act("10_crawl", 0, "", null, s.d(0, 0, 14), s.d(-11, 9, 13), s.d(0, 1, 3), 40, 34, 2);
-        s.act("11_spit", 0, "spit", null, s.d(0, 0, 11), s.d(-9, 5, 10), s.d(0, 2, 4), 20, 9, 5);
-        s.act("12_bite", 0, "bite", null, s.d(0, 0, 5), s.d(-7, 4, 6), s.d(0, 1.5, 2), 13, 4, 5);
-        s.act("13_slam", 0, "slam", null, s.d(0, 0, 7), s.d(-10, 6, 11), mid, 22, 5, 5);
-        s.act("14_spin", 0, "spin", null, s.d(0, 0, 10), s.d(-11, 13, 17), s.d(0, 0, 3), 22, 9, 8);
-        s.then("14_spin_maze", 130, p -> Demo.look(p, s.d(0, 24, 19), s.d(0, 0, 2)));
-        s.then("14_spin_over_0", 60, p -> {
-            s.boss.endMove();
-            Demo.look(p, s.boss.position().add(-6, 5, 6), s.boss.position().add(0, 1, 0));
-        });
-        for (int i = 1; i < 5; i++) s.then("14_spin_over_" + i, 24, p -> {
-            s.boss.endMove();
-            Demo.look(p, s.boss.position().add(-6, 5, 6), s.boss.position().add(0, 1, 0));
-        });
-        s.act("15_steam", 0, "steam", null, s.d(5, 0, 3), s.d(-3, 9, 14), mid, 24, 12, 4);
-        s.act("16_bellows", 1, "bellows", null, s.d(0, 0, 10), s.d(-9, 5, 10), s.d(0, 2, 5), 40, 14, 5);
-        s.then("17_valve_0", 14, p -> {
-            s.boss.endMove();
-            Prop v = p.serverLevel().getEntitiesOfClass(Prop.class, s.boss.getBoundingBox().inflate(40), q -> q.kind() == Prop.Kind.VENT).stream().findFirst().orElse(null);
-            if (v == null) return;
-            v.state(1);
-            v.hurt(p.damageSources().mobAttack((LivingEntity) s.bait), 1);
-            Demo.look(p, v.position().add(-5, 4, 6), v.position().add(0, 2.5, 0));
-        });
-        s.then("17_valve_1", 14, p -> { });
-        s.act("18_quenched", 1, "quenched", null, s.d(0, 0, 10), s.d(-7, 4, 8), mid, 30, 14, 2);
-        s.act("19_crack", 1, "crack", null, s.d(0, 0, 10), s.d(-9, 6, 11), mid, 34, 8, 5);
-        s.act("20_slough", 2, "slough", null, s.d(0, 0, 11), s.d(-8, 7, 12), s.d(0, 0.5, 4), 30, 10, 4);
-        s.act("21_heart", 2, "heart", null, s.d(0, 0, 9), s.d(-8, 5, 10), s.d(0, 1.4, 0), 30, 12, 4);
-        s.act("22_death", 2, "death", null, s.d(0, 0, 9), s.d(-5, 4, 8), s.d(0, 0.6, 0), 44, 28, 3);
     }
 }

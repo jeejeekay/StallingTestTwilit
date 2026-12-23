@@ -42,8 +42,8 @@ public final class ClientSetup {
         lair("selenmoth", ForlornFossil.SELENMOTH, SelenmothGeometry::create, 2.4);
         lair("vesper", ForlornFossil.VESPER, VesperGeometry::create, 2.4);
         lair("halflife", ForlornFossil.HALFLIFE, HalflifeGeometry::create, 1.4);
+        lair("halflife", ForlornFossil.RADAMANDER, HalflifeGeometry::create, 0.9);
         lair("ferrox_azur", ForlornFossil.FERROX_AZUR, FerroxAzurGeometry::create, 1.0);
-        lair("kilnback", ForlornFossil.KILNBACK, KilnbackGeometry::create, 2.2);
         lair("driftback", ForlornFossil.DRIFTBACK, DriftbackGeometry::create, 0.0);
         lair("wreckhermit", ForlornFossil.WRECKHERMIT, WreckhermitGeometry::create, 2.0);
     }
