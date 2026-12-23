@@ -51,7 +51,7 @@ BESTIARY = {
     'ferrox_azur': ('Ferrox and Azur', ('twin_poles', 'Twin Poles', 'Draws in what is near; sneak to throw it off'), [('minecraft:iron_ingot', (24, 48)), ('minecraft:redstone', (12, 24)), ('minecraft:lapis_lazuli', (12, 24))],
         'lodeyard', 'lode_yard', 'Lode Yard', 'Stand between them. Then do not', air(0x141420, 0x12121C, 0x3A3A5A, 0x0A0A14, 0x6A6A80, 'white_ash', 0.002, 'ambient.basalt_deltas.loop', 0.5),
         lies('buried', 44, ['?alexscaves:magnetic_caves', '?ad_astra:mercury_deltas'], 30, 733901825), ('Opposites Attract', 'Introduce Ferrox to Azur')),
-    'kilnback': ('Kilnback', ('kiln_heart', 'Kiln Heart', 'Still hot enough to breathe on something'), [('minecraft:basalt', (32, 64)), ('minecraft:magma_cream', (8, 16)), ('minecraft:blaze_powder', (8, 16))],
+    'kilnback': ('Kilnback', ('kiln_heart', 'Kiln Heart', 'Throws a fan of slag that goes on burning'), [('minecraft:basalt', (32, 64)), ('minecraft:magma_cream', (8, 16)), ('minecraft:blaze_powder', (8, 16))],
         'slagworks', 'slag_works', 'Slag Works', 'Five valves in the floor. Lead it over them', air(0x2A1008, 0x24120C, 0x6A3A2A, 0x1A0A06, 0x8A5A3A, 'ash', 0.03, 'ambient.basalt_deltas.loop', 2.0),
         lies('ground', 0, ['?ad_astra:mercury_deltas', '?quicreate:mercury_shattered_rift'], 32, 206637184), ('Put a Lid on It', 'Quench the Kilnback three times')),
 }

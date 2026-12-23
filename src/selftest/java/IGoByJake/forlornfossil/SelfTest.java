@@ -55,6 +55,11 @@ public final class SelfTest {
     private record Step(String name, Runnable start, BooleanSupplier until, int most) {
     }
 
+    /** Only says something when it is wrong. */
+    static void check0(String what, boolean ok) {
+        if (!ok) check(what, false, "");
+    }
+
     static void check(String name, boolean ok, String detail) {
         LINES.add((ok ? "PASS " : "FAIL ") + name + (detail.isEmpty() ? "" : "  (" + detail + ")"));
         System.out.println("[selftest] " + LINES.get(LINES.size() - 1));
@@ -85,6 +90,9 @@ public final class SelfTest {
                 all.put("perigee", SkyTest::perigee);
                 all.put("sporestag", VenusTest::sporestag);
                 all.put("halflife", VenusTest::halflife);
+                all.put("meridian", MercuryTest::meridian);
+                all.put("rams", MercuryTest::rams);
+                all.put("kilnback", MercuryTest::kilnback);
                 still();
                 if (all.keySet().containsAll(List.of(only.split("_")))) for (String one : only.split("_")) all.get(one).run();
                 else all.values().forEach(Runnable::run);
