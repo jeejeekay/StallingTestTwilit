@@ -96,11 +96,13 @@ Pale, soft, as big as a house, and helpless before a light. The light is in a cl
 She drops the **Moonlit Antenna**.
 
 ## Dire Mole
-A mole as big as a cart, standing in the ground to its waist. It is blind.
+What the underzealots of the Forlorn Hollows pray to: black, hooded, red at every hem, sunk in the ground to its waist, with no face but a mouth and a wreath of arms. Its cave is their shrine.
 - **It feels footsteps.** Its hands go where it last felt you, so sneak or stand still and it digs in the wrong place. Not for long.
-- **Then it smells for you.** Up goes its nose, and what you smell of runs to it through the air, in a colour of your own. When it has you its head whips round, and what follows is the worst it has: after you under the floor, a barrage of earth, or four heaps of which only the last is the mole.
-- **The stone bells** undo it from the first sniff until that blow lands, also while it tunnels: ring one and it comes up dazed. At any other time a bell is only a noise. A bell that has worked is dull for a while; use another.
-- The bank of earth it pushes at you can be jumped. What it throws stays lying, and you can stand on it. If it comes up under nobody, its whole belly is out.
+- **Then it smells for you, and keeps the scent.** A thread in a colour of your own runs from you to its nose, the arms stand open, and there is an eye between them. Now it always knows where you are, and does the worst it can: after you under the floor, a barrage of earth, four heaps of which only the last is the mole.
+- **Strike the eye** and the thread breaks. It has to do without its nose for a good while.
+- **The rite.** Underzealots (the real ones, when Alex's Caves is installed) come up in a ring, kneel and call, and something reaches down out of the dark, once for each of them still praying. Kill them all, ring a bell or strike the eye.
+- **The stone bells** daze it while it smells, while it tunnels after you, and during the rite. At any other time a bell is only a noise. A bell that has worked is dull for a while; use another.
+- The bank of earth it pushes at you can be jumped. What it throws stays lying, and you can stand on it.
 
 It drops the **Star Nose**.
 

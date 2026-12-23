@@ -64,6 +64,8 @@ public class DireMole extends Quarry {
     private static final int HEAD = 0, CHEST = 1, BELLY = 2, HAND = 3, NOSE = 5;
     /** Ticks it cannot smell after a blow to the eye, and how hard that has to be, in one or in several. */
     private static final int NUMB = 480;
+    /** How high over the altar the dark gathers when it is called. */
+    private static final double DARK = 11.5;
     private static final float SORE = 7;
     private static final EntityDataAccessor<Boolean> SCENTED = SynchedEntityData.defineId(DireMole.class, EntityDataSerializers.BOOLEAN);
 
@@ -904,7 +906,7 @@ public class DireMole extends Quarry {
         }
 
         private Vec3 over() {
-            return boss.middle().add(0, 7.5, 0);
+            return boss.middle().add(0, DARK, 0);
         }
 
         @Override
@@ -945,7 +947,7 @@ public class DireMole extends Quarry {
                 }
                 if (t > 14 && (t + m.getId()) % 5 == 0) boss.level().broadcastEntityEvent(m, (byte) 61);
             }
-            boss.burst(new Mote(0x0A0608, 6F, 18), over(), 9, 1.7, 0.05);
+            boss.burst(new Mote(0x0A0608, 5F, 18), over(), 12, 1.6, 0.04);
             boss.burst(ParticleTypes.LARGE_SMOKE, over(), 4, 1.5, 0.02);
             if (t % 60 == 30) boss.say(Pack.sound("alexscaves:underzealot_chant", SoundEvents.EVOKER_CAST_SPELL), 3F, 0.8F);
             int beat = t % MoleBody.TOLL;
@@ -964,12 +966,12 @@ public class DireMole extends Quarry {
 
     /** Something comes down out of the dark there, and takes hold of the ground. */
     private void reaches(Vec3 to) {
-        Vec3 at = floor(inside(to, 0.5)), top = middle().add(0, 7.5, 0);
+        Vec3 at = floor(inside(to, 0.5)), top = middle().add(0, DARK, 0);
         Field.warn(this, at, 1.5, 22).ends(() -> {
-            for (int i = 0; i <= 26; i++) {
-                double p = i / 26.0;
+            for (int i = 0; i <= 40; i++) {
+                double p = i / 40.0;
                 Vec3 q = top.lerp(at, p).add(Math.sin(p * 7) * 0.5 * (1 - p), Math.sin(Math.PI * p) * 1.6, Math.cos(p * 7) * 0.5 * (1 - p));
-                burst(new Mote(i % 4 == 0 ? 0x4A0806 : 0x0A0608, (float) (6 - 3.4 * p), 12), q, 2, 0.1, 0.01);
+                burst(new Mote(i % 4 == 0 ? 0x4A0806 : 0x0A0608, (float) (3.4 - 1.8 * p), 12), q, 2, 0.12, 0.01);
             }
             burst(new Mote(0x9C1108, 2.6F, 12), at.add(0, 0.3, 0), 22, 0.7, 0.2);
             spray(at.add(0, 0.3, 0), 16, 0.6, 0.25);
