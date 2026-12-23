@@ -1,0 +1,150 @@
+[05:07:32] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [forge] Found status: OUTDATED Current: 47.4.29 Target: 47.4.32
+[05:07:32] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [ad_astra] Starting version check at https://api.modrinth.com/updates/3ufwT9JF/forge_updates.json
+[05:07:32] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [ad_astra] Found status: UP_TO_DATE Current: 1.15.21 Target: null
+[05:07:34] [main/INFO] [mojang/YggdrasilAuthenticationService]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[05:07:34] [main/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/StallingTestTwilit/StallingTestTwilit/build/moddev/artifacts/forge-1.20.1-47.4.29.jar%23143!/assets/.mcassetsroot' uses unexpected schema
+[05:07:34] [main/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/StallingTestTwilit/StallingTestTwilit/build/moddev/artifacts/forge-1.20.1-47.4.29.jar%23143!/data/.mcassetsroot' uses unexpected schema
+[05:07:34] [main/ERROR] [minecraft/DedicatedServerProperties]: No key layers in MapLike[{}]
+[05:07:35] [main/INFO] [minecraft/RecipeManager]: Loaded 14 recipes
+[05:07:36] [main/INFO] [minecraft/AdvancementList]: Loaded 1852 advancements
+[05:07:37] [Server thread/INFO] [minecraft/DedicatedServer]: Starting minecraft server version 1.20.1
+[05:07:37] [Server thread/INFO] [minecraft/DedicatedServer]: Loading properties
+[05:07:37] [Server thread/INFO] [minecraft/DedicatedServer]: Default game type: SURVIVAL
+[05:07:37] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
+[05:07:37] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on *:25565
+[05:07:37] [Server thread/INFO] [minecraft/ServerConnectionListener]: Using epoll channel type
+[05:07:37] [Server thread/WARN] [minecraft/DedicatedServer]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[05:07:37] [Server thread/WARN] [minecraft/DedicatedServer]: The server will make no attempt to authenticate usernames. Beware.
+[05:07:37] [Server thread/WARN] [minecraft/DedicatedServer]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[05:07:37] [Server thread/WARN] [minecraft/DedicatedServer]: To change this, set "online-mode" to "true" in the server.properties file.
+[05:07:37] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
+[05:07:37] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
+[05:07:37] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringBlockEntities was corrected from null to its default, false. 
+[05:07:37] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
+[05:07:37] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
+[05:07:37] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
+[05:07:37] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
+[05:07:37] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.permissionHandler was corrected from null to its default, forge:default_handler. 
+[05:07:37] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.advertiseDedicatedServerToLan was corrected from null to its default, true. 
+[05:07:37] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.useItemWithDurationZero was corrected from null to its default, false. 
+[05:07:37] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world"
+[05:07:38] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[05:07:38] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[05:07:38] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[05:07:39] [Worker-Main-3/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 15%
+[05:07:39] [Worker-Main-3/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 40%
+[05:07:40] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 84%
+[05:07:40] [Server thread/INFO] [minecraft/LoggerChunkProgressListener]: Time elapsed: 2133 ms
+[05:07:40] [Server thread/INFO] [minecraft/DedicatedServer]: Done (2.854s)! For help, type "help"
+[05:07:40] [Server thread/INFO] [ne.mi.ga.ForgeGameTestHooks/]: Enabled Gametest Namespaces: []
+[05:07:40] [Server thread/INFO] [ne.mi.se.pe.PermissionAPI/]: Successfully initialized permission handler forge:default_handler
+[selftest] PASS recipes load
+[selftest] PASS advancements load
+[selftest] PASS Ad Astra is here
+[05:07:51] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:boneyard" at 600, 80, 8
+[selftest] PASS moon puts together a boneyard, with one boss in it  ([(600.5, 51.0, 8.5) under 110])
+Finalizing energy block registration
+Finalizing fluid block registration
+[05:08:02] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:sculk_warren" at 900, 80, 8
+[selftest] PASS moon puts together a sculk_warren, with one boss in it  ([(904.5, 74.0, 8.5) under 106])
+[selftest] PASS selenmoth: arena blocks  (14182)
+[selftest] PASS selenmoth: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS selenmoth: the world knows its structure  (0 ticks)
+[selftest] PASS selenmoth: wakes and takes off  (104 ticks)
+[selftest] PASS selenmoth: with no light anywhere she is hardly there  (0 ticks)
+[selftest] PASS selenmoth: eight lamps  (8)
+[selftest] PASS selenmoth: a lamp brings her to it, down where you can reach  (45 ticks)
+[selftest] PASS selenmoth: put it out under her and she drops  (48 ticks)
+[selftest] PASS selenmoth: on the ground she takes half as much again  (0 ticks)
+[selftest] PASS selenmoth: let her drink one dry and you will know it  (178 ticks)
+[selftest] PASS selenmoth: motes hang in the air and then come  (30 ticks)
+[selftest] PASS selenmoth: one beat of her wings puts out every light  (27 ticks)
+[selftest] PASS selenmoth: light breaks off an ambush  (13 ticks)
+[selftest] PASS selenmoth: a cocoon left alone opens  (204 ticks)
+[selftest] PASS selenmoth: every move runs to its end  (805 ticks)
+[selftest] PASS selenmoth: it can be killed  (26 ticks)
+[selftest] PASS selenmoth: it ends, leaves its prize, and its room is put right  (130 ticks)
+[selftest] PASS selenmoth: chooses for itself, all through the fight  (2000 ticks)
+[selftest] PASS selenmoth: chosen  (ambush beams cocoon dust eclipse moonfall motes spiral wake; 7208 degrees over 708 blocks, back bent up to 0, most in one tick 24.9)
+[selftest] PASS selenmoth: its own choices  (0 ticks)
+[selftest] PASS selenmoth: left alone, it goes home, heals and sleeps  (201 ticks)
+[selftest] PASS meridian: arena blocks  (11432)
+[selftest] PASS meridian: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS meridian: the world knows its structure  (0 ticks)
+[selftest] PASS meridian: wakes, and there are six mirrors  (84 ticks)
+[selftest] PASS meridian: plates turn a blade  (0 ticks)
+[selftest] PASS meridian: a mirror sends its beam where it is turned  (0 ticks)
+[selftest] PASS meridian: its own light bursts the plates  (48 ticks)
+[selftest] PASS meridian: without them it bleeds  (7 ticks)
+[selftest] PASS meridian: splinters can be sent back  (0 ticks)
+[selftest] PASS meridian: strike it while it waits and it answers  (9 ticks)
+[selftest] PASS meridian: the hands of the dial go round  (106 ticks)
+[selftest] PASS meridian: four of it, and the real one can be told by hitting it  (36 ticks)
+[selftest] PASS meridian: every move runs to its end  (1201 ticks)
+[selftest] PASS meridian: it can be killed  (26 ticks)
+[selftest] PASS meridian: it ends, leaves its prize, and its room is put right  (104 ticks)
+[selftest] PASS meridian: chooses for itself, all through the fight  (2000 ticks)
+[selftest] PASS meridian: chosen  (beam dial glass lunge mirage parry reap riposte shatter vault wake web; 3616 degrees over 104 blocks, back bent up to 0, most in one tick 18.0)
+[selftest] PASS meridian: its own choices  (0 ticks)
+[selftest] PASS meridian: left alone, it goes home, heals and sleeps  (201 ticks)
+[selftest] PASS tuskfall: arena blocks  (24246)
+[selftest] PASS tuskfall: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS tuskfall: the world knows its structure  (0 ticks)
+[selftest] PASS tuskfall: wakes, and three blocks lie about  (98 ticks)
+[selftest] PASS tuskfall: the pale one gets up and comes for you  (0 ticks)
+[selftest] PASS tuskfall: the one in the coat goes for the mammoth  (20 ticks)
+[selftest] PASS tuskfall: for the calf it forgets you  (18 ticks)
+[selftest] PASS tuskfall: and sends it off  (109 ticks)
+[selftest] PASS tuskfall: chip at the glacier and a lump comes down  (18 ticks)
+[selftest] PASS tuskfall: throws one, and it lands with somebody in it  (43 ticks)
+[selftest] PASS tuskfall: behind a block the wind does not find you  (76 ticks)
+[selftest] PASS tuskfall: in the open it does  (41 ticks)
+[selftest] PASS tuskfall: picks you up  (20 ticks)
+[selftest] PASS tuskfall: frost comes up in spokes  (29 ticks)
+[selftest] PASS tuskfall: runs its tusks into the ice  (78 ticks)
+[selftest] PASS tuskfall: at the last it sheds the lot, and a tusk  (12 ticks)
+[selftest] PASS tuskfall: every move runs to its end  (1373 ticks)
+[selftest] PASS tuskfall: it can be killed  (16 ticks)
+[selftest] PASS tuskfall: it ends, leaves its prize, and its room is put right  (124 ticks)
+[selftest] PASS tuskfall: chooses for itself, all through the fight  (2400 ticks)
+[selftest] PASS tuskfall: chosen  (blizzard charge daze heave meet shed stampede stomp stuck trumpet wake; 2284 degrees over 298 blocks, back bent up to 35, most in one tick 7.0)
+[selftest] PASS tuskfall: its own choices  (0 ticks)
+[selftest] PASS tuskfall: left alone, it goes home, heals and sleeps  (201 ticks)
+[selftest] PASS tuskfall: numbers  (slid 0.000000, 2382 degrees over 317 blocks, 479 steps, back bent up to 35, most in one tick 7.0)
+[selftest] PASS tuskfall: it walks: feet that are down never slid, and it bends as it turns  (0 ticks)
+[05:08:20] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[05:08:20] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[05:08:20] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[05:08:22] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:earth_orbit
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury_orbit
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio_orbit
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus_orbit
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars_orbit
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon_orbit
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (earth_orbit): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury_orbit): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio_orbit): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus_orbit): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars_orbit): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon_orbit): All chunks are saved
+[05:08:24] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798002433202.json
+
+BUILD SUCCESSFUL in 1m 12s
+8 actionable tasks: 4 executed, 4 up-to-date
