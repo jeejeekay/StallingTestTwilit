@@ -93,6 +93,7 @@ public final class SelfTest {
                 all.put("meridian", MercuryTest::meridian);
                 all.put("rams", MercuryTest::rams);
                 all.put("kilnback", MercuryTest::kilnback);
+                all.put("tuskfall", GlacioTest::tuskfall);
                 still();
                 if (all.keySet().containsAll(List.of(only.split("_")))) for (String one : only.split("_")) all.get(one).run();
                 else all.values().forEach(Runnable::run);
