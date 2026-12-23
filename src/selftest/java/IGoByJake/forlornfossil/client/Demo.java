@@ -136,10 +136,16 @@ public final class Demo {
         throw new IllegalStateException(id);
     }
 
+    /** The test before this may have beaten what lived here: build the place again. */
+    private static void again(ServerPlayer p, String arena, Vec3 at) {
+        p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack().withLevel(p.serverLevel()).withPosition(at), "forlornfossil arena " + arena);
+    }
+
     private static void smeltcoil() {
         shot("30_shelf", 120, p -> {
             p.setGameMode(GameType.SPECTATOR);
             look(p, s(0, 14, 34), s(0, 0, 0));
+            if (p.serverLevel().getEntitiesOfClass(IGoByJake.forlornfossil.smeltcoil.Smeltcoil.class, AABB.ofSize(s(0, 0, 0), 80, 60, 80)).isEmpty()) again(p, "smeltcoil", s(0, 0, 0));
         });
         shot("31_shelf_ground", 30, p -> look(p, s(-3, 1.8, 24), s(3, 1.5, 0)));
         shot("32_rising", 58, p -> {
@@ -229,6 +235,7 @@ public final class Demo {
             p.setGameMode(GameType.SPECTATOR);
             p.serverLevel().setDayTime(6000);
             look(p, k(0, 17, 33), k(0, 0, 0));
+            if (p.serverLevel().getEntitiesOfClass(IGoByJake.forlornfossil.cratersting.Cratersting.class, AABB.ofSize(k(0, 0, 0), 80, 60, 80)).isEmpty()) again(p, "cratersting", k(0, 0, 0));
         });
         shot("61_asleep", 40, p -> look(p, k(-5, 3, 8), k(0, 0.8, 0)));
         shot("62_waking_0", 44, p -> {
