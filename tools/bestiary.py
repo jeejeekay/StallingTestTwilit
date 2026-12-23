@@ -392,9 +392,46 @@ def tuskfall():
     return m
 
 
-ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry', sporestag: 'SporestagGeometry', halflife: 'HalflifeGeometry', meridian: 'MeridianGeometry', ferrox_azur: 'FerroxAzurGeometry', kilnback: 'KilnbackGeometry', tuskfall: 'TuskfallGeometry'}
+
+def driftback():
+    """The ends of a turtle the size of an island. Drawn twice as large as it is made."""
+    m = Model('driftback', (512, 512)); r = m.root; T, S = 'turtle', 'shellrock'
+    # a snapping turtle: hooked beak, heavy brows, spikes under the chin
+    q = r.part('head'); q.box(-11, -9, -12, 22, 15, 26, T).part('hd_o', (0, -1, 0), (0, 0, 45)).box(-10, -10, -9, 20, 20, 20, T); q.box(-9, -8, -24, 18, 12, 14, T).part('hd_beak', (0, -4, -22), (16, 0, 0)).box(-7, -4, -8, 14, 9, 10, 'ivory').part('hd_hook', (0, 3, -6), (34, 0, 0)).box(-3, -2, -5, 6, 9, 5, 'ivory')
+    q.box(-8, 3.4, -23, 16, 2, 12, 'ivory')
+    for s, n in SIDES:
+        q.part(f'hd_brow{n}', (s*9, -9, -9), (6, s*8, s*24)).box(-4, -3, -9, 8, 5, 16, S).part(f'hd_sp{n}', (0, -2, 4), (-40, 0, 0)).box(-1.5, -7, -1.5, 3, 8, 3, S)
+        q.box(9.6 if s > 0 else -11.6, -6, -12, 2, 5, 6, 'lantern'); q.part(f'hd_cheek{n}', (s*11, 1, 3), (0, s*-14, 0)).box(-2, -5, -6, 4, 11, 12, T)
+    for i in range(3): q.part(f'hd_cr{i}', (0, -11, -2 + i*7), (-30, 0, 0)).box(-2, -6 + i, -2, 4, 8, 4, S)
+    q = r.part('jaw'); q.box(-9, -1, -25, 18, 6, 32, T).box(-7, -2.4, -24, 14, 2, 24, 'blood').part('jw_hook', (0, -1, -24), (-26, 0, 0)).box(-3, -5, -3, 6, 7, 5, 'ivory')
+    for s, n in SIDES: q.box(6.6 if s > 0 else -8.6, -3.4, -24, 2, 3, 18, 'ivory'); q.part(f'jw_b{n}', (s*5, 5, -8), (30, 0, s*-12)).box(-1, 0, -1, 2, 8, 2, T)
+    r.part('lure').box(-2, -2, -6, 4, 4, 8, 'lantern')
+    q = r.part('neck'); q.box(-8, -8, -15, 16, 16, 17, T).part('nk_o', rot=(0, 0, 45)).box(-8, -8, -14, 16, 16, 15, T); q.box(-5, -11, -12, 10, 4, 9, S).part('nk_s', (0, -10, -7), (-28, 0, 0)).box(-2, -7, -2, 4, 8, 4, S)
+    for s, n in SIDES: q.part(f'nk_f{n}', (s*8, 4, -7), (0, 0, s*-20)).box(-2, 0, -4, 4, 8, 7, T)
+    q = r.part('flipper_arm'); q.box(-7, -7, -40, 14, 14, 43, T).part('fa_o', rot=(0, 0, 45)).box(-7, -7, -38, 14, 14, 40, T)
+    for i in range(3): q.box(-6, -9.6, -34 + i*12, 12, 3, 9, S)
+    for s, n in SIDES:
+        q = r.part(f'flipper_{n}'); q.box(-6, -4, -30, 12, 8, 32, T); q.box(-5, -2.5, -74, 10, 5, 46, T)
+        a = (5, 16) if s > 0 else (-16, -5)      # the blade trails behind the bone
+        q.box(a[0], -2, -36, 11, 4, 34, T).box(a[0], -1.5, -60, 9, 3, 25, T).box(a[0] if s > 0 else -11, -1, -72, 6, 2, 13, T)
+        for i in range(5): q.box(-4, -5.4 + i*.4, -10 - i*12, 8, 2, 9, S)
+        for i in range(3): q.part(f'fl_c{n}{i}', (s*-5, 0, -40 - i*14), (0, s*36, 0)).box(-1.5, -1.5, -9, 3, 3, 10, 'ivory')
+    q = r.part('tail'); q.box(-6, -5, -13, 12, 10, 15, T).part('tl_o', rot=(0, 0, 45)).box(-5.4, -5.4, -12, 11, 11, 13, T); q.part('tl_s', (0, -6, -5), (-26, 0, 0)).box(-1.5, -9, -3, 3, 11, 7, S)
+    for s, n in SIDES: q.part(f'tl_s{n}', (s*5, -4, -6), (-20, 0, s*46)).box(-1, -5, -2, 2, 7, 4, S)
+    q = r.part('tail_tip'); q.box(-5, -4, -16, 10, 8, 18, T).part('tt_c', (0, 0, -16), (0, 45, 0)).box(-6, -5, -6, 12, 10, 12, S)
+    for i in range(4): q.part(f'tt_{i}', (0, 0, -16), (0, 0, i*90 + 45)).part(f'tt_a{i}', (0, -6, 0), (-24, 0, 0)).box(-1.5, -8, -1.5, 3, 9, 3, 'ivory')
+    # the rim: each plate laps the next
+    q = r.part('scute'); q.box(-24, -4, -38, 48, 7, 44, S).box(-19, -7, -30, 38, 4, 32, S).box(-13, -9, -22, 26, 3, 20, S).part('sc_e', (0, 0, -36), (14, 0, 0)).box(-20, -3, -10, 40, 6, 12, S)
+    q = r.part('scute_horn'); q.box(-24, -4, -38, 48, 7, 44, S).box(-19, -7, -30, 38, 4, 32, S).part('sh_a', (0, -6, -16), (-34, 0, 0)).box(-9, -14, -8, 18, 17, 16, S).part('sh_b', (0, -13, 0), (-14, 0, 0)).box(-6, -11, -5, 12, 13, 11, S).part('sh_c', (0, -10, 0), (-14, 0, 0)).box(-3, -9, -3, 6, 11, 6, 'ivory')
+    q.part('sh_e', (0, 0, -36), (14, 0, 0)).box(-20, -3, -10, 40, 6, 12, S)
+    q = r.part('charm'); q.box(-9, -9, -4, 18, 18, 5, S).box(-6, -6, -7, 12, 12, 4, S).box(-3, -3, -9, 6, 6, 3, 'lantern')
+    for i in range(6): q.part(f'cm_{i}', rot=(0, 0, i*60)).box(-4, -13, -2, 8, 6, 3, T)
+    return m
+
+
+ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry', sporestag: 'SporestagGeometry', halflife: 'HalflifeGeometry', meridian: 'MeridianGeometry', ferrox_azur: 'FerroxAzurGeometry', kilnback: 'KilnbackGeometry', tuskfall: 'TuskfallGeometry', driftback: 'DriftbackGeometry'}
 DARK = (selenmoth,)      # these also come in the dark
 SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture
-CHARMS = {'kilnback': (35, 24, .8, (0, 0, 0), 0), 'ferrox_azur': (0, 4, .66, (0, -6, 0), 0), 'halflife': (35, 24, .82, (0, 0, 0), 0), 'sporestag': (30, -62, .5, (0, 0, -9), 0)}
+CHARMS = {'driftback': (24, -62, .62, (0, 0, -4), 0), 'kilnback': (35, 24, .8, (0, 0, 0), 0), 'ferrox_azur': (0, 4, .66, (0, -6, 0), 0), 'halflife': (35, 24, .82, (0, 0, 0), 0), 'sporestag': (30, -62, .5, (0, 0, -9), 0)}

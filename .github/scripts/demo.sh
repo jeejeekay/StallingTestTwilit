@@ -26,7 +26,18 @@ export DISPLAY=:99
 sleep 2
 timeout 1700 ./gradlew runDemoClient --console=plain > "$RUNNER_TEMP/demo-run.log" 2>&1 &
 pid=$!
-for i in $(seq 1 175); do sleep 10; kill -0 $pid 2>/dev/null || break; [ "$i" = 30 ] && import -window root "$OUT/at-5-minutes.png" 2>/dev/null; done
+# no new picture for two minutes means it is stuck: say where, and go on
+last=0; still=0
+for i in $(seq 1 175); do
+  sleep 10; kill -0 $pid 2>/dev/null || break
+  now=$(ls run/demo/screenshots 2>/dev/null | wc -l); if [ "$now" = "$last" ]; then still=$((still + 1)); else still=0; last=$now; fi
+  [ "$i" = 30 ] && import -window root "$OUT/at-5-minutes.png" 2>/dev/null
+  if [ "$still" -ge 12 ] && [ "$now" -gt 0 ] || [ "$still" -ge 30 ]; then
+    import -window root "$OUT/stuck.png" 2>/dev/null
+    for j in $(pgrep -f 'java.*(demo|Demo)'); do jstack "$j" 2>/dev/null | grep -A28 -E '"(Render|Server) thread' ; done > "$OUT/stuck.txt"
+    pkill -f runDemoClient; pkill -9 -f 'java.*demo'; break
+  fi
+done
 tail -120 "$RUNNER_TEMP/demo-run.log" > "$OUT/demo-run.log"
 grep -nE "forlornfossil|Exception|ERROR|FATAL|Caused by|WARN" "$RUNNER_TEMP/demo-run.log" | head -150 > "$OUT/demo-notable.log"
 for f in run/demo/screenshots/*.png; do [ -f "$f" ] && convert "$f" -quality 88 "$OUT/shots/$(basename "${f%.png}").jpg"; done
