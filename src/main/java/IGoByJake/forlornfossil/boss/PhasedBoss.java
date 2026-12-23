@@ -1,6 +1,5 @@
 package IGoByJake.forlornfossil.boss;
 
-import IGoByJake.forlornfossil.top.GearTopEntity;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -33,15 +32,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A boss made of phases, where each phase is beaten by a number of hits on a weak point rather than by wearing down
- * health. Weapons glance off; the key item is the way in. See docs/MAKING-A-BOSS.md.
+ * A boss made of phases, each with its own moves and its own rules for what hurts it. See docs/MAKING-A-BOSS.md.
  */
 public abstract class PhasedBoss extends Monster {
     /** Entity events (sent to clients) that shake the screen: small and big. */
     public static final byte SHAKE = 70, BIG_SHAKE = 71;
 
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(PhasedBoss.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> HITS = SynchedEntityData.defineId(PhasedBoss.class, EntityDataSerializers.INT);
     /** serial << 12 | stage << 8 | move index + 1; the serial makes the same move twice in a row look new. */
     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(PhasedBoss.class, EntityDataSerializers.INT);
 
@@ -96,15 +93,10 @@ public abstract class PhasedBoss extends Monster {
     /** Everyone taking part. */
     public abstract List<LivingEntity> challengers();
 
-    /** The last hit has landed. Play a death scene and then call {@link #finish()}. */
+    /** Its health has run out. Play a death scene and then call {@link #finish()}. */
     protected abstract void beaten();
 
-    /** True for bosses with real health: any weapon hurts them, and phases end at {@link BossPhase#until()}. */
-    public boolean woundable() {
-        return false;
-    }
-
-    /** True while nothing can hurt a woundable boss (out of reach, asleep). */
+    /** True while nothing can hurt it (out of reach, asleep). */
     protected boolean sheltered() {
         return false;
     }
@@ -130,10 +122,6 @@ public abstract class PhasedBoss extends Monster {
 
     public final int phaseIndex() {
         return entityData.get(PHASE);
-    }
-
-    public final int hits() {
-        return entityData.get(HITS);
     }
 
     public final boolean dying() {
@@ -220,7 +208,6 @@ public abstract class PhasedBoss extends Monster {
         build();
         phase().exit();
         entityData.set(PHASE, index);
-        entityData.set(HITS, 0);
         phase().enter();
         entered = true;
         showProgress();
@@ -284,58 +271,32 @@ public abstract class PhasedBoss extends Monster {
 
     // ------------------------------------------------------------------ being hit
 
-    /** A Gear Top came near: works out what it touched and what that does. */
-    public final RamResult rammedBy(GearTopEntity top, LivingEntity rider) {
-        if (dying || !isAlive()) return RamResult.MISS;
-        AABB box = top.getBoundingBox().inflate(0.2);
-        for (RamZone zone : phase().zones()) {
-            if (!zone.box(this).intersects(box)) continue;
-            RamResult result = phase().rammed(zone, top);
-            if (result == RamResult.HIT) hitBy(rider);
-            else if (result == RamResult.CLANG) playSound(SoundEvents.ANVIL_LAND, 0.8F, 0.7F);
-            if (result != RamResult.MISS) return result;
-        }
-        return RamResult.MISS;
-    }
-
-    private void hitBy(LivingEntity rider) {
-        int hits = hits() + 1;
-        entityData.set(HITS, hits);
+    /**
+     * Takes this much health away whatever armour it has, for blows the fight itself deals (running into a wall). Ends
+     * the phase, or starts the death scene, like any other wound.
+     */
+    protected final void take(float amount, @Nullable LivingEntity by) {
+        if (dying) return;
         letHurt = true;                                        // the small wound is for the red flash and to know who did it
         invulnerableTime = 0;
-        hurt(rider instanceof Player p ? damageSources().playerAttack(p) : damageSources().mobAttack(rider), 0.01F);
+        hurt(by instanceof Player p ? damageSources().playerAttack(p) : by != null ? damageSources().mobAttack(by) : damageSources().generic(), 0.01F);
         letHurt = false;
-        setHealth(getMaxHealth());
+        setHealth(Math.max(1, getHealth() - amount));
         level().broadcastEntityEvent(this, BIG_SHAKE);
-        BossPhase<?> phase = phase();
-        phase.onHit(hits);
-        if (hits >= phase.hitsNeeded) {
-            if (phaseIndex() + 1 < phases.size()) setPhase(phaseIndex() + 1);
-            else {
-                dying = true;
-                beaten();
-            }
-        }
+        if (getHealth() <= 1) {
+            dying = true;
+            beaten();
+        } else passPhases();
         showProgress();
     }
 
-    protected final void showProgress() {
-        if (woundable()) {
-            bar.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0, 1));
-            bar.setName(getDisplayName());
-            return;
-        }
-        int all = 0, done = 0;
-        for (int i = 0; i < phases.size(); i++) {
-            all += phases.get(i).hitsNeeded;
-            if (i < phaseIndex()) done += phases.get(i).hitsNeeded;
-        }
-        bar.setProgress(Mth.clamp(1 - (done + hits()) / (float) all, 0, 1));
-        bar.setName(getDisplayName());
+    private void passPhases() {
+        while (!dying && phaseIndex() + 1 < phases.size() && getHealth() <= getMaxHealth() * phase().until()) setPhase(phaseIndex() + 1);
     }
 
-    protected final void barColour(BossEvent.BossBarColor colour) {
-        bar.setColor(colour);
+    protected final void showProgress() {
+        bar.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0, 1));
+        bar.setName(getDisplayName());
     }
 
     protected final void showBar(boolean shown) {
@@ -355,24 +316,20 @@ public abstract class PhasedBoss extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (letHurt || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
-        if (woundable()) return !level().isClientSide && wound(source, amount);
-        if (!level().isClientSide && source.getEntity() != null && amount > 0) {
-            playSound(SoundEvents.SHIELD_BLOCK, 0.7F, 0.6F);     // weapons glance off old bone
-        }
-        return false;
+        return !level().isClientSide && wound(source, amount);
     }
 
     private boolean wound(DamageSource source, float amount) {
         if (dying || sheltered() || source.getEntity() == this || !super.hurt(source, amount)) return false;
-        while (!dying && phaseIndex() + 1 < phases.size() && getHealth() <= getMaxHealth() * phase().until()) setPhase(phaseIndex() + 1);
+        passPhases();
         showProgress();
         return true;
     }
 
-    /** A blow that would kill a woundable boss starts its death scene instead. */
+    /** A blow that would kill it starts its death scene instead. */
     @Override
     public void die(DamageSource source) {
-        if (woundable() && !dying && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (!dying && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
             dying = true;
             beaten();
@@ -512,14 +469,11 @@ public abstract class PhasedBoss extends Monster {
         return best;
     }
 
-    /** Hurts a challenger and throws them (with their Gear Top, if they are on one). */
+    /** Hurts a challenger and throws them. */
     public final boolean strike(LivingEntity who, float damage, Vec3 push) {
         if (!who.hurt(damageSources().mobAttack(this), damage)) return false;
-        if (who.getVehicle() instanceof GearTopEntity top) top.knock(push);
-        else {
-            who.setDeltaMovement(push);
-            who.hurtMarked = true;
-        }
+        who.setDeltaMovement(push);
+        who.hurtMarked = true;
         return true;
     }
 
@@ -547,7 +501,6 @@ public abstract class PhasedBoss extends Monster {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(PHASE, 0);
-        entityData.define(HITS, 0);
         entityData.define(MOVE, 0);
     }
 
@@ -555,14 +508,12 @@ public abstract class PhasedBoss extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Phase", phaseIndex());
-        tag.putInt("Hits", hits());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(PHASE, tag.getInt("Phase"));
-        entityData.set(HITS, tag.getInt("Hits"));
     }
 
     @Override

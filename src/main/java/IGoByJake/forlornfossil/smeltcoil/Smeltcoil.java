@@ -111,7 +111,7 @@ public class Smeltcoil extends PhasedBoss {
         private final double until;
 
         Stretch(String id, double until) {
-            super(Smeltcoil.this, id, 0);
+            super(Smeltcoil.this, id);
             this.until = until;
         }
 
@@ -426,10 +426,6 @@ public class Smeltcoil extends PhasedBoss {
 
     // ------------------------------------------------------------------ being hurt
 
-    @Override
-    public boolean woundable() {
-        return true;
-    }
 
     @Override
     protected boolean sheltered() {

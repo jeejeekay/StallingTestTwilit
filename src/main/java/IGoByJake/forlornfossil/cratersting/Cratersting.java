@@ -4,7 +4,6 @@ import IGoByJake.forlornfossil.ForlornFossil;
 import IGoByJake.forlornfossil.boss.BossMove;
 import IGoByJake.forlornfossil.boss.BossPhase;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
-import IGoByJake.forlornfossil.top.GearTopEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -114,7 +113,7 @@ public class Cratersting extends PhasedBoss {
         private final double until;
 
         Stretch(String id, double until) {
-            super(Cratersting.this, id, 0);
+            super(Cratersting.this, id);
             this.until = until;
         }
 
@@ -392,10 +391,6 @@ public class Cratersting extends PhasedBoss {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        Entity by = source.getEntity();
-        if (by != null && by.getVehicle() instanceof GearTopEntity top) {             // a ram takes the leg it runs into
-            for (int i = 0; i < Rig.LEGS; i++) if (parts[i].getBoundingBox().inflate(0.5).intersects(top.getBoundingBox())) return hit(i, source, amount);
-        }
         return hit(BODY, source, amount);
     }
 
@@ -431,10 +426,6 @@ public class Cratersting extends PhasedBoss {
         return true;
     }
 
-    @Override
-    public boolean woundable() {
-        return true;
-    }
 
     @Override
     protected boolean sheltered() {
