@@ -1,0 +1,480 @@
+package IGoByJake.forlornfossil.mars;
+
+import IGoByJake.forlornfossil.body.Gait;
+import IGoByJake.forlornfossil.body.Pieces;
+import IGoByJake.forlornfossil.body.Turning;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The dire mole's body, simulated on both sides every tick: a barrel standing upright in the ground, sunk to the waist. The
+ * chest leads and what is under it follows late, so that it winds itself round; it tips into its turns and into its runs and
+ * swings back. It pulls itself along by its hands: a hand that is in the ground stays exactly where it is until the body has
+ * gone by, then it is lifted out and set down again ahead. Moves take the hands away from that and hold them ({@link Cues}).
+ */
+public final class MoleBody {
+    public static final double SIZE = 1.2;
+    /** How far it comes out of the ground in one step of {@link Cues#rise}. */
+    private static final double TALL = 4.3 * SIZE;
+    private static final double SINK = 1.32 * SIZE, LOW = 1.75 * SIZE, MID = 1.3 * SIZE, TOP = 0.98 * SIZE;
+    private static final double UPPER = 1.25 * SIZE, FORE = 1.15 * SIZE;
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+    /** How far the blades of a hand are from its wrist. */
+    public static final double BLADE = 1.9 * SIZE;
+    /** Ticks from one throw to the next, digging in a hurry. */
+    static final int BEAT = 12;
+
+    /** What the move under way asks of it. Angles in degrees; places as {left, up, forward} in blocks, from where it comes out of the ground, turned with its chest. */
+    public static final class Cues {
+        /** 1 = out to the waist; 0 = gone; more = reared up. */
+        public double rise;
+        /** Forward, to its left, and round to its left. */
+        public double lean, sway, twist;
+        /** Its head: up, round to its left, tipped to its left. */
+        public double nod, turn, tilt;
+        public double jaw, sniff;
+        /** How fast it takes up a pose. */
+        public double snap;
+        /** Is this hand held, not in the ground? Where, which way the blades point, and which way the back of the hand looks. Left is outward for both hands. */
+        public final boolean[] held = new boolean[2];
+        public final Vec3[] hand = new Vec3[2], aim = new Vec3[2], back = new Vec3[2];
+        /** The heap of earth round it: 1 = as it is pushed up standing there. */
+        public double heap;
+
+        public void rest() {
+            rise = snap = heap = 1;
+            lean = sway = twist = nod = turn = tilt = jaw = sniff = 0;
+            held[0] = held[1] = false;
+        }
+
+        public void hold(int side, Vec3 at, Vec3 aim, Vec3 back) {
+            held[side] = true;
+            hand[side] = at;
+            this.aim[side] = aim.normalize();
+            this.back[side] = back;
+        }
+
+        public void both(Vec3 at, Vec3 aim, Vec3 back) {
+            hold(0, at, aim, back);
+            hold(1, at, aim, back);
+        }
+    }
+
+    /** Where everything is. */
+    public static final class Frame {
+        public Vec3 at = Vec3.ZERO, base, waist, chest, head, baseUp, waistUp, chestUp, baseWay, waistWay, chestWay, headWay, headUp;
+        public final Vec3[] shoulder = new Vec3[2], elbow = new Vec3[2], hand = new Vec3[2], point = new Vec3[2], back = new Vec3[2];
+        public double jaw, sniff, heap, rise, going;
+
+        public void between(Frame a, Frame b, double t) {
+            at = a.at.lerp(b.at, t);
+            base = a.base.lerp(b.base, t);
+            waist = a.waist.lerp(b.waist, t);
+            chest = a.chest.lerp(b.chest, t);
+            head = a.head.lerp(b.head, t);
+            baseUp = Turning.mid(a.baseUp, b.baseUp, t);
+            waistUp = Turning.mid(a.waistUp, b.waistUp, t);
+            chestUp = Turning.mid(a.chestUp, b.chestUp, t);
+            baseWay = Turning.mid(a.baseWay, b.baseWay, t);
+            waistWay = Turning.mid(a.waistWay, b.waistWay, t);
+            chestWay = Turning.mid(a.chestWay, b.chestWay, t);
+            headWay = Turning.mid(a.headWay, b.headWay, t);
+            headUp = Turning.mid(a.headUp, b.headUp, t);
+            for (int i = 0; i < 2; i++) {
+                shoulder[i] = a.shoulder[i].lerp(b.shoulder[i], t);
+                elbow[i] = a.elbow[i].lerp(b.elbow[i], t);
+                hand[i] = a.hand[i].lerp(b.hand[i], t);
+                point[i] = Turning.mid(a.point[i], b.point[i], t);
+                back[i] = Turning.mid(a.back[i], b.back[i], t);
+            }
+            jaw = Mth.lerp(t, a.jaw, b.jaw);
+            sniff = Mth.lerp(t, a.sniff, b.sniff);
+            heap = Mth.lerp(t, a.heap, b.heap);
+            rise = Mth.lerp(t, a.rise, b.rise);
+            going = Mth.lerp(t, a.going, b.going);
+        }
+
+        /** Where the star of its nose is. */
+        public Vec3 nose() {
+            return head.add(headWay.scale(0.78 * SIZE));
+        }
+
+        /** The middle of the blades of this hand. */
+        public Vec3 blade(int side) {
+            return hand[side].add(point[side].scale(BLADE * 0.65));
+        }
+    }
+
+    public final Cues cues = new Cues();
+    public Frame before = new Frame(), now = new Frame();
+    private boolean started;
+    private double lowYaw, midYaw, rise, jaw, sniff, heap, nod, turn, tilt, lastYaw;
+    private double lean, leanV, sway, swayV, twist, twistV;
+    /** A hand in the ground: 0. On its way there: how far along. Held: -1. */
+    private final double[] step = {0, 0};
+    private final Vec3[] planted = new Vec3[2], from = new Vec3[2];
+    /** Which hand has just gone into the ground, for sounds and dust: bit 0 left, bit 1 right. */
+    public int dug;
+
+    public boolean ready() {
+        return started && before.base != null;
+    }
+
+    private static Vec3 out(Vec3 v, Vec3 left, Vec3 way, int side) {
+        return left.scale(side == 0 ? v.x : -v.x).add(0, v.y, 0).add(way.scale(v.z));
+    }
+
+    private Vec3 home(Vec3 at, Vec3 left, Vec3 way, Vec3 going, int side, Gait.Ground ground) {
+        Vec3 p = at.add(out(new Vec3(2.1, 0, 1.6).scale(SIZE), left, way, side)).add(going.scale(7));
+        return new Vec3(p.x, ground.at(p.x, p.z, at.y), p.z);
+    }
+
+    public void tick(Vec3 at, double yaw, double look, Gait.Ground ground) {
+        Vec3 last = now.at;
+        if (!started || last.distanceTo(at) > 6) {                 // put there, not dug there
+            started = true;
+            last = at;
+            lowYaw = midYaw = lastYaw = yaw;
+            rise = cues.rise;
+            for (int i = 0; i < 2; i++) {
+                planted[i] = null;
+                step[i] = 0;
+            }
+            before = new Frame();
+            now = new Frame();
+        }
+        dug = 0;
+        Frame f = new Frame();
+        Vec3 going = at.subtract(last).multiply(1, 0, 1);
+        double speed = going.length(), turned = Mth.wrapDegrees(yaw - lastYaw), snap = cues.snap;
+        lastYaw = yaw;
+        // the chest is where it is told to be; the rest comes after
+        midYaw += Mth.wrapDegrees(yaw - midYaw) * 0.3;
+        lowYaw += Mth.wrapDegrees(midYaw - lowYaw) * 0.22;
+        Vec3 face = Gait.forward(yaw);
+        double fore = going.dot(face);
+        leanV = leanV * 0.68 + (cues.lean + Mth.clamp(fore * 46, -12, 24) - lean) * 0.13 * snap;
+        lean += leanV;
+        swayV = swayV * 0.68 + (cues.sway - Mth.clamp(turned * 2.2, -16, 16) - sway) * 0.13 * snap;
+        sway += swayV;
+        twistV = twistV * 0.62 + (cues.twist - twist) * 0.17 * snap;
+        twist += twistV;
+        double k = Math.min(0.8, 0.3 * snap);
+        rise += (cues.rise - rise) * Math.min(0.9, 0.34 * snap);
+        jaw += (cues.jaw - jaw) * 0.45;
+        sniff += (cues.sniff - sniff) * 0.3;
+        heap += (cues.heap - heap) * 0.2;
+        nod += (cues.nod - nod) * k;
+        turn += (cues.turn + look * -1 - turn) * k;
+        tilt += (cues.tilt - tilt) * k;
+
+        f.at = new Vec3(at.x, ground.at(at.x, at.z, at.y), at.z);
+        f.rise = rise;
+        f.jaw = jaw;
+        f.sniff = sniff;
+        f.heap = heap;
+        f.going = Mth.lerp(0.3, now.going, speed);
+        double lift = (rise - 1) * TALL;
+        f.base = f.at.add(0, lift - SINK, 0).subtract(going.scale(1.5));
+        f.baseUp = tip(lowYaw, lean * 0.3, sway * 0.3);
+        f.baseWay = facing(lowYaw, lean * 0.3);
+        f.waist = f.base.add(f.baseUp.scale(LOW));
+        f.waistUp = tip(midYaw - twist * 0.4, lean * 0.7, sway * 0.7);
+        f.waistWay = facing(midYaw - twist * 0.4, lean * 0.7);
+        f.chest = f.waist.add(f.waistUp.scale(MID));
+        double chestYaw = yaw - twist;
+        f.chestUp = tip(chestYaw, lean, sway);
+        f.chestWay = facing(chestYaw, lean);
+        double headYaw = chestYaw - turn, up = Math.toRadians(nod - lean * 0.35);
+        Vec3 flat = Gait.forward(headYaw);
+        f.headWay = flat.scale(Math.cos(up)).add(0, Math.sin(up), 0);
+        f.headUp = Turning.about(Pieces.square(f.headWay, UP.scale(2).add(f.chestUp)), f.headWay, Math.toRadians(-tilt));
+        f.head = f.chest.add(f.chestUp.scale(TOP)).add(f.headWay.scale(0.62 * SIZE)).add(0, 0.12 * SIZE * Math.sin(up), 0);
+
+        Vec3 way = Gait.forward(chestYaw), left = Gait.left(chestYaw), chestLeft = f.chestUp.cross(f.chestWay).normalize();
+        boolean under = rise < 0.3;
+        for (int i = 0; i < 2; i++) {
+            double s = i == 0 ? 1 : -1;
+            Vec3 home = home(f.at, left, way, going, i, ground), was = now.hand[i];
+            boolean held = cues.held[i] || under;
+            // blades down and a little ahead, the palm toward its own chest: how it leans on them, and how it pulls
+            Vec3 aim = way.scale(0.42).add(left.scale(s * 0.3)).add(0, -0.86, 0).normalize(), back = way.scale(0.9).add(left.scale(s * 0.35)).add(0, 0.5, 0);
+            Vec3 wristUp = aim.scale(-1.5 * SIZE);
+            if (held) {
+                Vec3 to = cues.held[i] ? out(cues.hand[i].scale(SIZE), left, way, i) : out(new Vec3(0.7, 2.6, 2.2).scale(SIZE), left, way, i), want = f.at.add(to).add(0, lift, 0);
+                Vec3 a = cues.held[i] ? out(cues.aim[i], left, way, i) : way, b = cues.held[i] ? out(cues.back[i], left, way, i) : UP;
+                double q = Math.min(0.85, 0.42 * snap);
+                f.hand[i] = was == null ? want : was.add(going).lerp(want, q);
+                f.point[i] = was == null ? a.normalize() : Turning.mid(now.point[i], a.normalize(), q);
+                f.back[i] = Pieces.square(f.point[i], was == null ? b : now.back[i].lerp(b.normalize(), q));
+                step[i] = -1;
+                planted[i] = null;
+                continue;
+            }
+            if (planted[i] == null) {
+                planted[i] = home;
+                from[i] = was == null ? home.add(wristUp) : was;
+                step[i] = was == null ? 0 : 0.001;
+            }
+            if (step[i] == 0) {
+                double off = planted[i].subtract(home).horizontalDistance();
+                if (off > (0.55 + 1.6 * Math.min(0.5, speed)) * SIZE && step[1 - i] <= 0 || off > 2.6 * SIZE) {
+                    step[i] = 0.001;
+                    from[i] = was;
+                }
+            }
+            if (step[i] > 0) {
+                step[i] = Math.min(1, step[i] + 1 / Mth.clamp(9 - 14 * speed, 4, 9));
+                planted[i] = home;
+                double p = Gait.ease(step[i]), arc = Math.sin(Math.PI * p);
+                f.hand[i] = from[i].lerp(home.add(wristUp), p).add(0, arc * 0.95 * SIZE, 0).add(left.scale(s * arc * 0.35 * SIZE));
+                Vec3 a = aim.add(way.scale(arc * 1.1)).add(0, arc * 0.5, 0).normalize();       // the blades come up flat and go in point first
+                f.point[i] = was == null ? a : Turning.mid(now.point[i], a, 0.5);
+                f.back[i] = Pieces.square(f.point[i], was == null ? back : now.back[i].lerp(back.normalize(), 0.5));
+                if (step[i] >= 1) {
+                    step[i] = 0;
+                    dug |= 1 << i;
+                }
+            } else {                                               // in the ground: it does not move at all, the wrist only bends over it as the body goes by
+                f.hand[i] = was == null ? planted[i].add(wristUp) : was;
+                f.point[i] = was == null ? aim : now.point[i];
+                f.back[i] = was == null ? Pieces.square(aim, back) : now.back[i];
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            double s = i == 0 ? 1 : -1;
+            f.shoulder[i] = f.chest.add(f.chestUp.scale(0.55 * SIZE)).add(chestLeft.scale(s * 1.34 * SIZE)).add(f.chestWay.scale(0.1 * SIZE));
+            Vec3 d = f.hand[i].subtract(f.shoulder[i]);
+            double far = d.length(), most = UPPER + FORE, reach = Math.min(far, most * 0.985);
+            Vec3 line = d.scale(1 / Math.max(far, 1.0E-4)), pole = chestLeft.scale(s * 1.0).add(0, 0.3, 0).subtract(f.chestWay.scale(0.35));
+            pole = Pieces.square(line, pole);
+            double along = (UPPER * UPPER - FORE * FORE + reach * reach) / (2 * reach), high = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
+            f.elbow[i] = f.shoulder[i].add(line.scale(along * far / reach)).add(pole.scale(high));
+        }
+        before = now.base == null ? f : now;
+        now = f;
+    }
+
+    /** Which way "up its back" runs for something facing this way, tipped forward and to its left by so much. */
+    private static Vec3 tip(double yaw, double fore, double side) {
+        double a = Math.toRadians(fore), b = Math.toRadians(side);
+        return UP.scale(Math.cos(a) * Math.cos(b)).add(Gait.forward(yaw).scale(Math.sin(a))).add(Gait.left(yaw).scale(Math.sin(b))).normalize();
+    }
+
+    private static Vec3 facing(double yaw, double fore) {
+        double a = Math.toRadians(fore);
+        return Gait.forward(yaw).scale(Math.cos(a)).subtract(0, Math.sin(a), 0);
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    private static final int CLODS = 14, FEELERS = 12;
+
+    public static void place(Frame f, double age, double glow, Pieces.Sink out) {
+        out.piece("base", f.base, f.baseUp, Pieces.square(f.baseUp, f.baseWay.scale(-1)), SIZE, SIZE, glow);
+        out.piece("belly", f.waist, f.waistUp, Pieces.square(f.waistUp, f.waistWay.scale(-1)), SIZE, SIZE, glow);
+        out.piece("chest", f.chest, f.chestUp, Pieces.square(f.chestUp, f.chestWay.scale(-1)), SIZE, SIZE, glow);
+        out.piece("head", f.head, f.headWay, f.headUp, SIZE, SIZE, glow);
+        Vec3 l = f.headUp.cross(f.headWay).normalize();
+        double open = Math.toRadians(34 * f.jaw);
+        Vec3 jaw = f.headWay.scale(Math.cos(open)).subtract(f.headUp.scale(Math.sin(open)));
+        out.piece("jaw", f.head.subtract(f.headUp.scale(0.4 * SIZE)).add(f.headWay.scale(0.02 * SIZE)), jaw, Pieces.square(jaw, f.headUp), SIZE, SIZE, glow);
+        Vec3 nose = f.head.add(f.headWay.scale(0.72 * SIZE)).add(f.headUp.scale(0.02 * SIZE));
+        double pulse = 1 + 0.1 * f.sniff * Math.sin(age * 1.5);
+        out.piece("nose", nose, f.headWay, f.headUp, SIZE * pulse, SIZE * (1 + 0.35 * f.sniff), glow);
+        for (int i = 0; i < FEELERS; i++) {                        // the star: laid flat against its face, spread and trembling when it smells
+            double a = Math.PI * 2 * (i + 0.5) / FEELERS, flat = 1.36 - 0.62 * f.sniff + (0.05 + 0.13 * f.sniff) * Math.sin(age * (0.25 + 0.6 * f.sniff) + i * 1.9);
+            Vec3 ray = l.scale(Math.cos(a)).add(f.headUp.scale(Math.sin(a)));
+            Vec3 way = f.headWay.scale(Math.cos(flat)).add(ray.scale(Math.sin(flat))).normalize();
+            out.piece("feeler", nose.add(ray.scale(0.17 * SIZE)).add(f.headWay.scale(0.06 * SIZE)), way, Pieces.square(way, f.headWay), SIZE, SIZE * ((i % 2 == 0 ? 0.72 : 0.56) + 0.75 * f.sniff), glow + 0.4 * f.sniff);
+        }
+        for (int i = 0; i < 2; i++) {
+            Vec3 bend = f.chestWay.scale(-1);
+            Pieces.bone("upper", f.shoulder[i], f.elbow[i], bend, UPPER, SIZE, glow, out);
+            Pieces.bone("fore", f.elbow[i], f.hand[i], bend, FORE, SIZE, glow, out);
+            out.piece("hand", f.hand[i], f.point[i], f.back[i], SIZE * 1.12, SIZE * 1.12, glow);
+        }
+        // the earth it has pushed up round itself; when it is all under, that is all there is to see of it
+        double under = Mth.clamp(1.15 - f.rise, 0, 1), wide = (1.95 - 0.8 * under) * SIZE;
+        Vec3 way = f.baseWay, left = UP.cross(way);
+        for (int i = 0; i < CLODS && f.heap > 0.02; i++) {
+            boolean inner = i % 3 == 2;
+            double a = i * Math.PI * 2 / CLODS + 0.3 * Math.sin(i * 2.4), r = wide * (inner ? 0.45 : 0.98 + 0.12 * Math.sin(i * 5.1)), stir = Math.min(1, f.going * 4);
+            double high = (inner ? 0.05 + 0.5 * under : -0.2 + 0.1 * Math.sin(i * 3.3) + 0.12 * under) + stir * 0.16 * Math.sin(age * 0.9 + i * 2.2);
+            Vec3 at = f.at.add(way.scale(Math.cos(a) * r * (1 + 0.25 * stir))).add(left.scale(Math.sin(a) * r)).add(0, (high * f.heap - 0.5 * (1 - f.heap)) * SIZE, 0);
+            double y = i * 1.7 + (stir > 0.05 ? age * 0.12 * (i % 2 == 0 ? 1 : -1) * stir : 0);
+            Vec3 w = way.scale(Math.cos(y)).add(left.scale(Math.sin(y))).add(0, 0.25 * Math.sin(i * 1.3), 0).normalize();
+            out.piece(i % 2 == 0 ? "clod_a" : "clod_b", at, w, Pieces.square(w, UP), SIZE, SIZE, 0);
+        }
+    }
+
+    // ------------------------------------------------------------------ poses
+
+    private static Vec3 v(double x, double y, double z) {
+        return new Vec3(x, y, z);
+    }
+
+    /** One hand's swing across: how far through it, from out on its own side to across its chest. */
+    private static void sweep(Cues c, int side, double wind, double p) {
+        double a = Mth.lerp(p, -58, 62) * wind;                     // degrees round, from its own side to the other
+        double r = Math.toRadians(a), reach = 2.35 + 0.75 * Math.sin(Math.PI * p);
+        c.hold(side, v(0.5 - Math.sin(r) * reach + (1 - p) * 0.35, 1.5 - 0.95 * Math.sin(Math.PI * p) + 0.5 * (1 - wind), Math.max(-0.3, Math.cos(r) * reach * 0.95)), v(-Math.sin(r) * 0.8 + 0.25, -0.35 * Math.sin(Math.PI * p) - 0.1, 0.8), v(0.75, 0.25, 0.1));
+        double way = side == 0 ? -1 : 1;
+        c.twist = way * a * 0.55;
+        c.sway = way * a * 0.16;
+    }
+
+    /**
+     * @param stage 0 winding up, 1 at it, 2 getting over it
+     * @param side  1: with the left hand, -1: with the right
+     */
+    static void pose(MoleBody b, String move, int stage, double t, double n, boolean asleep, int side, double age) {
+        Cues c = b.cues;
+        c.rest();
+        double p = n <= 1 ? 1 : Mth.clamp(t / n, 0, 1), in = Gait.ease(p * 1.5), out = 1 - Gait.ease(p), k = stage == 0 ? in : stage == 1 ? 1 : out;
+        int h = side > 0 ? 0 : 1;
+        // breathing, and always a little on the scent
+        c.rise = 1 + 0.018 * Math.sin(age * 0.07);
+        c.nod = 2 + 3 * Math.sin(age * 0.09);
+        c.turn = 7 * Math.sin(age * 0.043);
+        c.sniff = 0.12 + 0.12 * Math.max(0, Math.sin(age * 0.21)) * Math.max(0, Math.sin(age * 0.034));
+        if (asleep) {                                              // a heap of earth with a nose in it
+            c.rise = 0.36 + 0.02 * Math.sin(age * 0.05);
+            c.nod = 58;
+            c.turn = 0;
+            c.sniff = 0.2 + 0.2 * Math.sin(age * 0.1);
+            c.heap = 1.5;
+            c.both(v(1.0, 1.2, 0.9), v(0, 0.2, 1), v(0, 1, 0));
+            return;
+        }
+        switch (move) {
+            case "wake" -> {
+                c.rise = stage == 0 ? 0.36 + 0.06 * Math.sin(age * 2) * in : stage == 1 ? 0.36 + 1.02 * Gait.ease(t / 9) : 1 + 0.38 * out;
+                c.nod = stage == 0 ? 58 : 34 * (stage == 1 ? 1 : out);
+                c.snap = 1.4;
+                c.heap = 1.5;
+                if (stage != 2 || p < 0.4) c.both(stage == 0 ? v(1.0, 1.2, 0.9) : v(2.3, 3.6, 0.7), stage == 0 ? v(0, 0.2, 1) : v(0.5, 1, 0.1), v(0.3, 0.2, -1));
+                c.jaw = stage == 0 ? 0 : k;
+            }
+            case "smell" -> {                                      // drawn up tall, its hands off the ground, the star wide open at the roof
+                c.rise = 1 + 0.2 * k;
+                c.lean = -11 * k;
+                c.nod = 4 + 62 * k + 3 * Math.sin(age * 1.7) * k;
+                c.turn = 26 * Math.sin(age * 0.11) * k;
+                c.sniff = k * (0.75 + 0.25 * Math.abs(Math.sin(age * 0.55)));
+                c.both(v(1.35, 1.9, 1.15 + 0.08 * Math.sin(age * 0.3)), v(0.15, -0.55, 0.8), v(0.3, 0.8, 0.6));
+            }
+            case "scent" -> {                                      // got you: the head comes round like a whip, and all of it follows
+                double s = Gait.ease(t / 5);
+                c.rise = 1.2 - 0.1 * s;
+                c.lean = -11 + 34 * s;
+                c.nod = 66 * (1 - s) - 6 * s;
+                c.turn = 0;
+                c.sniff = 1;
+                c.jaw = s;
+                c.snap = 2.1;
+                c.both(v(2.0, 1.7 + 0.12 * Math.sin(age * 1.9), 0.5), v(0.45, -0.1, 0.9), v(0.6, 0.8, 0));
+            }
+            case "rake" -> {
+                c.snap = stage == 1 ? 2 : 1.3;
+                double q = stage == 0 ? 0 : stage == 1 ? Gait.ease(p * 1.15) : 1;
+                if (stage < 2 || p < 0.35) sweep(c, h, stage == 0 ? in : 1, q);
+                c.lean = 9 * k + (stage == 1 ? 9 * Math.sin(Math.PI * p) : 0);
+                c.jaw = 0.4 * k;
+            }
+            case "slam", "heave" -> {                              // both over its head, together, and down
+                boolean heave = move.equals("heave");
+                double down = stage == 0 ? 0 : stage == 1 ? Gait.ease(t / 4) : 1;
+                c.snap = stage == 1 ? 2.4 : 1.2;
+                c.rise = 1 + (stage == 0 ? 0.26 * in : 0.26 * (1 - down) - 0.08 * down * k);
+                c.lean = stage == 0 ? -20 * in : Mth.lerp(down, -20, 38) * k;
+                c.nod = stage == 0 ? 22 * in : 22 * (1 - down);
+                c.jaw = stage == 2 ? out * 0.5 : k;
+                if (stage < 2 || p < 0.45) c.both(stage == 0 ? v(0.85, 2.2 + 2.5 * in, 0.9 - 0.9 * in) : v(heave ? 0.7 : 0.8, Mth.lerp(down, 4.7, heave ? 0.55 : 0.75), Mth.lerp(down, 0, 2.9)), stage == 0 ? v(-0.1, 1, -0.45 * in + 0.3) : v(0, Mth.lerp(down, 1, -0.75), Mth.lerp(down, -0.2, 0.75)), stage == 0 ? v(0, 0.4, -1) : v(0, Mth.lerp(down, 0, 0.8), Mth.lerp(down, -1, 0.6)));
+            }
+            case "shovel", "toss" -> {                             // in at one side, under, and up and over
+                double q = stage == 0 ? 0 : stage == 1 ? Gait.ease(t / (move.equals("toss") ? 7 : 6)) : 1;
+                c.snap = stage == 1 ? 2.1 : 1.1;
+                c.lean = stage == 0 ? 30 * in : Mth.lerp(q, 30, -20) * k;
+                c.rise = 1 - (stage == 0 ? 0.12 * in : 0.12 * (1 - q) * k) + 0.12 * q * k;
+                c.nod = stage == 0 ? -12 * in : Mth.lerp(q, -12, 20) * k;
+                double tw = side * (stage == 0 ? -26 * in : Mth.lerp(q, -26, 30) * k);
+                c.twist = tw;
+                c.sway = -tw * 0.35;
+                if (stage < 2 || p < 0.5) {
+                    Vec3 low = v(0.9, 0.35, 2.1), high = v(0.9, 4.4, 1.5);
+                    c.both(stage == 0 ? low.add(0, 0.9 * (1 - in), 0) : low.lerp(high, q).add(0, 0, 0.9 * Math.sin(Math.PI * q)), v(-0.15, Mth.lerp(q, -0.55, 1.1), Mth.lerp(q, 0.9, 0.2)), v(0, Mth.lerp(q, -0.6, -0.2), Mth.lerp(q, -0.6, -1)));
+                }
+            }
+            case "barrage" -> {                                    // one after the other, like someone digging in a hurry
+                double beat = t % BEAT / (double) BEAT;
+                int hand = (int) (t / BEAT) % 2 == 0 ? h : 1 - h;
+                c.lean = 14 * k;
+                c.snap = 1.7;
+                c.jaw = 0.5 * k;
+                for (int i = 0; i < 2; i++) {
+                    double q = stage != 1 ? 0 : i == hand ? Gait.ease(beat * 1.5) : 1 - Gait.ease(beat * 1.6);
+                    if (stage < 2 || p < 0.4) c.hold(i, v(1.15, 0.4, 2.0).lerp(v(1.3, 3.7, 0.9), q).add(0, 0.9 * (1 - k), 0.7 * Math.sin(Math.PI * q)), v(-0.1, Mth.lerp(q, -0.6, 1), Mth.lerp(q, 0.9, 0.1)), v(0, -0.4, -1));
+                    if (i == hand && stage == 1) c.twist = (i == 0 ? 1 : -1) * Mth.lerp(q, -20, 24);
+                }
+                c.sway = -c.twist * 0.4;
+            }
+            case "sink", "bore", "warrens" -> {                               // hands together over its head, and down after them
+                boolean up = stage == 2;
+                double q = stage == 0 ? in : up ? out : 1;
+                c.rise = stage == 0 ? 1 + 0.22 * Gait.ease(p * 2.4) - 1.32 * Gait.ease(p * 2 - 1) : up ? Math.max(0, 0.1 * p) : -0.1;
+                c.lean = stage == 0 ? 26 * Gait.ease(p * 2 - 0.8) : 0;
+                c.nod = -10 * q;
+                c.heap = stage == 0 ? 1.2 : 1.7;
+                c.snap = 1.7;
+                c.both(v(0.35, 4.6 - 1.2 * Gait.ease(p * 2 - 0.9) * (stage == 0 ? 1 : 1), 0.7 + 1.2 * (stage == 0 ? Gait.ease(p * 2 - 0.9) : 0)), stage == 0 && p > 0.5 ? v(-0.2, -0.6, 0.8) : v(-0.22, 1, 0.1), v(1, 0, 0));
+            }
+            case "erupt" -> {                                      // up out of the ground with both blades first
+                double q = stage == 0 ? 0 : stage == 1 ? Gait.ease(t / 4) : 1;
+                c.rise = stage == 0 ? -0.1 + 0.12 * in : stage == 1 ? 0.02 + 1.5 * q : 1 + 0.52 * out;
+                c.snap = stage == 1 ? 2.6 : 1;
+                c.nod = 40 * (stage == 2 ? out : 1);
+                c.lean = -8 * (stage == 2 ? out : q);
+                c.heap = stage == 0 ? 1.7 : 1.3;
+                c.jaw = stage == 0 ? 0 : k;
+                if (stage < 2 || p < 0.5) c.both(v(stage == 0 ? 0.45 : 0.45 + 0.9 * q, 4.3, 0.5), v(stage == 0 ? -0.15 : 0.35 * q, 1, 0.1), v(0.5, 0, -1));
+            }
+            case "hush" -> {                                       // a bell, but not a bad one: it flinches from it
+                double q = Math.sin(Math.PI * Mth.clamp((stage + p) / 3, 0, 1));
+                c.lean = -12 * q;
+                c.tilt = 16 * q * side;
+                c.turn = 20 * q * side;
+                c.nod = -10 * q;
+            }
+            case "stunned" -> {                                    // over on its hands, its head going round
+                double s = stage == 0 ? in : stage == 1 ? 1 : out;
+                c.rise = 1 - 0.13 * s + (stage == 0 ? 0.2 * Math.sin(Math.PI * p) : 0);
+                c.lean = stage == 0 ? -24 * Math.sin(Math.PI * p) + 24 * in : 26 * s + 3 * Math.sin(age * 0.12) * s;
+                c.sway = 9 * Math.sin(age * 0.16) * s;
+                c.nod = -16 * s + 9 * Math.sin(age * 0.19) * s;
+                c.turn = 20 * Math.sin(age * 0.16 + 1) * s;
+                c.tilt = 20 * Math.sin(age * 0.16) * s;
+                c.jaw = 0.55 * s;
+                c.sniff = 0.5 * s;
+                if (stage == 0) c.both(v(0.95, 3.1, 0.9), v(-0.35, 0.75, 0.2), v(0.8, 0.2, 0.7));       // over its ears
+            }
+            case "death" -> {
+                double s = stage == 0 ? in : 1;
+                c.rise = stage == 0 ? 1 + 0.3 * in : stage == 1 ? 1.3 - 0.1 * Gait.ease(p) + 0.05 * Math.sin(age * 1.3) : 1.2 - 1.5 * Gait.ease(p * 1.3);
+                c.lean = stage == 1 ? -14 + 10 * Math.sin(age * 0.33) : -14 * s;
+                c.sway = 12 * Math.sin(age * 0.27) * s;
+                c.nod = 50 * s;
+                c.turn = 24 * Math.sin(age * 0.4) * s;
+                c.jaw = s;
+                c.sniff = s;
+                c.heap = 1.4;
+                c.snap = 1.3;
+                double w = age * 0.5;
+                c.hold(0, v(2.0, 3.4 + 0.9 * Math.sin(w), 0.9 + 0.8 * Math.cos(w)), v(0.4, 0.8, 0.4), v(0.3, 0, -1));
+                c.hold(1, v(2.0, 3.4 - 0.9 * Math.sin(w), 0.9 - 0.8 * Math.cos(w)), v(0.4, 0.8, 0.4), v(0.3, 0, -1));
+            }
+            default -> {
+            }
+        }
+    }
+}

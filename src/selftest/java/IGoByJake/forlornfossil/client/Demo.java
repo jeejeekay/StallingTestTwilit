@@ -56,7 +56,7 @@ public final class Demo {
                 all.put("cratersting", Demo::cratersting);
                 all.put("rat", RatKingDemo::script);
                 all.put("fossil", FossilDemo::script);
-                all.put("vesper", BestiaryDemo::vesper);
+                all.put("mole", BestiaryDemo::mole);
                 all.put("selenmoth", BestiaryDemo::selenmoth);
                 all.put("halflife", VenusDemo::halflife);
                 all.put("rams", MercuryDemo::rams);

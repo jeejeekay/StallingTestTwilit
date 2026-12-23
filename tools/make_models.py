@@ -56,7 +56,7 @@ def shard(part, name, at, rot, w, h, mat='star'):
     t = max(1, w - 2); q.box(-t/2, -h - t, -t/2, t, t, t, mat)
 
 
-def cratersting(kind='a'):
+def cratersting(kind='b'):
     """Loose pieces, each built round its own joint: -z runs along the bone, -y is its back. The game places them (Pieces).
     a: the shape of 0.7.0 with its joints, rims and growths back. b: a geode, split along the back, crystal inside. c: rock grown over in cut diamond plates."""
     m = Model('cratersting', (512, 256)); r = m.root; K, D, A, X = 'moon', 'dusk', 'star', 'diamond'; geo, cut = kind == 'b', kind == 'c'

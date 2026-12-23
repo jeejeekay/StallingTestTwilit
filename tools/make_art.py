@@ -52,12 +52,13 @@ def particle_art():
     Image.fromarray(np.full((8, 8, 4), 255, np.uint8)).save(f'{A}/particle/mote.png')
 
 
-def dizzy(kind='classic'):
+def dizzy(kind='chubby'):
     from PIL import ImageDraw
     pts = lambda k, R0, r0, cx=8, cy=8.3: [(cx + math.cos(math.radians(-90 + i*180/k))*(r0 if i % 2 else R0), cy + math.sin(math.radians(-90 + i*180/k))*(r0 if i % 2 else R0)) for i in range(k*2)]
     im = Image.new('L', (128, 128)); ImageDraw.Draw(im).polygon([(x*8, y*8) for x, y in pts(*{'classic': (5, 6.9, 3.0), 'chubby': (5, 7.2, 4.1), 'sparkle': (4, 7.4, 2.0)}[kind])], fill=255)
     m = np.asarray(im.resize((16, 16), Image.BOX)) > 127; o = m.copy(); o[1:] |= m[:-1]; o[:-1] |= m[1:]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
-    rgb = np.zeros((16, 16, 3), np.uint8); rgb[:] = (58, 28, 8); d = (X + Y*1.3) / 2.3; rgb[m] = (255, 198, 46); rgb[m & (d > 9.3)] = (224, 138, 20); rgb[m & (d < 6.4)] = (255, 231, 119); rgb[5:7, 6:8] = (255, 251, 224)
+    rgb = np.zeros((16, 16, 3), np.uint8); rgb[:] = (58, 28, 8); d = (X + Y*1.3) / 2.3; rgb[m] = (255, 198, 46); rgb[m & (d > 9.3)] = (224, 138, 20); rgb[m & (d < 6.4)] = (255, 231, 119); rgb[5:7, (5 if kind == 'chubby' else 6):8] = (255, 251, 224)
+    if kind == 'chubby': rgb[7, 5] = (255, 251, 224)
     Image.fromarray(np.dstack([rgb, (o*255).astype(np.uint8)])).save(f'{A}/particle/dizzy.png')
 
 
@@ -99,7 +100,7 @@ def later_art():
     r = np.hypot(X - 7.5, Y - 7.5); n = wrap_noise(91, 4)
     save('block', 'moth_lamp', 'dustwing', np.clip(5.4 - r * .24 + n * 1.2 - .8, 0, 6)); save('block', 'moth_lamp_lit', 'moonlit', np.clip(6.4 - r * .34 + n * .6, 0, 6))
     t = 2.6 + (wrap_noise(92, 4) - .5) * 2.2 + (np.random.default_rng(93).random((16, 16)) - .5) * .8; ring = np.abs((r * 1.1) % 3 - 1.5) < .4; t[ring] -= 1.2
-    save('block', 'dusk_bell', 'velvet', t + 1.2)
+    save('block', 'dusk_bell', 'velvet', t + 1.2); save('block', 'dusk_bell_dull', 'velvet', t * .5 + .2)
     # trophies and the bottle: a piece of the boss itself, seen small
     import bestiary as B
     from modelkit import Model, Part
@@ -113,7 +114,8 @@ def later_art():
     item('moonlit_antenna', ['..........4.6...', '........4.56....', '......4.5.65.4..', '.....5.5.65.4...', '....4.5.65.5.4..', '...4.5.65.5.4...', '....5.65.5.4....', '...4.65.5.4.....', '....65.5.4......', '...65.4.3.......', '...6.3..........', '..56............', '.bdc............', '.dgfb...........', '.bfdb...........', '..bb............'], {**D, **N})
     G = {'g': ('ice', 5), 'h': ('ice', 3), 'i': ('ice', 6), 'w': ('wood', 4), 'v': ('wood', 2)}; S = {str(i): ('storm', i) for i in range(7)}
     E = {c: ('velvet', i) for i, c in enumerate('abcdefg')}; M = {str(i): ('membrane', i) for i in range(7)}
-    item('dusk_ear', ['................', '............bb..', '..........bbde..', '........bbdee...', '.......bd34de...', '......bd345d....', '.....bd3454d....', '....bd24344b....', '....bd2434dd....', '....bd1323db....', '....bdd12dd.....', '.....bddddb.....', '...bcdfeddb.....', '..bcfgfedb......', '...bbceb........', '.....bb.........'], {**E, **M})
+    N = {str(i): ('feeler', i) for i in range(7)}; O = {c: ('nose', i + 1) for i, c in enumerate('abcdef')}; O['B'] = ('dark', 0)
+    item('star_nose', ['................', '......66.6......', '...5..45.5.65...', '..565.34.4.54...', '...454.3344.....', '.....3cddc34.65.', '.6543cdeedc3454.', '..543dBeeBdc3...', '....3dBeeBdc3456', '.5543cdeedc33443', '56443.cddc334...', '.....43333.454..', '....54.4.43..6..', '...654.5..54....', '....6..65..65...', '................'], {**N, **O})
     F = {c: ('foil', i) for i, c in enumerate('abcdefg')}; H = {c: ('hull', i) for i, c in enumerate('hijklmn')}; C = {str(i): ('signal', i) for i in range(7)}
 
 

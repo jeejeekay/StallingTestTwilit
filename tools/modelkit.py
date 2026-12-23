@@ -85,7 +85,16 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'scarlet':  ['#4a0a10', '#7a141a', '#ac2426', '#d43c34', '#ee6452', '#fb9a84', '#ffd4c6'],
     'azure':    ['#0c1a56', '#14307e', '#2050ae', '#3474d8', '#5c9cf0', '#94c4fb', '#d4eaff'],
     'geode':    ['#0e0b16', '#1a1528', '#29213f', '#3c305a', '#524478', '#6d5d98', '#9384bc'],   # rock gone violet round a crystal
-    'mole':     ['#120e12', '#1f191e', '#2f272c', '#42373b', '#584a4b', '#71605d', '#928078'],   # a mole's velvet, warm black
+    'mole':     ['#0f0d14', '#19161f', '#26212c', '#362f3b', '#494049', '#5f535a', '#7c6d70'],   # a mole's velvet: blue-black, brown where the light catches it
+    'moleface': ['#1b141b', '#2c222a', '#43353b', '#5e4c4f', '#7a6462', '#977d76', '#b59b90'],   # shorter and paler, round the nose
+    'molebelly': ['#1a151c', '#2a232b', '#3f353c', '#574a4d', '#6f5f5e', '#8a7872', '#a8968c'],
+    'paw':      ['#3a1420', '#5e2432', '#873c48', '#ae5a60', '#cc7d7c', '#e2a49c', '#f3cbbd'],   # bare skin
+    'pawpad':   ['#4a1c2a', '#743240', '#9e5058', '#c47676', '#e0a09a', '#f2c6bc', '#fbe4da'],
+    'spade':    ['#2c2630', '#4a424c', '#6c636c', '#91888c', '#b6adab', '#d8d0c8', '#f5f0e6'],   # horn, worn bright at the edge
+    'soil':     ['#241812', '#38271d', '#50392a', '#6a4d39', '#85644c', '#a07e63', '#bd9c80'],
+    'mars':     ['#2c1712', '#48271d', '#683b2b', '#87523d', '#a56e54', '#c09075', '#dab69c'],
+    'blindeye': ['#8a8fa0', '#a9aebc', '#c6cad4', '#dde0e6', '#eef0f3', '#f8f9fa', '#ffffff'],
+    'feeler':   ['#a83a54', '#d05c6c', '#ee8088', '#ffa6a4', '#ffc8c0', '#ffe2da', '#fff6f2'],
     'guano':    ['#2a2018', '#44352a', '#625040', '#837059', '#a59175', '#c5b394', '#e2d5b8'],   # crusted droppings
     'nose':     ['#6a1c34', '#9c3048', '#cc4e62', '#ee7c84', '#ffa8a4', '#ffcfc6', '#fff0ea'],
     'moonlitrock': ['#1f1412', '#38221d', '#57362c', '#7a4f3f', '#9c6c55', '#bd8d72', '#ddb69a'],
@@ -280,10 +289,11 @@ def shade(mat, tone):
     return (r[a] * (1 - f) + r[b] * f).astype(np.uint8)
 
 
-FUR = ('fur', 'mole', 'pelt', 'chalk', 'velvet', 'wool', 'hide', 'filing', 'dustwing')
-SKIN = ('skin', 'nose', 'slug', 'slime', 'membrane', 'hornwood')
+PELT = ('mole', 'moleface', 'molebelly')
+FUR = ('fur', 'pelt', 'chalk', 'velvet', 'wool', 'hide', 'filing', 'dustwing')
+SKIN = ('skin', 'paw', 'pawpad', 'nose', 'slug', 'slime', 'membrane', 'hornwood')
 METAL = ('brass', 'iron', 'blued', 'verd', 'gunmetal', 'bronzed', 'foil', 'hull', 'plating', 'ferro', 'azur', 'wither')
-ROCK = ('moon', 'dusk', 'geode', 'guano', 'moonlitrock', 'basalt', 'shellrock', 'cairn', 'obsidian', 'strata', 'cream')
+ROCK = ('moon', 'dusk', 'geode', 'soil', 'mars', 'guano', 'moonlitrock', 'basalt', 'shellrock', 'cairn', 'obsidian', 'strata', 'cream')
 GEM = ('star', 'diamond', 'ice', 'frost')
 BONE = ('bone', 'old', 'mask', 'ash', 'ivory')
 
@@ -313,6 +323,17 @@ def paint_face(w, h, mat, style, face, seed, cracks):
             along = side or h >= w; q, k = (y, x // 2) if along else (x, y // 2); n = k.max() + 1; off = rng.integers(0, 7, n)[k]; L = 6 + rng.integers(0, 3, n)[k]
             at = (q + off) % L; lock = (q + off) // L; t += (rng.random(4096)[(lock * 131 + k * 17) % 4096] - .5) * 1.5
             tip = (x if along else y) % 2; t += np.where(at == L - 1, -1.0, 0) + np.where((at == L - 2) & (tip == 1), -.6, 0) + np.where(at == 0, .45, 0)
+    elif mat in PELT:                                            # velvet: no strands, only the way it lies; long soft strokes, a sheen where it bulges, a ragged dark hem
+        lv = side or h >= w; a, q, n = (x, y, h) if lv else (y, x, w); sway = np.round(np.sin(q * .35 + a * .8 + seed % 9) * .9).astype(int); s = smooth_noise(rng, max(w, h) + 4, max(w, h) + 4, 3)
+        t += (s[(q // 6) % len(s), (a + sway) % len(s)] - .5) * 1.15
+        if big:
+            m = abs((x + .5) / w - .5) * 2; t += .75 * (1 - m ** 2) - .45
+            if side: hem = (rng.random(w) * 3).astype(int); t[(h - 1 - y) < hem[x]] -= .9
+    elif mat == 'spade':                                         # horn: dark at the root, brighter toward the point, one worn bright edge, a groove down the middle
+        lv = h >= w; n = h if lv else w; q = (y if lv else x) / max(1, n - 1); front = 1 - q if lv else q
+        t = 2.0 + 2.6 * (1 - q if face in ('top', 'bottom') else .6) + (smooth_noise(rng, w, h, 5) - .5) * .8
+        if min(w, h) >= 3: t[(x == 0) if lv else (y == 0)] += 1.0; t[(x == w - 1) if lv else (y == h - 1)] -= .8
+        if min(w, h) >= 7 and face in ('top', 'bottom'): t[:, w // 2] -= .9; t[:, w // 2 - 1] += .4
     elif mat == 'turtle':                                        # rounded scales
         if min(w, h) >= 4: i, d, _ = cells(rng, w, h, 4.2 if big else 3); t += (rng.random(4096)[i] - .5) * .9; t[d < .75] -= 1.15; t[(d >= .75) & (d < 1.5)] += .25
     elif mat in SKIN:                                            # wet hide: soft blotches, a few folds, a gloss along the top

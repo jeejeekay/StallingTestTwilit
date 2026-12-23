@@ -1,6 +1,6 @@
 package IGoByJake.forlornfossil.block;
 
-import IGoByJake.forlornfossil.mars.Vesper;
+import IGoByJake.forlornfossil.mars.DireMole;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -20,12 +20,21 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A stone that rings: struck, touched or shot at. Whatever hunts by ear will come to it. */
+/** A stone that rings: struck, touched or shot at. Once it has done what it is for it is dull for a while. */
 public class DuskBellBlock extends Block {
     private static final VoxelShape SHAPE = box(3, 0, 3, 13, 16, 13);
 
+    /** It has just been rung in earnest, and has nothing left in it. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty DULL = net.minecraft.world.level.block.state.properties.BooleanProperty.create("dull");
+
     public DuskBellBlock(Properties properties) {
         super(properties);
+        registerDefaultState(stateDefinition.any().setValue(DULL, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(DULL);
     }
 
     @Override
@@ -51,9 +60,14 @@ public class DuskBellBlock extends Block {
 
     public static void ring(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel l)) return;
+        if (l.getBlockState(pos).hasProperty(DULL) && l.getBlockState(pos).getValue(DULL)) {
+            l.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 0.7F, 0.5F);
+            l.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 0.01);
+            return;
+        }
         l.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 4F, 0.55F);
         l.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 3F, 0.6F);
         l.sendParticles(ParticleTypes.SONIC_BOOM, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 1, 0, 0, 0, 0);
-        for (Vesper v : l.getEntitiesOfClass(Vesper.class, new AABB(pos).inflate(48))) v.hears(Vec3.atCenterOf(pos), pos);
+        for (DireMole m : l.getEntitiesOfClass(DireMole.class, new AABB(pos).inflate(48))) m.rung(pos);
     }
 }

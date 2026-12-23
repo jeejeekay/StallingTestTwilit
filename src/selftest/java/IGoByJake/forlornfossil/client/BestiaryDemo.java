@@ -3,7 +3,7 @@ package IGoByJake.forlornfossil.client;
 import IGoByJake.forlornfossil.MarsTest;
 import IGoByJake.forlornfossil.SkyTest;
 import IGoByJake.forlornfossil.block.MothLampBlock;
-import IGoByJake.forlornfossil.mars.Vesper;
+import IGoByJake.forlornfossil.mars.DireMole;
 import IGoByJake.forlornfossil.moon.Selenmoth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -13,24 +13,35 @@ final class BestiaryDemo {
     private BestiaryDemo() {
     }
 
-    static void vesper() {
-        Stage<Vesper> s = new Stage<>("vesper", MarsTest.V);
-        s.open(s.d(0, 9, 21), s.d(-13, 5, 8), s.d(-4, 6, 8), 5);
-        Vec3 mid = s.d(0, 4, 0);
-        java.util.function.Consumer<Vesper> hears = b -> {
-            b.aloft(true);
-            b.hears(s.d(0, 0, 7), null);
-        };
-        s.act("10_fly", 0, "", hears, s.d(0, 0, 7), s.d(0, 4, 19), mid, 20, 14, 4);
-        s.act("11_listen", 0, "listen", hears, s.d(0, 0, 9), s.d(-10, 7, 12), s.d(0, 2.5, 0), 24, 12, 3);
-        s.act("12_swoop", 0, "swoop", hears, s.d(0, 0, 7), s.d(-11, 4, 5), s.d(0, 2.5, 3), 16, 6, 5);
-        s.act("13_shriek", 0, "shriek", hears, s.d(0, 0, 9), s.d(-8, 4, 8), s.d(0, 2.5, 3), 26, 8, 3);
-        s.act("14_buffet", 0, "buffet", hears, s.d(0, 0, 5), s.d(-7, 4, 8), s.d(0, 2, 2), 18, 6, 4);
-        s.act("15_drain", 1, "drain", hears, s.d(0, 0, 5), s.d(-7, 5, 9), s.d(0, 4, 3), 26, 16, 3);
-        s.act("16_roost", 2, "roost", hears, s.d(0, 0, 9), s.d(-7, 2, 12), s.d(0, 8, 0), 50, 16, 3);
-        s.act("17_swarm", 1, "swarm", hears, s.d(0, 0, 9), s.d(-6, 4, 14), s.d(0, 4, 2), 60, 24, 2);
-        s.act("18_stunned", 1, "stunned", null, s.d(0, 0, 9), s.d(-5, 3, 7), s.d(0, 1, 0), 24, 14, 2);
-        s.act("19_death", 2, "death", null, s.d(0, 0, 9), s.d(-5, 3, 7), s.d(0, 1, 0), 40, 30, 2);
+    static void mole() {
+        Stage<DireMole> s = new Stage<>("mole", MarsTest.M);
+        s.open(s.d(0, 9, 21), s.d(-13, 5, 8), s.d(-4, 2.5, 6), 6);
+        Vec3 mid = s.d(0, 2.2, 0);
+        java.util.function.Function<Vec3, java.util.function.Consumer<DireMole>> at = v -> b -> b.feels(v, null);
+        Vec3 near = s.d(0, 0, 4.5), mid8 = s.d(0, 0, 8), far = s.d(0, 0, 12);
+        s.act("10_stand", 0, "", at.apply(s.d(0, 0, 6.5)), s.d(0, 0, 6.5), s.d(-4, 3.5, 7), mid, 20, 14, 3);
+        s.act("10_side", 0, "", at.apply(far), far, s.d(-9, 3, 4), s.d(0, 1.8, 4), 14, 7, 5);
+        s.act("11_smell", 0, "smell", at.apply(mid8), mid8, s.d(-10, 5, 9), s.d(0, 3, 3), 26, 18, 3);
+        s.act("12_scent", 0, "scent", at.apply(mid8), mid8, s.d(-7, 4, 8), s.d(0, 2.4, 3), 4, 5, 4);
+        s.act("13_rake", 0, "rake", at.apply(near), near, s.d(-6, 5, 7), s.d(0, 1.5, 2), 10, 5, 5);
+        s.act("14_slam", 0, "slam", at.apply(near), near, s.d(-7, 4, 6), s.d(0, 2.2, 2), 14, 7, 5);
+        s.act("15_toss", 0, "toss", at.apply(s.d(0, 0, 3.4)), s.d(0, 0, 3.4), s.d(-7, 4, 6), s.d(0, 2.2, 2), 12, 5, 5);
+        s.act("16_shovel", 1, "shovel", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-13, 6, 8), s.d(0, 2, 6), 16, 6, 6);
+        s.act("17_heave", 0, "heave", at.apply(far), far, s.d(-10, 6, 10), s.d(0, 1, 6), 20, 8, 5);
+        s.act("18_bore", 0, "bore", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-10, 5, 10), s.d(0, 1.5, 5), 12, 9, 10);
+        s.act("19_barrage", 1, "barrage", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-13, 6, 8), s.d(0, 2, 6), 24, 9, 5);
+        s.act("20_warrens", 1, "warrens", b -> { b.endMove(); at.apply(mid8).accept(b); }, mid8, s.d(-13, 9, 15), s.d(0, 0.5, 6), 40, 24, 7);
+        s.act("21_stunned", 0, "stunned", at.apply(mid8), mid8, s.d(-5, 3.5, 6), mid, 30, 14, 3);
+        s.then("22_bell", 60, p -> {
+            s.boss.endMove();
+            s.boss.setHealth(s.boss.getMaxHealth());
+            for (BlockPos b : BlockPos.betweenClosed(s.centre.offset(-18, 0, -18), s.centre.offset(18, 3, 18))) if (p.level().getBlockState(b).is(IGoByJake.forlornfossil.ForlornFossil.DUSK_BELL.get())) {
+                IGoByJake.forlornfossil.Fight.start(s.boss, "smell");
+                Demo.look(p, Vec3.atCenterOf(b).add(Vec3.atCenterOf(b).subtract(s.d(0, 0, 0)).normalize().scale(4)).add(0, 2.5, 0), s.d(0, 2, 0));
+                break;
+            }
+        });
+        s.act("23_death", 0, "death", at.apply(mid8), mid8, s.d(-9, 5, 11), s.d(0, 2.5, 0), 20, 16, 7);
     }
 
     static void selenmoth() {

@@ -83,7 +83,7 @@ public final class SelfTest {
                 all.put("cratersting", SelfTest::cratersting);
                 all.put("rat", RatKingTest::steps);
                 all.put("fossil", FossilTest::steps);
-                all.put("vesper", MarsTest::vesper);
+                all.put("mole", MarsTest::mole);
                 all.put("selenmoth", SkyTest::selenmoth);
                 all.put("halflife", VenusTest::halflife);
                 all.put("rams", MercuryTest::rams);
@@ -160,7 +160,7 @@ public final class SelfTest {
             for (var e : all.entrySet()) if (e.getKey().location().getNamespace().equals(ForlornFossil.MODID))
                 check("somewhere for " + e.getKey().location().getPath(), e.getValue().biomes().size() > 0, e.getValue().biomes().stream().map(b -> b.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList().toString());
             placed("moon", "lamp_garden", 1400, IGoByJake.forlornfossil.moon.Selenmoth.class);
-            placed("mars", "bell_cave", 1400, IGoByJake.forlornfossil.mars.Vesper.class);
+            placed("mars", "bell_cave", 1400, IGoByJake.forlornfossil.mars.DireMole.class);
             placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Halflife.class);
             placed("mercury", "lode_yard", 1000, IGoByJake.forlornfossil.mercury.Ram.class);
         }, () -> true, 0));

@@ -3,6 +3,7 @@
 A piece is modelled with its length along -z, its back toward -y and x to its left; the body's own maths puts it into the world.
 Few and large: a creature here is about as many boxes as a warden or a sniffer has, and its shape has to be plain from its
 outline alone. What was here before (and six more creatures) is in bag/shared/bestiary.py."""
+import math
 from modelkit import Model
 SIDES = ((1, 'l'), (-1, 'r'))
 
@@ -17,7 +18,7 @@ def things():
     r.part('froth').box(-6, -6, -6, 12, 12, 12, 'frost').part('fr_a', rot=(38, 24, 20)).box(-6, -6, -6, 12, 12, 12, 'frost').box(2, -9, 0, 7, 7, 7, 'frost').box(-9, 1, -3, 7, 7, 7, 'frost')
     q = r.part('reef'); q.box(-11, -9, -11, 22, 18, 22, 'shellrock').part('rf_a', rot=(30, 40, 12)).box(-10, -10, -10, 20, 20, 20, 'shellrock'); q.box(-6, -13, -6, 9, 5, 9, 'turtle').box(7, -3, -13, 6, 8, 7, 'turtle')
     r.part('mote').box(-4, -4, -4, 8, 8, 8, 'moonlit')
-    r.part('slab').box(-8, -5, -8, 16, 10, 16, 'strata')
+    r.part('earth').box(-8, -6, -8, 16, 12, 16, 'soil').part('er_turn', (1, -1, 1), (24, 38, 16)).box(-7, -7, -7, 14, 14, 14, 'soil').box(4, -9, -4, 6, 6, 7, 'mars')
     r.part('acid').box(-4, -4, -4, 8, 8, 8, 'toxic')
     r.part('filing').box(-1.5, -1.5, -12, 3, 3, 24, 'iron')
     # ---- planted: these point up, so their height is along -z
@@ -26,7 +27,6 @@ def things():
     q = r.part('crablet'); q.box(-5, -7, -4, 10, 5, 8, 'chitin').box(-3, -9, -4, 2, 3, 2, 'dark').box(1, -9, -4, 2, 3, 2, 'dark').box(-8, -6, -8, 4, 4, 5, 'chitin').box(4, -6, -8, 4, 4, 5, 'chitin'); r.part('crablet_limb').box(-.5, -.5, -5, 1, 1, 6, 'chitin')
     for n in ('crablet', 'crablet_limb'): next(k for k in r.kids if k.name == n).old = True
     r.part('mothling').box(-2, -2, -5, 4, 4, 10, 'chalk').box(-2, -2, -7, 4, 3, 2, 'moonlit'); r.part('mothling_limb').box(-4, -.5, -9, 9, 1, 9, 'dustwing')
-    r.part('batling').box(-3, -3, -4, 6, 6, 8, 'velvet').box(-4, -7, -3, 3, 5, 1, 'membrane').box(1, -7, -3, 3, 5, 1, 'membrane'); r.part('batling_limb').box(-4, -.5, -12, 9, 1, 12, 'membrane')
     r.part('newt').box(-3, -5, -10, 6, 4, 18, 'slime').box(-1, -6, -6, 2, 1, 12, 'toxic').box(-1.5, -4, 8, 3, 3, 9, 'slime'); r.part('newt_limb').box(-1, -1, -5, 2, 2, 5, 'slime')
     return m
 
@@ -55,23 +55,49 @@ def selenmoth():
     return m
 
 
-def vesper():
-    """A bat: barrel of a chest, small face, very large ears and wings. 29 boxes."""
-    m = Model('vesper', (512, 256)); r = m.root
-    r.part('chest').box(-10, -10, -13, 20, 20, 24, 'velvet').box(-5, 7, -14, 10, 5, 6, 'blood')
-    r.part('belly').box(-7, -7, -20, 14, 14, 21, 'velvet')
-    r.part('neck').box(-6, -6, -7, 12, 12, 9, 'velvet')
-    q = r.part('head'); q.box(-6, -6, -8, 12, 11, 14, 'velvet').box(-4, -2, -13, 8, 6, 6, 'velvet').box(-3, -9, -13, 6, 8, 1, 'membrane')      # the leaf on her nose
-    for s, n in SIDES: q.box(1.6 if s > 0 else -2.6, 4, -13, 1, 5, 1, 'ivory')
-    r.part('jaw').box(-3.5, -1, -11, 7, 3, 13, 'velvet').box(-2.5, -1.5, -10, 5, 1, 9, 'blood')
+def dire_mole():
+    """A mole as big as a cart, upright, sunk to the waist: a barrel in three rounds, no neck, a face as flat as a wall with a
+    star in the middle of it, and hands that are shovels. The three rounds run up its spine; their backs are its back."""
+    m = Model('dire_mole', (512, 512)); r = m.root; F, S, B = 'mole', 'paw', 'spade'
+    def drum(name, w, d, l, cut):                                 # a round: three boxes through each other, so that no corner is square
+        q = r.part(name); q.box(-w/2 + 3, -d/2 + 3, -l, w - 6, d - 6, l + 3, F).box(-w/2 + cut, -d/2, -l + 1, w - cut*2, d, l + 1, F).box(-w/2, -d/2 + cut, -l + 1, w, d - cut*2, l + 1, F); return q
+    q = drum('base', 56, 50, 30, 11); q.box(-14, 23, -29, 28, 3, 30, 'molebelly')
+    q = drum('belly', 53, 46, 23, 10); q.box(-15, 21, -22, 30, 3, 23, 'molebelly')
+    q = drum('chest', 46, 38, 15, 9); q.box(-13, 17, -14, 26, 3, 15, 'molebelly')
+    q.part('ch_hump', (0, -8, -12), (-22, 0, 0)).box(-18, -9, -9, 36, 20, 17, F)      # the muscle it digs with, over its shoulders
+    for s, n in SIDES: q.part(f'ch_pad_{n}', (s*19, 0, -8), (0, s*16, s*6)).box(-8, -11, -9, 16, 22, 17, F)
+    # folds of loose fur over the joins, so that it is a pelt and not a pile of drums
+    for part, w, d, z, n in ((r.kids[2], 46, 38, 1, 'cf'), (r.kids[1], 53, 46, 1, 'bf')):
+        for i in range(10):
+            a = i * 36 + (18 if n == 'bf' else 0); x, y = math.sin(math.radians(a)) * (w/2 - 5), math.cos(math.radians(a)) * (d/2 - 5)
+            if abs(x) < 9 and y > 0: continue
+            part.part(f'{n}{i}', (x, y, z - 8), (0, 0, -a)).part(f'{n}_f{i}', (0, 4, 0), (-9 - i % 3 * 2, 0, 0)).box(-7, -1, 0, 14, 2, 11 + i % 2 * 3, F)
+    # earth and stones caked into its back
+    for i, (x, y, z, a, w, h) in enumerate(((-8, -19, -7, 12, 12, 9), (7, -20, -11, -18, 9, 8), (2, -19, 1, 30, 13, 7))): q.part(f'ch_crust{i}', (x, y, z), (0, a, a / 2)).box(-w/2, -3, -h/2, w, 6, h, 'mars' if i != 1 else 'soil')
+    for i, (x, z, a, w, h) in enumerate(((-11, -13, -14, 13, 10), (9, -7, 20, 10, 11), (-2, -4, 34, 8, 7))): r.kids[1].part(f'bl_crust{i}', (x, -24, z), (0, a, -a / 2)).box(-w/2, -3, -h/2, w, 6, h, 'soil' if i != 1 else 'mars')
+    # the head: broad, low, flat in front; the fur stands round the face like a hood
+    q = r.part('head'); q.box(-18, -10, -8, 36, 18, 20, F).box(-15, -13, -7, 30, 5, 18, F).box(-14, 6, -7, 28, 5, 15, F)
+    q.box(-16, -8, -10, 32, 15, 3, 'moleface').box(-11, -5, -11, 22, 11, 2, 'moleface')
     for s, n in SIDES:
-        r.part(f'ear_{n}').box(-6, -1, -20, 12, 2, 21, 'velvet').box(-4, -2, -18, 8, 1, 17, 'membrane')
-        q = r.part(f'arm_{n}'); q.box(-3, -3, -28, 6, 6, 30, 'velvet'); wing(q, s, 28, 27, 'membrane', 'spars')
-        q = r.part(f'fore_{n}'); q.box(-2, -2, -40, 4, 4, 41, 'velvet'); wing(q, s, 42, 40, 'membrane', 'spars')
-        q = r.part(f'hand_{n}'); q.box(-1, -1, -46, 2, 2, 47, 'velvet'); wing(q, s, 34, 22, 'membrane', 'spars'); q.box(0 if s > 0 else -17, 0, -42, 17, 1, 20, 'membrane', 'spars')
-        r.part(f'web_{n}').box(-9, 0, -31, 18, 1, 32, 'membrane')
-    r.part('tail').box(-2, -2, -10, 4, 4, 11, 'velvet').box(-7, 0, -10, 14, 1, 10, 'membrane'); r.part('tail_tip').box(-1.5, -1.5, -12, 3, 3, 13, 'velvet')
-    r.part('leg').box(-2.5, -2.5, -13, 5, 5, 14, 'velvet'); r.part('claw').box(-3, -1.5, -8, 6, 3, 10, 'ivory')
+        q.part(f'hd_cheek_{n}', (s*17, 0, 1), (0, s*-18, s*8)).box(-4, -8, -8, 8, 17, 16, F)
+        e = q.part(f'hd_eye_{n}', (s*12.5, -4, -10), (0, 0, s*12)); e.box(-2, -1.5, -1, 4, 3, 2, 'dark').box(-1, -1, -1.6, 2, 2, 2, 'blindeye')     # two drops of milk
+        for i in range(3): q.part(f'hd_bristle_{n}{i}', (s*10, 1 + i*1.7, -11), (8 - i*9, s*-62, 0)).box(-.5, -.5, -9 + i, 1, 1, 9 - i, 'ivory')
+    q.box(-10, 5, -10.8, 20, 3, 3, 'dark')
+    for s, n in SIDES: q.box(s*2.2 - 1.8, 5, -12.6, 3.9, 7, 2, 'ivory').box(s*7 - 1, 5, -12, 2, 3, 2, 'ivory')      # the digging teeth, side by side
+    q = r.part('jaw'); q.box(-11, 0, -10, 22, 5, 13, F).box(-9, -.6, -9.4, 18, 1, 10, 'blood')
+    for s, n in SIDES: q.box(s*2 - 1, -4, -10.6, 2, 5, 2, 'ivory').box(s*7 - 1, -2, -10.4, 2, 3, 2, 'ivory')
+    q = r.part('nose'); q.box(-4, -3.5, -3, 8, 7, 6, 'nose').part('ns_turn', rot=(0, 0, 45)).box(-3.5, -3.5, -2.4, 7, 7, 5, 'nose'); q.box(-3, -1.4, -3.6, 2, 3, 2, 'dark').box(1, -1.4, -3.6, 2, 3, 2, 'dark')
+    q = r.part('feeler'); q.box(-1.5, -1, -5, 3, 2, 6, 'nose').box(-1, -.8, -8, 2, 2, 4, 'feeler')
+    q = r.part('upper'); q.box(-7.5, -7.5, -21, 15, 15, 24, F).box(-9.5, -6.5, -14, 19, 13, 15, F)
+    q = r.part('fore'); q.box(-7.5, -7.5, -14, 15, 15, 17, F).box(-9, -6, -10, 18, 12, 10, F).box(-6, -6, -20, 12, 12, 8, S)
+    # a hand: a slab of a palm and four great claws that lie edge over edge like the blade of one shovel, hollow on the inside
+    q = r.part('hand'); q.box(-11, -5, -11, 22, 10, 13, S).box(-8.5, -6.4, -8, 17, 3, 8, S).box(-9, 3.4, -9, 18, 3, 9, 'pawpad')
+    for i, (x, L, w, a, c) in enumerate(((-9.6, 15, 8, 13, 24), (-3.3, 22, 9, 4, 8), (3.3, 20, 9, -4, -8), (9.6, 14, 8, -13, -24))):
+        k = q.part(f'hn_{i}', (x, -1 + (abs(i - 1.5) > 1)*1.6, -9), (-4, a, c)); k.box(-w/2 - .5, -3.4, -4, w + 1, 6, 6, S)
+        k.box(-w/2, -2.6 + i % 2, -L + 3, w, 4, L - 5, B).box(-w/2 + 1, -2.1 + i % 2, -L - 2, w - 2, 3, 5, B).part(f'hn_tip{i}', (0, -.6 + i % 2, -L - 2), (0, 45, 0)).box(-(w - 3)/2/1.2, -1, -(w - 3)/2/1.2, round((w - 3)/1.2), 2, round((w - 3)/1.2), B)
+    q.part('hn_spur', (0, 4, -2), (38, 0, 0)).box(-3, -1, -9, 6, 3, 10, B)
+    r.part('clod_a').box(-8, -5, -7, 16, 10, 14, 'soil').part('ca_turn', (2, -2, 1), (20, 40, 14)).box(-6, -5, -6, 12, 10, 12, 'soil')
+    r.part('clod_b').box(-7, -4, -8, 14, 9, 16, 'soil').part('cb_turn', (-3, -3, -2), (-16, 34, -20)).box(-5, -4, -5, 10, 8, 10, 'mars')
     return m
 
 
@@ -222,7 +248,7 @@ def wreckhermit():
     return m
 
 
-ALL = {things: 'ThingsGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', halflife: 'HalflifeGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry'}
+ALL = {things: 'ThingsGeometry', selenmoth: 'SelenmothGeometry', dire_mole: 'DireMoleGeometry', halflife: 'HalflifeGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry'}
 SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture

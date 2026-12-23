@@ -10,9 +10,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** A high round cave in the Forlorn Hollows with a floor of soft droppings, six ringing stones, and something wrapped in its own wings under the roof. */
+/** A high round cave in the Forlorn Hollows with a floor of soft droppings, six ringing stones, and in the middle of it a heap of earth that breathes. */
 public final class BellCave extends Arena {
-    private static final int ROOF = (int) Vesper.ROOF;
+    private static final int ROOF = 15;
 
     public BellCave() {
         super("bells", 28, -4, ROOF + 5, "bell_cave");
@@ -20,7 +20,7 @@ public final class BellCave extends Arena {
 
     @Override
     public PhasedBoss lay(ServerLevelAccessor level, BlockPos centre) {
-        return Vesper.lay(level, centre);
+        return DireMole.lay(level, centre);
     }
 
     @Override
