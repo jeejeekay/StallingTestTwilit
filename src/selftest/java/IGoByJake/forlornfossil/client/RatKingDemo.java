@@ -21,7 +21,7 @@ final class RatKingDemo {
 
     static void script() {
         Stage<RatKing> s = new Stage<>("rat", RatKingTest.F);
-        s.open(s.d(0, 7, 19), s.d(14, 11, 12), s.d(-4.5, 2.6, 6.5), 4);
+        s.open(s.d(0, 7, 19), s.d(10, 9, 13), s.d(-4.5, 2.6, 6.5), 4);
         Vec3 side = s.d(-9, 2.6, 2), quarter = s.d(-6, 3.2, 8.5), mid = s.d(0, 1.3, 0.8), high = s.d(-7, 9, 9);
         Consumer<RatKing> all = wears(Hide.ALL), none = wears(0);
         s.act("10_prowl", 0, "", all, s.d(0, 0, 7), s.d(0, 10, -9), s.d(0, 0.5, 4), 20, 7, 6);

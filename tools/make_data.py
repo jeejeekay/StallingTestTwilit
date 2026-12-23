@@ -18,7 +18,7 @@ SIDES = ('north', 'south', 'east', 'west', 'up', 'down')
 
 # ------------------------------------------------------------------ blocks: name, English, shape, tool
 SHOVEL = ('bone_dust', 'regolith')
-CUBES = {'hollowstone': 'Hollowstone', 'hollowstone_bricks': 'Hollowstone Bricks', 'cracked_hollowstone_bricks': 'Cracked Hollowstone Bricks', 'chiseled_hollowstone': 'Chiseled Hollowstone', 'bone_dust': 'Bone Dust',
+CUBES = {'hollowstone': 'Hollowstone', 'hollowstone_bricks': 'Hollowstone Bricks', 'cracked_hollowstone_bricks': 'Cracked Hollowstone Bricks', 'chiseled_hollowstone': 'Chiseled Hollowstone', 'bone_dust': 'Bone Dust', 'amber': 'Amber',
          'cooled_slag': 'Cooled Slag', 'regolith': 'Regolith', 'crater_rock': 'Crater Rock', 'star_crystal': 'Star Crystal'}
 OTHERS = {'bone_gate': 'Bone Gate', 'rat_hoard': "Rat's Hoard"}
 ALL = {**CUBES, **OTHERS}
@@ -61,7 +61,7 @@ def drop(item, n=None, extra=None):
 for b in ALL: put(f'{D}/loot_tables/blocks/{b}.json', {'type': 'minecraft:block', 'pools': [{**drop(f'{M}:{b}'), 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
 more = [{'function': 'minecraft:looting_enchant', 'count': {'min': 0, 'max': 1}}]
 def loot(who, *pools): put(f'{D}/loot_tables/entities/{who}.json', {'type': 'minecraft:entity', 'pools': list(pools)})
-loot('forlorn_fossil', drop(f'{M}:herd_horn'), drop(f'{M}:mask_fragment', (5, 9)), drop('minecraft:ochre_froglight', (6, 12)), drop('minecraft:bone_block', (12, 24)), drop('minecraft:diamond', (2, 5)))
+loot('forlorn_fossil', drop(f'{M}:herd_horn'), drop(f'{M}:mask_fragment', (5, 9)), drop(f'{M}:amber', (6, 12)), drop('minecraft:bone_block', (12, 24)), drop('minecraft:diamond', (2, 5)))
 loot('smeltcoil', drop(f'{M}:weld_lens'), drop(f'{M}:cooled_slag', (16, 32)), drop('minecraft:iron_ingot', (12, 24)), drop('minecraft:copper_ingot', (12, 24)))
 loot('cratersting', drop(f'{M}:lodestar_sting'), drop(f'{M}:star_crystal', (10, 18)), drop('minecraft:amethyst_shard', (16, 32)), drop('minecraft:diamond', (2, 5)))
 loot('star_mite', drop('minecraft:amethyst_shard', (0, 1), more))
@@ -79,7 +79,7 @@ put(f'{D}/recipes/cracked_hollowstone_bricks.json', {'type': 'minecraft:smelting
 # ------------------------------------------------------------------ tags ('?' = only if that mod is there)
 def tag(p, v): put(f'{R}/data/{p}.json', {'replace': False, 'values': [{'id': x[1:], 'required': False} if x[0] == '?' else x for x in v]})
 STONES = ['hollowstone', 'hollowstone_bricks', 'cracked_hollowstone_bricks', 'chiseled_hollowstone']
-tag(f'{M}/tags/blocks/fossil_breaks', [f'{M}:{b}' for b in STONES + ['bone_dust']] + ['minecraft:bone_block', 'minecraft:ochre_froglight', 'minecraft:dripstone_block'])
+tag(f'{M}/tags/blocks/fossil_breaks', [f'{M}:{b}' for b in STONES + ['bone_dust']] + ['minecraft:bone_block', f'{M}:amber', 'minecraft:dripstone_block'])
 tag(f'{M}/tags/blocks/smeltcoil_breaks', ['minecraft:basalt', 'minecraft:smooth_basalt', 'minecraft:polished_basalt', 'minecraft:blackstone', 'minecraft:magma_block', f'{M}:cooled_slag'])
 tag(f'{M}/tags/blocks/rat_king_breaks', [f'{M}:rat_hoard', 'minecraft:raw_copper_block', 'minecraft:barrel', 'minecraft:amethyst_block', 'minecraft:packed_mud', 'minecraft:sculk'])
 tag(f'{M}/tags/blocks/rat_king_cheese', ['?ad_astra:cheese_block', '?#forge:storage_blocks/cheese', '?#forge:cheese_blocks'])

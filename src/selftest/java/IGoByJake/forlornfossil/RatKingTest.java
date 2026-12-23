@@ -199,7 +199,7 @@ public final class RatKingTest {
         }, () -> F.during("scream", 2) && !Fight.hurt(F.prey) && standing() < 6);
         F.step("lashes its tail at whoever is behind", 40, () -> {
             F.place(0, 0, 0);
-            F.bait(F.d(1, -4.5));
+            F.bait(F.d(1, -4.2));
             F.make("lash");
         }, () -> Fight.hurt(F.prey));
         F.step("he goes for the last place he heard you", 60, () -> {

@@ -120,6 +120,11 @@ public abstract class Arena {
         return (b == null ? or : b).defaultBlockState();
     }
 
+    /** Open space, with light from nowhere every few blocks so nobody has to fight in the dark. */
+    public static BlockState lit(int x, int y, int z, int every, int level) {
+        return Math.floorMod(x, every) == 0 && Math.floorMod(z, every) == 0 && Math.floorMod(y, every) == every / 2 ? Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, level) : air();
+    }
+
     public static BlockState air() {
         return Blocks.AIR.defaultBlockState();
     }

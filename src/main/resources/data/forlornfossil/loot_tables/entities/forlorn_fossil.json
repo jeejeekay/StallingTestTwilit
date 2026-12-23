@@ -34,7 +34,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:ochre_froglight",
+          "name": "forlornfossil:amber",
           "functions": [
             {
               "function": "minecraft:set_count",

@@ -86,7 +86,7 @@ final class WarrenPlan extends Arena {
             if (y == 0 && x == (int) Math.round(Math.cos(b) * 20) && z == (int) Math.round(Math.sin(b) * 20)) return Blocks.SOUL_LANTERN.defaultBlockState();
         }
         if (y > 6 && r > in - 1.4 && roll < 9) return Blocks.AMETHYST_BLOCK.defaultBlockState();
-        return air();
+        return lit(x, y, z, 6, 11);
     }
 
     /** One hoard: whatever they liked the look of, in a heap, with the nest that echoes on top. */

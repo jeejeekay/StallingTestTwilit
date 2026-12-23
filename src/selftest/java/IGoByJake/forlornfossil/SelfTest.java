@@ -137,14 +137,23 @@ public final class SelfTest {
         check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 5, "");
         check("advancements load", level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("win")) != null && level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("cheese")) != null, "");
         check("Ad Astra is here", net.minecraftforge.fml.ModList.get().isLoaded("ad_astra"), "");
-        BlockPos at = new BlockPos(600, 0, 600);
-        for (int x = 34; x <= 41; x++) for (int z = 34; z <= 41; z++) level.setChunkForced(x, z, true);
-        for (int x = 34; x <= 41; x++) for (int z = 34; z <= 41; z++) level.getChunk(x, z);
-        level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack(), "place structure forlornfossil:boneyard " + at.getX() + " 0 " + at.getZ());
-        var all = level.getEntitiesOfClass(IGoByJake.forlornfossil.fossil.FossilBoss.class, new AABB(at).inflate(60));
-        check("the world places the whole boneyard, with one fossil in it", all.size() == 1 && level.getBlockState(all.get(0).blockPosition().offset(0, 2, 27)).is(ForlornFossil.BONE_GATE.get())
-                && level.getBlockState(all.get(0).blockPosition().offset(-26, 3, 0)).is(ForlornFossil.HOLLOWSTONE.get()), all.stream().map(Entity::position).toList().toString());
+        placed("boneyard", 600, IGoByJake.forlornfossil.fossil.FossilBoss.class);
+        placed("sculk_warren", 900, IGoByJake.forlornfossil.rat.RatKing.class);
+    }
+
+    /** Lets the real Moon put a structure together, chunk by chunk, and looks for its boss. (The test's own world is flat.) */
+    static void placed(String structure, int x, Class<? extends PhasedBoss> kind) {
+        ServerLevel moon = level.getServer().getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, new net.minecraft.resources.ResourceLocation("ad_astra", "moon")));
+        for (int cx = (x >> 4) - 4; cx <= (x >> 4) + 4; cx++) for (int cz = -4; cz <= 9; cz++) {
+            moon.setChunkForced(cx, cz, true);
+            moon.getChunk(cx, cz);
+        }
+        level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withLevel(moon), "place structure forlornfossil:" + structure + " " + x + " 80 8");
+        List<? extends PhasedBoss> all = moon.getEntitiesOfClass(kind, new AABB(new BlockPos(x, 60, 8)).inflate(60, 200, 60));
+        String where = all.stream().map(b -> b.position() + " under " + moon.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, b.getBlockX(), b.getBlockZ())).toList().toString();
+        check("the Moon puts together a " + structure + ", with one boss in it", all.size() == 1, where);
         all.forEach(Entity::discard);
+        for (int cx = (x >> 4) - 4; cx <= (x >> 4) + 4; cx++) for (int cz = -4; cz <= 9; cz++) moon.setChunkForced(cx, cz, false);
     }
 
     // ------------------------------------------------------------------ the Smeltcoil

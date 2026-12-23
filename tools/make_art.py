@@ -100,6 +100,10 @@ def warren_art():
 
 
 def horn_art():
+    n = wrap_noise(81, 4) * .6 + wrap_noise(82, 8) * .8; t = 1.2 + n * 3.6; t += (np.random.default_rng(83).random((16, 16)) - .5) * .7
+    for x, y in ((4, 11), (11, 4), (12, 12)): t[y, x] = 6; t[y, (x + 1) % 16] = 5.4; t[(y + 1) % 16, x] = .8
+    for i in range(5): t[5 + i // 2, 5 + i] = .3      # something small that got caught
+    t[4, 6] = t[7, 8] = t[8, 6] = .3; save('block', 'amber', 'amber', t)
     # one brow horn, hollowed, bound with a string of amber
     S = {str(i): ('mask', i) for i in range(7)}; G = {c: ('amber', i) for i, c in enumerate('abcdefg')}; B = {c: ('bone', i) for i, c in enumerate('hijklmn')}; K = {'z': ('dark', 0), 'y': ('dark', 1)}
     item('herd_horn', ['................', '.1..............', '.42.............', '.542............', '..643...........', '..6542..........', '...6543.........', '...65432........', '....eg432.......', '....cegd21..nn..', '.....bcdfd.nyzm.', '......4bcennyzzm',

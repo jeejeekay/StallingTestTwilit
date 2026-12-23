@@ -12,20 +12,20 @@ final class FossilDemo {
     static void script() {
         Stage<FossilBoss> s = new Stage<>("fossil", FossilTest.F);
         s.open(s.d(0, 9, 21), s.d(15, 6, 14), s.d(-5, 4, 8), 5);
-        Vec3 front = s.d(-2.5, 2.8, 12), quarter = s.d(-9, 4, 10), side = s.d(-13, 4, 2), mid = s.d(0, 2.2, 1), high = s.d(-9, 12, 11);
+        Vec3 front = s.d(-2.5, 2.8, 12), quarter = s.d(-4.5, 3.6, 12), side = s.d(-13, 4, 1), mid = s.d(0, 2.2, 1), high = s.d(-3, 13, 13);
         s.act("10_stand", 0, "", null, s.d(0, 0, 13), quarter, mid, 6, 20, 2);
         s.act("11_bite", 0, "bite", null, s.d(0, 0, 8), front, s.d(0, 2.4, 3), 18, 7, 4);
         s.act("12_bellow", 0, "bellow", null, s.d(0, 0, 12), s.d(-3, 1.8, 11), s.d(0, 2.8, 3), 20, 12, 2);
         s.act("13_charge", 0, "charge", null, s.d(-5, 0, 16), s.d(6, 5, 15), s.d(-2, 1.5, 6), 14, 8, 4);
-        s.act("14_flip", 0, "flip", null, s.d(0, 0, 5), s.d(-10, 4, 8), s.d(0, 3.5, 4), 16, 5, 5);
+        s.act("14_flip", 0, "flip", null, s.d(0, 0, 6.5), s.d(-12, 4, 5), s.d(0, 3.5, 4), 16, 5, 5);
         s.act("15_breath", 0, "breath", null, s.d(0, 0, 11), s.d(-7, 3.5, 12), s.d(0, 2, 4), 30, 14, 4);
         s.act("16_kick", 0, "kick", null, s.d(0, 0, -5), s.d(-10, 3.5, -4), s.d(0, 2, -1), 8, 5, 3);
         s.act("17_tail", 0, "tail", null, s.d(5, 0, -3), high, mid, 12, 5, 4);
         s.act("18_rampage", 0, "flinch", null, s.d(0, 0, 9), s.d(-3, 8, -12), s.d(0, 2, 12), 14, 10, 8);
-        s.act("19_quake", 1, "quake", null, s.d(0, 0, 8), s.d(-12, 4, 8), s.d(0, 2.5, 3), 22, 8, 4);
+        s.act("19_quake", 1, "quake", null, s.d(0, 0, 8), side, s.d(0, 2.5, 3), 22, 8, 4);
         s.act("20_gore", 1, "gore", null, s.d(0, 0, 8), quarter, s.d(0, 2, 3), 26, 8, 4);
         s.act("21_stampede", 1, "stampede", null, s.d(0, 0, 9), high, s.d(0, 1, 3), 36, 18, 4);
-        s.act("22_wallrun", 1, "wallrun", null, s.d(0, 0, 0), s.d(0, 11, 0.5), s.d(-14, 2, -14), 50, 16, 6);
+        s.act("22_wallrun", 1, "wallrun", null, s.d(0, 0, 0), s.d(0, 13, 1), s.d(-14, 2, 0), 50, 16, 6);
         s.act("23_crumble", 2, "crumble", null, s.d(0, 0, 9), quarter, s.d(0, 1.5, 3), 14, 18, 5);
         s.act("24_stagger", 1, "stagger", null, s.d(0, 0, 9), quarter, mid, 20, 10, 1);
         s.act("25_death", 2, "death", null, s.d(0, 0, 9), quarter, mid, 30, 30, 4);
@@ -36,7 +36,7 @@ final class FossilDemo {
             s.boss.rouse();
             s.boss.endMove();
             IGoByJake.forlornfossil.Fight.start(s.boss, "shatter");
-            Demo.look(p, s.d(-9, 6, 14), s.d(0, 2, 2));
+            Demo.look(p, s.d(-3, 6, 15), s.d(0, 2, 2));
         });
         for (int i = 1; i < 6; i++) s.then("30_shatter_" + i, 12, p -> { });
     }

@@ -216,7 +216,7 @@ public final class Gait {
         Vec3 tow = chest.subtract(hipSpot).multiply(1, 0, 1);
         tow = tow.lengthSqr() < 0.01 ? f : tow.normalize();
         double behind = Mth.wrapDegrees(yawOf(tow) - yaw), most = build.bend;
-        swing = Mth.lerp(0.25, swing, cues.swing);
+        swing = Mth.lerp(Math.min(0.7, 0.25 * cues.snap), swing, cues.swing);
         behind += (swing - behind * 0.2) * Math.min(1, Math.abs(swing) * 0.05);
         behind = Mth.clamp(behind, -most, most) * (0.965 - 0.08 * Math.min(1, flat(going) * 0.5));
         tow = forward(yaw + behind);
@@ -424,9 +424,10 @@ public final class Gait {
         // the tail: every piece hangs from the one before and comes along late
         Vec3 root = b.hips.add(b.hindWay.scale(-0.55 * build.step())).add(b.hindUp.scale(0.22 * build.step())), way = b.hindWay.scale(-1).add(0, 0.1 - cues.curl * 0.4, 0).normalize();
         b.tail[0] = tail[0] = root;
+        double whip = 0.3 + Math.min(0.4, Math.abs(cues.lash) * 0.07);      // lashed, it is all muscle
         for (int i = 1; i <= build.tail; i++) {
             way = way.add(hl.scale(cues.lash * 0.2 + Math.sin(bound * 0.7 + pos.x + pos.z - i * 0.7) * 0.04)).add(0, i < 3 ? -0.1 : 0.05 + gallop * 0.05, 0).normalize();
-            Vec3 stiff = tail[i - 1].add(way.scale(build.tailBone)), d = tail[i].add(0, -0.02, 0).lerp(stiff, 0.3).subtract(tail[i - 1]);
+            Vec3 stiff = tail[i - 1].add(way.scale(build.tailBone)), d = tail[i].add(0, -0.02, 0).lerp(stiff, whip).subtract(tail[i - 1]);
             tail[i] = tail[i - 1].add((d.lengthSqr() < 1.0E-5 ? way : d.normalize()).scale(build.tailBone));
             if (tail[i].y < floorHind + 0.15) tail[i] = new Vec3(tail[i].x, floorHind + 0.15, tail[i].z);
             b.tail[i] = tail[i];

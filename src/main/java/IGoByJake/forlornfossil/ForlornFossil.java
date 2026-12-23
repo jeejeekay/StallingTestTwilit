@@ -87,6 +87,9 @@ public final class ForlornFossil {
     /** Drags at the feet of anyone walking. */
     public static final RegistryObject<Block> BONE_DUST = block("bone_dust", () -> new Block(BlockBehaviour.Properties.of()
             .mapColor(MapColor.SAND).strength(0.6F).sound(SoundType.SAND).speedFactor(0.6F).isValidSpawn((s, l, p, t) -> false)));
+    /** What ran down over the herd, a very long time ago. */
+    public static final RegistryObject<Block> AMBER = block("amber", () -> new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_ORANGE).strength(1.0F, 3.0F).sound(SoundType.AMETHYST).lightLevel(s -> 12).requiresCorrectToolForDrops().isValidSpawn((s, l, p, t) -> false)));
     public static final RegistryObject<Block> BONE_GATE = block("bone_gate", () -> new BoneGateBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.SAND).strength(8.0F, 1200.0F).sound(SoundType.BONE_BLOCK).requiresCorrectToolForDrops().noOcclusion()));
     /** What the Smeltcoil spits over its old holes. Hard enough to stop its own drill. */

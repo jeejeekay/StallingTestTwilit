@@ -38,8 +38,8 @@ final class BoneyardPlan extends Arena {
 
     private static BlockState rock(int x, int y, int z) {
         int roll = roll(x, y, z);
-        double seam = Math.abs(wave(x, y * 2.2, z, 7) - 0.12);
-        if (seam < 0.022) return Blocks.OCHRE_FROGLIGHT.defaultBlockState();        // amber
+        double seam = Math.abs(wave(x, y * 1.4 + 3, z, 15) - 0.1);
+        if (seam < 0.03) return ForlornFossil.AMBER.get().defaultBlockState();
         return (roll < 8 ? ForlornFossil.CRACKED_HOLLOWSTONE_BRICKS.get() : roll < 14 ? Blocks.DRIPSTONE_BLOCK : ForlornFossil.HOLLOWSTONE.get()).defaultBlockState();
     }
 
@@ -78,10 +78,10 @@ final class BoneyardPlan extends Arena {
         for (int[] p : PILLARS) {
             double d = Math.hypot(x - p[0], z - p[1]);
             if (d < (y < 1 || y > 13 ? 2.3 : 1.6)) return (y % 5 == 3 ? ForlornFossil.CHISELED_HOLLOWSTONE : roll(x, y, z) < 25 ? ForlornFossil.CRACKED_HOLLOWSTONE_BRICKS : ForlornFossil.HOLLOWSTONE_BRICKS).get().defaultBlockState();
-            if (y == 14 - (roll(x, 1, z) % 2) && d < 3 && d > 2.2 && roll(x, 3, z) < 40) return Blocks.OCHRE_FROGLIGHT.defaultBlockState();
+            if (y == 14 - (roll(x, 1, z) % 2) && d < 3 && d > 2.2 && roll(x, 3, z) < 40) return ForlornFossil.AMBER.get().defaultBlockState();
         }
         if (y == 0 && r > RADIUS - 2.2 && roll(x, y, z) < 38 && !(z > 0 && Math.abs(x) < 5)) return roll(x, 5, z) < 45 ? bone(roll(x, 9, z) < 50 ? Direction.Axis.X : Direction.Axis.Z) : ForlornFossil.BONE_DUST.get().defaultBlockState();
-        return air();
+        return lit(x, y, z, 7, 10);
     }
 
     /** One of the herd, seen from the front: brow horns, frill, two eyes. dx in degrees along the wall. */
