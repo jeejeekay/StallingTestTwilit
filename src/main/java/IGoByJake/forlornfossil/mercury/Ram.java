@@ -378,7 +378,7 @@ public class Ram extends Paired {
 
     /** Straight on, striking whoever is before its horns; says what else was. */
     private Met rush(Vec3 way, double speed, float damage) {
-        turnTo(position().add(way.scale(8)), 20);
+        turnTo(position().add(way.scale(8)), 16);
         dash(way.scale(speed));
         Vec3 nose = position().add(way.scale(3)), tail = position().subtract(way.scale(Math.max(0.5, speed)));
         List<LivingEntity> met = challengers().stream().filter(e -> Math.abs(e.getY() - getY()) < 2.6 && off(tail, nose, e.position()) < 1.7).toList();
@@ -458,7 +458,7 @@ public class Ram extends Paired {
 
         @Override
         public void windup(int t) {
-            boss.turnTo(boss.position().add(way.scale(5)), 22);      // skids round, and digs in
+            boss.turnTo(boss.position().add(way.scale(5)), 16);      // skids round, and digs in
             if (t < 8) boss.burst(boss.soil(), boss.position(), 14, 0.9, 0.15);
             if (t % 4 == 0) boss.burst(new Mote(colour(), 2.4F, 10), chest(), 6, 0.9, 0.05);
         }
