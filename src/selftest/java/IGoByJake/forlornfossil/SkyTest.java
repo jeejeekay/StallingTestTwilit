@@ -32,7 +32,7 @@ public final class SkyTest {
         M.generates("lamp_garden");
         M.step("the stair can be walked, half a block at a time, from the grass to the lamp", 0, () -> { }, () -> {
             double y = M.centre.getY();
-            for (double s = -0.4; s <= 20.9; s += 0.05) {
+            for (double s = -0.4; s <= 21.8; s += 0.05) {
                 Vec3 at = M.boss.step(s);
                 double floor = M.boss.ground(at.x, at.z, y + 0.1);
                 if (floor - y > 0.6 || floor < y - 0.6) {
@@ -41,7 +41,7 @@ public final class SkyTest {
                 }
                 y = floor;
             }
-            return y > M.centre.getY() + 20.4 && SelfTest.level.getBlockState(M.boss.lamp()).is(ForlornFossil.MOTH_LAMP.get());
+            return y > M.centre.getY() + 21.4 && SelfTest.level.getBlockState(M.boss.lamp()).is(ForlornFossil.MOTH_LAMP.get());
         });
         M.step("wakes and takes off", 160, () -> M.bait(M.d(2, 11)), () -> !M.boss.asleep() && M.boss.move() == null && M.boss.aloft());
         M.step("knows who is on the stairs, and where", 0, () -> { }, () -> {

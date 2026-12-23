@@ -128,11 +128,13 @@ public final class FossilTest {
         });
         F.step("tosses you, high", 60, () -> {
             F.place(0, 0, 0);
-            F.prey.setNoAi(false);
             F.bait(F.d(0, 5));
             F.make("flip");
             F.count = 0;
-        }, () -> F.prey.getY() > F.centre.getY() + 4);
+        }, () -> {
+            if (F.during("flip", 1)) F.prey.setNoAi(false);           // it stands still until the horns are under it
+            return F.prey.getY() > F.centre.getY() + 4;
+        });
         F.step("(put the prey back)", 0, () -> {
             F.prey.setNoAi(true);
             F.bait(F.d(0, 7));

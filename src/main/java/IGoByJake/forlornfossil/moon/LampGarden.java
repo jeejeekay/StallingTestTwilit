@@ -79,6 +79,7 @@ public final class LampGarden extends Arena {
         boolean gap = b >= 2 && b <= 5;                            // over the last steps the gallery is open
         if (y == HIGH) {
             if (r <= in + 0.2) return other("ad_astra:chiseled_moon_stone_bricks", Blocks.CHISELED_STONE_BRICKS);
+            if (b == 6 && half == 0 && r <= GALLERY) return other("ad_astra:moon_stone_brick_slab", Blocks.STONE_BRICK_SLAB);      // the last half step, onto the gallery
             return r <= GALLERY && !gap ? laid(x, y, z) : lit(x, y, z, 6, 14);
         }
         if (y > HIGH) {

@@ -763,7 +763,7 @@ public class Driftback extends Quarry {
                 Vec3 at = i == 0 ? boss.floor(prey()) : boss.anywhere(9.5);
                 Field.mark(boss, at, 1.5, 24, WATER, 5).ends(() -> {
                     splash(at, 40, 0.8);
-                    Field.column(boss, at, 1.4, 6, 44, WATER).touches(1, e -> {
+                    Field.column(boss, at, 1.4, 6, 44, WATER).of(Field.SPRAY).touches(1, e -> {
                         if (e.getY() < at.y + 5) Harm.shove(e, new Vec3(e.getDeltaMovement().x * 0.9, 0.46, e.getDeltaMovement().z * 0.9));
                         e.fallDistance = 0;
                     });
@@ -806,7 +806,7 @@ public class Driftback extends Quarry {
                 if (i == gap) continue;
                 double z = (i - 3) * 3.4, x = Math.sqrt(Math.max(4, 12.6 * 12.6 - z * z));
                 warn(boss.floor(boss.middle().add(from * Math.min(x, 9.5), 0, z)), 1.5, 14);
-                Field.column(boss, boss.middle().add(from * x, -0.6, z), 1.7, 1.1, 74, WATER).drifts(new Vec3(-from * 0.34, 0, 0)).touches(6, e -> boss.strike(e, 6, new Vec3(-from * 0.9, 0.35, 0)));
+                Field.column(boss, boss.middle().add(from * x, -0.6, z), 1.7, 1.1, 74, WATER).of(Field.SPRAY).drifts(new Vec3(-from * 0.34, 0, 0)).touches(6, e -> boss.strike(e, 6, new Vec3(-from * 0.9, 0.35, 0)));
             }
         }
     };

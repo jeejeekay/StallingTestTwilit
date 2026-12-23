@@ -100,6 +100,7 @@ public class Fight<T extends PhasedBoss> {
         Vec3 p = d(x, z);
         boss.moveTo(p.x, p.y, p.z);
         boss.face(yaw);
+        jumped = 4;                                                  // put there by a check, not turned
         boss.setDeltaMovement(Vec3.ZERO);
     }
 
