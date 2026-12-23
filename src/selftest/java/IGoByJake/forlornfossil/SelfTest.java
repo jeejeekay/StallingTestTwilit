@@ -105,7 +105,7 @@ public final class SelfTest {
     private static String state() {
         return (Fight.now == null ? "" : Fight.now.state())
                 + "; coil " + (coil == null ? "-" : coil.position() + " phase " + coil.phaseIndex() + " health " + coil.getHealth() + " move " + (coil.move() == null ? "none" : coil.move().id + " " + coil.stage()) + " removed " + coil.isRemoved())
-                + "; scorpion " + (scorpion == null ? "-" : scorpion.position() + " yaw " + scorpion.getYRot() + " phase " + scorpion.phaseIndex() + " health " + scorpion.getHealth() + " broken " + scorpion.broken() + " move " + (scorpion.move() == null ? "none" : scorpion.move().id + " " + scorpion.stage()) + " removed " + scorpion.isRemoved())
+                + "; scorpion " + (scorpion == null ? "-" : scorpion.position() + " yaw " + scorpion.getYRot() + " phase " + scorpion.phaseIndex() + " health " + scorpion.getHealth() + " broken " + scorpion.broken() + " move " + (scorpion.move() == null ? "none" : scorpion.move().id + " " + scorpion.stage()) + " removed " + scorpion.isRemoved());
     }
 
     /** A test server has better things to do than wait for the next twentieth of a second. */
