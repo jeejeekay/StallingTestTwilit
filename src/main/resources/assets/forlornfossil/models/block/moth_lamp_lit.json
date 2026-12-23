@@ -1,5 +1,6 @@
 {
   "parent": "block/block",
+  "ambientocclusion": false,
   "textures": {
     "particle": "ad_astra:block/moon_stone",
     "all": "ad_astra:block/moon_stone",

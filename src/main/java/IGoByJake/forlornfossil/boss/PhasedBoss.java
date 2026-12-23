@@ -394,6 +394,8 @@ public abstract class PhasedBoss extends Monster {
 
     // ---- turning with weight
 
+    private float turnedFrom;
+
     /** Ticks it takes to get up to full turning speed. More = heavier. */
     protected int turnWeight() {
         return 7;
@@ -407,6 +409,11 @@ public abstract class PhasedBoss extends Monster {
     public final void turnTo(Vec3 at, float most) {
         double dx = at.x - getX(), dz = at.z - getZ();
         if (dx * dx + dz * dz < 0.01) return;
+        if (turned) {                                               // asked twice in one tick: the later word counts, and it still turns only once
+            swing(-turnSpeed);
+            turnSpeed = turnedFrom;
+        }
+        turnedFrom = turnSpeed;
         float gap = Mth.wrapDegrees((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90F - getYRot());
         float gain = most / turnWeight();
         if (Math.abs(gap) < gain && Math.abs(turnSpeed) <= gain * 2) turnSpeed = gap;
@@ -424,7 +431,7 @@ public abstract class PhasedBoss extends Monster {
 
     /** Puts it facing this way at once. For placing it, not for moves: it has no weight. */
     public final void face(float yaw) {
-        turnSpeed = 0;
+        turnSpeed = turnedFrom = 0;
         headLead = 0;
         setYRot(yaw);
         yBodyRot = yaw;

@@ -138,7 +138,7 @@ public final class MercuryTest {
         R.dies(60, 3, 30, 1200, Fight.trophy("twin_poles"), () -> R.around(Ram.class).isEmpty());
         R.chooses(2400, 6, 8, 80);
         R.settles(() -> R.boss.red() && twin() != null && twin().asleep(), 10);
-        R.footing(8, 26);
+        R.footing(8, 21);
     }
 
 }

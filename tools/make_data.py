@@ -69,7 +69,7 @@ def tilt(a, b, tex, o, axis, angle): return {'from': a, 'to': b, 'rotation': {'o
 for n in ('moth_lamp', 'moth_lamp_lit'):
     rock = 'ad_astra:block/moon_stone'
     claw = lambda x, z, ax, s: [tilt([x - 2, -1, z - 2], [x + 2, 12, z + 2], '#all', [x, 0, z], ax, 22.5*s), ]
-    put(f'{A}/models/block/{n}.json', {'parent': 'block/block', 'textures': {'particle': rock, 'all': rock, 'glass': T(n), 'gem': 'minecraft:block/amethyst_block'}, 'elements': [
+    put(f'{A}/models/block/{n}.json', {'parent': 'block/block', 'ambientocclusion': False, 'textures': {'particle': rock, 'all': rock, 'glass': T(n), 'gem': 'minecraft:block/amethyst_block'}, 'elements': [
         lump([1, 0, 1], [15, 3, 15]), lump([-1, 0, 3], [17, 2, 13], 22.5), lump([4, 3, 4], [12, 6, 12], 45),
         # the light: a rough crystal, three blocks set askew
         lump([2, 7, 2], [14, 25, 14], 0, '#glass'), lump([3, 5, 3], [13, 28, 13], 45, '#glass'), lump([5, 28, 5], [11, 32, 11], 22.5, '#glass'),
