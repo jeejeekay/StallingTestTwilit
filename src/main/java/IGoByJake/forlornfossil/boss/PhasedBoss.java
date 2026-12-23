@@ -1,6 +1,7 @@
 package IGoByJake.forlornfossil.boss;
 
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -51,6 +52,12 @@ public abstract class PhasedBoss extends Monster {
     private BossMove.Stage stage = BossMove.Stage.WINDUP;
     private int stageTick, serial, rest = 20;
     private boolean entered, dying, letHurt;
+    /** Blows and damage it has taken since the move under way began. */
+    private int blows;
+    private float felt;
+    @Nullable
+    private LivingEntity after;
+    private int afterFor;
     private String lastMove = "";
     /** Client: when the current stage began. */
     private int seenAt;
@@ -64,6 +71,7 @@ public abstract class PhasedBoss extends Monster {
     private int trailAt;
     private boolean trailFilled;
     private float rate, rateO, turnedAll, turnedAllO;
+    private boolean starry;
 
     protected PhasedBoss(EntityType<? extends PhasedBoss> type, Level level) {
         super(type, level);
@@ -175,6 +183,8 @@ public abstract class PhasedBoss extends Monster {
         stage = BossMove.Stage.WINDUP;
         stageTick = 0;
         serial++;
+        blows = 0;
+        felt = 0;
         next.start();
         if (move == next) sync();
     }
@@ -205,6 +215,7 @@ public abstract class PhasedBoss extends Monster {
     }
 
     private void sync() {
+        build();                                                // a twin may be told to do something before its own first tick
         entityData.set(MOVE, move == null ? 0 : (serial & 0x7FFF) << 12 | stage.ordinal() << 8 | moves.indexOf(move) + 1);
     }
 
@@ -286,7 +297,7 @@ public abstract class PhasedBoss extends Monster {
      * Takes this much health away whatever armour it has, for blows the fight itself deals (running into a wall). Ends
      * the phase, or starts the death scene, like any other wound.
      */
-    protected final void take(float amount, @Nullable LivingEntity by) {
+    public final void take(float amount, @Nullable LivingEntity by) {
         if (dying) return;
         if (by instanceof Player p) setLastHurtByPlayer(p);
         else if (by != null) setLastHurtByMob(by);
@@ -342,7 +353,14 @@ public abstract class PhasedBoss extends Monster {
     }
 
     private boolean wound(DamageSource source, float amount) {
-        if (dying || sheltered() || source.getEntity() == this || !super.hurt(source, amount)) return false;
+        if (dying || sheltered() || source.getEntity() == this) return false;
+        float was = getHealth();
+        if (!super.hurt(source, amount)) return false;
+        felt(Math.max(0, was - getHealth()));
+        if (source.getEntity() instanceof LivingEntity by && by != after && random.nextInt(4) == 0 && challengers().contains(by)) {
+            after = by;                                          // whoever hurts it gets its attention, now and then
+            afterFor = tickCount + 160;
+        }
         passPhases();
         showProgress();
         return true;
@@ -376,6 +394,8 @@ public abstract class PhasedBoss extends Monster {
 
     // ---- turning with weight
 
+    private float turnedFrom;
+
     /** Ticks it takes to get up to full turning speed. More = heavier. */
     protected int turnWeight() {
         return 7;
@@ -389,6 +409,11 @@ public abstract class PhasedBoss extends Monster {
     public final void turnTo(Vec3 at, float most) {
         double dx = at.x - getX(), dz = at.z - getZ();
         if (dx * dx + dz * dz < 0.01) return;
+        if (turned) {                                               // asked twice in one tick: the later word counts, and it still turns only once
+            swing(-turnSpeed);
+            turnSpeed = turnedFrom;
+        }
+        turnedFrom = turnSpeed;
         float gap = Mth.wrapDegrees((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90F - getYRot());
         float gain = most / turnWeight();
         if (Math.abs(gap) < gain && Math.abs(turnSpeed) <= gain * 2) turnSpeed = gap;
@@ -406,7 +431,7 @@ public abstract class PhasedBoss extends Monster {
 
     /** Puts it facing this way at once. For placing it, not for moves: it has no weight. */
     public final void face(float yaw) {
-        turnSpeed = 0;
+        turnSpeed = turnedFrom = 0;
         headLead = 0;
         setYRot(yaw);
         yBodyRot = yaw;
@@ -468,6 +493,9 @@ public abstract class PhasedBoss extends Monster {
         rate = Mth.lerp(0.35F, rate, by);
         turnedAllO = turnedAll;
         turnedAll += Math.abs(rate);
+        boolean dazed = dizzy() != null;
+        if (dazed && !starry) for (int i = 0; i < 4; i++) level().addAlwaysVisibleParticle(new IGoByJake.forlornfossil.entity.Dizzy(getId(), i), true, getX(), getY(), getZ(), 0, 0, 0);
+        starry = dazed;
     }
 
     @Override
@@ -484,10 +512,24 @@ public abstract class PhasedBoss extends Monster {
         setDeltaMovement(flat.x, getDeltaMovement().y, flat.z);
     }
 
+    /** Whom it is after. With several people in the room it keeps to one for a while, then looks round for another; nearer ones are likelier. */
     @Nullable
     public final LivingEntity nearest() {
+        List<LivingEntity> all = challengers();
+        if (all.isEmpty()) return after = null;
+        if (all.size() == 1) return after = all.get(0);
+        if (after != null && all.contains(after) && afterFor > tickCount) return after;
         LivingEntity best = null;
-        for (LivingEntity e : challengers()) if (best == null || e.distanceToSqr(this) < best.distanceToSqr(this)) best = e;
+        double least = 0;
+        for (LivingEntity e : all) {
+            double d = (e.distanceTo(this) + 4) * (0.5 + random.nextDouble()) * (e == after ? 1.6 : 1);
+            if (best == null || d < least) {
+                best = e;
+                least = d;
+            }
+        }
+        after = best;
+        afterFor = tickCount + 120 + random.nextInt(120);
         return best;
     }
 
@@ -507,11 +549,46 @@ public abstract class PhasedBoss extends Monster {
         level().playSound(null, blockPosition(), sound, getSoundSource(), volume, pitch);
     }
 
-    /** Stars round its head: it is helpless, hit it. The same for every boss. Call every tick. */
-    public final void stars(Vec3 head) {
-        if (tickCount % 3 != 0) return;
-        double a = tickCount * 0.35;
-        for (int i = 0; i < 3; i++) burst(new IGoByJake.forlornfossil.entity.Mote(0xFFE066, 2.2F, 9), head.add(Math.cos(a + i * 2.1) * 0.9, 0.9, Math.sin(a + i * 2.1) * 0.9), 1, 0, 0);
+    // ---- helpless
+
+    /** Where the stars go round while it is helpless; null = it is not. The same on both sides: each client draws them itself. */
+    @Nullable
+    public Vec3 dizzy() {
+        return null;
+    }
+
+    /** How many ticks a stun lasts if nobody ends it, and how much of its health brings it round sooner. */
+    public static final int STUN = 170;
+    public static final double ENOUGH = 0.13;
+
+    /** Counts a blow, for {@link #comesRound}. */
+    protected final void felt(float amount) {
+        blows++;
+        felt += amount;
+    }
+
+    /** How much it has taken since the move under way began. */
+    public final float felt() {
+        return felt;
+    }
+
+    /** Has it had enough? At least two blows, and together they have to hurt. Ask every tick of a stun. */
+    public final boolean comesRound() {
+        return blows >= 2 && felt >= getMaxHealth() * ENOUGH;
+    }
+
+    /** A blow that did nothing: a ring of sparks where it struck and a clear ring of metal, so that there is no mistaking it. */
+    public final void turnsAside(DamageSource source, Vec3 on) {
+        Entity by = source.getDirectEntity();
+        Vec3 at = by instanceof net.minecraft.world.entity.projectile.Projectile ? by.position() : by == null ? on : by.getEyePosition().lerp(on, 0.75);
+        burst(new IGoByJake.forlornfossil.entity.Mote(0xFFFFFF, 3.2F, 4), at, 1, 0, 0);
+        if (level() instanceof ServerLevel l) for (int i = 0; i < 10; i++) {
+            double a = i * Math.PI / 5;
+            l.sendParticles(new IGoByJake.forlornfossil.entity.Mote(i % 2 == 0 ? 0xFFF2C0 : 0xB9C4D8, 1.7F, 8), at.x, at.y, at.z, 0, Math.cos(a), Math.sin(a), Math.sin(a * 2) * 0.5, 0.28);
+        }
+        burst(ParticleTypes.ELECTRIC_SPARK, at, 6, 0.15, 0.25);
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BLOCK, getSoundSource(), 1.1F, 1.3F);
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, getSoundSource(), 1.6F, 1.7F);
     }
 
     public final void shake(boolean big) {

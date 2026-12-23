@@ -25,7 +25,6 @@ import IGoByJake.forlornfossil.moon.Selenmoth;
 import IGoByJake.forlornfossil.mars.Vesper;
 import IGoByJake.forlornfossil.venus.Halflife;
 import IGoByJake.forlornfossil.mercury.Ram;
-import IGoByJake.forlornfossil.mercury.Kilnback;
 import IGoByJake.forlornfossil.earth.Driftback;
 import IGoByJake.forlornfossil.earth.Wreckhermit;
 import IGoByJake.forlornfossil.rat.EchoToothItem;
@@ -122,6 +121,7 @@ public final class ForlornFossil {
 
     /** Squares of light, for everything that is not solid. */
     public static final RegistryObject<Mote.Type> MOTE = PARTICLES.register("mote", Mote.Type::new);
+    public static final RegistryObject<IGoByJake.forlornfossil.entity.Dizzy.Type> DIZZY = PARTICLES.register("dizzy", IGoByJake.forlornfossil.entity.Dizzy.Type::new);
 
     // what any of them may throw, set alight, plant or bring along
     public static final RegistryObject<EntityType<Shot>> SHOT = thing("shot", Shot::new, 0.6F, 0.6F, 1);
@@ -140,8 +140,9 @@ public final class ForlornFossil {
     public static final RegistryObject<EntityType<Selenmoth>> SELENMOTH = boss("selenmoth", Selenmoth::new, 2.0F, 1.8F);
     public static final RegistryObject<EntityType<Vesper>> VESPER = boss("vesper", Vesper::new, 2.0F, 1.8F);
     public static final RegistryObject<EntityType<Halflife>> HALFLIFE = boss("halflife", Halflife::new, 2.2F, 1.4F);
+    /** The same thing, half the size, loose in the caves of Venus. */
+    public static final RegistryObject<EntityType<Halflife>> RADAMANDER = ENTITIES.register("radamander", () -> EntityType.Builder.<Halflife>of(Halflife::new, MobCategory.MONSTER).sized(1.6F, 1.0F).clientTrackingRange(8).updateInterval(1).fireImmune().build("radamander"));
     public static final RegistryObject<EntityType<Ram>> FERROX_AZUR = boss("ferrox_azur", Ram::new, 1.3F, 1.8F);
-    public static final RegistryObject<EntityType<Kilnback>> KILNBACK = boss("kilnback", Kilnback::new, 2.6F, 3.4F);
     public static final RegistryObject<EntityType<Driftback>> DRIFTBACK = boss("driftback", Driftback::new, 1.0F, 1.0F);
     public static final RegistryObject<EntityType<Wreckhermit>> WRECKHERMIT = boss("wreckhermit", Wreckhermit::new, 2.8F, 2.6F);
 
@@ -180,8 +181,8 @@ public final class ForlornFossil {
     public static final RegistryObject<Item> SELENMOTH_EGG = egg("selenmoth", SELENMOTH, 0xC8CAE0, 0x6078C8);
     public static final RegistryObject<Item> VESPER_EGG = egg("vesper", VESPER, 0x2C1C26, 0xB8264A);
     public static final RegistryObject<Item> HALFLIFE_EGG = egg("halflife", HALFLIFE, 0x17241D, 0x9CFF3A);
+    public static final RegistryObject<Item> RADAMANDER_EGG = egg("radamander", RADAMANDER, 0x21332A, 0xC2FF78);
     public static final RegistryObject<Item> FERROX_AZUR_EGG = egg("ferrox_azur", FERROX_AZUR, 0x6E2026, 0x1C387A);
-    public static final RegistryObject<Item> KILNBACK_EGG = egg("kilnback", KILNBACK, 0x2A282F, 0xF46A14);
     public static final RegistryObject<Item> DRIFTBACK_EGG = egg("driftback", DRIFTBACK, 0x2D5342, 0xB2B99C);
     public static final RegistryObject<Item> WRECKHERMIT_EGG = egg("wreckhermit", WRECKHERMIT, 0x473226, 0xD06F3E);
     public static final RegistryObject<Item> CRATERSTING_EGG = ITEMS.register("cratersting_spawn_egg", () -> new ForgeSpawnEggItem(CRATERSTING, 0x5B5A69, 0xA18FFF, new Item.Properties()));
@@ -206,11 +207,13 @@ public final class ForlornFossil {
         STRUCTURES.register(bus);
         PIECES.register(bus);
         bus.addListener(ForlornFossil::attributes);
-        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, IGoByJake.forlornfossil.client.ClientOptions.SPEC));
+        bus.addListener((net.minecraftforge.event.entity.SpawnPlacementRegisterEvent e) -> e.register(RADAMANDER.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (type, level, why, at, random) -> net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, level, why, at, random) && !level.canSeeSky(at), net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE));
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> ArenaCommand.register(e.getDispatcher()));
         MinecraftForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new RatTrades()));
         MinecraftForge.EVENT_BUS.addListener(ForlornFossil::placed);
         MinecraftForge.EVENT_BUS.addListener(Vesper::sound);
+        MinecraftForge.EVENT_BUS.addListener(IGoByJake.forlornfossil.moon.Selenmoth::falls);
         MinecraftForge.EVENT_BUS.addListener(IGoByJake.forlornfossil.earth.Drifting::tick);
     }
 
@@ -220,8 +223,8 @@ public final class ForlornFossil {
         event.put(SELENMOTH.get(), Selenmoth.attributes().build());
         event.put(VESPER.get(), Vesper.attributes().build());
         event.put(HALFLIFE.get(), Halflife.attributes().build());
+        event.put(RADAMANDER.get(), Halflife.looseAttributes().build());
         event.put(FERROX_AZUR.get(), Ram.attributes().build());
-        event.put(KILNBACK.get(), Kilnback.attributes().build());
         event.put(DRIFTBACK.get(), Driftback.attributes().build());
         event.put(WRECKHERMIT.get(), Wreckhermit.attributes().build());
         event.put(CRITTER.get(), Critter.attributes().build());

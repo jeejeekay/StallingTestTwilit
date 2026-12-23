@@ -7,7 +7,9 @@ import net.minecraft.world.phys.Vec3;
 /** Turns the move under way into what the {@link Gait} should do with the body. The same on both sides. */
 public final class FossilPoses {
     /** Ticks into the active part at which things land: the bite, the scoop; and how long one thrust takes. */
-    public static final int SNAP = 4, SCOOP = 4, THRUST = 12;
+    public static final int SNAP = 4, SCOOP = 4, THRUST = 20;
+    /** The dive: ticks in the air, and the tick it comes back together; the death: the tick it flies apart. */
+    public static final int FLIES = 24, LIES = 66, BURSTS = 58;
 
     private FossilPoses() {
     }
@@ -17,8 +19,8 @@ public final class FossilPoses {
         if (asleep) return 1;
         return switch (move) {
             case "wake" -> stage == 0 ? 1 - Gait.ease(p * 1.05) : 0;
-            case "crumble" -> stage == 0 ? Gait.ease(p) : stage == 1 ? 1 - Gait.ease((p - 0.8) * 5) : 0;
-            case "death" -> stage == 0 ? 0 : stage == 1 ? Gait.ease((p - 0.35) * 1.7) : 1;
+            case "dive" -> stage != 1 ? 0 : p * (LIES + 14) < FLIES + 8 ? Gait.ease((p * (LIES + 14) - FLIES + 1) / 6) : 1 - Gait.ease((p * (LIES + 14) - LIES + 4) / 9);
+            case "death" -> stage == 0 ? 0 : stage == 1 ? Mth.clamp((p * (BURSTS + 86) - BURSTS) / 62, 0, 1) : 1;
             default -> 0;
         };
     }
@@ -155,22 +157,42 @@ public final class FossilPoses {
             }
             case "gore" -> {
                 double k = t % THRUST, s = ((int) (t / THRUST) % 2 == 0 ? 1 : -1) * side;
-                double go = stage != 1 ? -0.4 * in : k < 5 ? -0.4 + 1.4 * Gait.ease(k / 5) : 1 - 1.4 * Gait.ease((k - 5) / 7);
+                double go = stage != 1 ? -0.4 * in : k < 8 ? -0.4 - 0.35 * Gait.ease(k / 8) : k < 12 ? -0.75 : k < 15 ? -0.75 + 1.75 * Gait.ease((k - 12) / 3) : 1 - 1.4 * Gait.ease((k - 15) / 5);
                 c.head = new Vec3(-0.35 * s * go, -0.45 + 0.4 * go, 0.85 + 0.25 * go);
                 c.nod = -20 + 24 * go;
-                c.glance = 34 * s * (stage == 1 ? 1 - 2 * Gait.ease(k / 6) : in);
+                c.glance = 34 * s * (stage == 1 ? 1 - 2 * Gait.ease((k - 11) / 5) : in);
                 c.tilt = 30 * s * go;
                 c.fore = 0.88;
                 c.snap = 2.2;
             }
-            case "crumble" -> {
-                double up = Gait.ease((p - 0.8) * 5);
-                c.fore = stage == 0 ? 1 - 0.5 * in : stage == 1 ? 0.6 + 0.6 * up : 1 + 0.15 * in;
-                c.rear = stage == 0 ? 0 : stage == 1 ? 0.55 * up : 0.55 * in;
-                c.head = new Vec3(0, stage == 0 ? -0.5 * in : 0.5, 0.95);
-                c.nod = stage == 0 ? 0 : 34 * in;
-                c.jaw = stage == 0 ? 0.3 : 0.8 * in;
-                c.snap = 1.6;
+            case "dive" -> {
+                if (stage == 0) {                                  // rears back, then runs at it with its head low
+                    double back = Gait.ease(t / 10) * (1 - Gait.ease((t - 14) / 8));
+                    c.hind = 1 - 0.3 * back;
+                    c.rear = 0.3 * back;
+                    c.head = new Vec3(0, 0.4 * back - 0.3 * (1 - back), 1.05);
+                    c.nod = 26 * back - 14 * (1 - back);
+                    c.jaw = 0.6 * back;
+                    c.bound = t > 18 ? 6.5 : 0;
+                } else if (stage == 1 && t < FLIES) {              // stretched going up, folded and nose down coming down
+                    double d = t / FLIES;
+                    c.air = true;
+                    c.stretch = d < 0.5 ? 1 : 1 - 3.4 * (d - 0.5);
+                    c.head = new Vec3(0, 0.5 - 1.1 * d, 1.05);
+                    c.nod = 34 - 80 * d;
+                    c.jaw = 0.7;
+                    c.fore = 1.1 - 0.35 * d;
+                    c.snap = 1.6;
+                } else {
+                    double up = stage == 1 ? Gait.ease((t - LIES) / 8) : in;
+                    c.fore = 0.6 + 0.5 * up;
+                    c.hind = 0.6 + 0.4 * up;
+                    c.rear = 0.6 * up;
+                    c.head = new Vec3(0, 0.55 * up, 0.95);
+                    c.nod = 36 * up;
+                    c.jaw = 0.85 * up;
+                    c.snap = 1.7;
+                }
             }
             case "gallop", "barrel" -> {                           // flat out, neck stretched, the whole back working
                 if (move.equals("barrel") && stage == 0) {
@@ -201,8 +223,20 @@ public final class FossilPoses {
             }
             case "stagger" -> dizzy(c, in, age);
             case "death" -> {
-                if (stage == 0) bellow(c, in * 0.8, age);
-                else {
+                if (stage == 0) bellow(c, in, age);
+                else if (stage == 1 && t < BURSTS) {               // thrown about: up, down, from side to side
+                    double w = Math.sin(t * 0.42), h = Math.sin(t * 0.21);
+                    c.rear = Math.max(0, h) * 0.7;
+                    c.kick = Math.max(0, -h) * 0.8;
+                    c.head = new Vec3(0.45 * w, 0.4 + 0.4 * h, 0.85);
+                    c.nod = 30 * h + 10;
+                    c.tilt = 34 * w;
+                    c.swing = 30 * w;
+                    c.roll = 12 * w;
+                    c.lash = 5 * w;
+                    c.jaw = 0.9;
+                    c.snap = 2;
+                } else {
                     double d = stage == 1 ? p : 1;
                     c.fore = 1 - 0.5 * Gait.ease(d * 2);
                     c.hind = 1 - 0.5 * Gait.ease(d * 2.6);

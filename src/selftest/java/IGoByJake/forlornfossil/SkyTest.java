@@ -32,7 +32,7 @@ public final class SkyTest {
         M.generates("lamp_garden");
         M.step("the stair can be walked, half a block at a time, from the grass to the lamp", 0, () -> { }, () -> {
             double y = M.centre.getY();
-            for (double s = -0.4; s <= 14.4; s += 0.05) {
+            for (double s = -0.4; s <= 21.8; s += 0.05) {
                 Vec3 at = M.boss.step(s);
                 double floor = M.boss.ground(at.x, at.z, y + 0.1);
                 if (floor - y > 0.6 || floor < y - 0.6) {
@@ -41,7 +41,7 @@ public final class SkyTest {
                 }
                 y = floor;
             }
-            return y > M.centre.getY() + 13.9 && SelfTest.level.getBlockState(M.boss.lamp()).is(ForlornFossil.MOTH_LAMP.get());
+            return y > M.centre.getY() + 21.4 && SelfTest.level.getBlockState(M.boss.lamp()).is(ForlornFossil.MOTH_LAMP.get());
         });
         M.step("wakes and takes off", 160, () -> M.bait(M.d(2, 11)), () -> !M.boss.asleep() && M.boss.move() == null && M.boss.aloft());
         M.step("knows who is on the stairs, and where", 0, () -> { }, () -> {
@@ -91,11 +91,11 @@ public final class SkyTest {
         M.step("an arrow breaks one, and nothing comes out", 40, () -> {
             Prop egg = M.boss.props(Prop.Kind.EGG).get(0);
             M.count = M.boss.props(Prop.Kind.EGG).size();
-            Vec3 from = egg.position().add(4, 0.4, 0);
+            Vec3 out = egg.position().subtract(M.d(0, 0)).multiply(1, 0, 1).normalize(), from = egg.position().add(out.scale(2.2)).add(0, 0.4, 0);
             Arrow a = new Arrow(SelfTest.level, from.x, from.y, from.z);
             a.setOwner(M.prey);
             a.setNoGravity(true);
-            a.setDeltaMovement(-1.6, 0, 0);
+            a.setDeltaMovement(out.scale(-1.6));
             SelfTest.level.addFreshEntity(a);
         }, () -> M.boss.props(Prop.Kind.EGG).size() < M.count && M.around(Critter.class).isEmpty());
         M.step("left alone each hatches one", 420, () -> M.count = M.boss.props(Prop.Kind.EGG).size(), () -> {

@@ -13,10 +13,10 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class DriftIsle extends Arena {
     /** The top of the sea, as the offset of its highest block. */
     public static final int SEA = -3;
-    private static final int[][] PALMS = {{6, 3, 7, 1}, {-7, 5, 8, -1}, {-3, -8, 6, 1}, {8, -6, 7, -1}};
+    private static final int[][] PALMS = {{5, 2, 7, 1}, {-5, 4, 8, -1}, {-2, -6, 6, 1}};
 
     public DriftIsle() {
-        super("isle", 30, -12, 14, "drift_isle");
+        super("isle", 27, -12, 14, "drift_isle");
     }
 
     @Override
@@ -34,10 +34,10 @@ public final class DriftIsle extends Arena {
     /** How far out the back of it reaches at this height. */
     private static double girth(int y) {
         if (y >= 0) return -1;
-        if (y == -1) return 12.8;
-        if (y == -2) return 15.8;
-        if (y == -3) return 18.2;
-        return 18.4 * Math.sqrt(Math.max(0, 1 - Math.pow((y + 3) / 8.5, 2)));
+        if (y == -1) return 10.2;
+        if (y == -2) return 12.4;
+        if (y == -3) return 13.8;
+        return 13.9 * Math.sqrt(Math.max(0, 1 - Math.pow((y + 3) / 7.5, 2)));
     }
 
     /** What is under the grass: plates as wide as a room, with ridges between them. Null above it. */
@@ -46,13 +46,13 @@ public final class DriftIsle extends Arena {
         if (r > girth(y)) return null;
         double near = 99, next = 99;
         for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) {          // six-sided plates
-            double cx = i * 6.4 + (j & 1) * 3.2, cz = j * 5.6, d = Math.hypot(x - cx, z - cz);
+            double cx = i * 5.2 + (j & 1) * 2.6, cz = j * 4.5, d = Math.hypot(x - cx, z - cz);
             if (d < near) {
                 next = near;
                 near = d;
             } else if (d < next) next = d;
         }
-        if (next - near < 0.95) return Blocks.DARK_PRISMARINE.defaultBlockState();
+        if (next - near < 0.85) return Blocks.DARK_PRISMARINE.defaultBlockState();
         if (near < 1.2) return Blocks.PRISMARINE_BRICKS.defaultBlockState();
         double old = wave(x, 0, z, 4);
         return (old > 0.42 ? Blocks.MOSS_BLOCK : old > 0.1 ? Blocks.PRISMARINE : roll(x, y, z) < 30 ? Blocks.MOSSY_COBBLESTONE : Blocks.TUFF).defaultBlockState();
@@ -66,7 +66,7 @@ public final class DriftIsle extends Arena {
         boolean open = shell(x, y + 1, z) == null;
         if (shell != null) {
             if (y < SEA || !open && y < -2) return shell;
-            boolean beach = r > 10.5 + 2 * wave(x, 0, z, 5);
+            boolean beach = r > 8 + 1.6 * wave(x, 0, z, 5);
             if (beach) return (open ? Blocks.SAND : Blocks.SANDSTONE).defaultBlockState();
             return (open ? wave(x, 0, z, 3) > 0.3 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState();
         }
@@ -80,8 +80,8 @@ public final class DriftIsle extends Arena {
             if ((y == h && far <= 1 || y == h && near == 0 && far <= 3 || y == h - 1 && near == 0 && far == 4 || y == h && near == far && far == 2 || y == h - 1 && near == far && far == 3))
                 return Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
         }
-        if (y == 0 && r < 12.8 && open && shell(x, -1, z) != null) {
-            boolean beach = r > 10.5 + 2 * wave(x, 0, z, 5);
+        if (y == 0 && r < 10.2 && open && shell(x, -1, z) != null) {
+            boolean beach = r > 8 + 1.6 * wave(x, 0, z, 5);
             int n = roll(x, y, z);
             if (!beach && n < 16) return (n < 3 ? Blocks.AZALEA : n < 5 ? Blocks.POPPY : Blocks.GRASS).defaultBlockState();
         }

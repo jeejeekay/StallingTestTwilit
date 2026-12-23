@@ -7,6 +7,7 @@ What has been taken out of the mod but not thrown away: the code as it was, its 
 ## Worth using again
 | Idea | From | How it would work next time |
 |---|---|---|
+| **Builds a maze** | Kilnback, `kilnback/` | Where it has run there is a wall, for a while. You go through where it has crossed one. |
 | **Totems** | Gustwright | An attack puts up two or three simple totems. A beam of particles runs from each to the boss, so that it is plain they matter. While one stands the boss has something (a shield, a spear, a wall). Break them all: a long stun. |
 | **Four of it** | Meridian, `mirage` | All of them really attack, one at a time, the false ones first, and they do hurt. Hit one before it strikes and it is gone. An arrow in the back of the right one ends it. |
 | **Light and mirrors** | Meridian, `trace` | The mirrors on the arena walls, not on the floor, and a beam that is a threat all the time. |
@@ -30,6 +31,8 @@ What has been taken out of the mod but not thrown away: the code as it was, its 
 **Perigee** (Earth orbit). A vulture made of dead satellites, over a ring of rafts. *Bagged.*
 
 **Tuskfall** (Glacio). A mammoth under a glacier. *Bagged:* needs a far simpler design from the start.
+
+**Kilnback** (Mercury), `kilnback/`. A slug with a furnace for a shell. It shot across the room in its shell and left walls behind, till you stood in a maze; five valves in the floor put its vents out. Its tests, arena, data and trophy are in there too. *Bagged:* its attacks never looked like anything, the shell counted as part of it, and it sank into the floor. The maze it builds is the good part.
 
 **The herd** (Forlorn Fossil). Three small triceratops at a time ran out of the walls the fossil had broken. *Bagged:* the fossil itself is the runner now.
 

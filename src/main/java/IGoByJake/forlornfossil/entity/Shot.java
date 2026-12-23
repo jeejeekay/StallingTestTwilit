@@ -41,12 +41,12 @@ public class Shot extends Entity {
         ANCHOR("anchor", 1.0F, 0.045, 0.99, Turn.TUMBLE, 0x9FA1A6, SoundEvents.ANVIL_LAND),
         HARPOON("harpoon", 0.5F, 0.01, 1, Turn.POINT, 0xC3C4C4, SoundEvents.TRIDENT_HIT_GROUND),
         CLAW("claw", 0.9F, 0.0, 0.98, Turn.TUMBLE, 0xD9572E, SoundEvents.TURTLE_EGG_CRACK),
-        BUBBLE("bubble", 0.9F, -0.002, 0.985, Turn.UPRIGHT, 0x9FE0F0, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP),
+        FROTH("froth", 0.9F, 0.03, 0.99, Turn.UPRIGHT, 0xDDF6FF, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP),
+        REEF("reef", 1.6F, 0.05, 0.995, Turn.TUMBLE, 0x8E987C, SoundEvents.DEEPSLATE_BREAK),
         MOTE("mote", 0.5F, 0.0, 0.99, Turn.UPRIGHT, 0xDDE4FF, SoundEvents.AMETHYST_BLOCK_CHIME),
         SLAB("slab", 1.0F, 0.055, 0.995, Turn.TUMBLE, 0xC8683C, SoundEvents.DEEPSLATE_BREAK),
         ACID("acid", 0.6F, 0.05, 0.99, Turn.TUMBLE, 0x9CFF3A, SoundEvents.SLIME_SQUISH),
-        FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT),
-        CLINKER("clinker", 0.8F, 0.05, 0.995, Turn.TUMBLE, 0xFF7A2A, SoundEvents.LAVA_EXTINGUISH);
+        FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT);
 
         public final String piece;
         public final float size;
@@ -108,6 +108,18 @@ public class Shot extends Entity {
 
     public static Vec3 lob(Kind kind, Vec3 from, Vec3 to, double speed) {
         return lob(from, to, speed, kind.gravity);
+    }
+
+    /** A lump of froth, lobbed there: where it bursts the floor turns to blue ice for a while, and whoever stood there is wet through. */
+    public static void froth(LairBoss owner, Vec3 from, Vec3 to, double speed, double wide) {
+        Vec3 way = lob(Kind.FROTH, from, to, speed);
+        Field.warn(owner, to, wide * 0.7, (int) Math.max(8, to.subtract(from).horizontalDistance() / speed) + 2);
+        fire(owner, Kind.FROTH, from, way, 4).lands((s, on) -> {
+            owner.spreads(to, wide, net.minecraft.world.level.block.Blocks.BLUE_ICE.defaultBlockState(), 170);
+            Harm.burst(owner.level(), net.minecraft.core.particles.ParticleTypes.SPLASH, to.add(0, 0.3, 0), 50, wide * 0.4, 0.3);
+            Harm.burst(owner.level(), net.minecraft.core.particles.ParticleTypes.BUBBLE_POP, to.add(0, 0.3, 0), 24, wide * 0.4, 0.1);
+            Harm.burst(owner.level(), net.minecraft.core.particles.ParticleTypes.SNOWFLAKE, to.add(0, 0.3, 0), 20, wide * 0.4, 0.05);
+        });
     }
 
     /** Hangs where it is for so long before it flies. */
@@ -189,7 +201,14 @@ public class Shot extends Entity {
         Vec3 v = getDeltaMovement();
         if (v.lengthSqr() > 1.0E-4) aim = aim.lerp(v.normalize(), 0.6).normalize();
         if (level().isClientSide) {
-            if (tickCount % 2 == 0) level().addParticle(trail(), getX(), getY() + getBbHeight() / 2, getZ(), -v.x * 0.1, -v.y * 0.1 + 0.01, -v.z * 0.1);
+            int wait = entityData.get(WAIT);
+            if (tickCount < wait) {                                // it is being made: light runs together from all round
+                Vec3 m = middle();
+                for (int i = 0; i < 2; i++) {
+                    Vec3 o = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(0.9 + getBbWidth());
+                    level().addParticle(new Mote(k.colour, 1.5F, 8), true, m.x + o.x, m.y + o.y, m.z + o.z, -o.x * 0.16, -o.y * 0.16, -o.z * 0.16);
+                }
+            } else if (tickCount % 2 == 0) level().addParticle(trail(), getX(), getY() + getBbHeight() / 2, getZ(), -v.x * 0.1, -v.y * 0.1 + 0.01, -v.z * 0.1);
             return;
         }
         if (owner == null || owner.isRemoved() || owner instanceof LairBoss b && b.asleep() || tickCount > life + entityData.get(WAIT)) {
@@ -250,7 +269,13 @@ public class Shot extends Entity {
     public void draw(float partial, float age, Pieces.Sink out) {
         Kind k = kind();
         Vec3 at = getPosition(partial).add(0, getBbHeight() / 2, 0), f = aimO.lerp(aim, partial).normalize(), up = Pieces.square(f, new Vec3(0, 1, 0));
-        double grow = Math.min(1, age / 5) * big();
+        int wait = entityData.get(WAIT);
+        double p = Mth.clamp(age / Math.max(5, wait), 0, 1), grow = (wait > 6 ? p * p * (3 - 2 * p) * (1 + 0.12 * Math.sin(age * 0.9) * (1 - p)) : p) * big();
+        if (k == Kind.ACID && age < wait && way.y < 0) {           // a drop, before it lets go
+            Vec3 down = new Vec3(0, -1, 0);
+            out.piece(k.piece, at.add(0, 0.25 * (1 - p), 0), down, new Vec3(1, 0, 0), grow * (1 - 0.3 * p), grow * (0.6 + 1.1 * p), 1);
+            return;
+        }
         if (k.turn == Turn.TUMBLE) {
             Vec3 l = up.cross(f);
             double a = age * 0.45;

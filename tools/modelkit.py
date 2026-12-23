@@ -22,8 +22,8 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'dusk':  ['#0f0c1b', '#19142d', '#261e40', '#372b59', '#4c3d74', '#665491', '#8874b2'],
     'star':  ['#33217e', '#5239b8', '#7a5fe6', '#a18fff', '#c3c4ff', '#e0ecff', '#ffffff'],
     'rose':  ['#6e1a52', '#a82a74', '#d94c97', '#ff7fb8', '#ffb0d2', '#ffd8e9', '#fff5fa'],
-    'gunmetal': ['#0b0a0d', '#161418', '#242126', '#353035', '#494245', '#615857', '#83776f'],
-    'bronzed':  ['#150f10', '#231819', '#352425', '#4b3431', '#64473f', '#836053', '#a68271'],
+    'gunmetal': ['#09090c', '#131217', '#1f1e24', '#2e2c33', '#403e46', '#57545c', '#77747b'],
+    'bronzed':  ['#0f0e12', '#1b191f', '#2a282f', '#3d3a42', '#55525a', '#726f76', '#98959a'],   # a lighter steel than gunmetal, no brown in it
     'ember':    ['#5a0b0d', '#961515', '#d0261c', '#f64c2f', '#ff855a', '#ffc4a0', '#fff1e4'],
     'wither':   ['#0d0c0f', '#18161a', '#262329', '#37333a', '#4d474c', '#6a6161', '#93877e'],
     'ash':      ['#231f24', '#3b353a', '#585056', '#7a7071', '#9d918c', '#bfb3a7', '#ddd2c2'],
@@ -84,6 +84,11 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'diamond':  ['#0e5a5c', '#1a8f92', '#35c0c0', '#62e0da', '#9bf2ea', '#cffbf6', '#ffffff'],
     'scarlet':  ['#4a0a10', '#7a141a', '#ac2426', '#d43c34', '#ee6452', '#fb9a84', '#ffd4c6'],
     'azure':    ['#0c1a56', '#14307e', '#2050ae', '#3474d8', '#5c9cf0', '#94c4fb', '#d4eaff'],
+    'geode':    ['#0e0b16', '#1a1528', '#29213f', '#3c305a', '#524478', '#6d5d98', '#9384bc'],   # rock gone violet round a crystal
+    'mole':     ['#120e12', '#1f191e', '#2f272c', '#42373b', '#584a4b', '#71605d', '#928078'],   # a mole's velvet, warm black
+    'guano':    ['#2a2018', '#44352a', '#625040', '#837059', '#a59175', '#c5b394', '#e2d5b8'],   # crusted droppings
+    'nose':     ['#6a1c34', '#9c3048', '#cc4e62', '#ee7c84', '#ffa8a4', '#ffcfc6', '#fff0ea'],
+    'moonlitrock': ['#1f1412', '#38221d', '#57362c', '#7a4f3f', '#9c6c55', '#bd8d72', '#ddb69a'],
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
@@ -102,6 +107,11 @@ class Part:
 
     def part(self, name, at=(0, 0, 0), rot=(0, 0, 0)):
         return Part(name, self, at, rot)
+
+    old = False
+    def first(self):
+        """Painted the way the first ones were (oldpaint)?"""
+        return self.old or bool(self.parent and self.parent.first())
 
     def walk(self):
         yield self
@@ -177,8 +187,9 @@ class Model:
             for face, (x, y, w, h) in self.faces(c).items():
                 if w == 0 or h == 0: continue
                 seed = zlib.crc32(f'{self.name}/{p.name}/{n}/{face}'.encode())
-                tone = paint_face(w, h, c['mat'], c['style'], face, seed, cracks)
-                rgb = shade(c['mat'], tone)
+                if p.first(): import oldpaint; tone = oldpaint.paint_face(w, h, c['mat'], c['style'], face, seed, cracks); rgb = oldpaint.shade(c['mat'], tone)
+                else: tone = paint_face(w, h, c['mat'], c['style'], face, seed, cracks); rgb = shade(c['mat'], tone)
+                if c['style'] == 'patched' and min(w, h) >= 4: rgb, lit = patches(rgb, w, h, seed); glow[y:y+h, x:x+w][lit] = np.concatenate([rgb[lit] * .55, np.full((lit.sum(), 1), 255)], 1)
                 img[y:y+h, x:x+w, :3] = rgb; img[y:y+h, x:x+w, 3] = 255
                 if c['mat'] in EMISSIVE:
                     glow[y:y+h, x:x+w, :3] = rgb * SHINE.get(c['mat'], 1); glow[y:y+h, x:x+w, 3] = 255
@@ -264,67 +275,113 @@ def smooth_noise(rng, w, h, cell):
 
 
 def shade(mat, tone):
-    r = RAMPS[mat]; return r[np.clip(np.round(tone), 0, len(r) - 1).astype(int)].astype(np.uint8)
+    """A ramp has seven colours; halfway steps between them keep neighbouring patches close."""
+    r = RAMPS[mat]; k = np.clip(np.round(tone * 2) / 2, 0, len(r) - 1); a = np.floor(k).astype(int); b = np.minimum(a + 1, len(r) - 1); f = (k - a)[..., None]
+    return (r[a] * (1 - f) + r[b] * f).astype(np.uint8)
 
 
-FUR = ('fur', 'pelt', 'chalk', 'velvet', 'wool', 'hide', 'filing', 'dustwing')
-SKIN = ('skin', 'slug', 'slime', 'turtle', 'membrane', 'hornwood')
+FUR = ('fur', 'mole', 'pelt', 'chalk', 'velvet', 'wool', 'hide', 'filing', 'dustwing')
+SKIN = ('skin', 'nose', 'slug', 'slime', 'membrane', 'hornwood')
 METAL = ('brass', 'iron', 'blued', 'verd', 'gunmetal', 'bronzed', 'foil', 'hull', 'plating', 'ferro', 'azur', 'wither')
-ROCK = ('moon', 'dusk', 'basalt', 'shellrock', 'cairn', 'obsidian', 'strata', 'cream')
+ROCK = ('moon', 'dusk', 'geode', 'guano', 'moonlitrock', 'basalt', 'shellrock', 'cairn', 'obsidian', 'strata', 'cream')
 GEM = ('star', 'diamond', 'ice', 'frost')
 BONE = ('bone', 'old', 'mask', 'ash', 'ivory')
 
 
+def cells(rng, w, h, size):
+    """Every pixel's nearest of a loose grid of points: which one it is, and how near it is to the border with the next."""
+    pts = [(gx + rng.random() * .8 + .1, gy + rng.random() * .8 + .1) for gy in range(-1, int(h / size) + 2) for gx in range(-1, int(w / size) + 2)]
+    y, x = np.mgrid[0:h, 0:w] + .5; d = np.stack([np.hypot(x / size - a, y / size - b) for a, b in pts]); o = np.sort(d, 0)
+    return d.argmin(0), (o[1] - o[0]) * size, np.array(pts) * size
+
+
 def paint_face(w, h, mat, style, face, seed, cracks):
-    """Flat tones and a few marks that mean something. Nothing here is speckled: every darker or lighter patch is at least
-    two pixels long, and most of a face is one colour."""
-    rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w]
-    base = {'top': 4.4, 'front': 4.0, 'back': 3.4, 'minx': 3.4, 'maxx': 3.4, 'bottom': 2.4}[face]
-    t = np.full((h, w), base); side = face not in ('top', 'bottom'); big = min(w, h) >= 6
-    if side and h >= 4: t[0] += 1; t[-1] -= 1                      # lit along its top edge, dark along the bottom
-    if side and h >= 10: t[-h // 4:] -= 1
-    dash = lambda n, dw, dh, by: [t.__setitem__((slice(py, py + dh), slice(px, px + dw)), t[py:py+dh, px:px+dw] + by) for px, py in zip(rng.integers(0, max(1, w - dw + 1), n), rng.integers(1 if h > 3 else 0, max(2, h - dh), n))]
+    """Between noisy and flat: every face has a broad light and shadow on it, soft patches, and the marks its material is
+    known by, drawn as shapes. No pixel is speckled on its own. Tones may lie between two colours of a ramp (shade)."""
+    rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w]; side = face not in ('top', 'bottom'); big = min(w, h) >= 6
+    base = {'top': 4.5, 'front': 4.0, 'back': 3.4, 'minx': 3.6, 'maxx': 3.6, 'bottom': 2.3}[face]
+    t = np.full((h, w), base) + (smooth_noise(rng, w, h, 6) - .5) * 1.5
+    if side and h >= 3: t += .55 - 1.35 * y / (h - 1)
+    edge = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)); lip = (y == 0) if side else (edge == 0)
+    def dash(n, dw, dh, by):
+        for px, py in zip(rng.integers(0, max(1, w - dw + 1), n), rng.integers(1 if h > 3 else 0, max(2, h - dh), n)): t[py:py+dh, px:px+dw] += by
     if mat in EMISSIVE and mat not in GEM:
-        cx, cy = (w - 1) / 2, (h - 1) / 2; r = np.maximum(abs(x - cx) / max(cx, 1), abs(y - cy) / max(cy, 1)); t = np.where(r > .72, 2.0, np.where(r > .36, 3.6, 5.0)) if big else np.where(r > .6, 3.0, 4.6)
-    elif mat in FUR:                                             # a coat in layers: a soft toothed edge every so often, and lighter above it
-        if min(w, h) >= 5:
-            for k, edge in enumerate(range(7, h + 7, 8)):
-                line = edge + np.where((np.arange(w) + k * 2) % 4 < 2, 0, 1)
-                for px in range(w):
-                    if 0 <= line[px] < h: t[line[px], px] -= 1
-                    if 0 <= line[px] + 1 < h: t[line[px] + 1, px] += .6
-    elif mat in SKIN:
-        if big: dash(w * h // 170, 4, 2, -1)
-    elif mat in METAL:
-        if min(w, h) >= 4: t[:, 0] += 1; t[:, -1] -= 1
+        cx, cy = (w - 1) / 2, (h - 1) / 2; r = np.maximum(abs(x - cx) / max(cx, 1), abs(y - cy) / max(cy, 1)) if max(w, h) > 1 else np.zeros((h, w))
+        t = 5.6 - 3.4 * r ** 1.6 + (smooth_noise(rng, w, h, 3) - .5) * 1.4
+    elif mat in FUR:                                             # locks of hair, two pixels wide, each its own length and shade, dark where one ends over the next
+        if min(w, h) >= 4:
+            along = side or h >= w; q, k = (y, x // 2) if along else (x, y // 2); n = k.max() + 1; off = rng.integers(0, 7, n)[k]; L = 6 + rng.integers(0, 3, n)[k]
+            at = (q + off) % L; lock = (q + off) // L; t += (rng.random(4096)[(lock * 131 + k * 17) % 4096] - .5) * 1.5
+            tip = (x if along else y) % 2; t += np.where(at == L - 1, -1.0, 0) + np.where((at == L - 2) & (tip == 1), -.6, 0) + np.where(at == 0, .45, 0)
+    elif mat == 'turtle':                                        # rounded scales
+        if min(w, h) >= 4: i, d, _ = cells(rng, w, h, 4.2 if big else 3); t += (rng.random(4096)[i] - .5) * .9; t[d < .75] -= 1.15; t[(d >= .75) & (d < 1.5)] += .25
+    elif mat in SKIN:                                            # wet hide: soft blotches, a few folds, a gloss along the top
+        t += (smooth_noise(rng, w, h, 4) - .5) * 1.5
+        if big and side: 
+            for k in range(4, h - 1, 6): j = np.clip(k + np.round(np.sin(np.arange(w) * .5 + seed % 7) * .8).astype(int), 0, h - 1); t[j, np.arange(w)] -= .8
+        if mat == 'slime' and big: dash(max(1, w * h // 90), 3, 2, 1.1)
+        if mat == 'membrane': t += ((x if w >= h else y) % 7 == 0) * 1.1
+    elif mat in METAL:                                           # plate: bevelled, one seam, rivets, a brushed sheen
+        t += (rng.random(max(w, h))[(x if w >= h else y)] - .5) * .5
+        if min(w, h) >= 3: t[(edge == 0)] += .8; t[(y == h - 1) | (x == w - 1)] -= 1.5
         if min(w, h) >= 9:
-            for cx, cy in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)): t[cy, cx] += 2
-    elif mat in ROCK:
-        if big: dash(w * h // 130, 5, 2, -1); dash(w * h // 220, 4, 1, 1)
-    elif mat in GEM:                                             # cut: broad slanting facets, bright edges
-        a = (x + y + seed % 7) // max(3, min(w, h) // 2 + 1); t = 2.6 + np.where(a % 3 == 0, 2, np.where(a % 3 == 1, 1, 0)).astype(float)
-        if min(w, h) >= 3: t[0] += 1; t[:, 0] += 1
-    elif mat in BONE:
-        if h >= w and w >= 4 and h >= 9: t[2:-2, w // 3] -= 1
-        elif w > h and h >= 4 and w >= 9: t[h // 2, 2:-2] -= 1
-        if mat == 'mask' and min(w, h) >= 12 and face == 'front':
-            edge = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)); t = np.full((h, w), 4.6); t[edge == 0] = 3; t[edge == 3] = 3
+            if max(w, h) >= 14: 
+                k = max(w, h) // 2 + int(rng.integers(-2, 3)); q = (x if w >= h else y); t[q == k] -= 1.3; t[q == k + 1] += .6
+            for cx, cy in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)): t[cy, cx] += 1.6; t[min(cy + 1, h - 1), cx] -= .9
+    elif mat in ('moon', 'dusk', 'geode'):                                # moon rock: a few round craters, lit on the far rim
+        t += (smooth_noise(rng, w, h, 4) - .5) * 1.0
+        for _ in range(max(1, w * h // 150) if min(w, h) >= 5 else 0):
+            cr = 1.1 + rng.random() * min(2.4, min(w, h) / 5); cx, cy = rng.random() * w, rng.random() * h; d = np.hypot(x + .5 - cx, y + .5 - cy); t[d <= cr] -= 1.2; t[(d > cr) & (d <= cr + 1) & (y + .5 > cy)] += .9
+        if min(w, h) >= 4: t[edge == 0] -= .5; t[lip] += .9
+    elif mat in ('strata', 'cream'):                             # laid down in bands
+        b = (y if h >= w else x) if side else y; t += (rng.random(80)[(b // 3) % 80] - .5) * 1.8
+    elif mat in ROCK:                                            # broken stone: a few large facets, each its own tone, lit where they meet
+        if min(w, h) >= 4:
+            i, d, c = cells(rng, w, h, 6); t += (rng.random(4096)[i] - .5) * 1.7; t[d < .7] -= .9
+            t[(d >= .7) & (d < 1.6) & (y + .5 < c[i][..., 1])] += .7; t[lip] += .7
+    elif mat in GEM:                                             # cut: broad slanting facets, bright edges, one glint
+        a = (x + y * .8 + seed % 7) / max(3.2, min(w, h) / 2); f = np.floor(a); t = 2.7 + rng.random(64)[f.astype(int) % 64] * 1.8 + (1 - y / max(h - 1, 1)) * .8; t[(a - f) < 1 / max(3.2, min(w, h) / 2)] += .9
+        if mat == 'star': t -= 1.3                               # amethyst is a deep colour
+        if min(w, h) >= 3: t[edge == 0] += .8
+    elif mat in BONE:                                            # grain along its length, a crack or two, stained toward the ends
+        lv = h >= w; n = w if lv else h; g = np.repeat(rng.random(n // 2 + 2), 2)[:n] - .5; t += (g[None, :] if lv else g[:, None]) * 1.1
+        q = (y if lv else x) / max(1, (h if lv else w) - 1); t -= .9 * np.clip(abs(q - .5) * 2 - .55, 0, 1) * 1.6
+        for _ in range(max(1, w * h // 200) if big else 0):
+            px, py = int(rng.integers(1, w - 1)), int(rng.integers(1, h - 1))
+            for i in range(int(rng.integers(3, 7))):
+                if 0 <= px < w and 0 <= py < h: t[py, px] -= 1.3
+                if lv: py += 1; px += int(rng.integers(-1, 2)) * (i % 2)
+                else: px += 1; py += int(rng.integers(-1, 2)) * (i % 2)
+        if min(w, h) >= 4: t[edge == 0] -= .35; t[lip] += .7
+        if mat == 'mask' and min(w, h) >= 12 and face == 'front':   # a carved line that follows the plate's edge
+            t[edge == 3] -= 1.4; t[edge == 4] += .6
+            if min(w, h) >= 24: t[edge == 8] -= 1.1; t[edge == 9] += .5
         for _ in range(cracks * max(1, w * h // 260) if mat == 'mask' and min(w, h) >= 8 else 0):     # broken plate: glowing cracks
             px, py = rng.integers(0, w), rng.integers(0, h); a = rng.random() * 6.28
             for _ in range(int(max(w, h) * .7)):
                 if 0 <= int(px) < w and 0 <= int(py) < h: t[int(py), int(px)] = -100
                 a += (rng.random() - .5) * .9; px += math.cos(a); py += math.sin(a)
     elif mat in ('wood', 'plank', 'sail'):
-        k = y if w >= h else x; t[k % 4 == 3] -= 1
+        k = y if w >= h else x; t += (rng.random(64)[(k // 4) % 64] - .5) * .9; t[k % 4 == 3] -= 1.1; t[k % 4 == 0] += .35
     elif mat == 'eggshell':                                      # like a sniffer's: broad patches of moss on a pale shell
-        t += .8; dash(w * h // 60, 4, 3, -2)
-    elif mat == 'chitin':
-        if big: t[1 if side else 0:2, 1:-1] += 1; t[h // 2, 1:-1] -= 1
+        t += .7; dash(w * h // 60, 4, 3, -1.8)
+    elif mat == 'chitin':                                        # shell: a bright ridge, a dark seam under it, a few warts, a dark rim
+        t += (smooth_noise(rng, w, h, 5) - .5) * 1.0
+        if min(w, h) >= 4: t[edge == 0] -= .9; t[(edge == 1) & (y <= 1)] += 1.3
+        if big:
+            q, n = (y, h) if side or h < w else (x, w); t[q == n * 2 // 3] -= 1.0; t[q == n * 2 // 3 + 1] += .7
+            for _ in range(w * h // 110): px, py = int(rng.integers(1, w - 1)), int(rng.integers(1, h - 1)); t[py, px] += 1.4; t[min(h - 1, py + 1), px] -= .9
     elif mat == 'sculk':
-        if big: dash(w * h // 80, 3, 2, 1)
-        for px, py in zip(rng.integers(1, max(2, w - 2), max(1, w * h // 90)), rng.integers(1, max(2, h - 2), max(1, w * h // 90))): t[py:py+1, px:px+2] = 6
-    if style and face in ('top', 'bottom') and min(w, h) >= 4: t = STYLES[style](t, w, h, x, y)
+        t = 2.3 + (smooth_noise(rng, w, h, 4) - .5) * 2.2
+        for px, py in zip(rng.integers(0, max(1, w - 1), max(1, w * h // 70)), rng.integers(0, h, max(1, w * h // 70))): t[py:py+1, px:px+2] = 6
+    if style in STYLES and not side and min(w, h) >= 4: t = STYLES[style](t, w, h, x, y)
     return t
+
+
+def patches(rgb, w, h, seed, mat='toxic'):
+    """A fire salamander's coat: ragged bright patches on a dark skin, each with a dark line round it."""
+    rng = np.random.default_rng(seed + 1); n = smooth_noise(rng, w, h, 5) + (smooth_noise(rng, w, h, 2) - .5) * .25; on, rim = n > .62, (n > .54) & (n <= .62)
+    out = rgb.copy(); out[rim] = out[rim] * .55; out[on] = shade(mat, 1.2 + (n - .62) * 9)[on]; return out, on
 
 
 def eyespot(t, w, h, x, y):

@@ -45,7 +45,7 @@ public final class EarthTest {
         D.step("until it wakes it is an island", 0, () -> { }, () -> count(Blocks.JUNGLE_LOG) > 20 && count(Blocks.GRASS_BLOCK) + count(Blocks.MOSS_BLOCK) > 150 && !D.boss.bared());
         D.step("then it shakes that off", 190, () -> D.bait(D.d(2, 6)), () -> !D.boss.asleep() && D.boss.move() == null && D.boss.bared() && count(Blocks.JUNGLE_LOG) == 0 && count(Blocks.GRASS_BLOCK) == 0 && count(Blocks.DARK_PRISMARINE) > 60);
         D.step("the deck holds", 0, () -> { }, () -> {
-            for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) if (SelfTest.level.getBlockState(D.centre.offset(x, -1, z)).isAir()) return false;
+            for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) if (x * x + z * z < 90 && SelfTest.level.getBlockState(D.centre.offset(x, -1, z)).isAir()) return false;
             return true;
         });
         D.step("bites where you stand", 60, () -> {
@@ -68,10 +68,10 @@ public final class EarthTest {
         }, () -> D.during("slam", 1) && Fight.hurt(D.prey) && D.boss.body.now.tip[1].y < D.d(0, 4, 0).y);
         D.step("the tail goes across the back", 70, () -> {
             D.boss.endMove();
-            D.bait(D.d(0, -9));
+            D.bait(D.d(0, -7));
             D.make("lash");
         }, () -> D.during("lash", 1) && Fight.hurt(D.prey));
-        D.step("lays its mouth on the rim and blows bubbles", 80, () -> {
+        D.step("lays its mouth on the rim and coughs up froth", 80, () -> {
             D.boss.endMove();
             D.bait(D.d(0, 2));
             D.make("gape");
@@ -104,19 +104,31 @@ public final class EarthTest {
             D.boss.endMove();
             D.bait(D.d(0, 0));
             D.make("roll");
-        }, () -> D.during("roll", 1) && D.around(Field.class).stream().filter(f -> f.kind() == Field.COLUMN).count() == 8);
+        }, () -> D.during("roll", 1) && D.around(Field.class).stream().filter(f -> f.kind() == Field.COLUMN).count() == 6);
         D.step("goes under with you on it", 120, () -> {
             D.boss.endMove();
             D.bait(D.d(4, 3));
             D.make("dive");
-        }, () -> D.boss.sea() == 4 && SelfTest.level.getFluidState(D.centre.offset(4, 2, 3)).is(net.minecraft.tags.FluidTags.WATER) && D.prey.isInWater());
-        D.step("and comes up again", 320, () -> { }, () -> !D.boss.doing("dive") && D.boss.sea() == DriftIsle.SEA && count(ForlornFossil.SWELL.get()) == 0 && count(Blocks.JUNGLE_LOG) == 0);
+        }, () -> D.boss.sea() == 9 && SelfTest.level.getFluidState(D.centre.offset(4, 2, 3)).is(net.minecraft.tags.FluidTags.WATER) && D.prey.isInWater());
+        D.step("under water it darts at you, and then it is open", 260, () -> { }, () -> {
+            D.prey.setPos(D.d(4, 3, 3));
+            if (Fight.hurt(D.prey)) D.count = 1;
+            return D.count == 1 && D.boss.open();
+        });
+        D.step("hurt enough there, it comes up early", 200, () -> { }, () -> {
+            if (D.boss.doing("dive") && D.boss.open()) at(D, 0, 40);
+            return D.boss.doing("daze");
+        });
+        D.step("and the sea goes back", 420, () -> { }, () -> !D.boss.doing("dive") && D.boss.sea() == DriftIsle.SEA && count(ForlornFossil.SWELL.get()) == 0 && count(Blocks.JUNGLE_LOG) == 0);
         D.step("jumps, and so do you", 80, () -> {
             D.boss.endMove();
             D.bait(D.d(4, 3));
             D.make("breach");
-        }, () -> D.during("breach", 1) && D.prey.getDeltaMovement().y > 1);
-        D.everyMove(Set.of("wake", "death"), D.d(3, 6), 5600);
+        }, () -> {
+            D.prey.setOnGround(true);
+            return D.during("breach", 1) && D.prey.getDeltaMovement().y > 1;
+        });
+        D.everyMove(Set.of("wake", "death"), D.d(3, 6), 8000);
         D.step("stays where it is", 0, () -> { }, () -> D.boss.position().distanceTo(D.d(0, 0)) < 0.01);
         D.step("it can be killed", 1200, () -> { }, () -> {
             if (D.boss.dying()) return D.boss.doing("death");
@@ -173,7 +185,7 @@ public final class EarthTest {
         W.builds("wreck_shoals");
         W.generates("wreck_shoals");
         W.step("wakes, wearing a warship", 140, () -> W.bait(W.d(2, 6)), () -> !W.boss.asleep() && W.boss.move() == null && W.boss.hull() == CrabBody.GALLEON);
-        W.step("the hull takes most of it", 0, () -> { }, () -> at(W, 2, 10) < 5 && at(W, 0, 10) > 7);
+        W.step("the hull is not part of it", 0, () -> { }, () -> at(W, 2, 10) == 0 && at(W, 0, 10) > 7);
         W.step("gives you all four guns", 90, () -> {
             W.place(0, 0, 90);
             W.bait(W.d(0, 10));
@@ -189,7 +201,19 @@ public final class EarthTest {
             W.bait(W.d(19, 0));
             W.make("scuttle");
         }, () -> W.boss.doing("tipped") && W.boss.open());
-        W.step("misses with everything, and is stuck", 90, () -> {
+        W.step("each claw lands where its crosses were", 90, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(0, 6));
+            W.make("pinch");
+        }, () -> W.during("pinch", 1) && Fight.hurt(W.prey));
+        W.step("behind the big claw nothing reaches it", 60, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(0, 7));
+            W.make("bulwark");
+        }, () -> W.during("bulwark", 1) && W.boss.stageTicks() > 4 && at(W, 1, 10) == 0);
+        W.step("misses with everything, and is stuck", 130, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
             W.bait(W.d(0, 4));

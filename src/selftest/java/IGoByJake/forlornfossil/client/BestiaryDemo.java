@@ -35,13 +35,13 @@ final class BestiaryDemo {
 
     static void selenmoth() {
         Stage<Selenmoth> s = new Stage<>("moth", SkyTest.M);
-        s.open(s.d(-6, 20, 27), s.d(-3, 4, 21), s.d(-5, 3, 19), 4);
+        s.open(s.d(-9, 24, 33), s.d(-3, 5, 25), s.d(-5, 3, 19), 4);
         java.util.function.Consumer<Selenmoth> up = b -> {
             b.aloft(true);
             Vec3 at = s.d(-11, 7, 5);
             b.moveTo(at.x, at.y, at.z);
         };
-        Vec3 far = s.d(-19, 9, 15), spire = s.d(0, 7, 0);
+        Vec3 far = s.d(-21, 12, 19), spire = s.d(0, 10, 0);
         s.act("10_circles", 0, "", up, s.d(0, 0, 13), far, spire, 30, 24, 3);
         s.act("11_swoop", 0, "swoop", up, s.d(-3, 0, 14), s.d(-15, 5, 17), s.d(-4, 2, 11), 16, 7, 5);
         s.act("12_motes", 0, "motes", up, s.d(-2, 0, 15), s.d(-14, 5, 17), s.d(-7, 5, 7), 30, 14, 4);
@@ -51,10 +51,18 @@ final class BestiaryDemo {
         s.act("16_lay", 1, "lay", up, s.d(0, 0, 13), s.d(-15, 6, 16), s.d(-2, 0, 11), 80, 10, 1);
         s.act("17_moonfall", 2, "moonfall", up, s.d(0, 0, 13), s.d(-10, 6, 18), s.d(0, 2, 12), 34, 9, 4);
         s.act("18_spiral", 2, "spiral", up, stair(s, 6), far, s.d(0, 7, 0), 26, 12, 5);
+        s.act("18_clap", 1, "clap", up, s.d(0, 0, 13), s.d(-12, 6, 18), s.d(-3, 3, 10), 24, 8, 4);
+        s.then("18_lit_0", 20, p -> {
+            s.boss.endMove();
+            Vec3 at = s.d(-14, 6, -14);
+            s.boss.moveTo(at.x, at.y, at.z);
+            Demo.look(p, s.d(6, 24.6, 2), s.d(0, 23.2, 0));
+        });
+        s.then("18_lit_1", 6, p -> MothLampBlock.light(p.level(), s.boss.lamp(), true));
         s.then("19_lamp_0", 90, p -> {
             s.boss.endMove();
             MothLampBlock.light(p.level(), s.boss.lamp(), true);
-            Demo.look(p, s.d(-9, 20, 9), s.d(0, 16.5, 0));
+            Demo.look(p, s.d(-9, 27, 9), s.d(0, 23.5, 0));
         });
         s.then("19_lamp_1", 40, p -> { });
         s.then("20_daze_0", 30, p -> {
@@ -62,6 +70,14 @@ final class BestiaryDemo {
             IGoByJake.forlornfossil.Fight.start(s.boss, "daze");
         });
         s.then("20_daze_1", 20, p -> { });
+        s.then("20_beacon_0", 60, p -> {
+            s.boss.endMove();
+            s.boss.setHealth(s.boss.getMaxHealth());
+            MothLampBlock.light(p.level(), s.boss.lamp(), true);
+            IGoByJake.forlornfossil.Fight.start(s.boss, "beacon");
+            Demo.look(p, s.d(-20, 20, 24), s.d(0, 9, 0));
+        });
+        for (int i = 1; i < 4; i++) s.then("20_beacon_" + i, 24, p -> { });
         s.act("21_death", 2, "death", up, s.d(0, 0, 13), s.d(-17, 6, 13), s.d(-9, 4, 4), 60, 34, 3);
     }
 

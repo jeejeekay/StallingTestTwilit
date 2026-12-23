@@ -27,9 +27,12 @@ final class FossilDemo {
         for (int i = 0; i < 8; i++) s.then("21_gallop_side_" + i, 2, p -> Demo.look(p, s.d(0, 2.5, 0), s.boss.position().add(0, 2, 0)));
         s.act("22_barrel", 1, "barrel", null, s.d(0, 0, 11), s.d(-9, 6, 12), s.d(0, 1.5, 5), 24, 7, 6);
         s.act("22_tumble", 1, "tumble", null, s.d(0, 0, 12), s.d(-6, 4, 14), s.d(0, 1, 7), 5, 6, 8);
-        s.act("23_crumble", 2, "crumble", null, s.d(0, 0, 9), quarter, s.d(0, 1.5, 3), 14, 18, 5);
+        s.act("23_dive", 2, "dive", b -> {
+            Vec3 at = s.d(0, 0, -12);
+            b.moveTo(at.x, at.y, at.z);
+        }, s.d(0, 0, 8), s.d(-14, 6, 9), s.d(0, 2.5, 1), 24, 9, 12);
         s.act("24_stagger", 1, "stagger", null, s.d(0, 0, 9), quarter, mid, 20, 10, 1);
-        s.act("25_death", 2, "death", null, s.d(0, 0, 9), quarter, mid, 30, 30, 4);
+        s.act("25_death", 2, "death", null, s.d(0, 0, 9), s.d(-7, 5, 13), mid, 24, 14, 8);
         s.then("30_shatter_0", 20, p -> {
             s.arena.build(p.serverLevel(), s.centre);
             s.boss = p.serverLevel().getEntitiesOfClass(FossilBoss.class, new net.minecraft.world.phys.AABB(s.centre).inflate(30)).get(0);

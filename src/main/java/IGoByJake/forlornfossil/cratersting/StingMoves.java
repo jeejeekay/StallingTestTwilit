@@ -231,7 +231,7 @@ final class StingMoves {
     /** One claw, then the other, its whole front twisting into each. */
     private final class Swipe extends Move {
         Swipe() {
-            super("swipe", 14, 24, 10);
+            super("swipe", 18, 30, 10);
         }
 
         @Override
@@ -242,9 +242,11 @@ final class StingMoves {
 
         @Override
         public void windup(int t) {
-            boss.bear(prey(), 6);
-            if (far() > 4) boss.wish(toPrey().scale(0.24));
-            if (t == 2) warn(boss.position().add(toPrey().scale(Mth.clamp(far(), 2.8, 4.4))), 1.7, 14);
+            if (t < 8) {
+                boss.bear(prey(), 7);
+                if (far() > 4) boss.wish(toPrey().scale(0.24));
+            }
+            if (t == 8) warn(boss.position().add(boss.forward().scale(Mth.clamp(far(), 2.8, 4.4))), 1.9, 12);
             if (t == 2) boss.say(SoundEvents.RAVAGER_ATTACK, 1.5F, 0.6F);
         }
 
@@ -257,7 +259,8 @@ final class StingMoves {
                 boss.dash(boss.forward().scale(Mth.clamp((far() - 3.6) * 0.28, 0.06, 0.42)));
                 boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2.2F, 0.5F);
             }
-            if (q > 7) boss.bear(prey(), 7);
+            if (!second && q > 6 && q < 11) boss.bear(prey(), 8);
+            if (!second && q == 11) warn(boss.position().add(boss.forward().scale(Mth.clamp(far(), 2.8, 4.4))), 1.9, 8);
             if (q < 1 || q > 6) return;
             Rig.Frame f = boss.rig.now;
             Vec3 tip = f.wrist[hand].add(f.handWay[hand].scale(1.7));
@@ -358,7 +361,7 @@ final class StingMoves {
     /** Stuck fast, all eight legs hauling at it, the star on its back sprung open. */
     private final class Stuck extends Move {
         Stuck() {
-            super("stuck", 4, 66, 14);
+            super("stuck", 4, 120, 14);
         }
 
         @Override
@@ -369,7 +372,7 @@ final class StingMoves {
 
         @Override
         public void active(int t) {
-            boss.stars(boss.rig.now.spine[1].add(0, 1.2, 0));
+            if (boss.comesRound()) boss.nextStage();
             if (t % 11 == 0) {
                 boss.say(SoundEvents.CHAIN_FALL, 1.8F, 0.5F);
                 boss.burst(boss.rock(), boss.aim().add(0, 0.2, 0), 14, 0.3, 0.2);
@@ -476,8 +479,10 @@ final class StingMoves {
 
         @Override
         public void windup(int t) {
-            boss.bear(prey(), 4);
-            if (t < 9) plan();
+            if (t < 9) {
+                boss.bear(prey(), 4);
+                plan();
+            }
             if (t == 9) {
                 boom(boss.aim(), false);
                 warn(to, 3.8, 19 + 22);
@@ -829,7 +834,7 @@ final class StingMoves {
     /** Too few legs. Down it goes, wide open. */
     private final class Collapse extends Move {
         Collapse() {
-            super("collapse", 10, 104, 4);
+            super("collapse", 10, Cratersting.STUN, 4);
         }
 
         @Override
@@ -844,7 +849,7 @@ final class StingMoves {
 
         @Override
         public void active(int t) {
-            boss.stars(boss.rig.now.spine[1].add(0, 1.2, 0));
+            if (boss.comesRound()) boss.nextStage();
             if (t % 9 == 0) boss.glints(boss.rig.now.spine[1].add(0, 0.8, 0), 7, 0.4, 1.2);
             if (t % 16 == 0) boss.say(SoundEvents.WARDEN_HEARTBEAT, 3F, 1.3F);
         }

@@ -33,8 +33,7 @@ import javax.annotation.Nullable;
 public class Prop extends Entity {
     public enum Kind {
         /** One arrow will do. */
-        EGG("egg", 0.9F, 1.1F, 3, true, 0, 0xE6DCE6, SoundEvents.SNIFFER_EGG_CRACK, SoundEvents.SNIFFER_EGG_HATCH),
-        VENT("vent", 1.5F, 0.6F, 20, true, 0, 0xFF7A2A, SoundEvents.BASALT_HIT, SoundEvents.BASALT_BREAK);
+        EGG("egg", 0.9F, 1.1F, 3, true, 0, 0xE6DCE6, SoundEvents.SNIFFER_EGG_CRACK, SoundEvents.SNIFFER_EGG_HATCH);
 
         public final String piece;
         final float wide, high, tough;
@@ -187,16 +186,6 @@ public class Prop extends Entity {
         return true;
     }
 
-    /** Opened by hand, those that open. */
-    @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
-        if (kind() == Kind.VENT) {
-            if (!level().isClientSide && boss != null) boss.touched(this, player);
-            return InteractionResult.sidedSuccess(level().isClientSide);
-        }
-        return InteractionResult.PASS;
-    }
-
     @Override
     public void handleEntityEvent(byte id) {
         if (id == 60) shook = 8;
@@ -210,7 +199,6 @@ public class Prop extends Entity {
         Vec3 f = Gait.forward(turnO + Mth.wrapDegrees(turn - turnO) * partial), l = new Vec3(f.z, 0, -f.x), up = new Vec3(0, 1, 0).add(l.scale(shake)).add(f.scale(0.12 * worn)).normalize(), at = getPosition(partial);
         // these are modelled standing: their length is their height, so up is the way they point
         out.piece(k.piece, at, up, Pieces.square(up, f.scale(-1)), grow * size / Math.sqrt(squash), grow * size * squash, 0.7 + 0.3 * Math.sin(age * 0.1));
-        if (k == Kind.VENT && state() > 0) out.piece("vent_lid", at.add(0, 0.55, 0), up, f.scale(-1), grow, grow, 0.2);
     }
 
     @Override

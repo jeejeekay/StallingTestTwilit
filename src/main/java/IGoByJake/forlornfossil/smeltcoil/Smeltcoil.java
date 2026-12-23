@@ -70,6 +70,8 @@ public class Smeltcoil extends PhasedBoss {
     private int alone, sinceHole;
     /** Dives since it last flew. */
     int dives;
+    /** Something has gone into its open mouth on the way down. */
+    boolean choked;
     SmeltMoves moves;
 
     public Smeltcoil(EntityType<? extends Smeltcoil> type, Level level) {
@@ -167,6 +169,7 @@ public class Smeltcoil extends PhasedBoss {
             if (++alone > 200) settle();
         } else alone = 0;
         super.customServerAiStep();
+        if (!asleep()) spitsOut();
         Vec3 want = lookAt != null ? lookAt.subtract(centre()) : heading;
         looking = turned(looking, want, 16);
         setYRot((float) (Mth.atan2(-looking.x, looking.z) * Mth.RAD_TO_DEG));
@@ -428,6 +431,42 @@ public class Smeltcoil extends PhasedBoss {
         }
     }
 
+    /** Embers run ahead of it along the way it is about to go. */
+    void leads(double far) {
+        if (tickCount % 2 != 0) return;
+        Vec3 way = heading.normalize();
+        for (int i = 1; i <= 3; i++) burst(new Mote(0xFF6A30, 2.4F, 7), centre().add(way.scale(1.5 + i * far / 3)), 2, 0.12, 0.01);
+    }
+
+    @Override
+    @Nullable
+    public Vec3 dizzy() {
+        return (doing("thrash") || doing("wedged")) && stage() == BossMove.Stage.ACTIVE ? centre().add(0, 1.9, 0) : null;
+    }
+
+    /** Whoever falls down a hole comes straight up again, hurt, and beside it. */
+    private void spitsOut() {
+        for (LivingEntity e : challengers()) {
+            if (e.getY() > floor() - 0.7 || e.getY() < floor() - 14 || e.getDeltaMovement().y > 0.3 || e.position().subtract(middle()).horizontalDistance() > ARENA + 4) continue;
+            Vec3 hole = middle();
+            double best = 1.0E9;
+            for (Vec3 h : holes) if (h.subtract(e.position()).horizontalDistance() < best) {
+                best = h.subtract(e.position()).horizontalDistance();
+                hole = h;
+            }
+            Vec3 off = e.position().subtract(hole).multiply(1, 0, 1), in = middle().subtract(hole).multiply(1, 0, 1);
+            Vec3 way = off.length() > 0.6 ? off.normalize() : outward(in);
+            e.hurt(damageSources().lava(), 5);
+            e.clearFire();
+            e.setSecondsOnFire(2);
+            e.fallDistance = 0;
+            e.teleportTo(e.getX(), floor() - 0.4, e.getZ());
+            IGoByJake.forlornfossil.entity.Harm.shove(e, way.scale(0.5).add(0, 1.05, 0));
+            burst(ParticleTypes.LAVA, at(e.position(), 0.2), 14, 0.5, 0);
+            say(SoundEvents.LAVA_POP, 2F, 0.6F);
+        }
+    }
+
     void roar() {
         say(SoundEvents.ENDER_DRAGON_GROWL, 3.5F, 0.6F);
         say(SoundEvents.WARDEN_ROAR, 2.5F, 0.7F);
@@ -449,7 +488,12 @@ public class Smeltcoil extends PhasedBoss {
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        return super.hurt(source, doing("wedged") ? amount * 1.5F : amount);
+        if (doing("bomb") && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile p && !choked && (stage() == BossMove.Stage.ACTIVE || stageTicks() > 22) && p.position().distanceTo(centre()) < 3) {
+            choked = true;                                          // right down its throat
+            say(SoundEvents.IRON_GOLEM_DAMAGE, 4F, 0.6F);
+            burst(ParticleTypes.LAVA, centre(), 16, 0.6, 0);
+        }
+        return super.hurt(source, doing("wedged") || doing("thrash") ? amount * 1.4F : amount);
     }
 
     @Override

@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forlornfossil:has_loose_radamanders",
+  "spawners": {
+    "type": "forlornfossil:radamander",
+    "weight": 6,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

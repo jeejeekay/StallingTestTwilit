@@ -248,8 +248,13 @@ public class Field extends Entity {
                 if (stuff == SPRAY && i % 3 == 0) puff(ParticleTypes.SPLASH, x, y, z, 0, 0.1, 0);
             }
         } else if (kind == COLUMN) {
+            boolean under = level().isWaterAt(net.minecraft.core.BlockPos.containing(getX(), getY() + 1.2, getZ()));       // in the sea a column is bubbles going up
             for (int i = 0; i < 4 + r * 4; i++) {
                 double up = random.nextDouble(), a = tickCount * 0.5 + up * 6 + (i % 3) * 2.1, w = r * (0.45 + 0.6 * up), x = getX() + Math.cos(a) * w, z = getZ() + Math.sin(a) * w;
+                if (under) {
+                    puff(ParticleTypes.BUBBLE_COLUMN_UP, x, getY() + up * h, z, 0, 0.3, 0);
+                    continue;
+                }
                 puff(new Mote(c, 1.8F, 8), x, getY() + up * h, z, -Math.sin(a) * 0.2, 0.12, Math.cos(a) * 0.2);
                 if (i % 3 == 0) puff(stuff == SPRAY ? ParticleTypes.BUBBLE_POP : stuff == FIRE ? ParticleTypes.FLAME : ParticleTypes.POOF, x, getY() + up * h, z, -Math.sin(a) * 0.12, 0.1, Math.cos(a) * 0.12);
             }

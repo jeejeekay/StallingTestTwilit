@@ -4,8 +4,6 @@ import IGoByJake.forlornfossil.boss.LairBoss;
 import IGoByJake.forlornfossil.entity.Field;
 import IGoByJake.forlornfossil.entity.Harm;
 import IGoByJake.forlornfossil.entity.Shot;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -19,13 +17,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -64,10 +60,6 @@ public final class Trophies {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
 
-        @Override
-        public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
-            lines.add(Component.translatable(getDescriptionId() + ".tip").withStyle(ChatFormatting.GRAY));
-        }
     }
 
     private static Supplier<Item> make(int wait, SoundEvent sound, double pitch, Consumer<Player> does) {
@@ -120,9 +112,6 @@ public final class Trophies {
                 Harm.hurt(p, e, 4, e.getDeltaMovement());
             }
             Field.ring(p, p.position(), 11, 9, away ? 0xFF4A3A : 0x3484FF, 0);
-        }));
-        t.put("kiln_heart", make(140, SoundEvents.FIRECHARGE_USE, 0.6, p -> {
-            for (int i = -2; i <= 2; i++) Shot.fire(p, Shot.Kind.CLINKER, eye(p), flat(p).yRot(i * 0.24F).scale(0.7).add(0, 0.45, 0), 7).lands((s, on) -> Field.pool(p, s.position(), 1.5, 70, 0xFF7A2A, 2).touches(10, e -> e.setSecondsOnFire(3)));
         }));
         t.put("tide_shell", make(200, SoundEvents.CONDUIT_ACTIVATE, 0.8, p -> {
             Field.ring(p, p.position(), 9, 18, 0x5EC8E8, 5).touches(1, e -> {

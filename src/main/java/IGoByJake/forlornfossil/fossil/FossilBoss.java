@@ -8,6 +8,7 @@ import IGoByJake.forlornfossil.boss.BossMove;
 import IGoByJake.forlornfossil.boss.BossPart;
 import IGoByJake.forlornfossil.boss.BossPhase;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
+import IGoByJake.forlornfossil.boss.Quarry;
 import IGoByJake.forlornfossil.entity.Mote;
 import IGoByJake.forlornfossil.world.BoneyardPlan;
 import net.minecraft.core.BlockPos;
@@ -44,7 +45,7 @@ import java.util.List;
 /**
  * The Forlorn Fossil: the last of a herd of great horned beasts, held together by a string of amber in its gullet.
  * <p>
- * While it has its face nothing gets through from outside. The way in is its open mouth: strike the amber and it chokes,
+ * While it has its face arrows glance off it and blows do little. The way in is its open mouth: strike the amber and it chokes,
  * bolts blind and breaks its face on the first wall it meets. Two walls, and the face comes off. Then it is bare bone,
  * quicker and angrier: it gallops round and round the wall while the middle of the hall comes up in spikes, so the only
  * place left is in front of it. The amber hangs out in the open there; hit it as it comes and it goes down.
@@ -131,7 +132,7 @@ public class FossilBoss extends BeastBoss {
             if (asleep() || id.equals("face")) return;
             if (hasFace()) loseFace();
             if (getHealth() > getMaxHealth() * BARE) setHealth(getMaxHealth() * BARE);
-            startMove(id.equals("forlorn") ? moves.crumble : moves.gallop);
+            startMove(id.equals("forlorn") ? moves.dive : moves.gallop);
         }
 
         @Override
@@ -179,7 +180,7 @@ public class FossilBoss extends BeastBoss {
     /** It goes round what stands in its way, unless it cannot see. */
     @Override
     protected double girth() {
-        return doing("rampage") || doing("tumble") ? 0 : 2.4;
+        return doing("rampage") || doing("tumble") || doing("dive") ? 0 : 2.4;
     }
 
     @Override
@@ -245,7 +246,13 @@ public class FossilBoss extends BeastBoss {
 
     /** It is down: blows from any side count. */
     public boolean open() {
-        return doing("crash") && stage() != BossMove.Stage.WINDUP || doing("stagger") || doing("tumble");
+        return doing("crash") && stage() != BossMove.Stage.WINDUP || doing("stagger") || doing("tumble") || doing("dive") && loose(0) > 0.6;
+    }
+
+    @Override
+    @Nullable
+    public Vec3 dizzy() {
+        return (doing("crash") || doing("stagger") || doing("tumble")) && stage() == BossMove.Stage.ACTIVE && gait.ready() ? gait.now.head.add(0, hasFace() ? 2.1 : 1.3, 0) : null;
     }
 
     // ------------------------------------------------------------------ walls
@@ -359,7 +366,7 @@ public class FossilBoss extends BeastBoss {
             if (source.getEntity() != null) rouse();
             return false;
         }
-        if (loose(0) > 0.4 || doing("wake") || doing("shatter")) return false;
+        if (loose(0) > 0.4 && !doing("dive") || doing("wake") || doing("shatter")) return false;
         boolean struck = atThroat(source);
         if (hasFace()) {
             if (struck && gapes()) {
@@ -370,11 +377,13 @@ public class FossilBoss extends BeastBoss {
                 chip(amount * 0.5F, source.getEntity() instanceof LivingEntity l ? l : null);
                 return true;
             }
-            if (source.getEntity() != null) {
-                say(SoundEvents.SHIELD_BLOCK, 0.9F, 0.55F);
-                burst(ParticleTypes.CRIT, source.getSourcePosition() == null ? gait.now.chest : source.getSourcePosition().lerp(gait.now.chest, 0.6), 5, 0.2, 0.2);
+            if (source.getEntity() == null) return false;
+            if (Quarry.shot(source)) {                                                // arrows glance off the plate; a blade finds the bone behind it
+                turnsAside(source, gait.now.head);
+                return false;
             }
-            return false;
+            chip(amount * 0.45F, source.getEntity() instanceof LivingEntity l ? l : null);
+            return true;
         }
         float much = amount * (struck ? 1.6F : 0.75F) * (open() ? 1.3F : 1);
         if (!super.hurt(source, much)) return false;
@@ -387,7 +396,7 @@ public class FossilBoss extends BeastBoss {
         if ((doing("gallop") && stage() == BossMove.Stage.ACTIVE || doing("barrel") && stage() == BossMove.Stage.ACTIVE) && !dying()) {           // in full career: its legs go
             amber = 0;
             startMove(moves.tumble);
-        } else if (amber > DROPS_AT && !dying() && !open() && !doing("crumble")) {
+        } else if (amber > DROPS_AT && !dying() && !open() && !doing("dive")) {
             amber = 0;
             startMove(moves.stagger);
         }
@@ -395,6 +404,7 @@ public class FossilBoss extends BeastBoss {
     }
 
     private void chip(float amount, @Nullable LivingEntity by) {
+        felt(amount);
         float least = getMaxHealth() * (BARE + 0.02F);
         take(Mth.clamp(getHealth() - least, 0, amount), by);
         say(SoundEvents.BONE_BLOCK_HIT, 2F, 0.6F);

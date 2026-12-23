@@ -270,10 +270,7 @@ public class RatKing extends BeastBoss implements Merchant {
             return;
         }
         if (!friend() && !dying()) {
-            if (open()) for (int i = 0; i < 3; i++) {                               // seeing stars: hit him anywhere
-                double a = tickCount * 0.25 + i * Math.PI * 2 / 3;
-                level().addParticle(new Mote(0xFFE066, 1.8F, 4), f.head.x + Math.cos(a) * 1.1, f.head.y + 1.1, f.head.z + Math.sin(a) * 1.1, 0, 0, 0);
-            } else for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 0 && (tickCount + i * 5) % 6 == 0) {                     // bare: here is where it hurts
+            if (!open()) for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 0 && (tickCount + i * 5) % 6 == 0) {                     // bare: here is where it hurts
                 Hide.Seat seat = Hide.seat(f, i);
                 Vec3 at = seat.at().add(seat.out().scale(0.35));
                 level().addParticle(new Mote(0x29DFEB, 2, 12), at.x + (random.nextDouble() - 0.5) * 0.4, at.y + (random.nextDouble() - 0.5) * 0.4, at.z + (random.nextDouble() - 0.5) * 0.4, seat.out().x * 0.05, 0.02 + seat.out().y * 0.05, seat.out().z * 0.05);
@@ -316,6 +313,13 @@ public class RatKing extends BeastBoss implements Merchant {
     }
 
     /** His guard is down: blows shake the hide twice as hard, and hurt half as much again where it is bare. */
+    /** Seeing stars: hit him anywhere. */
+    @Override
+    @Nullable
+    public Vec3 dizzy() {
+        return open() && !friend() && !dying() ? gait.now.head.add(0, 1.3, 0) : null;
+    }
+
     public boolean open() {
         return doing("stagger") || doing("lodged") || (doing("crosscut") || doing("scream")) && stage() == BossMove.Stage.RECOVER;
     }
@@ -628,8 +632,7 @@ public class RatKing extends BeastBoss implements Merchant {
         if (from == null) return wounded(source, amount);
         if (!(by instanceof Projectile)) from = from.add(0, 1.2, 0);
         if (parries(from)) {
-            say(SoundEvents.ANVIL_LAND, 1F, 1.5F);
-            burst(ParticleTypes.CRIT, gait.now.head.add(gait.now.headWay.scale(1.2)), 8, 0.3, 0.3);
+            turnsAside(source, gait.now.head.add(gait.now.headWay.scale(1.2)));
             return false;
         }
         if (open()) return wounded(source, amount * 2);

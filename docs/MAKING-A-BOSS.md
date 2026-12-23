@@ -11,7 +11,7 @@ Most of a new boss is its moves. Everything round them is shared.
 6. **One line in `BESTIARY`** in `tools/make_data.py`: names, trophy, drops, biome, where it generates, advancement. Then `python3 tools/make_data.py` and `tools/make_art.py`.
 7. **Tests** with `Fight` (builds, every move ends, it can be killed, it goes home) and **pictures** with `Stage`.
 
-`mercury/Kilnback` is a good one to copy. Something that walks on walls: `body/Cling`, as `venus/Halflife` uses it.
+`earth/Wreckhermit` is a good one to copy. Something that walks on walls: `body/Cling`, as `venus/Halflife` uses it.
 
 ```java
 private final LairMove<MyBoss> slam = new LairMove<>(this, "slam", 20, 6, 16, 12) {      // windup, active, recover, rest
@@ -40,7 +40,8 @@ private final LairMove<MyBoss> slam = new LairMove<>(this, "slam", 20, 6, 16, 12
 | | |
 |---|---|
 | `Shot` | anything thrown: `.waits .homes .bounces .pierces .lands(...)`; `Shot.lob` aims an arc |
-| `warn`, `lane` | the red cross, or a row of them. **Every blow has one**, 12 ticks or more before it lands |
+| `warn`, `lane` | the red teeth, or a row of them. **Every blow has one**, 12 ticks or more before it lands, and **only once the aim is fixed**: turn first, then warn, then do not turn |
+| `Shot.froth`, `spreads`, `brief` | floor that is something else for a while (ice, acid), and then itself again |
 | `Field` | on the ground: `ring` (jump it), `pool` (don't stand in it), `column`; `.of(FIRE)` and so on says what it looks like |
 | `Mote` | a square of light in any colour: the particle to use when none of Minecraft's fits |
 | `Pack` | another mod's effect or particle, or one of Minecraft's where that mod is missing |
@@ -58,20 +59,26 @@ private final LairMove<MyBoss> slam = new LairMove<>(this, "slam", 20, 6, 16, 12
 - **An opening for what it does wrong**: a missed bite, a charge into a wall. And one for what the player does right.
 - Wind up for 12 ticks or more, with a sound and a pose of its own. Show where it will land before it does.
 - Every act opens with something not seen before, and the second one opens at **four fifths** of its health, the third at **half**.
-- **Never:** heal the boss, blind the player, or push and pull them about.
-- When it is helpless, `stars(head)`.
+- **Never:** heal the boss, blind the player, or push and pull them about for long. One jolt is fine.
+- Few shots, large ones, far apart. One that waits in the air grows there (`.waits(20)`), so give it time to be seen.
+- It backs off when someone is in its face: `prowl` does that by itself, `back` and `givesGround` do it by hand.
+- No safe spot at the edge: aim with `inside(at, 1)`, not 3.
+- When it is helpless, `dizzy()` says where the stars go. Let it last `STUN` ticks and end it on `comesRound()`.
+- `glances(source, at)` for a blow that does nothing. Keep it for shots (`shot(source)`); steel always counts, unless the armour is the fight.
+- No text on the screen: no hints, no chat, no tooltips.
 
 ## Looks
-- 15 to 50 boxes. Say it with a few big shapes.
-- Flat colours with a light and a dark edge; no speckle.
-- Effects are particles. Nothing is drawn by hand but the red cross.
+- 60 to 110 boxes: big shapes first, then joints, rims, teeth and plates. Two or three turned boxes do more than ten straight ones.
+- Every material has marks of its own (scales, locks of hair, plates with rivets), on broad light and shadow. No speckle, and not flat either: see `paint_face` in `tools/modelkit.py`.
+- Effects are particles. Nothing is drawn by hand but the red teeth and the stars.
 - Arenas use blocks the pack already has: `other("alexscaves:galena", Blocks.TUFF)`. A new block only if it does something.
 
 ## Weight (a rule for every boss)
 Nothing swivels round on the spot.
 
-- Turn with `turnTo(point, topSpeed)` every tick, never by setting the yaw. It gathers speed, brakes before the mark and follows through. `turnWeight()` is how many ticks it takes to get going: 4 for a newt, 11 for the slug.
+- Turn with `turnTo(point, topSpeed)` every tick, never by setting the yaw. It gathers speed, brakes before the mark and follows through. `turnWeight()` is how many ticks it takes to get going: 4 for a newt, 7 for a crab in a ship.
 - Feet that are down stay down; the body goes on without them until they have to step. The front leads, the back is towed, tails and trunks come last.
+- Four legs: `Gait.stride`. `HOOVES` walks in four beats, trots in diagonals and gallops, each growing out of the last; `SPRAWL` is for things that go on their belly.
 - Swings coil first, then travel outward.
 - The self-test measures it: how far a planted foot slid (nothing), how far the back bent, the most it turned in one tick.
 

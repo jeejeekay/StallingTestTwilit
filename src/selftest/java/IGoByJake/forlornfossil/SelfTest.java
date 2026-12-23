@@ -87,7 +87,6 @@ public final class SelfTest {
                 all.put("selenmoth", SkyTest::selenmoth);
                 all.put("halflife", VenusTest::halflife);
                 all.put("rams", MercuryTest::rams);
-                all.put("kilnback", MercuryTest::kilnback);
                 all.put("driftback", EarthTest::driftback);
                 all.put("wreckhermit", EarthTest::wreckhermit);
                 all.put("worlds", SelfTest::worlds);
@@ -164,7 +163,6 @@ public final class SelfTest {
             placed("mars", "bell_cave", 1400, IGoByJake.forlornfossil.mars.Vesper.class);
             placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Halflife.class);
             placed("mercury", "lode_yard", 1000, IGoByJake.forlornfossil.mercury.Ram.class);
-            placed("mercury", "slag_works", 1400, IGoByJake.forlornfossil.mercury.Kilnback.class);
         }, () -> true, 0));
     }
 
@@ -229,6 +227,12 @@ public final class SelfTest {
         return n;
     }
 
+    private static boolean dived;
+
+    private static void move(PhasedBoss boss, String id) {
+        Fight.start(boss, id);
+    }
+
     private static void smeltcoil() {
         step("smeltcoil: its shelf builds, with it asleep below", 40, () -> {
             int cx = SHELF.getX() >> 4, cz = SHELF.getZ() >> 4;
@@ -252,7 +256,30 @@ public final class SelfTest {
             for (int i = 1; i < SerpentBody.SEGMENTS; i++) worst = Math.max(worst, coil.body.at(i).distanceTo(coil.body.at(i - 1)));
             return waited == 60 || waited >= 59 && worst < SerpentBody.SPACING * 1.5;
         });
-        step("smeltcoil: dive bombs and lies thrashing", 400, () -> { }, () -> sees("thrash"));
+        step("smeltcoil: comes down head first, and through", 500, () -> { }, () -> {
+            if (coil.doing("bomb")) dived = true;
+            if (coil.doing("thrash")) check("smeltcoil: fell on its face for nothing", false, "");
+            return dived && coil.under();
+        });
+        step("smeltcoil: lava throws you out again", 40, () -> {
+            stand(shelf(6, -2, 3));
+            rider.invulnerableTime = 0;
+        }, () -> {
+            if (waited == 39) check("smeltcoil: in the lava", false, rider.position() + " " + rider.getHealth() + " target " + (coil.getTarget() == rider) + " near " + coil.challengers().size());
+            return rider.getY() > SHELF.getY() - 0.6 && rider.getHealth() < rider.getMaxHealth();
+        });
+        step("smeltcoil: shot in the mouth on the way down, it lies there", 900, () -> { }, () -> {
+            if (coil.doing("stalk") || coil.doing("circle") || coil.doing("rise") || coil.doing("launch") || coil.doing("sink") || coil.doing("sweep") || coil.doing("breach")) {
+                if (!coil.under() || coil.doing("circle")) SelfTest.move(coil, "bomb");
+            }
+            if (coil.doing("bomb") && coil.stage().ordinal() == 1 && !coil.under()) {
+                var a = new net.minecraft.world.entity.projectile.Arrow(level, coil.getX(), coil.getY() + 1, coil.getZ());
+                a.setOwner(rider);
+                coil.invulnerableTime = 0;
+                coil.hurt(level.damageSources().arrow(a, rider), 2);
+            }
+            return sees("thrash");
+        });
         step("smeltcoil: thrashing hurts nobody, and any weapon hurts it", 40, () -> {
             stand(coil.position().add(2, 0, 0));
             worst = coil.getHealth();
@@ -435,7 +462,7 @@ public final class SelfTest {
             }
         }, () -> during("collapse", 1) && scorpion.rig.now.centre.y < CRATER.getY() + 1.4);
         step("cratersting: open, everything hurts more", 0, () -> scorpion.setHealth(scorpion.getMaxHealth()), () -> cost(-1, 10) > 9);
-        step("cratersting: rises with its legs whole", 160, () -> {
+        step("cratersting: rises with its legs whole", 260, () -> {
             scorpion.setHealth(scorpion.getMaxHealth());
             bait(round(0, 9));
         }, () -> during("rise", 1) && scorpion.broken() == 0);
@@ -455,10 +482,21 @@ public final class SelfTest {
             if (scorpion.doing("sting")) bait(round(scorpion.stage().ordinal() == 1 && scorpion.stageTicks() % 20 >= 5 ? 60 : 0, scorpion.stageTicks() % 20 >= 5 ? 8 : 4));
             return during("stuck", 1) && scorpion.open();
         });
-        step("cratersting: behind its claws nothing gets through from in front", 30, () -> {
+        step("cratersting: behind its claws an arrow does nothing and a blow half", 30, () -> {
             bait(round(0, 5));
             make("guard");
-        }, () -> during("guard", 1) && cost(-1, 20) == 0);
+        }, () -> {
+            if (!during("guard", 1)) return false;
+            Vec3 from = round(0, 3);
+            var a = new net.minecraft.world.entity.projectile.Arrow(level, from.x, from.y + 1.5, from.z);
+            a.setOwner(rider);
+            float was = scorpion.getHealth();
+            scorpion.invulnerableTime = 0;
+            scorpion.hurt(level.damageSources().arrow(a, rider), 12);
+            float arrow = was - scorpion.getHealth(), blow = cost(-1, 20);
+            check("cratersting: through its guard", true, "arrow " + arrow + " blow " + blow);
+            return arrow == 0 && blow > 0 && blow < 10;
+        });
         step("cratersting: but from behind it does", 0, () -> bait(round(180, 4)), () -> cost(-1, 20) > 2);
         step("cratersting: vaults over its sting and lands facing back", 90, () -> {
             Vec3 m = crater(0, 0);
@@ -491,7 +529,7 @@ public final class SelfTest {
             for (StarSeed s : level.getEntitiesOfClass(StarSeed.class, new AABB(CRATER).inflate(30))) if (s.state() == StarSeed.BURNING) s.hurt(level.damageSources().mobAttack(rider), 1);
             return scorpion.doing("collapse") && !scorpion.noPhysics;
         });
-        step("cratersting: (up again)", 160, () -> { }, () -> scorpion.move() == null);
+        step("cratersting: (up again)", 280, () -> { }, () -> scorpion.move() == null);
         step("cratersting: shakes off its young", 60, () -> make("brood"), () -> level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(30)).size() >= 6);
         step("cratersting: half its health, the last stretch", 300, () -> level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(40)).forEach(Entity::discard), () -> {
             bait(round(0, 8));

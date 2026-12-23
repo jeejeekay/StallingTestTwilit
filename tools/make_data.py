@@ -30,15 +30,12 @@ BESTIARY = {
     'vesper': ('Vesper', ('dusk_ear', 'Dusk Ear', 'A call that shows everything alive nearby, and slows it'), [(f'{M}:dusk_bell', (2, 4)), ('minecraft:leather', (8, 16)), ('minecraft:amethyst_shard', (6, 12))],
         'bells', 'bell_cave', 'Bell Cave', 'She cannot see you. Hush', air(0x1C1214, 0x1A1012, 0x4A2A30, 0x100A0C, 0x5A4038, 'ash', 0.004, 'ambient.crimson_forest.loop', 0.6),
         lies('buried', 46, ['?alexscaves:forlorn_hollows', '?ad_astra:martian_wastelands'], 32, 275190438), ('For Whom the Bell', 'Let Vesper ring her own knell')),
-    'halflife': ('Halflife', ('half_life', 'Half Life', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
+    'halflife': ('Radamander', ('half_life', 'Half Life', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
         'pit', 'glow_pit', 'Glow Pit', 'Look up', air(0x1C2A10, 0x182410, 0x4A7A20, 0x10200A, 0x6A9A30, 'warped_spore', 0.01, 'ambient.warped_forest.loop', 0.8),
-        lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring down the Halflife, however many of it there are')),
+        lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring down the Radamander, however many of it there are')),
     'ferrox_azur': ('Ferrox and Azur', ('twin_poles', 'Twin Poles', 'Draws in what is near; sneak to throw it off'), [('minecraft:iron_ingot', (24, 48)), ('minecraft:redstone', (12, 24)), ('minecraft:lapis_lazuli', (12, 24))],
-        'lodeyard', 'lode_yard', 'Lode Yard', 'Red sends red on its way. Red into blue is another matter', air(0x141420, 0x12121C, 0x3A3A5A, 0x0A0A14, 0x6A6A80, 'white_ash', 0.002, 'ambient.basalt_deltas.loop', 0.5),
+        'lodeyard', 'lode_yard', 'Lode Yard', 'Do not stand between him and the wall', air(0x141420, 0x12121C, 0x3A3A5A, 0x0A0A14, 0x6A6A80, 'white_ash', 0.002, 'ambient.basalt_deltas.loop', 0.5),
         lies('buried', 44, ['?alexscaves:magnetic_caves', '?ad_astra:mercury_deltas'], 30, 733901825), ('Opposites Attract', 'Introduce Ferrox to Azur')),
-    'kilnback': ('Kilnback', ('kiln_heart', 'Kiln Heart', 'Throws a fan of slag that goes on burning'), [('minecraft:basalt', (32, 64)), ('minecraft:magma_cream', (8, 16)), ('minecraft:blaze_powder', (8, 16))],
-        'slagworks', 'slag_works', 'Slag Works', 'Five valves in the floor. Lead it over them', air(0x2A1008, 0x24120C, 0x6A3A2A, 0x1A0A06, 0x8A5A3A, 'ash', 0.03, 'ambient.basalt_deltas.loop', 2.0),
-        lies('ground', 0, ['?ad_astra:mercury_deltas', '?quicreate:mercury_shattered_rift'], 32, 206637184), ('Put a Lid on It', 'Quench the Kilnback three times')),
     'driftback': ('Driftback', ('tide_shell', 'Tide Shell', 'Pushes everything back, like a wave going out'), [('minecraft:scute', (8, 16)), ('minecraft:prismarine_crystals', (12, 24)), ('minecraft:nautilus_shell', (3, 6))],
         'isle', 'drift_isle', 'Drift Isle', 'What a nice little island', air(0x78B8F0, 0xB8DCF0, 0x2A7AB0, 0x0A2A4A, 0x5FA03A, None, 0, None, 0.7),
         None, ('No Man Is', 'Take the island out from under the Driftback')),
@@ -52,16 +49,36 @@ READY = [b for b in BESTIARY if os.path.exists(f'{A}/textures/entity/{b}.png')]
 OTHERS = {'bone_gate': 'Bone Gate', 'rat_hoard': "Rat's Hoard", 'moth_lamp': 'Moth Lamp', 'dusk_bell': 'Dusk Bell'}
 ALL = OTHERS
 # a nest of straw and sculk with things stuck in it
-def lump(a, b, r=0, tex='#all'): return {'from': a, 'to': b, **({'rotation': {'origin': [8, 0, 8], 'axis': 'y', 'angle': r}} if r else {}), 'faces': {d: {'texture': tex} for d in SIDES}}
+def fit(a, b, tex):
+    # the piece of the texture each side shows: its own size, never past the edge (past it lies some other block's picture)
+    f = {}
+    for d in SIDES:
+        u, v = {'n': (0, 1), 's': (0, 1), 'e': (2, 1), 'w': (2, 1), 'u': (0, 2), 'd': (0, 2)}[d[0]]
+        w, h = min(16, b[u] - a[u]), min(16, b[v] - a[v])
+        x, y = min(max(0, a[u]), 16 - w), min(max(0, 16 - b[v] if v == 1 else a[v]), 16 - h)
+        f[d] = {'texture': tex, 'uv': [x, y, x + w, y + h]}
+    return f
+def lump(a, b, r=0, tex='#all'): return {'from': a, 'to': b, **({'rotation': {'origin': [8, 0, 8], 'axis': 'y', 'angle': r}} if r else {}), 'faces': fit(a, b, tex)}
 for n in ('rat_hoard', 'rat_hoard_echo'):
     put(f'{A}/models/block/{n}.json', {'parent': 'block/block', 'textures': {'particle': T('rat_hoard'), 'all': T(n), 'gold': 'minecraft:block/raw_gold_block', 'shard': 'minecraft:block/amethyst_block', 'copper': 'minecraft:block/cut_copper'}, 'elements': [
         lump([1, 0, 1], [15, 6, 15]), lump([3, 6, 3], [13, 10, 13], 22.5), lump([5, 10, 5], [11, 13, 11], -22.5),
         lump([12, 3, 2], [15, 8, 5], 0, '#gold'), lump([2, 5, 10], [5, 9, 14], 22.5, '#copper'), lump([7, 9, 11], [9, 16, 13], 45, '#shard'), lump([10, 8, 4], [12, 13, 6], -22.5, '#shard')]})
 put(f'{A}/blockstates/rat_hoard.json', {'variants': {'echo=false': {'model': T('rat_hoard')}, 'echo=true': {'model': T('rat_hoard_echo')}}})
 # a lamp: a globe in a little frame; a bell: a standing stone with a hollow in it
+def tilt(a, b, tex, o, axis, angle): return {'from': a, 'to': b, 'rotation': {'origin': o, 'axis': axis, 'angle': angle}, 'faces': fit(a, b, tex)}
 for n in ('moth_lamp', 'moth_lamp_lit'):
-    put(f'{A}/models/block/{n}.json', {'parent': 'block/block', 'textures': {'particle': 'minecraft:block/quartz_block_side', 'all': 'minecraft:block/quartz_block_side', 'glass': T(n)}, 'elements': [
-        lump([4, 0, 4], [12, 2, 12]), lump([4, 11, 4], [12, 13, 12]), lump([6, 13, 6], [10, 14, 10]), lump([5, 2, 5], [11, 11, 11], 0, '#glass'), *[lump([x, 2, z], [x + 1, 11, z + 1]) for x in (4, 11) for z in (4, 11)]]})
+    rock = 'ad_astra:block/moon_stone'
+    claw = lambda x, z, ax, s: [tilt([x - 2, -1, z - 2], [x + 2, 12, z + 2], '#all', [x, 0, z], ax, 22.5*s), ]
+    put(f'{A}/models/block/{n}.json', {'parent': 'block/block', 'ambientocclusion': False, 'textures': {'particle': rock, 'all': rock, 'glass': T(n), 'gem': 'minecraft:block/amethyst_block'}, 'elements': [
+        lump([1, 0, 1], [15, 3, 15]), lump([-1, 0, 3], [17, 2, 13], 22.5), lump([4, 3, 4], [12, 6, 12], 45),
+        # the light: a rough crystal, three blocks set askew
+        lump([2, 7, 2], [14, 25, 14], 0, '#glass'), lump([3, 5, 3], [13, 28, 13], 45, '#glass'), lump([5, 28, 5], [11, 32, 11], 22.5, '#glass'),
+        # four claws of rock hold it, each of a different height, bent in again at the top
+        tilt([-2, 2, 6], [2, 17, 10], '#all', [0, 2, 8], 'z', 22.5), tilt([-5.5, 15, 6.5], [-2.5, 27, 9.5], '#all', [-4, 15, 8], 'z', -22.5),
+        tilt([14, 2, 6], [18, 15, 10], '#all', [16, 2, 8], 'z', -22.5), tilt([18.5, 13, 6.5], [21.5, 22, 9.5], '#all', [20, 13, 8], 'z', 22.5),
+        tilt([6, 2, -2], [10, 14, 2], '#all', [8, 2, 0], 'x', -22.5), tilt([6.5, 12, -6], [9.5, 24, -3], '#all', [8, 12, -4.5], 'x', 22.5),
+        tilt([6, 2, 14], [10, 18, 18], '#all', [8, 2, 16], 'x', 22.5), tilt([6.5, 16, 19.5], [9.5, 25, 22.5], '#all', [8, 16, 21], 'x', -22.5),
+        lump([12, 3, 11], [16, 9, 15], 22.5, '#gem'), lump([0, 3, 1], [3, 8, 4], -22.5, '#gem')]})
 put(f'{A}/blockstates/moth_lamp.json', {'variants': {'lit=false': {'model': T('moth_lamp')}, 'lit=true': {'model': T('moth_lamp_lit')}}})
 put(f'{A}/models/block/dusk_bell.json', {'parent': 'block/block', 'textures': {'particle': T('dusk_bell'), 'all': T('dusk_bell'), 'in': 'minecraft:block/amethyst_block'}, 'elements': [
     lump([3, 0, 3], [13, 3, 13]), lump([4, 3, 4], [12, 6, 12]), lump([4, 6, 4], [6, 13, 12]), lump([10, 6, 4], [12, 13, 12]), lump([4, 13, 4], [12, 16, 12]), lump([7, 6, 7], [9, 12, 9], 45, '#in')]})
@@ -80,12 +97,11 @@ ITEMS = {'mask_fragment': ('Mask Fragment', 'generated', None), 'weld_lens': ('W
 ITEMS.update({BESTIARY[b][1][0]: (BESTIARY[b][1][1], 'generated', BESTIARY[b][1][2]) for b in BESTIARY})
 for i, (name, how, tip) in ITEMS.items():
     put(f'{A}/models/item/{i}.json', {'parent': f'item/{how}', 'textures': {'layer0': f'{M}:item/{i}'}}); ENGLISH[f'item.{M}.{i}'] = name
-    if tip: ENGLISH[f'item.{M}.{i}.tip'] = tip
 
 # ------------------------------------------------------------------ creatures: name, English, has an egg
 CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('Smeltcoil', 1), 'cratersting': ('Cratersting', 1), 'star_mite': ('Star Mite', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
              **{b: (BESTIARY[b][0], 1) for b in READY},
-             'slag_glob': ('Slag', 0), 'star_spike': ('Star Spike', 0), 'star_seed': ('Diamond', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
+             'radamander': ('Young Radamander', 1), 'slag_glob': ('Slag', 0), 'star_spike': ('Star Spike', 0), 'star_seed': ('Diamond', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
              'shot': ('Projectile', 0), 'field': ('Hazard', 0), 'ray': ('Beam', 0), 'prop': ('Thing', 0), 'critter': ('Small Fry', 0)}
 for i, (name, egg) in CREATURES.items():
     ENGLISH[f'entity.{M}.{i}'] = name
@@ -105,6 +121,7 @@ loot('cratersting', drop(f'{M}:lodestar_sting'), drop('minecraft:amethyst_shard'
 loot('star_mite', drop('minecraft:amethyst_shard', (0, 1), more))
 loot('rat_king', drop(f'{M}:echo_tooth'), drop(f'{M}:rat_hoard', (2, 4)), drop('minecraft:echo_shard', (4, 8)), drop('minecraft:sculk', (12, 24)), drop('minecraft:diamond', (2, 5)))
 for b in READY: loot(b, drop(f'{M}:{BESTIARY[b][1][0]}'), *[drop(i, n) for i, n in BESTIARY[b][2]], drop('minecraft:diamond', (3, 6)))
+loot('radamander', drop('minecraft:slime_ball', (1, 4), more), drop('minecraft:glow_ink_sac', (0, 1), more))
 loot('sculk_rat', drop('minecraft:sculk_vein', (0, 1), more))
 
 # ------------------------------------------------------------------ recipes
@@ -121,7 +138,7 @@ tag(f'{M}/tags/blocks/rat_king_cheese', ['?ad_astra:cheese_block', '?#forge:stor
 tag('minecraft/tags/blocks/mineable/pickaxe', [f'{M}:{b}' for b in ALL if b != 'rat_hoard'])
 tag('minecraft/tags/blocks/mineable/hoe', [f'{M}:rat_hoard'])
 # Ad Astra: these are at home where there is no air
-SPACE = ['critter', *READY, 'rat_king', 'sculk_rat', 'smeltcoil', 'cratersting', 'star_mite', 'forlorn_fossil']
+SPACE = ['critter', 'radamander', *READY, 'rat_king', 'sculk_rat', 'smeltcoil', 'cratersting', 'star_mite', 'forlorn_fossil']
 for t in ('can_survive_in_space', 'lives_without_oxygen', 'can_survive_extreme_cold', 'can_survive_extreme_heat'): tag(f'ad_astra/tags/entity_types/{t}', [f'{M}:{e}' for e in SPACE])
 
 # ------------------------------------------------------------------ what the Rat King sells: an item more or less is one line in rat_king_trades/moon.json
@@ -141,7 +158,7 @@ ARENAS = {
     **{BESTIARY[b][3]: (BESTIARY[b][4], BESTIARY[b][5], BESTIARY[b][6], BESTIARY[b][7], BESTIARY[b][8] and dict(BESTIARY[b][8], name=BESTIARY[b][4])) for b in READY},
 }
 for a, (biome, name, says, look, gen) in ARENAS.items():
-    put(f'{D}/worldgen/biome/{biome}.json', look); ENGLISH[f'biome.{M}.{biome}'] = name; ENGLISH[f'command.{M}.arena_{a}'] = f'Built the {name} (%s blocks). {says}'
+    put(f'{D}/worldgen/biome/{biome}.json', look); ENGLISH[f'biome.{M}.{biome}'] = name
     if not gen: continue
     n = gen['name']; tag(f'{M}/tags/worldgen/biome/has_structure/{n}', gen['biomes'])
     put(f'{D}/worldgen/structure/{n}.json', {'type': f'{M}:arena', 'biomes': f'#{M}:has_structure/{n}', 'step': 'underground_structures' if gen['where'] == 'buried' else 'surface_structures', 'spawn_overrides': {'monster': {'bounding_box': 'full', 'spawns': []}},
@@ -150,10 +167,11 @@ for a, (biome, name, says, look, gen) in ARENAS.items():
 
 for p in ('streak', 'star_streak', 'soul_streak', 'hue_streak'): put(f'{A}/particles/{p}.json', {'textures': [f'{M}:streak']})
 put(f'{A}/particles/mote.json', {'textures': [f'{M}:mote']})
+put(f'{A}/particles/dizzy.json', {'textures': [f'{M}:dizzy']})
 
 # ------------------------------------------------------------------ advancements
 def adv(name, icon, title, says, crit, parent='root', frame='challenge'):
-    d = {'icon': {'item': icon}, 'title': {'translate': f'advancements.{M}.{name}.title'}, 'description': {'translate': f'advancements.{M}.{name}.description'}, 'frame': frame}
+    d = {'icon': {'item': icon}, 'title': {'translate': f'advancements.{M}.{name}.title'}, 'description': {'translate': f'advancements.{M}.{name}.description'}, 'frame': frame, 'show_toast': False, 'announce_to_chat': False}
     if not parent: d['background'] = 'minecraft:textures/block/bone_block_side.png'
     put(f'{D}/advancements/{name}.json', {**({'parent': f'{M}:{parent}'} if parent else {}), 'display': d, 'criteria': {'done': crit}})
     ENGLISH[f'advancements.{M}.{name}.title'] = title; ENGLISH[f'advancements.{M}.{name}.description'] = says
@@ -168,8 +186,9 @@ adv('rat', f'{M}:echo_tooth', 'Uneasy Lies the Head', 'Bring down the Sculk Rat 
 for b in READY: adv(b, f'{M}:{BESTIARY[b][1][0]}', *BESTIARY[b][9], kill(b))
 adv('cheese', 'minecraft:yellow_glazed_terracotta', 'The Moon Is Made Of', 'End a fight with a block of cheese', {'trigger': 'minecraft:impossible'}, 'root', 'goal')
 
-ENGLISH[f'hint.{M}.rat_king'] = 'His rats are his armour. Knock them off, then strike where he glows'
-ENGLISH[f'hint.{M}.driftback_shallow'] = 'Not enough sea here. It slips away under you'
-ENGLISH[f'command.{M}.warning'] = 'Warnings now look like this: %s'
 put(f'{A}/lang/en_us.json', ENGLISH)
 put(f'{R}/pack.mcmeta', {'pack': {'description': 'Forlorn Fossil', 'pack_format': 15}})
+
+# ------------------------------------------------------------------ and what lives loose
+put(f'{D}/forge/biome_modifier/loose_radamanders.json', {'type': 'forge:add_spawns', 'biomes': f'#{M}:has_loose_radamanders', 'spawners': {'type': f'{M}:radamander', 'weight': 6, 'minCount': 1, 'maxCount': 1}})
+tag(f'{M}/tags/worldgen/biome/has_loose_radamanders', ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens', '?ad_astra:venus_wastelands'])

@@ -146,7 +146,6 @@ final class RatMoves {
         public void active(int t) {
             boss.lookAt = prey();
             if (t == 4) boss.shriek(1);
-            if (t == 6) for (LivingEntity e : boss.challengers()) if (e instanceof net.minecraft.world.entity.player.Player p) p.displayClientMessage(net.minecraft.network.chat.Component.translatable("hint.forlornfossil.rat_king"), true);
             if (t > 4 && t < 34 && t % 4 == 0) {
                 boss.echo(boss.gait.now.head.add(0, 0.6, 0), 18, 0.9, 0.9);
                 if (t % 8 == 0) boss.echo(boss.position().add(0, 0.3, 0), 22, 0.8, 0.05);
@@ -253,22 +252,23 @@ final class RatMoves {
 
         @Override
         public void windup(int t) {
-            boss.turnTo(prey(), 7);
+            if (t < 12) boss.turnTo(prey(), 9);
+            else if (t > 12) boss.turnTo(to, 9);
             if (t % 8 == 4) {
                 boss.say(SoundEvents.SCULK_BLOCK_STEP, 2F, 0.5F);
                 boss.burst(boss.soil(), boss.gait.now.foot[(t / 8) % 2], 14, 0.3, 0.15);
             }
             if (t == 12) {
                 Vec3 d = prey().subtract(boss.position()).multiply(1, 0, 1).normalize();
-                lane(boss.position().add(d.scale(2)), d, Math.min(20, prey().distanceTo(boss.position()) + 3), 2, 14, 0.62);
+                to = boss.position().add(d.scale(26));               // that way, and no other
+                lane(boss.position().add(d.scale(2)), d, Math.min(22, prey().distanceTo(boss.position()) + 6), 2, 14, 0.62);
             }
             if (t == 2) boss.say(SoundEvents.WARDEN_SNIFF, 3F, 0.4F);
         }
 
         @Override
         public void active(int t) {
-            if (t < 34) to = prey().add(boss.forward().scale(5));
-            boss.run(to, 0.68, t < 34 ? 5 : 1.5);
+            boss.run(to, 0.68, 3);
             BlockPos hoard = boss.hoardAhead(2.1);
             if (hoard != null && boss.pace() > 0.25) {
                 boss.smash(hoard);
@@ -290,7 +290,7 @@ final class RatMoves {
     /** Teeth deep in his own rubbish. Everyone on his back hangs loose. */
     private final class Lodged extends Move {
         Lodged() {
-            super("lodged", 4, 84, 12);
+            super("lodged", 4, RatKing.STUN, 12);
         }
 
         @Override
@@ -302,6 +302,7 @@ final class RatMoves {
 
         @Override
         public void active(int t) {
+            if (boss.comesRound()) boss.nextStage();
             if (t % 12 == 0) boss.say(SoundEvents.RABBIT_ATTACK, 1.5F, 0.45F);
             if (t % 7 == 0) boss.burst(ParticleTypes.CRIT, boss.gait.now.head.add(boss.gait.now.headWay), 6, 0.4, 0.2);
         }
@@ -677,11 +678,12 @@ final class RatMoves {
 
     private final class Stagger extends Move {
         Stagger() {
-            super("stagger", 5, 48, 10);
+            super("stagger", 5, RatKing.STUN - 40, 10);
         }
 
         @Override
         public void active(int t) {
+            if (boss.comesRound()) boss.nextStage();
             if (t % 14 == 0) boss.say(SoundEvents.RABBIT_ATTACK, 1.5F, 0.5F);
         }
     }

@@ -31,7 +31,7 @@ public class Critter extends Monster {
         CRABLET("crablet", 0.7F, 0.5F, 8, 3, 0.30, false, 6, 0xD9572E, SoundEvents.TURTLE_EGG_CRACK),
         MOTHLING("mothling", 0.6F, 0.6F, 6, 2, 0.34, true, 2, 0xDDE4FF, SoundEvents.PHANTOM_HURT),
         BATLING("batling", 0.6F, 0.6F, 6, 3, 0.42, true, 2, 0xC05A66, SoundEvents.BAT_HURT),
-        NEWT("newt", 0.8F, 0.45F, 12, 4, 0.33, false, 4, 0x9CFF3A, SoundEvents.SLIME_SQUISH_SMALL);
+        NEWT("newt", 0.8F, 0.45F, 7, 0, 0.3, false, 4, 0x9CFF3A, SoundEvents.SLIME_SQUISH_SMALL);
 
         public final String piece;
         final float wide, high;
@@ -64,6 +64,9 @@ public class Critter extends Monster {
     /** It has changed sides and fights its own boss. */
     private boolean turned;
     private boolean meek;
+    /** Ticks until this one bursts; 0 = not about to. */
+    private static final EntityDataAccessor<Integer> FUSE = SynchedEntityData.defineId(Critter.class, EntityDataSerializers.INT);
+    private boolean tumbles;
     private int wait = 20, life = Integer.MAX_VALUE;
 
     public Critter(EntityType<? extends Critter> type, Level level) {
@@ -145,6 +148,17 @@ public class Critter extends Monster {
             discard();
             return;
         }
+        if (entityData.get(FUSE) > 0) {
+            int left = entityData.get(FUSE) - 1;
+            entityData.set(FUSE, left);
+            getNavigation().stop();
+            if (tumbles && onGround() && left > 3) setDeltaMovement(getDeltaMovement().multiply(1.5, 0, 1.5).add(0, 0.34, 0));      // and off it bounces
+            if (left % 4 == 0) playSound(SoundEvents.SLIME_SQUISH_SMALL, 1.4F, 1.9F - left * 0.03F);
+            if (left > 0) return;
+            if (boss != null) boss.bursts(this);
+            discard();
+            return;
+        }
         if (meek && boss != null) {
             if (distanceTo(boss) > 3.5 && tickCount % 5 == 0) getNavigation().moveTo(boss.getX(), boss.getY(), boss.getZ(), 1.15);
             getLookControl().setLookAt(boss, 30, 30);
@@ -169,6 +183,10 @@ public class Critter extends Monster {
             getLookControl().setLookAt(e, 30, 30);
         }
         boolean near = boss != null && turned ? boss.touches(getBoundingBox().inflate(0.7)) : getBoundingBox().inflate(0.35).intersects(e.getBoundingBox());
+        if (kind() == Kind.NEWT && boss != null) {                 // it does not bite. It swells up
+            if (wait <= 0 && distanceToSqr(e) < 2.2 * 2.2) lights(18);
+            return;
+        }
         if (wait > 0 || !near) return;
         wait = kind().flies ? 45 : 22;
         swing(net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -180,6 +198,12 @@ public class Critter extends Monster {
         else doHurtTarget(e);
     }
 
+    private void lights(int ticks) {
+        if (entityData.get(FUSE) > 0) return;
+        entityData.set(FUSE, ticks);
+        playSound(SoundEvents.CREEPER_PRIMED, 1, 1.6F);
+    }
+
     public void draw(float partial, float age, Pieces.Sink out) {
         Kind k = kind();
         Vec3 at = getPosition(partial), f = Gait.forward(Mth.rotLerp(partial, yBodyRotO, yBodyRot)), up = new Vec3(0, 1, 0), l = new Vec3(f.z, 0, -f.x);
@@ -189,7 +213,9 @@ public class Critter extends Monster {
         f = Pieces.square(up, f);
         Vec3 b = at.add(0, bob + (k.flies ? getBbHeight() * 0.5 : 0), 0);
         String look = k.piece;
-        out.piece(look, b, f, up, 1, 1, 1);
+        int fuse = entityData.get(FUSE);
+        double big = fuse > 0 ? 1 + 0.6 * Math.max(0, 1 - fuse / 18.0) + 0.12 * Math.sin(age * 1.8) : 1;
+        out.piece(look, b, f, up, big, fuse > 0 ? 1 / Math.sqrt(big) + 0.1 : 1, fuse > 0 ? 2 : 1);
         for (int i = 0; i < k.limbs; i++) {
             int s = i % 2 == 0 ? 1 : -1, row = i / 2, rows = k.limbs / 2;
             if (k.flies) {
@@ -209,6 +235,21 @@ public class Critter extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.getEntity() instanceof PhasedBoss && !turned) return false;
+        if (kind() == Kind.NEWT && boss != null && !level().isClientSide && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (tumbles) return false;
+            if (amount >= getHealth()) {                           // struck down, it goes rolling away, and still goes off
+                tumbles = true;
+                Vec3 from = source.getSourcePosition(), d = from == null ? Vec3.ZERO : position().subtract(from).multiply(1, 0, 1);
+                if (source.getEntity() instanceof LivingEntity l && l.getLookAngle().horizontalDistance() > 0.2) d = l.getLookAngle().multiply(1, 0, 1);
+                setDeltaMovement(d.normalize().scale(0.85).add(0, 0.42, 0));
+                hasImpulse = true;
+                setHealth(1);
+                entityData.set(FUSE, 0);
+                lights(26);
+                boss.lost(this);
+                return true;
+            }
+        }
         return super.hurt(source, amount);
     }
 
@@ -260,6 +301,7 @@ public class Critter extends Monster {
         entityData.define(KIND, 0);
         entityData.define(BOSS, -1);
         entityData.define(FRIEND, false);
+        entityData.define(FUSE, 0);
     }
 
     @Override

@@ -107,6 +107,7 @@ public abstract class Paired extends Quarry {
         }
         super.rouse();
         if (other() != null) {
+            other().phase();                                     // makes its moves, if it has never ticked yet
             other().asleep(false);
             other().startMove(other().waking());
         }
@@ -141,6 +142,7 @@ public abstract class Paired extends Quarry {
     protected final void bleeds(DamageSource source, float amount) {
         level().broadcastDamageEvent(this, source);
         invulnerableTime = 20;
+        felt(amount);
         first().take(amount, source.getEntity() instanceof net.minecraft.world.entity.LivingEntity l ? l : null);
     }
 

@@ -19,6 +19,8 @@ public final class VenusTest {
     private VenusTest() {
     }
 
+    private static Critter young;
+
     private static Halflife mate() {
         return (Halflife) H.boss.other();
     }
@@ -32,7 +34,7 @@ public final class VenusTest {
             H.bait(H.d(0, 6));
             return H.boss.grip() == Halflife.WALL && H.boss.getY() > H.centre.getY() + 2;
         });
-        H.step("and the wall for the ceiling", 900, () -> { }, () -> {
+        H.step("and the wall for the ceiling", 1600, () -> { }, () -> {
             H.bait(H.d(0, 6));
             return H.boss.grip() == Halflife.CEILING;
         });
@@ -41,7 +43,7 @@ public final class VenusTest {
             Vec3 chest = H.boss.cling.place(H.boss.body.now.chest), feet = H.boss.cling.place(H.boss.body.now.foot[0]);
             return SelfTest.waited > 16 && (H.boss.grip() != Halflife.CEILING || chest.y < feet.y && Math.abs(feet.y - H.centre.getY() - GlowPit.ROOF) < 0.8);
         });
-        H.step("lets go right over you", 200, () -> {
+        H.step("lets go right over you", 260, () -> {
             H.boss.endMove();
             H.bait(H.d(0, 6));
             if (H.boss.grip() == Halflife.CEILING) H.make("drop");
@@ -61,11 +63,12 @@ public final class VenusTest {
             H.bait(H.d(0, 9));
             H.make("spit");
         }, () -> H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL) && Fight.hurt(H.prey));
-        H.step("from four fifths on it sheds small ones", 200, () -> H.boss.setPhase(1), () -> !H.around(Critter.class).isEmpty());
-        H.step("at half there are two of it", 120, () -> {
-            H.around(Critter.class).forEach(net.minecraft.world.entity.Entity::discard);
-            H.boss.setPhase(2);
-        }, () -> H.boss.half() && mate() != null && mate().half() && !mate().leads() && H.bodies().size() == 1);
+        H.step("it runs into a drum, and lies on its back", 90, () -> {
+            H.place(0, 0, -40);
+            H.bait(H.d(12, 14));
+            H.make("skitter");
+        }, () -> H.boss.doing("stunned") && SelfTest.level.getBlockState(H.centre.offset(6, 0, 7)).isAir());
+        H.step("from two thirds on there are two of it", 160, () -> H.boss.setPhase(1), () -> H.boss.half() && mate() != null && mate().half() && !mate().leads() && H.bodies().size() == 1);
         H.step("and a blow to either is a blow to both", 60, () -> { }, () -> {
             if (H.boss.doing("split") || mate().doing("split")) return false;
             H.was = H.boss.getHealth();
@@ -77,10 +80,35 @@ public final class VenusTest {
             H.bait(H.d(0, 4));
             return (H.boss.grip() == Halflife.FLOOR) != (mate().grip() == Halflife.FLOOR);
         });
-        H.everyMove(Set.of("wake", "death", "split", "drop", "rain", "cross"), H.d(3, 7), 4200);
+        H.step("in the last third it sheds young ones", 500, () -> H.boss.setPhase(2), () -> {
+            H.bait(H.d(0, 6));
+            return !H.around(Critter.class).isEmpty();
+        });
+        H.step("struck down, one bounces away and still goes off", 60, () -> {
+            H.around(Critter.class).stream().skip(1).forEach(net.minecraft.world.entity.Entity::discard);
+            young = H.around(Critter.class).get(0);
+            young.hurt(SelfTest.level.damageSources().mobAttack(H.prey), 50);
+            H.count = young.isAlive() ? 1 : 0;
+        }, () -> H.count == 1 && young.isRemoved() && H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL));
+        H.everyMove(Set.of("wake", "death", "split", "drop", "spray", "cross", "mount"), H.d(3, 7), 4200);
         H.dies(60, 3, 26, 900, Fight.trophy("half_life"), () -> H.around(Halflife.class).isEmpty());
         H.chooses(2400, 7, 8, 80);
         H.settles(() -> !H.boss.half() && H.around(Halflife.class).size() == 1);
         H.footing(12, 24);
+        H.step("a loose one: half the size, alone, on the floor", 200, () -> {
+            H.bodies().forEach(net.minecraft.world.entity.Entity::discard);
+            H.boss = ForlornFossil.RADAMANDER.get().create(SelfTest.level);
+            Vec3 at = H.d(0, 0);
+            H.boss.moveTo(at.x, at.y, at.z);
+            SelfTest.level.addFreshEntity(H.boss);
+            H.bait(H.d(0, 6));
+        }, () -> {
+            H.bait(H.d(0, 6));
+            return SelfTest.waited > 60 && !H.boss.asleep() && H.boss.half() && H.boss.other() == null && H.boss.grip() == Halflife.FLOOR && H.boss.move() != null && !H.boss.doing("wake");
+        });
+        H.step("and dies like any other animal", 200, () -> { }, () -> {
+            if (!H.boss.isRemoved() && !H.boss.dying()) H.blow(20);
+            return H.boss.isRemoved();
+        });
     }
 }

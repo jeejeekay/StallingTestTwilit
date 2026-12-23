@@ -4,7 +4,6 @@ import IGoByJake.forlornfossil.moon.LampGarden;
 import IGoByJake.forlornfossil.mars.BellCave;
 import IGoByJake.forlornfossil.venus.GlowPit;
 import IGoByJake.forlornfossil.mercury.LodeYard;
-import IGoByJake.forlornfossil.mercury.SlagWorks;
 import IGoByJake.forlornfossil.earth.DriftIsle;
 import IGoByJake.forlornfossil.earth.Shoals;
 
@@ -20,7 +19,6 @@ public final class Arenas {
     public static final Arena BELLS = add(new BellCave());
     public static final Arena PIT = add(new GlowPit());
     public static final Arena LODEYARD = add(new LodeYard());
-    public static final Arena SLAGWORKS = add(new SlagWorks());
     public static final Arena ISLE = add(new DriftIsle());
     public static final Arena SHOALS = add(new Shoals());
 

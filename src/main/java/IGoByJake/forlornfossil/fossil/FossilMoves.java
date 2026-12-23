@@ -21,7 +21,7 @@ import java.util.List;
 /** Everything the Forlorn Fossil does, and how it picks: one way with its face on, another without. */
 final class FossilMoves {
     private final FossilBoss boss;
-    final Move wake, bite, bellow, charge, flip, toss, breath, kick, tail, flinch, rampage, crash, shatter, gore, gallop, barrel, tumble, crumble, stagger, death;
+    final Move wake, bite, bellow, charge, flip, toss, breath, kick, tail, flinch, rampage, crash, shatter, gore, gallop, barrel, tumble, dive, stagger, death;
     /** What it has done on foot since it last ran. */
     private int stood;
 
@@ -44,13 +44,13 @@ final class FossilMoves {
         gallop = new Gallop();
         barrel = new Barrel();
         tumble = new Tumble();
-        crumble = new Crumble();
+        dive = new Dive();
         stagger = new Stagger();
         death = new Death();
     }
 
     List<BossMove<?>> all() {
-        return List.of(wake, bite, bellow, charge, flip, toss, breath, kick, tail, flinch, rampage, crash, shatter, gore, gallop, barrel, tumble, crumble, stagger, death);
+        return List.of(wake, bite, bellow, charge, flip, toss, breath, kick, tail, flinch, rampage, crash, shatter, gore, gallop, barrel, tumble, dive, stagger, death);
     }
 
     @Nullable
@@ -81,7 +81,7 @@ final class FossilMoves {
             }
             stood++;
             add(can, gore, before && far < 11 ? 7 : 1);
-            add(can, crumble, last ? 6 : 0);
+            add(can, dive, last ? 6 : 0);
             add(can, barrel, far > 8 ? 5 : 0);
         }
         return can.isEmpty() ? null : can.get(boss.getRandom().nextInt(can.size()));
@@ -188,16 +188,24 @@ final class FossilMoves {
 
     /** Steps up, opens wide, holds it, and shuts. The holding is your chance. */
     private final class Bite extends Move {
+        private Vec3 way = Vec3.ZERO;
+
         Bite() {
-            super("bite", 26, 10, 14);
+            super("bite", 28, 10, 14);
         }
 
         @Override
         public void windup(int t) {
-            if (far() > 4.8) boss.run(prey(), t < 8 ? 0.34 : 0.24, 5.5);
-            else boss.turnTo(prey(), 4.5F);
-            boss.lookAt = prey();
-            if (t == 12) warn(boss.position().add(toward(prey()).scale(Math.min(6.4, Math.max(4.6, far())))), 1.7, 18);
+            if (t < 14) {
+                if (far() > 4.8) boss.run(prey(), 0.34, 6);
+                else if (far() < 3.4) boss.back(prey(), 0.2, 6);
+                else boss.turnTo(prey(), 5.5F);
+                boss.lookAt = prey();
+            } else boss.turnTo(boss.position().add(way.scale(5)), 5);
+            if (t == 14) {
+                way = toward(prey());
+                warn(boss.position().add(way.scale(5)), 1.8, 18);
+            }
             if (t == 6) boss.say(SoundEvents.RAVAGER_AMBIENT, 3F, 0.45F);
         }
 
@@ -241,26 +249,33 @@ final class FossilMoves {
 
     /** Horns down. With its eyes open it turns off before the wall. */
     private final class Charge extends Move {
-        private Vec3 to = Vec3.ZERO;
+        private Vec3 way = Vec3.ZERO, from = Vec3.ZERO;
 
         Charge() {
-            super("charge", 12, 84, 18);
+            super("charge", 32, 60, 18);
         }
 
         @Override
         public void windup(int t) {
-            boss.turnTo(prey(), 6);
-            if (t == 2) lane(boss.position().add(toward(prey()).scale(3)), toward(prey()), Math.min(16, far() + 2), 2.4, 12, 0.5);
+            if (t < 12) boss.turnTo(prey(), 7);
+            if (t == 12) {                                         // from here on it goes where the crosses are
+                way = toward(prey());
+                from = boss.position();
+                lane(from.add(way.scale(3)), way, 24, 2.6, 20, 0.62);
+            }
+            if (t >= 12) {
+                boss.turnTo(boss.position().add(way.scale(6)), 7);
+                boss.dash(way.scale(-0.05));                      // leans back into it first
+            }
         }
 
         @Override
         public void active(int t) {
-            if (t < 34) to = prey().add(boss.forward().scale(6));
-            boss.run(to, 0.58, t < 34 ? 3.6 : 1);
+            boss.run(from.add(way.scale(60)), 0.66, 1);
             if (t % 7 == 0) boss.say(SoundEvents.RAVAGER_STEP, 2F, 0.5F);
             trample(11, 1.2, 0.55);
             boolean edge = boss.position().subtract(boss.middle()).horizontalDistance() > FossilBoss.ARENA - 4 && boss.position().subtract(boss.middle()).dot(boss.forward()) > 0;
-            if (t > 14 && (edge || boss.wallAhead(4) != null) || t > 40 && to.subtract(boss.position()).dot(boss.forward()) < 0) boss.nextStage();
+            if (t > 8 && (edge || boss.wallAhead(4) != null) || boss.position().subtract(from).horizontalDistance() > 26) boss.nextStage();
         }
 
         @Override
@@ -272,8 +287,10 @@ final class FossilMoves {
 
     /** Horns under you, and up. */
     private final class Flip extends Move {
+        private Vec3 way = Vec3.ZERO;
+
         Flip() {
-            super("flip", 20, 12, 8);
+            super("flip", 24, 12, 8);
         }
 
         @Override
@@ -284,10 +301,16 @@ final class FossilMoves {
 
         @Override
         public void windup(int t) {
-            if (far() > 4.4) boss.run(prey(), 0.32, 5.5);
-            else boss.turnTo(prey(), 5);
+            if (t < 10) {
+                if (far() > 4.4) boss.run(prey(), 0.32, 6);
+                else if (far() < 3) boss.back(prey(), 0.18, 6);
+                else boss.turnTo(prey(), 6);
+            } else boss.turnTo(boss.position().add(way.scale(5)), 5);
             if (t % 5 == 0) dust(boss.gait.now.head, 8, 0.5);
-            if (t == 8) warn(boss.position().add(toward(prey()).scale(4.8)), 1.7, 15);
+            if (t == 10) {
+                way = toward(prey());
+                warn(boss.position().add(way.scale(4.8)), 1.8, 17);
+            }
             if (t == 4) boss.say(SoundEvents.RAVAGER_AMBIENT, 3F, 0.6F);
         }
 
@@ -373,8 +396,10 @@ final class FossilMoves {
 
         @Override
         public void windup(int t) {
-            boss.turnTo(prey(), 3);
-            boss.lookAt = prey();
+            if (t < 14) {
+                boss.turnTo(prey(), 6);
+                boss.lookAt = prey();
+            }
             if (t == 14) for (int i = -1; i <= 1; i++) lane(boss.position().add(boss.forward().scale(5)), boss.forward().yRot(i * 0.5F), 10, 2.4, 26, 2);
             if (t % 10 == 2) boss.say(SoundEvents.PHANTOM_FLAP, 4F, 0.4F);
         }
@@ -514,7 +539,7 @@ final class FossilMoves {
 
     private final class Crash extends Move {
         Crash() {
-            super("crash", 6, 92, 22);
+            super("crash", 6, FossilBoss.STUN, 22);
         }
 
         @Override
@@ -532,8 +557,8 @@ final class FossilMoves {
                 boss.say(SoundEvents.GENERIC_EXPLODE, 1.5F, 0.7F);
             }
             if (t % 20 == 10) boss.say(SoundEvents.RAVAGER_STUNNED, 2F, 0.6F);
-            boss.stars(boss.gait.now.head.add(0, 0.8, 0));
-            if (t == 40 && boss.cracks() >= FossilBoss.WALLS) boss.startMove(shatter);
+            if (t == 70 && boss.cracks() >= FossilBoss.WALLS) boss.startMove(shatter);
+            else if (t > 20 && boss.comesRound()) boss.nextStage();
         }
 
         @Override
@@ -576,8 +601,10 @@ final class FossilMoves {
 
     /** What is left of its horns: three thrusts, each from the other side. */
     private final class Gore extends Move {
+        private Vec3 way = Vec3.ZERO;
+
         Gore() {
-            super("gore", 30, FossilPoses.THRUST * 3, 14);
+            super("gore", 14, FossilPoses.THRUST * 3, 14);
         }
 
         @Override
@@ -588,28 +615,34 @@ final class FossilMoves {
 
         @Override
         public void windup(int t) {
-            if (far() > 4.8) boss.run(prey(), 0.5, 7);
-            else boss.turnTo(prey(), 7);
-            if (t >= 18 && far() < 5.2 || t == 12) warn(boss.position().add(toward(prey()).scale(4.8)), 1.6, t >= 18 ? 6 : 20);
-            if (t >= 18 && far() < 5.2) boss.nextStage();
+            if (far() > 5.5) boss.run(prey(), 0.5, 8);
+            else boss.turnTo(prey(), 8);
         }
 
         @Override
         public void active(int t) {
             int k = t % FossilPoses.THRUST;
-            boss.turnTo(prey(), k < 4 ? 8 : 2);
-            if (k == 2) {
-                boss.dash(boss.forward().scale(0.55));
+            if (k < 7) {
+                if (far() > 5.5) boss.run(prey(), 0.5, 9);
+                else if (far() < 3.2) boss.back(prey(), 0.22, 9);
+                else boss.turnTo(prey(), 9);
+            } else boss.turnTo(boss.position().add(way.scale(5)), 9);
+            if (k == 7) {
+                way = toward(prey());
+                warn(boss.position().add(way.scale(4.6)), 1.8, 8);
+            }
+            if (k == 12) {
+                boss.dash(way.scale(0.55));
                 boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2.5F, 0.5F);
             }
-            if (k == 5) for (LivingEntity e : ahead(4.9, 0.5)) boss.strike(e, 8, away(e, 0.7, 0.3));
+            if (k == 15) for (LivingEntity e : ahead(4.9, 0.5)) boss.strike(e, 8, away(e, 0.7, 0.3));
         }
     }
 
     /** Round the hall at a gallop, along the wall, while the old bones come up through the middle of the floor. */
     private final class Gallop extends Move {
         /** Inside this the floor is spikes; outside it is the beast. */
-        private static final double INNER = 13.5;
+        private static final double INNER = 16.4;
         private double at;
 
         Gallop() {
@@ -621,7 +654,7 @@ final class FossilMoves {
             super.start();
             Vec3 out = boss.position().subtract(boss.middle());
             boss.side(out.cross(boss.forward()).y > 0 ? -1 : 1);
-            at = 17.5;
+            at = 18.6;
         }
 
         private double speed() {
@@ -638,7 +671,7 @@ final class FossilMoves {
         }
 
         private void round(double speed) {
-            double want = Mth.clamp(prey().subtract(boss.middle()).horizontalDistance(), 16, 19.5);
+            double want = Mth.clamp(prey().subtract(boss.middle()).horizontalDistance(), 18.2, 19.4);
             at += Mth.clamp(want - at, -0.05, 0.05);
             boss.run(track(angle() + boss.side() * 0.4), speed, 9);
         }
@@ -662,22 +695,28 @@ final class FossilMoves {
             spikes(t);
         }
 
+        /** The floor is laid out in cells, and they come up a quarter at a time, turn about: it is all dangerous, but never all at once. */
         private void spikes(int t) {
-            if (t % 4 != 0) return;
-            var random = boss.getRandom();
-            LivingEntity e = boss.nearest();
-            Vec3 p = e == null ? prey() : e.position().add(e.getDeltaMovement().multiply(11, 0, 11));
-            if (p.subtract(boss.middle()).horizontalDistance() < INNER) for (int i = 0; i < 4; i++) spike(i == 0 ? p : p.add(new Vec3(1.7, 0, 0).yRot(i * 2.1F + t)));
-            for (int i = 0; i < 6; i++) {
-                double a = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble()) * INNER;
-                spike(boss.middle().add(Math.cos(a) * r, 0, Math.sin(a) * r));
+            if (t % 11 != 0) return;
+            int set = t / 11 % 4;
+            for (int i = -6; i <= 6; i++) for (int j = -6; j <= 6; j++) {
+                if (((i & 1) + (j & 1) * 2) != set) continue;
+                Vec3 p = boss.middle().add(i * 2.7 + jitter(i, j, t), 0, j * 2.7 + jitter(j, i, t + 5));
+                if (p.subtract(boss.middle()).horizontalDistance() < INNER) spike(p, 1.75F);
+            }
+            for (LivingEntity e : boss.challengers()) {            // and one for each of them, in there or in a hole in the wall
+                double r = e.position().subtract(boss.middle()).horizontalDistance();
+                if (r < INNER + 0.6 || r > 21.2) spike(e.position().add(e.getDeltaMovement().multiply(8, 0, 8)), 1.5F);
             }
         }
 
-        private void spike(Vec3 p) {
-            Vec3 out = p.subtract(boss.middle()).multiply(1, 0, 1);
-            if (out.length() > INNER + 0.5 || !boss.level().getBlockState(BlockPos.containing(p.x, boss.middle().y + 0.5, p.z)).getCollisionShape(boss.level(), BlockPos.containing(p.x, boss.middle().y + 0.5, p.z)).isEmpty()) return;
-            GroundSpike.raise(boss, GroundSpike.RIB, p, Gait.forward(boss.getRandom().nextInt(360)), 20, 1.1F + boss.getRandom().nextFloat() * 0.5F);
+        private double jitter(int i, int j, int t) {
+            return (Math.floorMod(i * 31 + j * 17 + t * 7, 11) / 10.0 - 0.5) * 0.9;
+        }
+
+        private void spike(Vec3 p, float size) {
+            if (!boss.level().getBlockState(BlockPos.containing(p.x, boss.middle().y + 0.5, p.z)).getCollisionShape(boss.level(), BlockPos.containing(p.x, boss.middle().y + 0.5, p.z)).isEmpty()) return;
+            GroundSpike.raise(boss, GroundSpike.RIB, p, Gait.forward(boss.getRandom().nextInt(360)), 22, size + boss.getRandom().nextFloat() * 0.3F);
         }
 
         @Override
@@ -723,7 +762,7 @@ final class FossilMoves {
     /** Struck in the amber at full tilt: the legs go, it ploughs along the floor on its side, and lies there. */
     private final class Tumble extends Move {
         Tumble() {
-            super("tumble", 16, 96, 22);
+            super("tumble", 16, FossilBoss.STUN, 22);
         }
 
         @Override
@@ -747,53 +786,93 @@ final class FossilMoves {
 
         @Override
         public void active(int t) {
-            boss.stars(boss.gait.now.head.add(0, 0.4, 0));
+            if (boss.comesRound()) boss.nextStage();
             if (t % 7 == 0) boss.darts(ForlornFossil.STREAK.get(), boss.throat(), 5, 0.3, 0.6);
         }
     }
 
-    /** Lets go of itself, runs under the floor as so many bones, and comes up under you. */
-    private final class Crumble extends Move {
-        private static final int RISES = 54;
+    /**
+     * A run, a leap as high as the roof allows, and down where the cross is, so hard that it falls to pieces and the bones
+     * under the floor stand up round it. While it lies there it can be hit. Then it bursts out of its own heap.
+     */
+    private final class Dive extends Move {
+        private Vec3 way = Vec3.ZERO, from = Vec3.ZERO, to = Vec3.ZERO;
 
-        Crumble() {
-            super("crumble", 16, 66, 20);
+        Dive() {
+            super("dive", 38, FossilPoses.LIES + 14, 18);
         }
 
         @Override
         public void windup(int t) {
-            if (t % 3 == 0) boss.say(SoundEvents.BONE_BLOCK_BREAK, 2F, 0.7F);
+            if (t < 16) {
+                if (far() < 9) boss.back(prey(), 0.34, 8);         // makes room for its run
+                else boss.turnTo(prey(), 8);
+            }
+            if (t == 4) boss.roar(1.2F);
+            if (t == 16) {
+                way = toward(prey());
+                to = boss.inside(prey(), 3);
+                warn(to, 3.8, 22 + FossilPoses.FLIES);
+            }
+            if (t >= 16) boss.run(boss.position().add(way.scale(8)), 0.6, 8);
+            if (t % 4 == 0) dust(boss.position(), 8, 0.8);
         }
 
         @Override
         public void active(int t) {
-            if (t < RISES - 16) {
-                Vec3 to = boss.inside(prey().subtract(boss.forward().scale(1.5)), 1), d = to.subtract(boss.position()).multiply(1, 0, 1);
-                boss.turnTo(prey(), 6);
-                boss.dash(d.length() < 0.3 ? Vec3.ZERO : d.normalize().scale(Math.min(0.42, d.length() * 0.2)));
-                if (t % 2 == 0) dust(boss.position(), 18, 1.3);
-                if (t % 5 == 0) boss.say(SoundEvents.SKELETON_STEP, 2.5F, 0.5F);
-            } else if (t < RISES) {
-                if (t == RISES - 16) warn(boss.position().add(boss.forward().scale(1.2)), 3.4, 16);
-                boss.dash(Vec3.ZERO);
-                dust(boss.position().add(boss.forward().scale(1.5)), 30, 1.6);
-                if (t % 4 == 0) boss.shake(false);
+            if (t == 0) {
+                from = boss.position();
+                boss.say(SoundEvents.RAVAGER_ROAR, 3F, 0.8F);
+                boss.say(SoundEvents.GOAT_LONG_JUMP, 4F, 0.4F);
+                dust(from, 40, 1.4);
             }
-            if (t != RISES) return;
+            if (t < FossilPoses.FLIES) {
+                boss.arc(from, to, (t + 1.0) / FossilPoses.FLIES, 8.5);
+                boss.burst(ParticleTypes.WHITE_ASH, boss.gait.now.chest, 6, 1, 0.02);
+                return;
+            }
+            boss.dash(Vec3.ZERO);
+            if (t == FossilPoses.FLIES) {
+                boss.lands();
+                boss.shake(true);
+                boss.say(SoundEvents.GENERIC_EXPLODE, 3F, 0.6F);
+                boss.say(SoundEvents.BONE_BLOCK_BREAK, 4F, 0.4F);
+                dust(to, 160, 2.6);
+                boss.burst(FossilBoss.bone(), to.add(0, 0.6, 0), 120, 1.8, 0.4);
+                for (LivingEntity e : boss.challengers()) if (e.position().subtract(to).horizontalDistance() < 3.9 && Math.abs(e.getY() - boss.getY()) < 3) boss.strike(e, 13, away(e, 0.9, 0.6));
+                spires(4.6, 9, 15);
+                spires(7.6, 13, 23);
+                if (boss.phaseIndex() == 2) spires(10.6, 17, 31);
+            }
+            int left = FossilPoses.LIES - t;                       // how long until it is up again
+            if (left > 0 && left % 9 == 0) boss.say(SoundEvents.BONE_BLOCK_PLACE, 2F, 0.6F);
+            if (left == 18) warn(boss.position(), 3, 18);
+            if (left != 0) return;
             boss.roar(1.1F);
-            Vec3 at = boss.position().add(boss.forward().scale(1.2));
-            dust(at, 140, 2);
-            for (LivingEntity e : boss.challengers()) if (e.position().subtract(at).horizontalDistance() < 3.6 && Math.abs(e.getY() - boss.getY()) < 3) boss.strike(e, 11, away(e, 0.5, 0.95));
-            for (int i = 0; i < 14; i++) {
-                Vec3 out = Gait.forward(i * 360.0 / 14);
-                GroundSpike.raise(boss, GroundSpike.RIB, at.add(out.scale(4.4)), out, 4, 1.1F);
+            dust(boss.position(), 120, 2);
+            boss.darts(ForlornFossil.STREAK.get(), boss.throat(), 30, 1, 0.9);
+            for (LivingEntity e : boss.challengers()) if (e.position().subtract(boss.position()).horizontalDistance() < 3.3 && Math.abs(e.getY() - boss.getY()) < 3) boss.strike(e, 9, away(e, 0.9, 0.7));
+        }
+
+        /** A ring of them, with a gap at every other place to go through. */
+        private void spires(double r, int n, int wait) {
+            double turn = boss.getRandom().nextDouble() * 360;
+            for (int i = 0; i < n; i++) {
+                Vec3 out = Gait.forward(turn + i * 360.0 / n);
+                GroundSpike.raise(boss, GroundSpike.RIB, to.add(out.scale(r)), out, wait, 1.9F);
             }
+        }
+
+        @Override
+        public void stop() {
+            boss.lands();
+            super.stop();
         }
     }
 
     private final class Stagger extends Move {
         Stagger() {
-            super("stagger", 5, 64, 12);
+            super("stagger", 5, 110, 14);
         }
 
         @Override
@@ -802,36 +881,66 @@ final class FossilMoves {
                 boss.say(SoundEvents.RAVAGER_STUNNED, 3F, 0.6F);
                 dust(boss.position(), 50, 1.6);
             }
-            boss.stars(boss.gait.now.head.add(0, 0.4, 0));
+            if (boss.comesRound()) boss.nextStage();
             if (t % 7 == 0) boss.darts(ForlornFossil.STREAK.get(), boss.throat(), 5, 0.3, 0.6);
         }
     }
 
-    /** One last call. Nobody comes, the amber goes out, and it is only bones. */
+    /** The amber gives out, and not quietly: it is thrown about by its own fire, flies to pieces, and the pieces come down in a heap. */
     private final class Death extends Move {
         Death() {
-            super("death", 40, 84, 16);
+            super("death", 34, FossilPoses.BURSTS + 86, 34);
         }
 
         @Override
         public void windup(int t) {
             if (t == 2) boss.say(SoundEvents.RAVAGER_ROAR, 4F, 0.4F);
+            boss.burst(ParticleTypes.FLAME, boss.throat(), 3, 0.3, 0.04);
+            if (t % 6 == 0) boss.darts(ForlornFossil.STREAK.get(), boss.throat(), 14, 0.7 + t * 0.02, 0.9);
         }
 
         @Override
         public void active(int t) {
-            if (t > 26 && t % 4 == 0) boss.say(SoundEvents.BONE_BLOCK_FALL, 3F, 0.5F + boss.getRandom().nextFloat() * 0.4F);
-            if (t % 5 == 0) boss.burst(ParticleTypes.SMALL_FLAME, boss.throat(), 6, 0.3, 0.03);
-            if (t == 44) {
+            if (t < FossilPoses.BURSTS) {
+                boss.turnTo(boss.position().add(boss.forward().yRot((t / 16 % 2 == 0 ? 1 : -1) * 1.4F)), 9);
+                boss.burst(ParticleTypes.FLAME, boss.throat(), 5, 0.4, 0.06);
+                if (t % 15 == 6) {                                 // a string goes, and a piece of it with that
+                    Vec3 at = t % 30 < 15 ? boss.gait.now.chest : boss.gait.now.hips;
+                    boss.burst(ParticleTypes.EXPLOSION, at, 2, 0.6, 0);
+                    boss.burst(FossilBoss.bone(), at, 70, 1, 0.5);
+                    boss.darts(ForlornFossil.STREAK.get(), at, 26, 1.1, 0.9);
+                    boss.say(SoundEvents.GENERIC_EXPLODE, 2F, 1.1F);
+                    boss.say(SoundEvents.AMETHYST_BLOCK_BREAK, 4F, 0.5F + t * 0.008F);
+                    boss.shake(false);
+                    boss.dash(boss.forward().yRot(boss.getRandom().nextFloat() * 6.28F).scale(0.45));
+                }
+                if (t % 11 == 0) boss.say(SoundEvents.RAVAGER_HURT, 4F, 0.4F);
+                return;
+            }
+            if (t == FossilPoses.BURSTS) {
+                Vec3 at = boss.gait.now.chest;
                 boss.shake(true);
-                dust(boss.position(), 120, 2.4);
+                boss.burst(ParticleTypes.EXPLOSION_EMITTER, at, 1, 0, 0);
+                boss.burst(ParticleTypes.FLASH, at, 1, 0, 0);
+                for (int i = 0; i < 4; i++) boss.darts(ForlornFossil.STREAK.get(), at, 40, 0.8 + i * 0.5, 0.4 + i * 0.4);
+                boss.burst(FossilBoss.bone(), at, 260, 1.8, 0.7);
+                boss.say(SoundEvents.GENERIC_EXPLODE, 5F, 0.5F);
+                boss.say(SoundEvents.RAVAGER_DEATH, 5F, 0.5F);
+                IGoByJake.forlornfossil.entity.Field.ring(boss, boss.position(), 20, 26, 0xFFB52E, 0);
+            }
+            int since = t - FossilPoses.BURSTS;
+            if (since > 18 && since < 62 && since % 3 == 0) {      // it rains bones
+                boss.say(SoundEvents.BONE_BLOCK_FALL, 3F, 0.5F + boss.getRandom().nextFloat() * 0.5F);
+                dust(boss.position().add(Gait.forward(boss.getRandom().nextInt(360)).scale(boss.getRandom().nextDouble() * 5)), 16, 0.4);
             }
         }
 
         @Override
         public void recover(int t) {
-            if (t != 14) return;
+            boss.burst(ParticleTypes.SMALL_FLAME, boss.position().add(0, 0.6, 0), 2, 0.8, 0.02);
+            if (t != 30) return;
             boss.darts(ForlornFossil.STREAK.get(), boss.position().add(0, 0.8, 0), 50, 1.1, 1);
+            boss.burst(ParticleTypes.LARGE_SMOKE, boss.position().add(0, 0.6, 0), 60, 1.6, 0.03);
             boss.say(SoundEvents.CANDLE_EXTINGUISH, 4F, 0.5F);
             boss.end();
         }

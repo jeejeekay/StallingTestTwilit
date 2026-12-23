@@ -38,7 +38,7 @@ public final class ThingRenderers {
 
         @Override
         protected RenderType look(T e, ResourceLocation texture) {
-            return e instanceof Shot s && s.kind() == Shot.Kind.BUBBLE ? RenderType.entityTranslucent(texture) : super.look(e, texture);
+            return e instanceof Shot s && s.kind() == Shot.Kind.FROTH ? RenderType.entityTranslucent(texture) : super.look(e, texture);
         }
     }
 

@@ -26,6 +26,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -40,12 +41,14 @@ import java.util.List;
 
 
 /**
- * The Halflife: a salamander that has lived in the wrong pool, and goes where it likes: over the floor, up the wall, across
- * the ceiling and down again on top of you.
+ * The Radamander (its own name for itself is not known; the first ones to dig it up called it Halflife, and so does the code):
+ * a salamander that has lived in the wrong pool, and goes where it likes: over the floor, up the wall, across the ceiling
+ * and down again on top of you.
  * <p>
- * It is never stunned and never stands still. What you get is time: after it has come down it stays on the floor for a
- * while. From four fifths of its health it sheds small ones as it runs; at half it comes apart, and then there are two of
- * it, one low and one high, with one life between them. Everything of its own is radioactive.
+ * It is never up there for long. From two thirds of its health there are two of it, one low and one high, with one life
+ * between them; from one third it sheds young ones that run at you and burst. The drums that stand about do the same, and
+ * more so: whatever goes off beside it throws it on its back. A few live loose in the caves of Venus, half the size, and
+ * stay on the floor.
  */
 public class Halflife extends Paired {
     private static final EntityDataAccessor<Boolean> HALF = SynchedEntityData.defineId(Halflife.class, EntityDataSerializers.BOOLEAN);
@@ -70,10 +73,24 @@ public class Halflife extends Paired {
         super(type, level, 0x9CFF3A);
         barColour(BossEvent.BossBarColor.GREEN);
         body.landing = this::pad;
+        body.stride = Gait.Stride.SPRAWL;
+        if (loose()) {
+            entityData.set(HALF, true);
+            xpReward = 30;
+        }
+    }
+
+    /** One of those that live in the caves, not the one in the pit. */
+    public final boolean loose() {
+        return getType() == ForlornFossil.RADAMANDER.get();
+    }
+
+    public static AttributeSupplier.Builder looseAttributes() {
+        return PhasedBoss.attributes().add(Attributes.MAX_HEALTH, 70).add(Attributes.ARMOR, 2);
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return PhasedBoss.attributes().add(Attributes.MAX_HEALTH, 380).add(Attributes.ARMOR, 2);
+        return PhasedBoss.attributes().add(Attributes.MAX_HEALTH, 340).add(Attributes.ARMOR, 2);
     }
 
     // ------------------------------------------------------------------ body
@@ -117,12 +134,13 @@ public class Halflife extends Paired {
             Gait.Build b = Gait.Build.NEWT.scaled(size());
             body = new Gait(b);
             body.landing = this::pad;
+            body.stride = Gait.Stride.SPRAWL;
             frame = new Gait.Frame(b);
         }
         boolean air = grip() == AIR;
         NewtBody.pose(body, air ? "leap" : switch (move) {
-            case "rain", "scale" -> "skitter";
-            case "drop", "cross" -> "leap";
+            case "cross", "mount" -> "leap";
+            case "stunned" -> "belly";
             default -> move;
         }, air ? 1 : stage, t, n, asleep(), side(), tickCount + (second() ? 40 : 0));
         boolean level = grip() == FLOOR;
@@ -187,7 +205,7 @@ public class Halflife extends Paired {
 
     @Override
     protected boolean two() {
-        return half();
+        return half() && !loose();
     }
 
     @Override
@@ -206,7 +224,7 @@ public class Halflife extends Paired {
 
     @Override
     protected void settled() {
-        entityData.set(HALF, false);
+        entityData.set(HALF, loose());
         lets();
         high = false;
         since = shed = 0;
@@ -237,6 +255,12 @@ public class Halflife extends Paired {
         high = false;
     }
 
+    /** The nearest place on the wall to leap to from here. */
+    private Vec3 perch() {
+        Vec3 out = position().subtract(middle()).multiply(1, 0, 1);
+        return wall(Math.atan2(out.z, out.x), 3.2);
+    }
+
     private Vec3 normal() {
         return switch (grip()) {
             case WALL -> new Vec3(-Math.cos(round), 0, -Math.sin(round));
@@ -254,17 +278,10 @@ public class Halflife extends Paired {
     private boolean crawl(Vec3 to, double speed) {
         Vec3 m = middle(), d;
         int on = grip();
-        if (on == FLOOR) {
-            Vec3 out = to.subtract(m).multiply(1, 0, 1);
-            Vec3 foot = m.add((out.lengthSqr() < 1 ? forward() : out.normalize()).scale(GlowPit.WALL - 0.7));
-            if (position().subtract(m).horizontalDistance() > GlowPit.WALL - 2 && position().subtract(m).normalize().dot(forward()) > 0.2) {
-                Vec3 p = position().subtract(m);
-                round = Math.atan2(p.z, p.x);
-                up = 0.3;
-                grip(WALL);
-                return false;
-            }
-            run(foot, speed, 11);
+        if (on == FLOOR) {                                          // to the foot of the wall, and up in one leap
+            Vec3 foot = perch().subtract(m).multiply(1, 0, 1);
+            foot = m.add(foot.normalize().scale(GlowPit.WALL - 5));
+            if (run(foot, speed, 9) < 2.5 || position().subtract(m).horizontalDistance() > GlowPit.WALL - 5) startMove(mount);
             return false;
         }
         held = true;
@@ -309,52 +326,146 @@ public class Halflife extends Paired {
     protected void customServerAiStep() {
         since++;
         if (shed > 0) shed--;
-        if (grip() == FLOOR && since > (half() ? 130 : 170) && !asleep() && !dying() && (mate() == null || !mate().high)) high = true;
+        if (loose()) {                                             // its arena is wherever it is
+            showBar(false);
+            if (tickCount % 10 == 0 && onGround() || home == null) home = blockPosition();
+        } else if (grip() == FLOOR && since > (half() ? 300 : 240) && !asleep() && !dying() && !doing("stunned") && (mate() == null || !mate().high)) high = true;
         super.customServerAiStep();
         if (isRemoved() || asleep()) return;
+        if (loose()) showBar(false);
         if (grip() == WALL || grip() == CEILING) {
             held = true;
             setDeltaMovement(Vec3.ZERO);
             entityData.set(HELD, Cling.toward(entityData.get(HELD), normal(), 14));
+            if (tickCount % 6 == 0) sounds(SoundEvents.SLIME_SQUISH, 1.6F, 0.6F);                 // you can hear where it is
+            if (tickCount % 47 == 0) sounds(SoundEvents.FROG_AMBIENT, 3.5F, 0.4F);
         }
-        if (act() > 0 && !dying() && shed <= 0 && critters(Critter.Kind.NEWT).size() < 3 + act()) {           // it leaves them behind as it goes
-            shed = 150;
+        if (!loose() && act() > 1 && !dying() && shed <= 0 && grip() == FLOOR && critters(Critter.Kind.NEWT).size() < 5) {           // it leaves them behind as it goes
+            shed = second() ? 170 : 120;
             Vec3 at = cling.place(body.now.hips);
-            Critter.spawn(this, Critter.Kind.NEWT, at, new Vec3((random.nextDouble() - 0.5) * 0.3, 0.1, (random.nextDouble() - 0.5) * 0.3));
-            burst(new Mote(glow, 2, 14), at, 14, 0.4, 0.15);
+            Critter.spawn(this, Critter.Kind.NEWT, at, forward().scale(-0.35).add(0, 0.25, 0));
+            burst(new Mote(glow, 2, 14), at, 24, 0.5, 0.15);
+            say(SoundEvents.SLIME_BLOCK_BREAK, 2F, 1.4F);
         }
+    }
+
+    /** Heard from wherever it hangs. */
+    private void sounds(net.minecraft.sounds.SoundEvent what, float volume, float pitch) {
+        Vec3 at = position().lerp(prey(), 0.25);                     // a hollow room carries it down to you
+        level().playSound(null, at.x, at.y, at.z, what, getSoundSource(), volume, pitch);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return loose() && distance > 96 * 96;
+    }
+
+    // ------------------------------------------------------------------ what goes off
+
+    @Override
+    public void bursts(Critter c) {
+        blast(c.position().add(0, 0.3, 0), 2.6, 7);
+    }
+
+    /** Acid, all round this spot. Takes the drums near it along, and lays any of its own kind on its back. */
+    private void blast(Vec3 at, double r, float damage) {
+        burst(new Mote(glow, 3F, 18), at, (int) (r * 22), r * 0.3, 0.35);
+        burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, at, (int) (r * 20), r * 0.35, 0.3);
+        burst(net.minecraft.core.particles.ParticleTypes.EXPLOSION, at, (int) r, r * 0.4, 0);
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, getSoundSource(), 2.5F, r > 4 ? 0.7F : 1.3F);
+        for (LivingEntity e : challengers()) {
+            Vec3 d = e.position().subtract(at);
+            if (d.length() < r + 0.4 && strike(e, damage, d.multiply(1, 0, 1).normalize().scale(0.7).add(0, 0.45, 0))) taints(e);
+        }
+        if (r < 4) pool(at, r * 0.6, 60);
+        for (Halflife h : mate() == null ? List.of(this) : List.of(this, mate())) if (h.touches(new net.minecraft.world.phys.AABB(at, at).inflate(r))) h.upset(r > 4 ? 0.05F : 0.02F);
+        if (loose()) return;
+        BlockPos c = BlockPos.containing(at);
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-3, -2, -3), c.offset(3, 2, 3))) if (level().getBlockState(p).is(GlowPit.drum().getBlock()) && Vec3.atCenterOf(p).distanceTo(at) < r + 1) {
+            detonate(p);
+            return;
+        }
+    }
+
+    /** A drum, and any on top of it. They are back, new, after a while. */
+    private void detonate(BlockPos at) {
+        BlockPos p = at.immutable();
+        while (level().getBlockState(p.below()).is(GlowPit.drum().getBlock())) p = p.below();
+        Vec3 m = Vec3.atCenterOf(p);
+        for (int i = 0; i < 3 && level().getBlockState(p.above(i)).is(GlowPit.drum().getBlock()); i++) brief(p.above(i), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 900);
+        shake(true);
+        Field.ring(this, floor(m), 6, 9, glow, 0);
+        blast(m, 4.6, 11);
+    }
+
+    /** Is there a drum here? */
+    @Nullable
+    private BlockPos drum(Vec3 at, double r) {
+        BlockPos c = BlockPos.containing(at);
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-2, 0, -2), c.offset(2, 1, 2))) if (level().getBlockState(p).is(GlowPit.drum().getBlock()) && Vec3.atCenterOf(p).distanceTo(at) < r) return p.immutable();
+        return null;
+    }
+
+    private void upset(float hurts) {
+        if (dying() || doing("split") || doing("wake")) return;
+        if (!loose()) first().take(getMaxHealth() * hurts, null);
+        if (dying() || isRemoved() || doing("stunned") || doing("death") || first().dying()) return;
+        startMove(stunned);
+    }
+
+    private final LairMove<Halflife> stunned = new LairMove<>(this, "stunned", 10, STUN - 30, 12, 12) {
+        @Override
+        public void start() {
+            super.start();
+            lets();
+            boss.side(boss.random.nextBoolean() ? 1 : -1);
+            boss.say(SoundEvents.AXOLOTL_HURT, 4F, 0.4F);
+        }
+
+        @Override
+        public void active(int t) {
+            if (t % 20 == 5) boss.say(SoundEvents.SLIME_SQUISH, 2F, 0.8F);
+            if (boss.comesRound()) boss.nextStage();
+        }
+    };
+
+    @Override
+    @Nullable
+    public Vec3 dizzy() {
+        return body.ready() && doing("stunned") && stage() == BossMove.Stage.ACTIVE ? cling.place(body.now.head).add(0, 1.4, 0) : null;
     }
 
     // ------------------------------------------------------------------ the fight
 
     @Override
     protected List<BossPhase<?>> createPhases() {
-        return List.of(new Act<>(this, "whole", 0.8, this::choose, this::slink, () -> { }), new Act<>(this, "shedding", 0.5, this::choose, this::slink, () -> high = true), new Act<>(this, "halves", -1, this::choose, this::slink, () -> {
+        return List.of(new Act<>(this, "whole", loose() ? -1 : 0.67, this::choose, this::slink, () -> { }), new Act<>(this, "halves", 0.34, this::choose, this::slink, () -> {
             if (!second()) startMove(split);
-        }));
+        }), new Act<>(this, "brood", -1, this::choose, this::slink, () -> shed = 0));
     }
 
     /** Always going somewhere: round you on the floor, or up and over. */
     private void slink() {
         if (grip() == FLOOR && !high) {
-            prowl(prey(), 7, 0.32 + 0.05 * act(), 9);
+            prowl(prey(), 6.5, 0.24 + 0.03 * act(), 8);
             return;
         }
         if (roam.equals(Vec3.ZERO) || tickCount % 60 == 0) {
             double a = random.nextDouble() * Math.PI * 2;
             roam = random.nextInt(3) == 0 ? wall(a, 4 + random.nextDouble() * 5) : middle().add(Math.cos(a) * 11, GlowPit.ROOF, Math.sin(a) * 11);
         }
-        if (crawl(roam, 0.42 + 0.05 * act())) roam = Vec3.ZERO;
+        if (crawl(roam, 0.3 + 0.03 * act())) roam = Vec3.ZERO;
     }
 
     private BossMove<?> choose() {
         double far = prey().subtract(position()).horizontalDistance();
         if (grip() != FLOOR) {
-            if (since < 40) return null;
-            may(drop, grip() == CEILING ? 9 : 0);
-            may(rain, 5);
-            may(spit, 5);
-            may(cross, grip() == WALL && up > 2 ? 9 : 0);
+            if (since < 30) return null;
+            boolean tired = since > 130;                           // it cannot stay up there for ever
+            may(drop, grip() == CEILING ? tired ? 90 : 6 : 0);
+            may(spray, grip() == CEILING && !tired ? 9 : 0);
+            may(spit, tired ? 1 : 3);
+            may(cross, grip() == WALL && up > 2 ? tired ? 60 : 5 : 0);
             return pick();
         }
         if (high) return null;                                     // on its way up
@@ -364,13 +475,14 @@ public class Halflife extends Paired {
         may(tongue, far > 4 && far < 9 && !behind ? 4 : 0);
         may(spit, far > 5 ? 4 : 1);
         may(skitter, 5);
-        may(pulse, act() > 0 ? 4 : 2);
+        may(pulse, 4);
         return pick();
     }
 
     @Override
     protected float suffers(DamageSource source, float amount, @Nullable Vec3 from) {
         if (doing("wake") || doing("split")) return 0;
+        if (doing("stunned")) amount *= 1.4F;
         if (!second()) return amount;
         if (invulnerableTime > 10) return 0;
         pain += amount;
@@ -426,7 +538,7 @@ public class Halflife extends Paired {
     };
 
     /** Gobs of it, from wherever it happens to be. The crosses say where they come down; what they hit stays wet. */
-    private final LairMove<Halflife> spit = new LairMove<>(this, "spit", 14, 33, 6, 10) {
+    private final LairMove<Halflife> spit = new LairMove<>(this, "spit", 22, 40, 10, 10) {
         @Override
         public void windup(int t) {
             if (grip() == FLOOR) boss.turnTo(prey(), 8);
@@ -437,16 +549,18 @@ public class Halflife extends Paired {
         public void active(int t) {
             if (grip() == FLOOR) boss.turnTo(prey(), 6);
             else slink();
-            if (t % 11 != 5) return;
-            Vec3 from = mouth(), at = soon(12);
-            int fan = act();
-            for (int i = 0; i <= fan; i++) {
-                Vec3 to = boss.floor(boss.inside(at.add(i == 0 ? Vec3.ZERO : new Vec3(3.2, 0, 0).yRot(t + i * 2.1F)), 1));
-                double flies = Math.max(8, to.subtract(from).horizontalDistance() / 0.62);
-                warn(to, 1.4, (int) flies + 2);
-                Shot.fire(boss, Shot.Kind.ACID, from, Shot.lob(Shot.Kind.ACID, from, to, 0.62), 6).big(1.3F).lands((s, on) -> {
+            if (t % 18 != 4) return;
+            Vec3 from = mouth(), at = soon(10);
+            int fan = 1 + act();
+            for (int i = 0; i < fan; i++) {
+                Vec3 to = boss.floor(boss.inside(at.add(i == 0 ? Vec3.ZERO : new Vec3(5.5, 0, 0).yRot(t + i * 2.4F)), 0.6));
+                double flies = Math.max(10, to.subtract(from).horizontalDistance() / 0.55);
+                warn(to, 1.9, (int) flies + 2);
+                Shot.fire(boss, Shot.Kind.ACID, from, Shot.lob(Shot.Kind.ACID, from, to, 0.55), 8).big(2.2F).lands((s, on) -> {
+                    for (LivingEntity e : near(s.position(), 2, -1)) if (e != on && boss.strike(e, 6, away(e, 0.4, 0.3))) taints(e);
                     if (on != null) taints(on);
-                    pool(s.position(), 1.6, 100);
+                    boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, s.position(), 40, 1, 0.3);
+                    pool(s.position(), 2, 100);
                 });
             }
             boss.say(SoundEvents.LLAMA_SPIT, 2F, 0.5F);
@@ -454,7 +568,7 @@ public class Halflife extends Paired {
     };
 
     /** A lunge onto the cross; then another, then another. */
-    private final LairMove<Halflife> snap = new LairMove<>(this, "snap", 15, 13, 5, 10) {
+    private final LairMove<Halflife> snap = new LairMove<>(this, "snap", 22, 13, 9, 10) {
         private int more;
 
         @Override
@@ -465,22 +579,26 @@ public class Halflife extends Paired {
 
         @Override
         public void windup(int t) {
-            boss.turnTo(prey(), 12);
-            if (t == 2) warn(boss.position().add(prey().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(Math.min(far(), 5))), 1.5, 15);
+            if (t < 6) boss.turnTo(prey(), 16);
+            else boss.dash(boss.forward().scale(-0.07));             // draws itself back first
+            if (t == 6) {
+                lane(boss.position().add(boss.forward().scale(1.4)), boss.position().add(boss.forward().scale(7 * size() + 1)), 2, 17, 1.2);
+                boss.say(SoundEvents.FROG_AMBIENT, 3F, 0.5F);
+            }
         }
 
         @Override
         public void active(int t) {
             if (t == 0) {
-                boss.dash(boss.forward().scale(1.2));
+                boss.dash(boss.forward().scale(1.45));
                 boss.say(SoundEvents.FROG_EAT, 2F, 0.5F);
             }
-            if (t < 7) for (LivingEntity e : at(mouth(), 1.3 * size())) if (boss.strike(e, half() ? 7 : 10, away(e, 0.6, 0.3))) taints(e);
+            if (t < 7) for (LivingEntity e : at(mouth(), 1.6 * size())) if (boss.strike(e, half() ? 7 : 10, away(e, 0.6, 0.3))) taints(e);
             if (t == 12 && --more > 0) boss.startMove(this);
         }
     };
 
-    private final LairMove<Halflife> tail = new LairMove<>(this, "tail", 15, 12, 8, 8) {
+    private final LairMove<Halflife> tail = new LairMove<>(this, "tail", 20, 12, 12, 8) {
         @Override
         public void start() {
             super.start();
@@ -489,7 +607,7 @@ public class Halflife extends Paired {
 
         @Override
         public void windup(int t) {
-            if (t == 1) for (int i = 0; i < 3; i++) warn(boss.position().add(boss.forward().scale(-1).yRot((float) (boss.side() * (1.5 - i * 0.75))).scale(3.4 * size())), 1.2 * size(), 15 + i * 2);
+            if (t == 1) for (int i = 0; i < 3; i++) warn(boss.position().add(boss.forward().scale(-1).yRot((float) (boss.side() * (1.5 - i * 0.75))).scale(3.4 * size())), 1.3 * size(), 20 + i * 2);
         }
 
         @Override
@@ -501,7 +619,7 @@ public class Halflife extends Paired {
     };
 
     /** Straight out and back. It stings, and it leaves you glowing. */
-    private final LairMove<Halflife> tongue = new LairMove<>(this, "tongue", 18, 15, 6, 10) {
+    private final LairMove<Halflife> tongue = new LairMove<>(this, "tongue", 22, 15, 8, 10) {
         private Vec3 way = Vec3.ZERO;
 
         @Override
@@ -509,7 +627,7 @@ public class Halflife extends Paired {
             if (t < 5) boss.turnTo(prey(), 12);
             if (t == 5) {
                 way = prey().subtract(boss.position()).multiply(1, 0, 1).normalize();
-                lane(boss.position().add(way.scale(1.8)), boss.position().add(way.scale(1.8 + LICK * size())), 1.2, 13, 1.4);
+                lane(boss.position().add(way.scale(1.8)), boss.position().add(way.scale(1.8 + LICK * size())), 1.2, 17, 1.4);
             }
             if (t > 5) boss.turnTo(boss.position().add(way.scale(5)), 12);
         }
@@ -523,38 +641,46 @@ public class Halflife extends Paired {
     };
 
     /** Low and fast through you and on, dribbling as it goes; and where the floor ends it goes on up the wall. */
-    private final LairMove<Halflife> skitter = new LairMove<>(this, "skitter", 20, 70, 1, 4) {
+    private final LairMove<Halflife> skitter = new LairMove<>(this, "skitter", 26, 60, 12, 10) {
         private Vec3 way = Vec3.ZERO;
 
         @Override
         public void windup(int t) {
-            boss.turnTo(prey(), 10);
-            if (t != 4) return;
+            if (t < 6) boss.turnTo(prey(), 14);
+            else boss.turnTo(boss.position().add(way.scale(5)), 14);
+            if (t != 6) return;
             way = prey().subtract(boss.position()).multiply(1, 0, 1).normalize();
-            lane(boss.position().add(way.scale(2)), prey().add(way.scale(7)), 2, 16, 0.75);
+            Vec3 end = boss.position();
+            for (int i = 0; i < 44 && end.add(way).subtract(boss.middle()).horizontalDistance() < GlowPit.WALL - 1; i++) end = end.add(way);
+            lane(boss.position().add(way.scale(2)), end, 2.2, 20, 0.7);
             boss.say(SoundEvents.AXOLOTL_ATTACK, 3F, 0.4F);
         }
 
         @Override
         public void active(int t) {
-            if (grip() != FLOOR) {
+            Vec3 ahead = boss.position().add(way.scale(1.8));
+            BlockPos d = loose() ? null : drum(ahead.add(0, 0.5, 0), 2);
+            if (d != null) {                                        // it did not look where it was going
+                detonate(d);
+                return;
+            }
+            if (t > 4 && ahead.subtract(boss.middle()).horizontalDistance() > (loose() ? 14 : GlowPit.WALL - 1.4) && ahead.subtract(boss.middle()).dot(way) > 0) {
                 boss.nextStage();
                 return;
             }
-            high = true;
-            Vec3 aim = way.yRot((float) Math.sin(t * 0.4) * 0.25F);
-            if (boss.position().subtract(boss.middle()).horizontalDistance() > GlowPit.WALL - 2.2) boss.crawl(boss.position().add(way.scale(3)).add(0, 6, 0), 0.7);
-            else boss.run(boss.position().add(aim.scale(8)), 0.76, 11);
+            Vec3 aim = way.yRot((float) Math.sin(t * 0.4) * 0.16F);
+            boss.run(boss.position().add(aim.scale(8)), 0.68, 14);
             if (t % 9 == 4) pool(boss.position().subtract(way.scale(2.5 * size())), 1.1, 80);
-            for (LivingEntity e : at(mouth(), 1.2 * size())) if (boss.strike(e, 8, away(e, 0.9, 0.4))) taints(e);
+            for (LivingEntity e : at(mouth(), 1.7 * size())) if (boss.strike(e, 9, away(e, 0.9, 0.4))) taints(e);
         }
     };
 
     /** Lights up three times; each time it runs out along the ground. Jump. */
-    private final LairMove<Halflife> pulse = new LairMove<>(this, "pulse", 20, 52, 6, 12) {
+    private final LairMove<Halflife> pulse = new LairMove<>(this, "pulse", 26, 52, 10, 12) {
         @Override
         public void windup(int t) {
-            if (t == 1) warn(boss.position(), 2.4, 23);
+            if (t == 1) warn(boss.position(), 2.6, 29);
+            boss.burst(new Mote(glow, 2.2F, 10), cling.place(boss.body.now.back), 4 + t / 3, 0.9, 0.05);
         }
 
         @Override
@@ -566,7 +692,7 @@ public class Halflife extends Paired {
     };
 
     /** From the ceiling: gets over you, lets go, and turns over as it falls. */
-    private final LairMove<Halflife> drop = new LairMove<>(this, "drop", 70, 13, 10, 8) {
+    private final LairMove<Halflife> drop = new LairMove<>(this, "drop", 76, 13, 26, 12) {
         private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
         private int falls = -1;
 
@@ -580,13 +706,13 @@ public class Halflife extends Paired {
         public void windup(int t) {
             if (falls < 0) {
                 Vec3 over = soon(4);
-                boss.crawl(new Vec3(over.x, boss.middle().y + GlowPit.ROOF, over.z), 0.62);
-                if (over.subtract(boss.position()).horizontalDistance() > 1.8 && t < 48) return;
-                falls = t + 21;
-                to = boss.floor(over);
-                warn(to, 2.5 * size() + 0.3, 21 + 12);
+                boss.crawl(new Vec3(over.x, boss.middle().y + GlowPit.ROOF, over.z), 0.46);
+                if (over.subtract(boss.position()).horizontalDistance() > 1.8 && t < 48) return;                      // hangs there by its hind feet a moment
+                falls = t + 26;
+                to = boss.floor(boss.inside(over, 1));
+                warn(to, 2.7 * size() + 0.3, 26 + 12);
                 boss.say(SoundEvents.AXOLOTL_IDLE_AIR, 3F, 0.4F);
-            } else if (t >= falls || t >= 69) boss.nextStage();
+            } else if (t >= falls || t >= 75) boss.nextStage();
         }
 
         @Override
@@ -606,7 +732,7 @@ public class Halflife extends Paired {
         public void recover(int t) {
             if (t != 0) return;
             boss.lands(to);
-            for (LivingEntity e : near(to.add(0, 1, 0), 2.6 * size(), -1)) if (boss.strike(e, 12, away(e, 0.8, 0.5))) taints(e);
+            for (LivingEntity e : near(to.add(0, 1, 0), 2.8 * size(), -1)) if (boss.strike(e, 12, away(e, 0.8, 0.5))) taints(e);
             boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, to, 60, 1.2, 0.3);
             Field.ring(boss, to, 8, 14, glow, 5).touches(1, Halflife.this::taints);
             boss.say(SoundEvents.SLIME_BLOCK_BREAK, 3F, 0.4F);
@@ -619,23 +745,83 @@ public class Halflife extends Paired {
         }
     };
 
-    /** Across the ceiling, and it drips. */
-    private final LairMove<Halflife> rain = new LairMove<>(this, "rain", 8, 84, 4, 10) {
+    /**
+     * Along the ceiling with its mouth open: a stream of acid comes straight down and is drawn after you across the floor,
+     * no faster than a walk. Where it has been the ground stays acid for a while.
+     */
+    private final LairMove<Halflife> spray = new LairMove<>(this, "spray", 26, 104, 10, 14) {
+        private Vec3 at = Vec3.ZERO;
+
+        @Override
+        public void windup(int t) {
+            if (t == 0) {
+                Vec3 p = prey(), d = p.subtract(boss.position()).multiply(1, 0, 1);
+                at = boss.floor(boss.inside(p.subtract((d.lengthSqr() < 0.1 ? boss.forward() : d.normalize()).scale(5)), 1));       // begins behind you
+                boss.say(SoundEvents.FROG_AMBIENT, 5F, 0.4F);
+                Field.warn(boss, at, 1.7, 26);
+                IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("spray") || boss.stage() == BossMove.Stage.RECOVER || boss.grip() != CEILING ? null : new Vec3[]{mouth(), at}, 0.9, 26, 104, glow, 0).through();
+            }
+            boss.crawl(new Vec3(at.x, boss.middle().y + GlowPit.ROOF, at.z), 0.2);
+            if (t % 5 == 0) sounds(SoundEvents.SLIME_SQUISH, 2F, 0.5F + t * 0.03F);
+        }
+
         @Override
         public void active(int t) {
-            slink();
-            if (t % 6 != 0) return;
-            Vec3 at = boss.floor(t % 12 == 0 ? soon(16) : boss.inside(prey().add((boss.random.nextDouble() - 0.5) * 10, 0, (boss.random.nextDouble() - 0.5) * 10), 1));
-            warn(at, 1.1, 22);
-            Shot.fire(boss, Shot.Kind.ACID, new Vec3(at.x, boss.middle().y + GlowPit.ROOF - 0.6, at.z), new Vec3(0, -0.02, 0), 5).lands((s, on) -> {
-                if (on != null) taints(on);
-                if (boss.random.nextInt(3) == 0) pool(s.position(), 1.1, 60);
-            });
+            Vec3 d = prey().subtract(at).multiply(1, 0, 1);
+            if (d.length() > 0.3) at = boss.floor(boss.inside(at.add(d.normalize().scale(0.15 + 0.015 * act())), 0.4));
+            Vec3 over = at.add(boss.position().subtract(at).multiply(1, 0, 1).normalize().scale(4));
+            boss.crawl(new Vec3(over.x, boss.middle().y + GlowPit.ROOF, over.z), 0.3);
+            if (t % 7 == 0) sounds(SoundEvents.LAVA_EXTINGUISH, 1.6F, 0.7F);
+            boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, at.add(0, 0.2, 0), 8, 0.6, 0.2);
+            for (LivingEntity e : near(at.add(0, 1, 0), 1.5, -1)) if (boss.strike(e, 6, away(e, 0.3, 0.2))) taints(e);
+            if (t % 5 != 0) return;
+            boss.spreads(at, 1.7, GlowPit.wet(), 130);
+            pool(at, 1.7, 130);
+            BlockPos drum = drum(at.add(0, 0.5, 0), 1.7);
+            if (drum != null) detonate(drum);
+        }
+    };
+
+    /** From the floor onto the wall: gathers itself, looks where it is going, and is there. */
+    private final LairMove<Halflife> mount = new LairMove<>(this, "mount", 15, 11, 8, 4) {
+        private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
+
+        @Override
+        public void windup(int t) {
+            if (t == 0) {
+                to = perch();
+                boss.say(SoundEvents.FROG_LONG_JUMP, 3F, 0.5F);
+            }
+            boss.turnTo(to, 16);
+        }
+
+        @Override
+        public void active(int t) {
+            if (t == 0) {
+                from = boss.position();
+                boss.grip(AIR);
+            }
+            boss.held = true;
+            boss.setDeltaMovement(Vec3.ZERO);
+            double p = (t + 1) / 11.0, a = Math.atan2(to.z - boss.middle().z, to.x - boss.middle().x);
+            boss.setPos(from.lerp(to, Gait.ease(p) * 0.5 + p * 0.5).add(0, 1.6 * 4 * p * (1 - p) * 0.5, 0));
+            boss.entityData.set(HELD, Cling.toward(boss.entityData.get(HELD), new Vec3(-Math.cos(a), 0, -Math.sin(a)), 13));
+            if (t < 10) return;
+            round = a;
+            up = 3.2;
+            since = 0;
+            boss.grip(WALL);
+            boss.say(SoundEvents.SLIME_BLOCK_FALL, 3F, 0.6F);
+        }
+
+        @Override
+        public void stop() {
+            if (boss.grip() == AIR) boss.lands(boss.inside(boss.position(), 1));
         }
     };
 
     /** Off the wall, through you, and onto the other wall. */
-    private final LairMove<Halflife> cross = new LairMove<>(this, "cross", 24, 26, 2, 8) {
+    private final LairMove<Halflife> cross = new LairMove<>(this, "cross", 30, 30, 6, 10) {
         private Vec3 from = Vec3.ZERO, by = Vec3.ZERO, to = Vec3.ZERO;
 
         @Override
@@ -648,7 +834,10 @@ public class Halflife extends Paired {
             Vec3 rel = by.subtract(m).multiply(1, 0, 1);
             double along = rel.dot(way), far = -along + Math.sqrt(Math.max(0, along * along - rel.lengthSqr() + GlowPit.WALL * GlowPit.WALL));
             to = rel.add(way.scale(far));
-            warn(by, 2, 34);
+            warn(by, 2.2, 45);
+            for (int i = -1; i <= 1; i += 2) warn(by.add(way.scale(i * 4)), 1.5, 45 + i * 3);
+            Vec3 a = from, b = by.add(0, 1, 0);
+            IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("cross") || boss.stage() != BossMove.Stage.WINDUP ? null : new Vec3[]{a, b}, 0.4, 28, 0, glow, 0).through();
             boss.say(SoundEvents.FROG_LONG_JUMP, 3F, 0.5F);
         }
 
@@ -657,7 +846,7 @@ public class Halflife extends Paired {
             if (t == 0) boss.grip(AIR);
             boss.held = true;
             boss.setDeltaMovement(Vec3.ZERO);
-            double p = (t + 1) / 26.0, a = Math.atan2(to.z, to.x), high = 3;
+            double p = (t + 1) / 30.0, a = Math.atan2(to.z, to.x), high = 3;
             Vec3 end = wall(a, high), low = by.add(0, 0.5, 0), mid = low.scale(2).subtract(from.add(end).scale(0.5));          // a curve that touches the cross halfway
             Vec3 at = Pieces.curve(from, mid, end, p);
             boss.setPos(at.x, Math.max(boss.middle().y + 0.3, at.y), at.z);
@@ -665,7 +854,7 @@ public class Halflife extends Paired {
             Vec3 own = Cling.back(boss.entityData.get(HELD), end.subtract(from));
             boss.turnTo(boss.position().add(own.multiply(1, 0, 1)), 16);
             for (LivingEntity e : boss.challengers()) if (boss.touches(e.getBoundingBox().inflate(0.2)) && boss.strike(e, 10, end.subtract(from).multiply(1, 0, 1).normalize().scale(0.9).add(0, 0.4, 0))) taints(e);
-            if (t != 25) return;
+            if (t != 29) return;
             round = a;
             up = high;
             boss.grip(WALL);
@@ -739,7 +928,7 @@ public class Halflife extends Paired {
     @Override
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        entityData.set(HALF, phaseIndex() == 2);
+        entityData.set(HALF, loose() || phaseIndex() > 0);
         setNoGravity(false);
         noPhysics = false;
     }

@@ -22,9 +22,9 @@ public final class FossilBones {
     }
 
     /** @param glow of the amber, 0 to 1 */
-    public static void place(Gait.Frame f, boolean face, double loose, double age, double glow, Pieces.Sink sink) {
+    public static void place(Gait.Frame f, boolean face, double loose, boolean burst, double age, double glow, Pieces.Sink sink) {
         double floor = Math.min(Math.min(f.foot[0].y, f.foot[1].y), Math.min(f.foot[2].y, f.foot[3].y));
-        Pieces.Sink out = loose < 0.001 ? sink : heap(f, floor, loose, sink);
+        Pieces.Sink out = loose < 0.001 ? sink : burst ? blast(f, floor, loose, sink) : heap(f, floor, loose, sink);
         out.piece("chest", f.chest, f.foreWay, f.foreUp, 1, 1, glow);
         out.piece("hips", f.hips, f.hindWay, f.hindUp, 1, 1, glow);
         Vec3 a = f.chest.add(f.foreWay.scale(-1.1)).add(f.foreUp.scale(0.42)), b = f.hips.add(f.hindWay.scale(0.75)).add(f.hindUp.scale(0.2)), m = f.back.add(0, 0.3, 0).scale(2).subtract(a.add(b).scale(0.5));
@@ -64,6 +64,23 @@ public final class FossilBones {
             up = Pieces.square(d, up);
             out.piece(i == n - 1 ? "tailtip" : "tailbone", f.tail[i], d, up, i == n - 1 ? 1 : 1.12 - 0.11 * i, 1, glow);
         }
+    }
+
+    /** Everything thrown up and out at once, each piece turning over on its own way, and down again round about; the skull comes last, on top. */
+    private static Pieces.Sink blast(Gait.Frame f, double floor, double loose, Pieces.Sink out) {
+        Vec3 middle = f.chest.lerp(f.hips, 0.45);
+        int[] n = {0};
+        return (name, at, way, up, wide, along, glow) -> {
+            int i = n[0]++;
+            boolean big = name.equals("chest") || name.equals("hips"), skull = name.equals("skull") || name.equals("jaw");
+            double a = i * 2.399963, r = skull ? 0.3 : (big ? 1 : 1.2) + 3.6 * Math.sqrt((i * 7 % 23) / 23.0), long2 = skull ? 1 : 0.55 + 0.4 * (i * 5 % 9) / 8.0, t = Mth.clamp(loose / long2, 0, 1), high = (skull ? 6.5 : 2.6 + 3.4 * (i * 3 % 7) / 6.0) * 4 * t * (1 - t);
+            Vec3 lie = new Vec3(middle.x + Math.cos(a) * r, floor + (skull ? 0.95 : big ? 0.4 : 0.15 + 0.45 * Math.max(0, 1 - r / 2)), middle.z + Math.sin(a) * r);
+            double turn = (1 - t) * t * 4 * (3 + i % 4), c = Math.cos(turn), s = Math.sin(turn);
+            Vec3 lw = new Vec3(Math.cos(a * 3.1), 0.12 * Math.sin(a * 5), Math.sin(a * 3.1)).normalize(), w = way.lerp(lw, t), l = Pieces.square(w.lengthSqr() < 0.01 ? lw : w.normalize(), new Vec3(0, 1, 0));
+            w = w.lengthSqr() < 0.01 ? lw : w.normalize();
+            Vec3 w2 = w.scale(c).add(l.scale(s)), u2 = l.scale(c).subtract(w.scale(s));
+            out.piece(name, new Vec3(Mth.lerp(t, at.x, lie.x), Mth.lerp(t, at.y, lie.y) + high, Mth.lerp(t, at.z, lie.z)), w2, Pieces.square(w2, u2), wide, along, glow * (1 - 0.9 * loose));
+        };
     }
 
     /** The face lies in front with its eyes to the sky; everything else ends up round the middle, not all at once. */

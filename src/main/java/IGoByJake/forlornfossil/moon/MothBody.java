@@ -50,6 +50,28 @@ final class MothBody {
                 c.raise[0] = c.raise[1] = stage == 0 ? 42 * in : 0;
                 c.reach[0] = c.reach[1] = stage == 1 ? 18 : 0;
             }
+            case "clap" -> {                                       // back, wide, held; and together
+                double k = stage == 2 ? out : in;
+                c.pitch = 30 * k;
+                c.flap = 0.15;
+                c.raise[0] = c.raise[1] = stage == 0 ? 20 * in : stage == 1 ? 20 - 14 * Gait.ease(t / 3) : 6 * out;
+                c.reach[0] = c.reach[1] = stage == 0 ? -34 * in : stage == 1 ? -34 + 96 * Gait.ease(t / 3) : 62 * out;
+                c.snap = stage == 1 ? 2.4 : 1.2;
+            }
+            case "orbit" -> {
+                c.flap = 1.5;
+                c.sweep = 12;
+                c.raise[side > 0 ? 0 : 1] = 14;
+            }
+            case "beacon" -> {                                     // holds the light, and turns it
+                double k = stage == 2 ? out : in;
+                c.pitch = 30 * k;
+                c.nod = -30 * k;
+                c.flap = 1 - 0.6 * k;
+                c.claws = k;
+                c.raise[0] = c.raise[1] = 30 * k + 3 * Math.sin(age * 0.4);
+                c.reach[0] = c.reach[1] = 26 * k;
+            }
             case "motes", "burst" -> {                            // wings wide open, all four eyes on you
                 double k = stage == 2 ? out : in;
                 c.pitch = 34 * k;
