@@ -392,7 +392,7 @@ final class RatMoves {
                 boss.echo(boss.gait.now.back, 40, 1, 0.4);
                 for (int i = 0; i < Hide.SEATS; i++) boss.loosen(i, 0.75);
             }
-            boss.prowl(prey(), 11.5, 0.46);
+            boss.prowl(prey(), 11.5, 0.46, 7);
             List<SculkRat> kin = boss.kin();
             if (t > 30 && t % 15 == 0 && !kin.isEmpty()) kin.get(boss.getRandom().nextInt(kin.size())).dart();
             if (t > 40 && kin.isEmpty()) boss.nextStage();
@@ -404,7 +404,7 @@ final class RatMoves {
                 boss.say(SoundEvents.SCULK_SHRIEKER_SHRIEK, 3F, 0.7F);
                 boss.kin().forEach(SculkRat::comeBack);
             }
-            boss.prowl(prey(), 11, 0.14);
+            boss.prowl(prey(), 11, 0.14, 7);
         }
     }
 

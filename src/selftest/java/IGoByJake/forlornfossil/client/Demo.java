@@ -1,11 +1,7 @@
 package IGoByJake.forlornfossil.client;
 
 import IGoByJake.forlornfossil.ForlornFossil;
-import IGoByJake.forlornfossil.SelfTest;
-import IGoByJake.forlornfossil.block.WindingAltarBlock;
 import IGoByJake.forlornfossil.boss.BossMove;
-import IGoByJake.forlornfossil.fossil.FossilBoss;
-import IGoByJake.forlornfossil.top.GearTopEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -13,9 +9,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -35,7 +29,6 @@ import java.util.function.Consumer;
 public final class Demo {
     private static final List<Shot> SHOTS = new ArrayList<>();
     private static int at = -1, ticks, idle;
-    private static FossilBoss boss;
     /** Something for the boss to fight, so it doesn't go back to sleep under a spectator. */
     private static net.minecraft.world.entity.animal.IronGolem bait;
 
@@ -58,14 +51,13 @@ public final class Demo {
             if (at < 0) {
                 if (++ticks < 100) return;
                 String only = System.getProperty("forlornfossil.demo");
-                if (only.equals("cratersting")) cratersting();
-                else if (only.equals("cairnfang")) CairnfangDemo.script();
-                else if (only.equals("smeltcoil")) smeltcoil();
-                else {
-                    script();
-                    cratersting();
-                    CairnfangDemo.script();
-                }
+                java.util.Map<String, Runnable> all = new java.util.LinkedHashMap<>();
+                all.put("smeltcoil", Demo::smeltcoil);
+                all.put("cratersting", Demo::cratersting);
+                all.put("rat", RatKingDemo::script);
+                all.put("fossil", FossilDemo::script);
+                if (all.containsKey(only)) all.get(only).run();
+                else all.values().forEach(Runnable::run);
                 at = 0;
                 ticks = 0;
             }
@@ -103,10 +95,6 @@ public final class Demo {
         }
     }
 
-    private static Vec3 c(double x, double y, double z) {
-        return Vec3.atBottomCenterOf(SelfTest.CENTRE).add(x, y, z);
-    }
-
     static void look(ServerPlayer p, Vec3 from, Vec3 to) {
         Vec3 d = to.subtract(from);
         p.stopRiding();
@@ -117,134 +105,6 @@ public final class Demo {
         SHOTS.add(new Shot(name, wait, set));
     }
 
-    /** Boss in this phase, holding this move, seen from here (relative to it: right, up, front). */
-    private static void pose(String name, int phase, String move, int wait, double right, double up, double front) {
-        shot(name, wait, p -> {
-            if (boss.phaseIndex() != phase) boss.setPhase(phase);
-            boss.moveTo(c(0, 0, 0));
-            boss.face(0);
-            boss.setTarget(bait);
-            BossMove<?> m = find(move);
-            if (m != null) boss.startMove(m);
-            boss.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, AABB.ofSize(c(0, 5, 0), 60, 30, 60), e -> e != boss && e != (Object) bait).forEach(net.minecraft.world.entity.Entity::discard);
-            look(p, c(-right, up, front), c(0, 2.4, 0.6));
-        });
-    }
-
-    private static BossMove<?> find(String id) {
-        try {
-            var f = IGoByJake.forlornfossil.boss.PhasedBoss.class.getDeclaredField("moves");
-            f.setAccessible(true);
-            for (Object o : (List<?>) f.get(boss)) if (((BossMove<?>) o).id.equals(id)) return (BossMove<?>) o;
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-        return null;
-    }
-
-    private static void script() {
-        shot("01_arena_from_gate", 120, p -> {
-            p.setGameMode(GameType.SPECTATOR);
-            p.serverLevel().setDayTime(6000);
-            look(p, c(0, 5, 20), c(0, 3, 0));
-        });
-        shot("02_arena_from_above", 40, p -> look(p, c(-15, 11, 13), c(4, 1, -4)));
-        shot("03_rails_and_ramp", 40, p -> look(p, c(4, 3, 4), c(20, 3, 9)));
-        shot("04_rail_close", 40, p -> look(p, c(0, 2.2, -19.4), c(1.5, 1.4, -22.5)));
-        shot("05_shardlings", 40, p -> {
-            for (int i = 0; i < 3; i++) {
-                var s = ForlornFossil.SHARDLING.get().create(p.serverLevel());
-                s.setNoAi(true);
-                s.moveTo(c(i * 1.6 - 1.6, 0, 3 - (i % 2)).x, c(0, 0, 0).y, c(0, 0, 3 - i % 2).z, i * 40 - 30, 0);
-                s.yBodyRot = s.yHeadRot = i * 40 - 30;
-                p.serverLevel().addFreshEntity(s);
-            }
-            look(p, c(0.6, 1.6, 6.2), c(0, 0.5, 2.5));
-        });
-        shot("06_riding_rail", 50, p -> {
-            p.setGameMode(GameType.CREATIVE);
-            GearTopEntity top = new GearTopEntity(ForlornFossil.GEAR_TOP.get(), p.level());
-            top.setKeepItem(true);
-            p.teleportTo(p.serverLevel(), c(4, 0, -17).x, c(0, 0, 0).y, c(4, 0, -17).z, -170, 10);
-            top.moveTo(c(4, 0.1, -17));
-            p.level().addFreshEntity(top);
-            p.startRiding(top, true);
-        });
-        shot("07_riding_third_person", 30, p -> Minecraft.getInstance().execute(() -> {
-            Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
-            if (Minecraft.getInstance().player.getVehicle() instanceof GearTopEntity t) t.push(new Vec3(0.25, 0, -0.7));
-        }));
-        shot("07b_riding_on", 60, p -> System.out.println("[demo] on the rail: server " + (p.getVehicle() instanceof GearTopEntity t && t.onRail()) + " at " + p.position()));
-        shot("08_top_seen_by_others", 30, p -> {
-            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
-            p.stopRiding();
-            p.setGameMode(GameType.SPECTATOR);
-            LivingEntity z = net.minecraft.world.entity.EntityType.SKELETON.create(p.level());
-            GearTopEntity top = new GearTopEntity(ForlornFossil.GEAR_TOP.get(), p.level());
-            top.setKeepItem(true);
-            top.moveTo(c(4, 0.1, 6));
-            z.moveTo(c(4, 0.1, 6));
-            ((net.minecraft.world.entity.Mob) z).setNoAi(true);
-            p.level().addFreshEntity(top);
-            p.level().addFreshEntity(z);
-            z.startRiding(top, true);
-            look(p, c(4, 1.9, 9), c(4, 0.7, 6));
-        });
-        shot("09_waking", 34, p -> {
-            p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, AABB.ofSize(c(0, 5, 0), 60, 30, 60), e -> !(e instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
-            bait = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(p.level());
-            bait.setNoAi(true);
-            bait.setInvisible(true);
-            bait.setInvulnerable(true);
-            bait.moveTo(c(0, 0, 18));
-            p.level().addFreshEntity(bait);
-            boss = WindingAltarBlock.wind(p.serverLevel(), SelfTest.CENTRE);
-            boss.setTarget(bait);
-            look(p, c(-7, 3.2, 9), c(0, 2, 0));
-        });
-        pose("10_mask_front", 0, "wake", 75, 0, 3.4, 11);
-        pose("11_mask_side", 0, "wake", 95, 11, 3.2, 1);
-        pose("12_charge_lowered", 0, "charge", 30, 6, 2.6, 9);
-        pose("13_charge_side", 0, "charge", 30, 11, 2.5, 1);
-        pose("14_stomp", 0, "stomp", 20, 9, 3, 6);
-        pose("15_sweep", 0, "sweep", 19, 7, 5, 8);
-        shot("16_cracked_twice", 40, p -> {
-            boss.setPhase(0);
-            boss.moveTo(c(0, 0, 0));
-            boss.face(0);
-            ram(boss);
-            ram(boss);
-            look(p, c(-3, 2.6, 8.5), c(0, 1.8, 2));
-        });
-        shot("16b_turn_1", 9, p -> {
-            boss.setPhase(0);
-            boss.moveTo(c(0, 0, 0));
-            boss.face(0);
-            boss.endMove();
-            rest(400);
-            bait.moveTo(c(-6, 0, -17));
-            look(p, c(-7, 8.5, 6), c(0, 1.5, 0));
-        });
-        shot("16c_turn_2", 8, p -> { });
-        shot("16d_turn_3", 9, p -> { });
-        shot("16e_turn_4", 12, p -> { });
-        shot("16f_sweep_coiled", 15, p -> {
-            bait.moveTo(c(0, 0, 18));
-            boss.face(0);
-            boss.startMove(find("sweep"));
-        });
-        shot("16g_sweep_whip", 7, p -> { });
-        shot("16h_sweep_through", 6, p -> { });
-        pose("17_curling", 1, "curl", 20, 8, 3, 7);
-        pose("18_wheel", 1, "curl", 52, 8, 3, 5);
-        pose("19_wheel_toppled", 1, "topple", 30, 7, 4.5, 6);
-        pose("20_blind", 2, "unfurl", 74, 7, 3, 9);
-        pose("21_lodged_heart_open", 2, "lodged", 30, 6, 2.6, 8);
-        pose("22_pounce_ready", 2, "pounce", 22, 8, 3, 7);
-        pose("23_falling_apart", 2, "death", 75, 8, 3, 8);
-        smeltcoil();
-    }
-
     private static IGoByJake.forlornfossil.smeltcoil.Smeltcoil coil;
 
     private static Vec3 s(double x, double y, double z) {
@@ -252,7 +112,6 @@ public final class Demo {
     }
 
     private static BossMove<?> coilMove(String id) {
-        FossilBoss keep = boss;
         try {
             var f = IGoByJake.forlornfossil.boss.PhasedBoss.class.getDeclaredField("moves");
             f.setAccessible(true);
@@ -260,12 +119,11 @@ public final class Demo {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
-        throw new IllegalStateException(id + keep);
+        throw new IllegalStateException(id);
     }
 
     private static void smeltcoil() {
         shot("30_shelf", 120, p -> {
-            if (boss != null) boss.discard();
             p.setGameMode(GameType.SPECTATOR);
             look(p, s(0, 14, 34), s(0, 0, 0));
         });
@@ -388,26 +246,5 @@ public final class Demo {
         act("73_waltz", "waltz", k(2, 0, 12), k(-10, 12, 10), k(0, 0.5, 4), 20, 8, 8);
         act("74_collapse", "collapse", k(0, 0, 9), k(-6, 6, -7), mid, 50, 6, 1);
         act("75_death", "death", k(0, 0, 9), k(-6, 5, 8), mid, 60, 26, 3);
-    }
-
-    private static void rest(int ticks) {
-        try {
-            var f = IGoByJake.forlornfossil.boss.PhasedBoss.class.getDeclaredField("rest");
-            f.setAccessible(true);
-            f.setInt(boss, ticks);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /** One hit on the lowered mask, without anyone riding. */
-    private static void ram(FossilBoss b) {
-        try {
-            var m = IGoByJake.forlornfossil.boss.PhasedBoss.class.getDeclaredMethod("hitBy", LivingEntity.class);
-            m.setAccessible(true);
-            m.invoke(b, b);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

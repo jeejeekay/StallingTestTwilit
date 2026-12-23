@@ -176,7 +176,7 @@ final class FossilMoves {
         @Override
         public void windup(int t) {
             if (far() > 4.8) boss.run(prey(), t < 8 ? 0.34 : 0.24, 5.5);
-            else boss.turnTo(prey(), 4.5);
+            else boss.turnTo(prey(), 4.5F);
             boss.lookAt = prey();
             if (t == 6) boss.say(SoundEvents.RAVAGER_AMBIENT, 3F, 0.45F);
         }

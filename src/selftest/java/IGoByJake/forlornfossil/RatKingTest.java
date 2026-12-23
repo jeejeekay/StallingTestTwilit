@@ -1,406 +1,281 @@
 package IGoByJake.forlornfossil;
 
-import IGoByJake.forlornfossil.block.CairnBlock;
-import IGoByJake.forlornfossil.boss.BossMove;
-import IGoByJake.forlornfossil.boss.PhasedBoss;
-import IGoByJake.forlornfossil.cairnfang.Cairnfang;
-import IGoByJake.forlornfossil.cairnfang.Cairnling;
-import IGoByJake.forlornfossil.cairnfang.Gait;
-import IGoByJake.forlornfossil.cairnfang.Hide;
-import IGoByJake.forlornfossil.cairnfang.StoneTooth;
-import IGoByJake.forlornfossil.cairnfang.ThrownFang;
-import IGoByJake.forlornfossil.world.DenPlan;
+import IGoByJake.forlornfossil.block.HoardBlock;
+import IGoByJake.forlornfossil.entity.GroundSpike;
+import IGoByJake.forlornfossil.rat.Hide;
+import IGoByJake.forlornfossil.rat.RatKing;
+import IGoByJake.forlornfossil.rat.SculkRat;
+import IGoByJake.forlornfossil.world.Arenas;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Set;
-import java.util.TreeSet;
 
 import static IGoByJake.forlornfossil.SelfTest.check;
-import static IGoByJake.forlornfossil.SelfTest.step;
 
-/** Build-only: the fight with Cairnfang. */
-public final class CairnfangTest {
-    public static final BlockPos DEN = new BlockPos(8, -30, 1208);
-    private static final Set<String> MOVES = new TreeSet<>();
-    private static final Vec3[] PAW = new Vec3[Gait.LEGS];
-    private static final boolean[] DOWN = new boolean[Gait.LEGS];
-    static Cairnfang beast;
-    private static IronGolem prey;
-    private static double slid, bent, travelled, turned, twirl;
-    private static int steps, count, jumped;
-    private static float was, faced;
-    private static Vec3 stood = Vec3.ZERO;
+/** Build-only: the Sculk Rat King, in war and in peace. */
+public final class RatKingTest {
+    public static final Fight<RatKing> F = new Fight<>("rat king", RatKing.class, Arenas.WARREN, 1208);
+    private static final int[][] HOARDS = {{13, 0}, {6, -11}, {-7, -11}, {-13, 0}, {-7, 11}, {7, 11}};
+    private static BlockPos cheese;
 
-    private CairnfangTest() {
+    private RatKingTest() {
     }
 
-    private static AABB den() {
-        return new AABB(DEN).inflate(40);
-    }
-
-    private static Vec3 d(double x, double z) {
-        return Vec3.atBottomCenterOf(DEN).add(x, 0, z);
-    }
-
-    /** So many degrees round from its nose (to its right), so far off. */
-    private static Vec3 round(double degrees, double far) {
-        return beast.position().add(Gait.forward(beast.getYRot() + degrees).scale(far));
-    }
-
-    private static void bait(Vec3 at) {
-        if (prey == null || prey.isRemoved()) {
-            prey = EntityType.IRON_GOLEM.create(SelfTest.level);
-            prey.setNoAi(true);
-            prey.moveTo(at.x, at.y, at.z);
-            SelfTest.level.addFreshEntity(prey);
-        }
-        prey.removeAllEffects();
-        prey.setHealth(prey.getMaxHealth());
-        prey.invulnerableTime = 0;
-        prey.setDeltaMovement(Vec3.ZERO);
-        prey.moveTo(at.x, at.y, at.z);
-        if (beast != null) beast.setTarget(prey);
-    }
-
-    private static void place(double x, double z, float yaw) {
-        beast.endMove();
-        Vec3 p = d(x, z);
-        beast.moveTo(p.x, p.y, p.z);
-        beast.face(yaw);
-        beast.setDeltaMovement(Vec3.ZERO);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static void make(String id) {
-        try {
-            var f = PhasedBoss.class.getDeclaredField("moves");
-            f.setAccessible(true);
-            for (BossMove<?> m : (List<BossMove<?>>) f.get(beast)) if (m.id.equals(id)) {
-                beast.startMove(m);
-                return;
-            }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-        throw new IllegalStateException("no move " + id);
-    }
-
-    private static boolean during(String id, int stage) {
-        return beast.doing(id) && beast.stage().ordinal() == stage;
-    }
-
-    private static boolean blow(float amount) {
-        beast.invulnerableTime = 0;
-        return beast.hurt(SelfTest.level.damageSources().mobAttack(prey), amount);
-    }
-
-    private static List<Cairnling> loose() {
-        return SelfTest.level.getEntitiesOfClass(Cairnling.class, den(), Entity::isAlive);
+    private static List<SculkRat> loose() {
+        return F.around(SculkRat.class);
     }
 
     private static BlockPos lit() {
-        for (int[] c : DenPlan.CAIRNS) {
-            BlockPos p = DEN.offset(c[0], 2, c[1]);
+        for (int[] c : HOARDS) {
+            BlockPos p = F.centre.offset(c[0], 2, c[1]);
             var s = SelfTest.level.getBlockState(p);
-            if (s.is(ForlornFossil.CAIRN.get()) && s.getValue(CairnBlock.EMBER)) return p;
+            if (s.is(ForlornFossil.RAT_HOARD.get()) && s.getValue(HoardBlock.ECHO)) return p;
         }
         return null;
     }
 
     private static int standing() {
         int n = 0;
-        for (int[] c : DenPlan.CAIRNS) if (SelfTest.level.getBlockState(DEN.offset(c[0], 2, c[1])).is(ForlornFossil.CAIRN.get())) n++;
+        for (int[] c : HOARDS) if (SelfTest.level.getBlockState(F.centre.offset(c[0], 2, c[1])).is(ForlornFossil.RAT_HOARD.get())) n++;
         return n;
     }
 
-    private static void slay(Cairnling k) {
+    private static void slay(SculkRat k) {
         k.invulnerableTime = 0;
-        k.hurt(SelfTest.level.damageSources().mobAttack(prey), 100);
-    }
-
-    static String state() {
-        return beast == null ? "" : "; cairnfang " + beast.position() + " yaw " + beast.getYRot() + " phase " + beast.phaseIndex() + " health " + beast.getHealth() + " wears " + beast.worn() + " fangs " + beast.fangs()
-                + " embers " + beast.embers() + " loose " + loose().stream().map(k -> k.seat() + ":" + k.state()).toList() + " move " + (beast.move() == null ? "none" : beast.move().id + " " + beast.stage() + " " + beast.stageTicks()) + " removed " + beast.isRemoved();
-    }
-
-    /** Every tick: paws that are down stay put; the back bends; it doesn't spin where it stands. */
-    static void watch() {
-        if (beast == null || beast.isRemoved()) return;
-        if (beast.move() != null) MOVES.add(beast.move().id);
-        if (beast.position().distanceTo(stood) > 2 || Math.abs(Mth.wrapDegrees(beast.getYRot() - faced)) > 30) jumped = 4;      // put there by a check, not walked
-        else if (jumped > 0) jumped--;
-        boolean moved = jumped > 0;
-        for (Gait.Leg leg : beast.gait.legs) {
-            int i = leg.index;
-            if (PAW[i] != null && DOWN[i] && leg.down && !moved) slid = Math.max(slid, PAW[i].distanceTo(leg.foot));
-            if (PAW[i] != null && !DOWN[i] && leg.down) steps++;
-            PAW[i] = leg.foot;
-            DOWN[i] = leg.down;
-        }
-        if (!moved) {
-            bent = Math.max(bent, Math.abs(beast.gait.bendOfBack()));
-            travelled += beast.position().subtract(stood).horizontalDistance();
-            double by = Math.abs(Mth.wrapDegrees(beast.getYRot() - faced));
-            turned += by;
-            twirl = Math.max(twirl, by);
-        }
-        stood = beast.position();
-        faced = beast.getYRot();
+        k.hurt(SelfTest.level.damageSources().mobAttack(F.prey), 100);
     }
 
     static void steps() {
-        step("cairnfang: its den builds, with it asleep in a heap", 40, () -> {
-            int cx = DEN.getX() >> 4, cz = DEN.getZ() >> 4;
-            for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
-                SelfTest.level.setChunkForced(cx + x, cz + z, true);
-                SelfTest.level.getChunk(cx + x, cz + z);
-            }
-            check("cairnfang: den blocks", DenPlan.build(SelfTest.level, DEN) > 10000, "");
-        }, () -> {
-            List<Cairnfang> all = SelfTest.level.getEntitiesOfClass(Cairnfang.class, den());
-            if (all.isEmpty()) return false;
-            beast = all.get(0);
-            return beast.asleep() && beast.gait.ready() && beast.gait.now.chest.y < DEN.getY() + 1.1 && standing() == 6 && SelfTest.level.getBiome(DEN.above(2)).is(ForlornFossil.id("cairn_den"));
+        F.builds("sculk_warren");
+        F.generates("sculk_warren");
+        F.step("six hoards, and he lies low", 20, () -> { }, () -> standing() == 6 && F.boss.gait.ready() && F.boss.gait.now.chest.y < F.centre.getY() + 1.2);
+        F.step("keeps sleeping while you stay back", 30, () -> F.bait(F.d(0, 15)), () -> SelfTest.waited == 29 && F.boss.asleep());
+        F.step("wakes when you come close", 5, () -> F.bait(F.d(2, 7)), () -> !F.boss.asleep() && F.boss.doing("wake"));
+        F.step("stands up and shrieks", 110, () -> { }, () -> F.during("wake", 2) && F.boss.gait.now.chest.y > F.centre.getY() + 1.4);
+        F.step("a blow from behind lands on a rat, not on him", 0, () -> F.bait(F.round(170, 4)), () -> {
+            F.boss.endMove();
+            F.was = F.boss.getHealth();
+            return F.blow(8) && F.boss.getHealth() == F.was && F.boss.worn() == 12;
         });
-        step("cairnfang: keeps sleeping while you stay back", 30, () -> bait(d(0, 15)), () -> SelfTest.waited == 29 && beast.asleep());
-        step("cairnfang: wakes when you come close", 5, () -> bait(d(2, 7)), () -> !beast.asleep() && beast.doing("wake"));
-        step("cairnfang: stands up and howls", 110, () -> { }, () -> during("wake", 2) && beast.gait.now.chest.y > DEN.getY() + 1.8);
-        step("cairnfang: a blow from behind lands on a wolf, not on it", 0, () -> bait(round(170, 4)), () -> {
-            beast.endMove();
-            was = beast.getHealth();
-            return blow(8) && beast.getHealth() == was && beast.worn() == 12;
+        F.step("and in the end shakes that rat off", 30, () -> { }, () -> {
+            F.bait(F.round(170, 4));
+            if (F.boss.worn() == 12) F.blow(8);
+            return F.boss.worn() == 11 && loose().size() == 1 && F.boss.getHealth() == F.was;
         });
-        step("cairnfang: and in the end shakes that wolf off", 30, () -> { }, () -> {
-            bait(round(170, 4));
-            if (beast.worn() == 12) blow(8);
-            return beast.worn() == 11 && loose().size() == 1 && beast.getHealth() == was;
+        F.step("from the front his teeth turn blows aside", 12, () -> {
+            F.place(0, 0, 0);
+            F.make("furrow");
+            F.count = F.boss.worn();
+            F.bait(F.round(0, 5));
+        }, () -> SelfTest.waited > 8 && !F.blow(60) && F.boss.worn() == F.count);
+        F.step("a killed rat leaves its echo in a hoard", 10, () -> loose().forEach(RatKingTest::slay), () -> F.boss.echoes() == 1 && lit() != null);
+        F.step("shrieks it up again", 70, () -> {
+            F.bait(F.round(0, 9));
+            F.make("shriek");
+        }, () -> loose().size() == 1 && F.boss.echoes() == 0 && lit() == null);
+        F.step("a loose rat climbs back on", 700, () -> { }, () -> {
+            F.bait(F.d(0, 14));
+            if (SelfTest.waited % 200 == 0) F.place(0, 0, 0);
+            return F.boss.worn() == 12 && loose().isEmpty();
         });
-        step("cairnfang: from the front its fangs turn blows aside", 12, () -> {
-            place(0, 0, 0);
-            make("furrow");
-            count = beast.worn();
-            bait(round(0, 5));
-        }, () -> SelfTest.waited > 8 && !blow(60) && beast.worn() == count);
-        step("cairnfang: a killed wolf leaves its ember in a cairn", 10, () -> loose().forEach(CairnfangTest::slay), () -> beast.embers() == 1 && lit() != null);
-        step("cairnfang: howls it up again", 70, () -> {
-            bait(round(0, 9));
-            make("howl");
-        }, () -> loose().size() == 1 && beast.embers() == 0 && lit() == null);
-        step("cairnfang: a loose wolf climbs back on", 700, () -> { }, () -> {
-            bait(d(0, 14));
-            if (SelfTest.waited % 200 == 0) place(0, 0, 0);
-            return beast.worn() == 12 && loose().isEmpty();
-        });
-        step("cairnfang: an ember put out stays out", 30, () -> {
-            bait(round(170, 4));
-            for (int i = 0; i < 40 && beast.worn() == 12; i++) {
+        F.step("an echo stilled stays still", 30, () -> {
+            F.bait(F.round(170, 4));
+            for (int i = 0; i < 40 && F.boss.worn() == 12; i++) {
                 unpry();
-                blow(16);
+                F.blow(16);
             }
-            loose().forEach(CairnfangTest::slay);
+            loose().forEach(RatKingTest::slay);
             BlockPos p = lit();
             if (p != null) SelfTest.level.getBlockState(p).attack(SelfTest.level, p, net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(SelfTest.level));
-        }, () -> SelfTest.waited > 8 && beast.worn() == 11 && beast.embers() == 0 && lit() == null);
-        step("cairnfang: leaps onto where you stood", 60, () -> {
-            place(0, -6, 0);
-            bait(d(0, 4));
-            was = 0;
-            make("leap");
+        }, () -> SelfTest.waited > 8 && F.boss.worn() == 11 && F.boss.echoes() == 0 && lit() == null);
+        F.step("leaps onto where you stood", 60, () -> {
+            F.place(0, -6, 0);
+            F.bait(F.d(0, 4));
+            F.was = 0;
+            F.make("leap");
         }, () -> {
-            was = Math.max(was, (float) (beast.getY() - DEN.getY()));
-            return during("leap", 2) && beast.stageTicks() > 2 && was > 1.8 && beast.position().distanceTo(d(0, 4)) < 3.5 && !beast.noPhysics && !beast.isNoGravity() && prey.getHealth() < prey.getMaxHealth();
+            F.was = Math.max(F.was, (float) (F.boss.getY() - F.centre.getY()));
+            return F.during("leap", 2) && F.boss.stageTicks() > 2 && F.was > 1.8 && F.boss.position().distanceTo(F.d(0, 4)) < 3.5 && !F.boss.noPhysics && !F.boss.isNoGravity() && F.prey.getHealth() < F.prey.getMaxHealth();
         });
-        step("cairnfang: rakes what is in front of it", 45, () -> {
-            place(0, 0, 0);
-            bait(d(0, 4.4));
-            make("rake");
-        }, () -> prey.getHealth() < prey.getMaxHealth());
-        step("cairnfang: the wolves on its flank bite", 30, () -> {
-            place(0, 0, 0);
-            bait(d(2.0, 0.3));
-            make("snapside");
-        }, () -> prey.getHealth() < prey.getMaxHealth());
-        step("cairnfang: charges a cairn down and is stuck in it", 110, () -> {
-            place(0, 0, -90);
-            bait(d(17, 0));
-            count = beast.worn();
-            make("charge");
+        F.step("rakes what is in front of it", 45, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 4.4));
+            F.make("rake");
+        }, () -> F.prey.getHealth() < F.prey.getMaxHealth());
+        F.step("the rats on his flank bite", 30, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(2.0, 0.3));
+            F.make("snapside");
+        }, () -> F.prey.getHealth() < F.prey.getMaxHealth());
+        F.step("charges a hoard down and is stuck in it", 110, () -> {
+            F.place(0, 0, -90);
+            F.bait(F.d(17, 0));
+            F.count = F.boss.worn();
+            F.make("charge");
         }, () -> {
-            prey.setHealth(prey.getMaxHealth());
-            return during("lodged", 1) && standing() == 5 && beast.worn() <= count - 2 && beast.open();
+            F.prey.setHealth(F.prey.getMaxHealth());
+            return F.during("lodged", 1) && standing() == 5 && F.boss.worn() <= F.count - 2 && F.boss.open();
         });
-        step("cairnfang: stuck, a blow from the front gets through", 0, () -> {
-            bait(round(0, 5));
-            count = beast.worn();
+        F.step("stuck, a blow from the front gets through", 0, () -> {
+            F.bait(F.round(0, 5));
+            F.count = F.boss.worn();
         }, () -> {
             unpry();
-            return blow(20) && beast.worn() < count;
+            return F.blow(20) && F.boss.worn() < F.count;
         });
-        step("cairnfang: tears a row of stone out of the ground", 60, () -> {
+        F.step("tears a row of sculk out of the ground", 60, () -> {
             loose().forEach(Entity::discard);
-            place(0, 0, 0);
-            bait(d(0, 8));
-            make("furrow");
-        }, () -> SelfTest.level.getEntitiesOfClass(StoneTooth.class, den()).size() >= 9);
-        step("cairnfang: the row hurts", 40, () -> { }, () -> prey.getHealth() < prey.getMaxHealth());
-        step("cairnfang: where it is bare, it bleeds, and sheds at two thirds", 400, () -> { }, () -> {
-            bait(round(180, 4));
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 8));
+            F.make("furrow");
+        }, () -> SelfTest.level.getEntitiesOfClass(GroundSpike.class, F.room()).size() >= 9);
+        F.step("the row hurts", 40, () -> { }, () -> F.prey.getHealth() < F.prey.getMaxHealth());
+        F.step("where it is bare, it bleeds, and sheds at two thirds", 400, () -> { }, () -> {
+            F.bait(F.round(180, 4));
             unpry();
-            blow(18);
-            return beast.phaseIndex() == 1 && during("shed", 1);
+            F.blow(18);
+            return F.boss.phaseIndex() == 1 && F.during("shed", 1);
         });
-        step("cairnfang: eats an ember and grows its hide again", 260, () -> {
-            loose().forEach(CairnfangTest::slay);
-            bait(d(0, 0));
-            place(0, -3, 0);
-            count = beast.worn();
-            was = beast.getHealth();
-            check("cairnfang: embers for it", beast.embers() > 0, "" + beast.embers());
-            make("gnaw");
+        F.step("eats an echo and grows his hide again", 260, () -> {
+            loose().forEach(RatKingTest::slay);
+            F.bait(F.d(0, 0));
+            F.place(0, -3, 0);
+            F.count = F.boss.worn();
+            F.was = F.boss.getHealth();
+            check("rat king: echoes for him", F.boss.echoes() > 0, "" + F.boss.echoes());
+            F.make("gnaw");
         }, () -> {
-            bait(d(0, 0));
-            return beast.getHealth() > was && beast.worn() > count;
+            F.bait(F.d(0, 0));
+            return F.boss.getHealth() > F.was && F.boss.worn() > F.count;
         });
-        step("cairnfang: hurt while it eats, it loses its meal", 260, () -> {
-            check("cairnfang: another ember", beast.embers() > 0, "" + beast.embers());
-            make("gnaw");
+        F.step("hurt while it eats, it loses its meal", 260, () -> {
+            check("rat king: another echo", F.boss.echoes() > 0, "" + F.boss.echoes());
+            F.make("gnaw");
         }, () -> {
-            bait(round(180, 4));
-            if (during("gnaw", 1)) {
+            F.bait(F.round(180, 4));
+            if (F.during("gnaw", 1)) {
                 unpry();
-                blow(14);
+                F.blow(14);
             }
-            return beast.doing("stagger") && beast.open();
+            return F.boss.doing("stagger") && F.boss.open();
         });
-        step("cairnfang: scatters its whole hide as a pack", 60, () -> {
-            for (int[] c : DenPlan.CAIRNS) {
-                BlockPos p = DEN.offset(c[0], 2, c[1]);
-                if (SelfTest.level.getBlockState(p).is(ForlornFossil.CAIRN.get())) SelfTest.level.setBlockAndUpdate(p, ForlornFossil.CAIRN.get().defaultBlockState());
+        F.step("scatters its whole hide as a pack", 60, () -> {
+            for (int[] c : HOARDS) {
+                BlockPos p = F.centre.offset(c[0], 2, c[1]);
+                if (SelfTest.level.getBlockState(p).is(ForlornFossil.RAT_HOARD.get())) SelfTest.level.setBlockAndUpdate(p, ForlornFossil.RAT_HOARD.get().defaultBlockState());
             }
             loose().forEach(Entity::discard);
             wear(Hide.ALL);
-            bait(d(0, 0));
-            make("scatter");
-        }, () -> beast.worn() == 0 && loose().size() == 12);
-        step("cairnfang: and gathers it again", 520, () -> { }, () -> {
-            bait(d(0, 0));
-            return beast.worn() >= 9;
+            F.bait(F.d(0, 0));
+            F.make("scatter");
+        }, () -> F.boss.worn() == 0 && loose().size() == 12);
+        F.step("and gathers it again", 520, () -> { }, () -> {
+            F.bait(F.d(0, 0));
+            return F.boss.worn() >= 9;
         });
-        step("cairnfang: ran as bare bone the while", 0, () -> { }, () -> {
-            check("cairnfang: turning so far", true, String.format("%.0f degrees over %.0f blocks, %d steps, back bent up to %.0f, most in one tick %.1f", turned, travelled, steps, bent, twirl));
+        F.step("ran as a bare rat the while", 0, () -> { }, () -> {
+            check("rat king: turning so far", true, String.format("%.0f degrees over %.0f blocks, %d steps, back bent up to %.0f, most in one tick %.1f", turned, travelled, steps, bent, twirl));
             return bent > 18 && twirl < 19 && steps > 100;
         });
-        step("cairnfang: last third", 400, () -> { }, () -> {
-            bait(round(180, 4));
+        F.step("last third", 400, () -> { }, () -> {
+            F.bait(F.round(180, 4));
             unpry();
-            blow(30);
-            return beast.phaseIndex() == 2 && during("shed", 2);
+            F.blow(30);
+            return F.boss.phaseIndex() == 2 && F.during("shed", 2);
         });
-        step("cairnfang: throws a fang and it stands in the ground", 80, () -> {
+        F.step("screams in one line, through anyone in it", 80, () -> {
             loose().forEach(Entity::discard);
-            place(0, -8, 0);
-            bait(d(0, 3));
-            make("hurl");
-        }, () -> Integer.bitCount(beast.fangs()) == 1 && fang() != null && fang().state() == ThrownFang.STUCK);
-        step("cairnfang: broken there, it is gone for good", 10, () -> {
-            bait(d(9, 9));
-            for (int i = 0; i < 6 && fang() != null; i++) fang().hurt(SelfTest.level.damageSources().mobAttack(prey), 8);
-        }, () -> beast.doing("stagger") && Integer.bitCount(beast.fangs()) == 1 && fang() == null);
-        step("cairnfang: crosses four times, then has to breathe", 160, () -> {
-            place(0, -8, 0);
+            F.place(0, -8, 0);
+            F.bait(F.d(0, 3));
+            F.make("scream");
+        }, () -> F.during("scream", 1) && Fight.hurt(F.prey));
+        F.step("but not through a hoard", 80, () -> {
+            F.place(0, 0, -90);
+            F.bait(F.d(17, 0));
+            SelfTest.level.setBlockAndUpdate(F.centre.offset(13, 1, 0), net.minecraft.world.level.block.Blocks.SCULK.defaultBlockState());
+            F.make("scream");
+        }, () -> F.during("scream", 2) && !Fight.hurt(F.prey) && standing() < 6);
+        F.step("lashes its tail at whoever is behind", 40, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(1, -4.5));
+            F.make("lash");
+        }, () -> Fight.hurt(F.prey));
+        F.step("he goes for the last place he heard you", 60, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 9));
+            Fight.set(RatKing.class, F.boss, "heard", F.d(9, 0));
+            F.prey.setShiftKeyDown(true);
+            F.make("leap");
+        }, () -> F.during("leap", 2) && F.boss.position().distanceTo(F.d(9, 0)) < 4);
+        F.step("(on your feet again)", 0, () -> F.prey.setShiftKeyDown(false), () -> true);
+        F.step("crosses four times, then has to breathe", 160, () -> {
+            F.place(0, -8, 0);
             travelled = 0;
-            make("crosscut");
+            F.make("crosscut");
         }, () -> {
-            bait(d(0, 0));
-            return during("crosscut", 2) && beast.open() && travelled > 12;
+            F.bait(F.d(0, 0));
+            return F.during("crosscut", 2) && F.boss.open() && travelled > 12;
         });
-        step("cairnfang: it can be killed", 500, () -> { }, () -> {
-            bait(round(180, 4));
-            unpry();
-            if (!beast.dying()) blow(40);
-            return beast.dying() && beast.doing("death");
-        });
-        step("cairnfang: lies down, leaves a fang, and the cairns stand again", 200, () -> { }, () -> beast.isRemoved() && loose().isEmpty() && standing() == 6
-                && !SelfTest.level.getEntitiesOfClass(ItemEntity.class, den(), e -> e.getItem().is(ForlornFossil.STONE_FANG.get())).isEmpty());
-        step("cairnfang: a paw that is down never slid", 0, () -> { }, () -> {
-            check("cairnfang: worst slide", true, "" + slid);
-            return slid < 1.0E-6;
-        });
-        step("cairnfang: moves seen", 0, () -> { }, () -> {
-            check("list of the beast's moves", true, String.join(" ", MOVES));
-            return MOVES.containsAll(List.of("wake", "leap", "rake", "charge", "lodged", "furrow", "snapside", "howl", "scatter", "gnaw", "hurl", "crosscut", "stagger", "shed", "death"));
-        });
-        step("cairnfang: chooses for itself, all through the fight", 2300, () -> {
-            DenPlan.build(SelfTest.level, DEN);
-            beast = SelfTest.level.getEntitiesOfClass(Cairnfang.class, den()).get(0);
-            MOVES.clear();
-            turned = travelled = bent = twirl = 0;
-            bait(d(0, 6));
-            beast.rouse();
+        F.everyMove(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 4200);
+        F.dies(180, 4, 40, 900, ForlornFossil.ECHO_TOOTH.get(), () -> loose().isEmpty() && standing() == 6);
+        F.footing(18, 19);
+        F.chooses(2300, 9, 9, 80);
+        F.settles(() -> F.boss.worn() == 12 && standing() == 6 && loose().isEmpty());
+        F.step("cheese: with a fight on, he stops at once and strolls over", 420, () -> {
+            F.bait(F.d(0, 6));
+            F.boss.rouse();
         }, () -> {
-            double a = SelfTest.waited * 0.013, r = 7 + 5 * Math.sin(SelfTest.waited * 0.021);
-            bait(d(Math.cos(a) * r, Math.sin(a) * r));
-            if (SelfTest.waited % 25 == 0) blow(9);
-            if (beast.getHealth() < 80) beast.setHealth(110);                       // it is meant to live through this one
-            if (SelfTest.waited % 60 == 0 && !loose().isEmpty()) slay(loose().get(0));
-            if (SelfTest.waited == 700 || SelfTest.waited == 1400) beast.setPhase(beast.phaseIndex() + 1);
-            return SelfTest.waited >= 2200;
+            if (F.boss.doing("wake") || cheese == null && F.boss.move() == null) return false;
+            if (cheese == null) {
+                F.blow(30);
+                cheese = F.centre.offset(8, 0, -7);
+                SelfTest.level.setBlockAndUpdate(cheese, net.minecraft.world.level.block.Blocks.HONEYCOMB_BLOCK.defaultBlockState());
+                SelfTest.level.setBlockAndUpdate(cheese, cheeseBlock());
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent(net.minecraftforge.common.util.BlockSnapshot.create(SelfTest.level.dimension(), SelfTest.level, cheese), SelfTest.level.getBlockState(cheese.below()), F.prey));
+                check("rat king: the fight is over that very moment", F.boss.friend() && F.boss.doing("sniff"), "" + F.boss.friend());
+            }
+            return F.boss.doing("eat");
         });
-        step("cairnfang: its own choices", 0, () -> { }, () -> {
-            check("chosen by the beast", true, String.join(" ", MOVES) + String.format("; %.0f degrees over %.0f blocks, back bent up to %.0f, most in one tick %.1f", turned, travelled, bent, twirl));
-            return MOVES.size() >= 9 && beast.position().subtract(d(0, 0)).horizontalDistance() < Cairnfang.ARENA + 2 && beast.getY() > DEN.getY() - 0.5;
+        F.step("eats it, and is your friend", 200, () -> { }, () -> F.boss.friend() && F.boss.move() == null && SelfTest.level.getBlockState(cheese).isAir());
+        F.step("nothing you do hurts him now, and he does not hurt you", 300, () -> F.prey.setHealth(F.prey.getMaxHealth()), () -> {
+            if (SelfTest.waited % 40 == 0) F.blow(30);
+            return SelfTest.waited > 280 && F.boss.getHealth() == F.boss.getMaxHealth() && !Fight.hurt(F.prey) && F.boss.move() == null;
         });
-        step("cairnfang: left alone, it goes home, heals and sleeps", 330, () -> {
-            prey.discard();
-            prey = null;
-        }, () -> beast.asleep() && beast.getHealth() == beast.getMaxHealth() && beast.worn() == 12 && beast.fangs() == 3 && standing() == 6 && loose().isEmpty() && beast.position().distanceTo(d(0, 0)) < 1);
+        F.step("he keeps shop: diamonds for echo shards and moon things", 0, () -> { }, () -> {
+            var all = F.boss.getOffers();
+            check("rat king: trades", true, all.stream().map(o -> o.getBaseCostA() + " -> " + o.getResult()).toList().toString());
+            return all.size() >= 10 && all.stream().allMatch(o -> o.getBaseCostA().is(net.minecraft.world.item.Items.DIAMOND)) && all.stream().anyMatch(o -> o.getResult().is(net.minecraft.world.item.Items.ECHO_SHARD))
+                    && all.stream().anyMatch(o -> net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(o.getResult().getItem()).getNamespace().equals("ad_astra"));
+        });
+        F.step("saved and loaded, he is still a friend", 0, () -> { }, () -> {
+            var tag = new net.minecraft.nbt.CompoundTag();
+            F.boss.addAdditionalSaveData(tag);
+            RatKing again = ForlornFossil.RAT_KING.get().create(SelfTest.level);
+            again.readAdditionalSaveData(tag);
+            return again.friend() && !again.asleep();
+        });
     }
 
-    private static ThrownFang fang() {
-        List<ThrownFang> all = SelfTest.level.getEntitiesOfClass(ThrownFang.class, den(), Entity::isAlive);
-        return all.isEmpty() ? null : all.get(0);
-    }
-
-    private static void set(String field, Object value) {
-        try {
-            var f = Cairnfang.class.getDeclaredField(field);
-            f.setAccessible(true);
-            f.set(beast, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+    private static net.minecraft.world.level.block.state.BlockState cheeseBlock() {
+        var id = new net.minecraft.resources.ResourceLocation("ad_astra", "cheese_block");
+        var b = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(id);
+        check("rat king: Ad Astra's cheese is cheese to him", b != null && b.defaultBlockState().is(ForlornFossil.RAT_KING_CHEESE), "" + b);
+        return b.defaultBlockState();
     }
 
     /** The next blow counts at once. */
     private static void unpry() {
-        set("pryWait", 0);
+        Fight.set(RatKing.class, F.boss, "pryWait", 0);
     }
 
     @SuppressWarnings("unchecked")
-    static void wear(Cairnfang b, int bits) {
-        try {
-            var f = Cairnfang.class.getDeclaredField("BOUND");
-            f.setAccessible(true);
-            b.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Integer>) f.get(null), bits);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+    public static void dress(RatKing b, int bits) {
+        b.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Integer>) Fight.get(RatKing.class, null, "BOUND"), bits);
     }
 
     private static void wear(int bits) {
-        wear(beast, bits);
-    }
-
-    /** For the pictures. */
-    public static void dress(Cairnfang b, int bits) {
-        wear(b, bits);
+        dress(F.boss, bits);
     }
 }

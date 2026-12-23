@@ -32,7 +32,7 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
       - name: Build (compile + jar)
-        run: bash .github/scripts/gradle-run.sh build build
+        run: bash .github/scripts/gradle-run.sh build build selftestClasses
       - name: Tests are not in the released jar
         run: |
           unzip -l build/libs/*.jar > "$OUT/jar-contents.txt"

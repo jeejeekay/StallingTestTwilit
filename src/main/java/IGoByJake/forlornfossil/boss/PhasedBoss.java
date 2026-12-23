@@ -82,6 +82,11 @@ public abstract class PhasedBoss extends Monster {
                 .add(Attributes.FOLLOW_RANGE, 48).add(Attributes.ATTACK_DAMAGE, 8).add(Attributes.ARMOR, 10);
     }
 
+    /** Its health bar's colour; yellow unless it says so. */
+    protected final void barColour(BossEvent.BossBarColor colour) {
+        bar.setColor(colour);
+    }
+
     // ------------------------------------------------------------------ what a boss is made of
 
     /** The phases in order. Called once. */

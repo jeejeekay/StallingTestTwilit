@@ -1,0 +1,93 @@
+package IGoByJake.forlornfossil.client;
+
+import IGoByJake.forlornfossil.Fight;
+import IGoByJake.forlornfossil.ForlornFossil;
+import IGoByJake.forlornfossil.boss.BeastBoss;
+import IGoByJake.forlornfossil.boss.PhasedBoss;
+import IGoByJake.forlornfossil.world.Arena;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.function.Consumer;
+
+/** Build-only: one boss in its arena, put through its moves for the camera. */
+public class Stage<T extends PhasedBoss> {
+    public final String tag;
+    public final Arena arena;
+    public final BlockPos centre;
+    private final Class<T> kind;
+    public T boss;
+    public IronGolem bait;
+
+    public Stage(String tag, Fight<T> fight) {
+        this.tag = tag;
+        arena = fight.arena;
+        centre = fight.centre;
+        kind = fight.kind;
+    }
+
+    public Vec3 d(double x, double y, double z) {
+        return Vec3.atBottomCenterOf(centre).add(x, y, z);
+    }
+
+    /** The place from above and from inside, and it asleep, then waking: shots 0 to 3. */
+    public void open(Vec3 above, Vec3 inside, Vec3 asleep, int wakes) {
+        Demo.shot(tag + "_00_place", 130, p -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.serverLevel().setDayTime(6000);
+            arena.build(p.serverLevel(), centre);
+            Demo.look(p, above, d(0, 1.5, 0));
+        });
+        Demo.shot(tag + "_01_inside", 40, p -> Demo.look(p, inside, d(0, 2, 0)));
+        Demo.shot(tag + "_02_asleep", 40, p -> Demo.look(p, asleep, d(0, 0.8, 0)));
+        Demo.shot(tag + "_03_wakes_0", 24, p -> {
+            boss = p.serverLevel().getEntitiesOfClass(kind, box()).get(0);
+            bait = EntityType.IRON_GOLEM.create(p.level());
+            bait.setNoAi(true);
+            bait.setInvulnerable(true);
+            bait.setInvisible(true);
+            bait.moveTo(d(0, 0, 8));
+            p.level().addFreshEntity(bait);
+            boss.setTarget(bait);
+            if (boss instanceof BeastBoss b) b.rouse();
+            Demo.look(p, asleep.add(asleep.subtract(d(0, 0, 0)).normalize().scale(2)).add(0, 1, 0), d(0, 1.6, 0.5));
+        });
+        for (int i = 1; i <= wakes; i++) Demo.shot(tag + "_03_wakes_" + i, 16, p -> { });
+    }
+
+    private AABB box() {
+        return AABB.ofSize(d(0, 0, 0), arena.out * 2 + 20, 90, arena.out * 2 + 20);
+    }
+
+    /** In the middle facing south, in this phase, prey at this place, starting this move; then so many pictures, so far apart. */
+    public void act(String name, int phase, String move, Consumer<T> dress, Vec3 prey, Vec3 from, Vec3 to, int first, int apart, int count) {
+        Demo.shot(tag + "_" + name + "_0", first, p -> {
+            boss.endMove();
+            p.serverLevel().getEntitiesOfClass(Entity.class, box(), e -> e != boss && e != bait && ForgeRegistries.ENTITY_TYPES.getKey(e.getType()).getNamespace().equals(ForlornFossil.MODID)).forEach(Entity::discard);
+            if (phase >= 0 && boss.phaseIndex() != phase) boss.setPhase(phase);
+            boss.endMove();
+            Vec3 m = d(0, 0, 0);
+            boss.moveTo(m.x, m.y, m.z);
+            boss.setDeltaMovement(Vec3.ZERO);
+            boss.face(0);
+            boss.setHealth(boss.getMaxHealth());
+            if (dress != null) dress.accept(boss);
+            bait.moveTo(prey);
+            boss.setTarget(bait);
+            if (!move.isEmpty()) Fight.start(boss, move);
+            Demo.look(p, from, to);
+        });
+        for (int i = 1; i < count; i++) Demo.shot(tag + "_" + name + "_" + i, apart, p -> { });
+    }
+
+    public void then(String name, int wait, Consumer<ServerPlayer> what) {
+        Demo.shot(tag + "_" + name, wait, what);
+    }
+}
