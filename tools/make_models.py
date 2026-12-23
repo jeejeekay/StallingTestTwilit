@@ -3,6 +3,7 @@ import os, sys
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 from modelkit import Model
+import bestiary
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 TEX = os.path.join(ROOT, 'src/main/resources/assets/forlornfossil/textures/entity')
 JAVA = os.path.join(ROOT, 'src/main/java/IGoByJake/forlornfossil/client/model')
@@ -303,7 +304,7 @@ if __name__ == '__main__':
     for fn, cls in ((triceratops, 'FossilGeometry'), (face_pieces, 'FacePieceGeometry'), (herd_beast, 'HerdBeastGeometry'), (rib_spike, 'RibSpikeGeometry'),
                     (smelt_head, 'SmeltHeadGeometry'), (smelt_segment, 'SmeltSegmentGeometry'), (smelt_tail, 'SmeltTailGeometry'),
                     (rat_king, 'RatKingGeometry'), (sculk_rat, 'SculkRatGeometry'), (sculk_spur, 'SculkSpurGeometry'),
-                    (cratersting, 'CraterstingGeometry'), (star_spike, 'StarSpikeGeometry'), (star_seed, 'StarSeedGeometry'), (star_mite, 'StarMiteGeometry')):
+                    (cratersting, 'CraterstingGeometry'), (star_spike, 'StarSpikeGeometry'), (star_seed, 'StarSeedGeometry'), (star_mite, 'StarMiteGeometry')) + tuple(bestiary.ALL.items()):
         m = fn(); m.pack(); tex, glow = m.paint()
         tex.save(f'{TEX}/{m.name}.png')
         if m.name not in ('face_pieces', 'rib_spike'): glow.save(f'{TEX}/{m.name}_glow.png')
@@ -312,7 +313,7 @@ if __name__ == '__main__':
                 a, g = m.paint(c); a.save(f'{TEX}/{m.name}_cracked{c}.png'); g.save(f'{TEX}/{m.name}_cracked{c}_glow.png')
         open(f'{JAVA}/{cls}.java', 'w').write(m.java('IGoByJake.forlornfossil.client.model', cls))
         print(m.name, 'texture rows used', m.used, 'of', m.size[1], 'cubes', sum(1 for _ in m.cubes()))
-        if fn in (cratersting, rat_king, triceratops): continue                # loose pieces: the game puts them together
+        if fn in (cratersting, rat_king, triceratops) or fn in bestiary.ALL: continue                # loose pieces: the game puts them together
         sc, ce = {'star_spike': (16, (0, 13, 0)), 'star_seed': (18, (0, 12, 0)), 'star_mite': (20, (0, 20, 0)), 'smeltcoil_head': (9, (0, 0, -4)), 'smeltcoil_segment': (11, (0, 0, 0)), 'smeltcoil_tail': (10, (0, 0, 6)),
                   'sculk_rat': (17, (0, 17, 1)), 'sculk_spur': (15, (0, 12, 0)), 'rib_spike': (13, (0, 10, 0)), 'herd_beast': (9, (0, 6, 0)), 'face_pieces': (8, (0, 10, 0))}[m.name]
         if fn is face_pieces: v = [m.render(tex, 30, 12, sc, (340, 560), center=ce, hide=[f'piece{k}' for k in range(5) if k != q]) for q in range(5)]

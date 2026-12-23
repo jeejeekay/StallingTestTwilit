@@ -1,5 +1,7 @@
 package IGoByJake.forlornfossil.world;
 
+import IGoByJake.forlornfossil.mars.StiltCanyon;
+
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -8,6 +10,7 @@ import java.util.Map;
 public final class Arenas {
     private static final Map<String, Arena> ALL = new LinkedHashMap<>();
     public static final Arena BONEYARD = add(new BoneyardPlan()), WARREN = add(new WarrenPlan());
+    public static final Arena CANYON = add(new StiltCanyon());
 
     private Arenas() {
     }

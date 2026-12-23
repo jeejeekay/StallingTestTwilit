@@ -1,0 +1,16 @@
+{
+  "type": "forlornfossil:arena",
+  "biomes": "#forlornfossil:has_structure/stilt_canyon",
+  "step": "surface_structures",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "terrain_adaptation": "none",
+  "arena": "canyon",
+  "where": "ground",
+  "depth": 0,
+  "tunnel": false
+}

@@ -7,11 +7,18 @@ import IGoByJake.forlornfossil.cratersting.Cratersting;
 import IGoByJake.forlornfossil.cratersting.StarMite;
 import IGoByJake.forlornfossil.cratersting.StarSeed;
 import IGoByJake.forlornfossil.cratersting.StarSpike;
+import IGoByJake.forlornfossil.entity.Critter;
+import IGoByJake.forlornfossil.entity.Field;
 import IGoByJake.forlornfossil.entity.GroundSpike;
+import IGoByJake.forlornfossil.entity.Hue;
+import IGoByJake.forlornfossil.entity.Prop;
+import IGoByJake.forlornfossil.entity.Ray;
+import IGoByJake.forlornfossil.entity.Shot;
 import IGoByJake.forlornfossil.fossil.FacePiece;
 import IGoByJake.forlornfossil.fossil.FossilBoss;
 import IGoByJake.forlornfossil.fossil.HerdBeast;
 import IGoByJake.forlornfossil.fossil.HerdHornItem;
+import IGoByJake.forlornfossil.mars.HoodooStrider;
 import IGoByJake.forlornfossil.rat.EchoToothItem;
 import IGoByJake.forlornfossil.rat.RatKing;
 import IGoByJake.forlornfossil.rat.RatTrades;
@@ -115,6 +122,16 @@ public final class ForlornFossil {
     /** And in the colours of sculk. */
     public static final RegistryObject<SimpleParticleType> SOUL_STREAK = PARTICLES.register("soul_streak", () -> new SimpleParticleType(true));
 
+    /** And in any colour at all. */
+    public static final RegistryObject<Hue.Type> HUE_STREAK = PARTICLES.register("hue_streak", Hue.Type::new);
+
+    // what any of them may throw, set alight, plant or bring along
+    public static final RegistryObject<EntityType<Shot>> SHOT = thing("shot", Shot::new, 0.6F, 0.6F, 1);
+    public static final RegistryObject<EntityType<Field>> FIELD = thing("field", Field::new, 0.5F, 0.5F, 2);
+    public static final RegistryObject<EntityType<Ray>> RAY = thing("ray", Ray::new, 0.5F, 0.5F, 1);
+    public static final RegistryObject<EntityType<Prop>> PROP = thing("prop", Prop::new, 1.5F, 1.5F, 3);
+    public static final RegistryObject<EntityType<Critter>> CRITTER = mob("critter", Critter::new, 0.7F, 0.7F);
+
     public static final RegistryObject<EntityType<FossilBoss>> FORLORN_FOSSIL = boss("forlorn_fossil", FossilBoss::new, 2.8F, 3.4F);
     public static final RegistryObject<EntityType<FacePiece>> FACE_PIECE = thing("face_piece", FacePiece::new, 1.5F, 2.2F, 1);
     public static final RegistryObject<EntityType<HerdBeast>> HERD_BEAST = thing("herd_beast", HerdBeast::new, 1.3F, 1.5F, 1);
@@ -122,6 +139,8 @@ public final class ForlornFossil {
     public static final RegistryObject<EntityType<GroundSpike>> GROUND_SPIKE = thing("ground_spike", GroundSpike::new, 0.9F, 1.8F, 20);
     public static final RegistryObject<EntityType<RatKing>> RAT_KING = boss("rat_king", RatKing::new, 2.4F, 2.6F);
     public static final RegistryObject<EntityType<SculkRat>> SCULK_RAT = mob("sculk_rat", SculkRat::new, 0.7F, 0.9F);
+
+    public static final RegistryObject<EntityType<HoodooStrider>> HOODOO_STRIDER = boss("hoodoo_strider", HoodooStrider::new, 2.2F, 2.4F);
 
     public static final RegistryObject<EntityType<Cratersting>> CRATERSTING = ENTITIES.register("cratersting", () ->
             EntityType.Builder.of(Cratersting::new, MobCategory.MONSTER).sized(3.0F, 2.8F)
@@ -148,6 +167,7 @@ public final class ForlornFossil {
     public static final RegistryObject<Item> ECHO_TOOTH = ITEMS.register("echo_tooth", () -> new EchoToothItem(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
     public static final RegistryObject<Item> RAT_KING_EGG = ITEMS.register("rat_king_spawn_egg", () -> new ForgeSpawnEggItem(RAT_KING, 0x2B2730, 0x29DFEB, new Item.Properties()));
     public static final RegistryObject<Item> SCULK_RAT_EGG = ITEMS.register("sculk_rat_spawn_egg", () -> new ForgeSpawnEggItem(SCULK_RAT, 0x3A3540, 0xB07C74, new Item.Properties()));
+    public static final RegistryObject<Item> HOODOO_STRIDER_EGG = egg("hoodoo_strider", HOODOO_STRIDER, 0xAD5A35, 0xF0DAB4);
     public static final RegistryObject<Item> CRATERSTING_EGG = ITEMS.register("cratersting_spawn_egg", () -> new ForgeSpawnEggItem(CRATERSTING, 0x5B5A69, 0xA18FFF, new Item.Properties()));
     public static final RegistryObject<Item> STAR_MITE_EGG = ITEMS.register("star_mite_spawn_egg", () -> new ForgeSpawnEggItem(STAR_MITE, 0x8B8A95, 0xD94C97, new Item.Properties()));
     public static final RegistryObject<Item> SMELTCOIL_EGG = ITEMS.register("smeltcoil_spawn_egg", () -> new ForgeSpawnEggItem(SMELTCOIL, 0x353035, 0xD0261C, new Item.Properties()));
@@ -178,6 +198,8 @@ public final class ForlornFossil {
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(FORLORN_FOSSIL.get(), FossilBoss.attributes().build());
         event.put(RAT_KING.get(), RatKing.attributes().build());
+        event.put(HOODOO_STRIDER.get(), HoodooStrider.attributes().build());
+        event.put(CRITTER.get(), Critter.attributes().build());
         event.put(SCULK_RAT.get(), SculkRat.attributes().build());
         event.put(SMELTCOIL.get(), Smeltcoil.attributes().build());
         event.put(CRATERSTING.get(), Cratersting.attributes().build());
@@ -216,6 +238,10 @@ public final class ForlornFossil {
     /** Something a boss throws, raises or leaves lying about. It is gone when the world is saved. */
     private static <T extends Entity> RegistryObject<EntityType<T>> thing(String name, EntityType.EntityFactory<T> make, float width, float height, int every) {
         return ENTITIES.register(name, () -> EntityType.Builder.of(make, MobCategory.MISC).sized(width, height).clientTrackingRange(8).updateInterval(every).noSave().fireImmune().build(name));
+    }
+
+    private static RegistryObject<Item> egg(String name, Supplier<? extends EntityType<? extends net.minecraft.world.entity.Mob>> of, int dark, int light) {
+        return ITEMS.register(name + "_spawn_egg", () -> new ForgeSpawnEggItem(of, dark, light, new Item.Properties()));
     }
 
     private static RegistryObject<Block> block(String name, Supplier<Block> make) {

@@ -35,7 +35,11 @@ public class BossPart extends PartEntity<PhasedBoss> {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return getParent().hurt(source, amount);
+        if (!(getParent() instanceof LairBoss boss)) return getParent().hurt(source, amount);
+        boss.struck = this;
+        boolean felt = boss.hurt(source, amount);
+        boss.struck = null;
+        return felt;
     }
 
     @Override

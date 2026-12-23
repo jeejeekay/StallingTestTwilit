@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "forlornfossil:critter",
+    "forlornfossil:hoodoo_strider",
     "forlornfossil:rat_king",
     "forlornfossil:sculk_rat",
     "forlornfossil:smeltcoil",

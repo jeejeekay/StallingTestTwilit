@@ -2,7 +2,7 @@ package IGoByJake.forlornfossil.client;
 
 import IGoByJake.forlornfossil.Fight;
 import IGoByJake.forlornfossil.ForlornFossil;
-import IGoByJake.forlornfossil.boss.BeastBoss;
+import IGoByJake.forlornfossil.boss.LairBoss;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
 import IGoByJake.forlornfossil.world.Arena;
 import net.minecraft.core.BlockPos;
@@ -57,7 +57,7 @@ public class Stage<T extends PhasedBoss> {
             bait.moveTo(d(0, 0, 8));
             p.level().addFreshEntity(bait);
             boss.setTarget(bait);
-            if (boss instanceof BeastBoss b) b.rouse();
+            if (boss instanceof LairBoss b) b.rouse();
             Demo.look(p, asleep.add(asleep.subtract(d(0, 0, 0)).normalize().scale(2)).add(0, 1, 0), d(0, 1.6, 0.5));
         });
         for (int i = 1; i <= wakes; i++) Demo.shot(tag + "_03_wakes_" + i, 16, p -> { });

@@ -48,7 +48,9 @@ for i, (name, how, tip) in ITEMS.items():
 
 # ------------------------------------------------------------------ creatures: name, English, has an egg
 CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('Smeltcoil', 1), 'cratersting': ('Cratersting', 1), 'star_mite': ('Star Mite', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
-             'slag_glob': ('Slag', 0), 'star_spike': ('Star Spike', 0), 'star_seed': ('Fallen Star', 0), 'face_piece': ('Shard of a Face', 0), 'herd_beast': ('One of the Herd', 0), 'ground_spike': ('Spike', 0)}
+             'hoodoo_strider': ('Hoodoo Strider', 1),
+             'slag_glob': ('Slag', 0), 'star_spike': ('Star Spike', 0), 'star_seed': ('Fallen Star', 0), 'face_piece': ('Shard of a Face', 0), 'herd_beast': ('One of the Herd', 0), 'ground_spike': ('Spike', 0),
+             'shot': ('Projectile', 0), 'field': ('Hazard', 0), 'ray': ('Beam', 0), 'prop': ('Thing', 0), 'critter': ('Small Fry', 0)}
 for i, (name, egg) in CREATURES.items():
     ENGLISH[f'entity.{M}.{i}'] = name
     if egg: put(f'{A}/models/item/{i}_spawn_egg.json', {'parent': 'item/template_spawn_egg'}); ENGLISH[f'item.{M}.{i}_spawn_egg'] = f'{name} Spawn Egg'
@@ -66,6 +68,7 @@ loot('smeltcoil', drop(f'{M}:weld_lens'), drop(f'{M}:cooled_slag', (16, 32)), dr
 loot('cratersting', drop(f'{M}:lodestar_sting'), drop(f'{M}:star_crystal', (10, 18)), drop('minecraft:amethyst_shard', (16, 32)), drop('minecraft:diamond', (2, 5)))
 loot('star_mite', drop('minecraft:amethyst_shard', (0, 1), more))
 loot('rat_king', drop(f'{M}:echo_tooth'), drop(f'{M}:rat_hoard', (2, 4)), drop('minecraft:echo_shard', (4, 8)), drop('minecraft:sculk', (12, 24)), drop('minecraft:diamond', (2, 5)))
+loot('hoodoo_strider', drop('minecraft:red_sandstone', (12, 24)), drop('minecraft:feather', (6, 12)), drop('minecraft:diamond', (3, 6)))
 loot('sculk_rat', drop('minecraft:sculk_vein', (0, 1), more))
 
 # ------------------------------------------------------------------ recipes
@@ -87,7 +90,7 @@ tag('minecraft/tags/blocks/mineable/pickaxe', [f'{M}:{b}' for b in ALL if b not 
 tag('minecraft/tags/blocks/mineable/shovel', [f'{M}:{b}' for b in SHOVEL])
 tag('minecraft/tags/blocks/mineable/hoe', [f'{M}:rat_hoard'])
 # Ad Astra: these are at home where there is no air
-SPACE = ['rat_king', 'sculk_rat', 'smeltcoil', 'cratersting', 'star_mite', 'forlorn_fossil']
+SPACE = ['critter', 'hoodoo_strider', 'rat_king', 'sculk_rat', 'smeltcoil', 'cratersting', 'star_mite', 'forlorn_fossil']
 for t in ('can_survive_in_space', 'lives_without_oxygen', 'can_survive_extreme_cold', 'can_survive_extreme_heat'): tag(f'ad_astra/tags/entity_types/{t}', [f'{M}:{e}' for e in SPACE])
 
 # ------------------------------------------------------------------ what the Rat King sells: an item more or less is one line in rat_king_trades/moon.json
@@ -108,6 +111,8 @@ ARENAS = {
                  dict(name='boneyard', biomes=['#minecraft:is_overworld'], where='buried', depth=52, tunnel=False, spacing=36, separation=14, salt=734120951)),
     'warren': ('sculk_warren', 'Sculk Warren', 'He is only asleep. They all are', air(0x0A1518, 0x0A1A1E, 0x1E5A5C, 0x061214, 0x2E5A52, 'warped_spore', 0.003, 'ambient.warped_forest.loop', 0.3),
                dict(name='sculk_warren', biomes=['?ad_astra:lunar_wastelands', '?quicreate:lunar_cratered_maria'], where='buried', depth=30, tunnel=True, spacing=22, separation=9, salt=518840273)),
+    'canyon': ('stilt_canyon', 'Stilt Canyon', 'One of those rocks has feathers', air(0xD89A6A, 0xC98A5C, 0x8A5A3C, 0x3A2014, 0xB07A48, 'white_ash', 0.004, None, 1.4),
+               dict(name='stilt_canyon', biomes=['?ad_astra:martian_canyon_creek', '?ad_astra:martian_wastelands'], where='ground', depth=0, tunnel=False, spacing=30, separation=12, salt=330912774)),
 }
 for a, (biome, name, says, look, gen) in ARENAS.items():
     put(f'{D}/worldgen/biome/{biome}.json', look); ENGLISH[f'biome.{M}.{biome}'] = name; ENGLISH[f'command.{M}.arena_{a}'] = f'Built the {name} (%s blocks). {says}'
@@ -117,7 +122,7 @@ for a, (biome, name, says, look, gen) in ARENAS.items():
         'terrain_adaptation': 'none', 'arena': a, 'where': gen['where'], 'depth': gen['depth'], 'tunnel': gen['tunnel']})
     put(f'{D}/worldgen/structure_set/{n}.json', {'structures': [{'structure': f'{M}:{n}', 'weight': 1}], 'placement': {'type': 'minecraft:random_spread', 'spacing': gen['spacing'], 'separation': gen['separation'], 'salt': gen['salt']}})
 
-for p in ('streak', 'star_streak', 'soul_streak'): put(f'{A}/particles/{p}.json', {'textures': [f'{M}:streak']})
+for p in ('streak', 'star_streak', 'soul_streak', 'hue_streak'): put(f'{A}/particles/{p}.json', {'textures': [f'{M}:streak']})
 
 # ------------------------------------------------------------------ advancements
 def adv(name, icon, title, says, crit, parent='root', frame='challenge'):
@@ -126,7 +131,7 @@ def adv(name, icon, title, says, crit, parent='root', frame='challenge'):
     put(f'{D}/advancements/{name}.json', {**({'parent': f'{M}:{parent}'} if parent else {}), 'display': d, 'criteria': {'done': crit}})
     ENGLISH[f'advancements.{M}.{name}.title'] = title; ENGLISH[f'advancements.{M}.{name}.description'] = says
 kill = lambda who: {'trigger': 'minecraft:player_killed_entity', 'conditions': {'entity': {'type': f'{M}:{who}'}}}
-bosses = ['forlorn_fossil', 'smeltcoil', 'cratersting', 'rat_king']
+bosses = ['forlorn_fossil', 'smeltcoil', 'cratersting', 'rat_king', 'hoodoo_strider']
 put(f'{D}/tags/entity_types/bosses.json', {'replace': False, 'values': [f'{M}:{b}' for b in bosses]})
 adv('root', f'{M}:mask_fragment', 'Forlorn Fossil', 'Hurt something far bigger than you', {'trigger': 'minecraft:player_hurt_entity', 'conditions': {'entity': {'type': f'#{M}:bosses'}}}, None, 'task')
 adv('win', f'{M}:herd_horn', 'Laid to Rest', 'Choke the Forlorn Fossil, break its face and put out the amber', kill('forlorn_fossil'))

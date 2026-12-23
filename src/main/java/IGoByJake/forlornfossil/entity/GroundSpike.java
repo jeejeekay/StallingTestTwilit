@@ -2,7 +2,7 @@ package IGoByJake.forlornfossil.entity;
 
 import IGoByJake.forlornfossil.ForlornFossil;
 import IGoByJake.forlornfossil.body.Gait;
-import IGoByJake.forlornfossil.boss.BeastBoss;
+import IGoByJake.forlornfossil.boss.LairBoss;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -47,7 +47,7 @@ public class GroundSpike extends Entity {
         s.entityData.set(WAIT, wait);
         s.entityData.set(SIZE, size);
         s.entityData.set(KIND, kind);
-        s.moveTo(at.x, BeastBoss.ground(owner.level(), at.x, at.z, owner.getY()), at.z, (float) Gait.yawOf(way), 0);
+        s.moveTo(at.x, LairBoss.ground(owner.level(), at.x, at.z, owner.getY()), at.z, (float) Gait.yawOf(way), 0);
         owner.level().addFreshEntity(s);
     }
 
@@ -81,7 +81,7 @@ public class GroundSpike extends Entity {
             else playSound(SoundEvents.BONE_BLOCK_BREAK, 1.3F, 0.55F + random.nextFloat() * 0.3F);
             AABB box = getBoundingBox().inflate(0.15);
             Vec3 push = way.scale(0.35).add(0, 0.6, 0);
-            if (owner instanceof BeastBoss boss) {
+            if (owner instanceof LairBoss boss) {
                 if (boss.isAlive()) for (LivingEntity e : boss.challengers()) if (e.getBoundingBox().intersects(box)) boss.strike(e, 7, push);
             } else if (owner instanceof Player player) for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, box, e -> foe(player, e))) {
                 if (e.hurt(damageSources().playerAttack(player), 7)) e.push(push.x, push.y * 0.7, push.z);

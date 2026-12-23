@@ -2,6 +2,7 @@ package IGoByJake.forlornfossil;
 
 import IGoByJake.forlornfossil.body.Gait;
 import IGoByJake.forlornfossil.boss.BeastBoss;
+import IGoByJake.forlornfossil.boss.LairBoss;
 import IGoByJake.forlornfossil.boss.BossMove;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
 import IGoByJake.forlornfossil.world.Arena;
@@ -159,7 +160,7 @@ public class Fight<T extends PhasedBoss> {
             List<T> all = around(kind);
             if (all.isEmpty()) return false;
             boss = all.get(0);
-            return SelfTest.waited > 5 && (!(boss instanceof BeastBoss b) || b.asleep()) && SelfTest.level.getBiome(centre.above(2)).is(ForlornFossil.id(biome));
+            return SelfTest.waited > 5 && (!(boss instanceof LairBoss b) || b.asleep()) && SelfTest.level.getBiome(centre.above(2)).is(ForlornFossil.id(biome));
         });
     }
 
@@ -197,7 +198,7 @@ public class Fight<T extends PhasedBoss> {
             moves.clear();
             turned = travelled = bent = twirl = 0;
             bait(d(0, 6));
-            if (boss instanceof BeastBoss b) b.rouse();
+            if (boss instanceof LairBoss b) b.rouse();
         }, () -> {
             double a = SelfTest.waited * 0.013, r = 7 + 5 * Math.sin(SelfTest.waited * 0.021);
             bait(d(Math.cos(a) * r, Math.sin(a) * r));
@@ -218,7 +219,7 @@ public class Fight<T extends PhasedBoss> {
             prey.discard();
             prey = null;
             boss.setTarget(null);
-        }, () -> boss instanceof BeastBoss b && b.asleep() && boss.getHealth() == boss.getMaxHealth() && boss.phaseIndex() == 0 && boss.position().distanceTo(d(0, 0)) < 1.5 && also.getAsBoolean());
+        }, () -> boss instanceof LairBoss b && b.asleep() && boss.getHealth() == boss.getMaxHealth() && boss.phaseIndex() == 0 && boss.position().distanceTo(d(0, 0)) < 1.5 && also.getAsBoolean());
     }
 
     /** Beats on it from a side that counts until it is done for, and waits for it to go. */
