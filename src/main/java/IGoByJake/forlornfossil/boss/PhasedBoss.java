@@ -277,10 +277,10 @@ public abstract class PhasedBoss extends Monster {
      */
     protected final void take(float amount, @Nullable LivingEntity by) {
         if (dying) return;
-        letHurt = true;                                        // the small wound is for the red flash and to know who did it
-        invulnerableTime = 0;
-        hurt(by instanceof Player p ? damageSources().playerAttack(p) : by != null ? damageSources().mobAttack(by) : damageSources().generic(), 0.01F);
-        letHurt = false;
+        if (by instanceof Player p) setLastHurtByPlayer(p);
+        else if (by != null) setLastHurtByMob(by);
+        hurtTime = hurtDuration = 10;                          // the red flash
+        level().broadcastDamageEvent(this, damageSources().generic());
         setHealth(Math.max(1, getHealth() - amount));
         level().broadcastEntityEvent(this, BIG_SHAKE);
         if (getHealth() <= 1) {

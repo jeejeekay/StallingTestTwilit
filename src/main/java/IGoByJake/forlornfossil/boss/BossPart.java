@@ -1,24 +1,27 @@
-package IGoByJake.forlornfossil.cairnfang;
+package IGoByJake.forlornfossil.boss;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.PartEntity;
 
-/** Head, shoulders or hips: its body is longer than one box. */
-public class BeastPart extends PartEntity<Cairnfang> {
+/** A box on a boss that is longer than one box: what hits it or touches it, does so to the boss. */
+public class BossPart extends PartEntity<PhasedBoss> {
     private final EntityDimensions size;
 
-    public BeastPart(Cairnfang parent, float width, float height) {
+    public BossPart(PhasedBoss parent, float width, float height) {
         super(parent);
         size = EntityDimensions.scalable(width, height);
         refreshDimensions();
     }
 
-    void middle(Vec3 p) {
+    public void middle(Vec3 p) {
         xo = xOld = getX();
         yo = yOld = getY();
         zo = zOld = getZ();
@@ -33,6 +36,11 @@ public class BeastPart extends PartEntity<Cairnfang> {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         return getParent().hurt(source, amount);
+    }
+
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        return getParent().interact(player, hand);
     }
 
     @Override

@@ -62,11 +62,13 @@ public final class Gait {
         public double curl;
         /** Up on its hind legs, 0 to 1; rolled over to its right, in degrees; hips swung out sideways (+ left). */
         public double rear, roll, swing;
+        /** Hind feet thrown out behind, 0 to 1. */
+        public double kick;
 
         public void rest() {
             fore = hind = snap = 1;
             head = new Vec3(0, 0.25, 0.95);
-            nod = tilt = glance = stretch = lash = curl = rear = roll = swing = 0;
+            nod = tilt = glance = stretch = lash = curl = rear = roll = swing = kick = 0;
             jaw = 0.08;
             air = false;
             paw[0] = paw[1] = 0;
@@ -264,6 +266,14 @@ public final class Gait {
                 leg.t = 0.45;
                 leg.length = 5;
                 leg.from = leg.foot = leg.foot.lerp(h.add(0, build.stand * 0.6 * rear, 0), 0.45);
+                leg.to = new Vec3(h.x, ground.at(h.x, h.z, pos.y), h.z);
+                continue;
+            }
+            if (!leg.front && cues.kick > 0.15) {
+                leg.down = false;
+                leg.t = 0.4;
+                leg.length = 5;
+                leg.from = leg.foot = leg.foot.lerp(h.add(forward(yaw).scale(-1.5 * build.step() * cues.kick)).add(0, build.stand * 0.55 * cues.kick, 0), 0.6);
                 leg.to = new Vec3(h.x, ground.at(h.x, h.z, pos.y), h.z);
                 continue;
             }

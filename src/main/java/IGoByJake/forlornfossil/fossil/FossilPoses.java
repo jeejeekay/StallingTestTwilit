@@ -106,6 +106,7 @@ public final class FossilPoses {
             case "kick" -> {
                 double up = stage == 0 ? in * 0.25 : stage == 1 ? Math.sin(p * Math.PI) : 0;
                 c.hind = 1 + 0.42 * up;
+                c.kick = stage == 1 ? up : 0;
                 c.fore = 1 - 0.16 * up;
                 c.head = new Vec3(0, -0.45 * up, 1.0);
                 c.lash = 2 * up;

@@ -145,7 +145,7 @@ def star_mite():
 def triceratops():
     """The Forlorn Fossil, in loose pieces, each built round its own joint: -z runs along it, -y is its back."""
     m = Model('forlorn_fossil', (512, 512)); r = m.root
-    q = r.part('chest'); q.box(-5, -13, -18, 10, 10, 40, 'old').box(-4, 21, -17, 8, 5, 26, 'old').part('ch_keel', (0, 23, -17), (0, 45, 0)).box(-3.5, -3, -3.5, 7, 6, 7, 'bone')
+    q = r.part('chest'); q.box(-5, -13, -18, 10, 10, 40, 'old').box(-4, 15, -13, 8, 5, 24, 'old').part('ch_keel', (0, 17, -13), (0, 45, 0)).box(-3.5, -3, -3.5, 7, 6, 7, 'bone')
     for i in range(5): q.part(f'ch_fin{i}', (0, -11, -13 + i*8), (-22, 0, 0)).box(-1.5, -12 + abs(i-2), -3, 3, 13, 6, 'old')
     for s, n in SIDES:
         for i, (up, lo) in enumerate(((17, 15), (20, 18), (21, 20), (20, 18), (17, 14))):
@@ -198,7 +198,7 @@ def triceratops():
         c = k.part(f'cheek_{n}', (s*21, -1, 3), (0, s*-26, 0))
         c.part(f'cheek_plate_{n}', rot=(0, 0, 45)).box(-11, -11, -3, 22, 22, 6, 'mask')
         c.part(f'cheek_spur_{n}', (s*13, 5, 1), (0, 0, s*-38)).box(-3, 0, -2, 6, 13, 5, 'old')
-        k.box(12 if s > 0 else -20, -10, -5.6, 8, 5, 2, 'dark').box(14 if s > 0 else -18, -9, -6.2, 4, 2, 1, 'eye')
+        k.box(12 if s > 0 else -20, -10, -5.6, 8, 5, 2, 'dark').box(14 if s > 0 else -18, -9, -6.2, 4, 2, 1, 'amber')
         hn = k.part(f'horn_{n}', (s*17, -20, -2), (-52, s*-14, 0)).box(-4.5, -4, -4.5, 9, 7, 9, 'old')
         hb = hn.part(f'horn_b_{n}', (0, -3, 0), (14, s*45, 0)).box(-3.5, -15, -3.5, 7, 15, 7, 'bone')
         hb.part(f'horn_c_{n}', (0, -14, 0), (12, 0, s*8)).box(-2.5, -13, -2.5, 5, 13, 5, 'mask').part(f'horn_d_{n}', (0, -12, 0), (10, 0, s*8)).box(-1.5, -9, -1.5, 3, 9, 3, 'mask')
