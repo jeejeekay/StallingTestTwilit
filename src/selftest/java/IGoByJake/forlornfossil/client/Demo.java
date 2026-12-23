@@ -67,6 +67,8 @@ public final class Demo {
                 all.put("rams", MercuryDemo::rams);
                 all.put("kilnback", MercuryDemo::kilnback);
                 all.put("tuskfall", GlacioDemo::tuskfall);
+                all.put("driftback", EarthDemo::driftback);
+                all.put("wreckhermit", EarthDemo::wreckhermit);
                 if (all.keySet().containsAll(List.of(only.split("_")))) for (String one : only.split("_")) all.get(one).run();
                 else all.values().forEach(Runnable::run);
                 at = 0;
