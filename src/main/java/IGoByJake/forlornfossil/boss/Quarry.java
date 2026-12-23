@@ -83,6 +83,23 @@ public abstract class Quarry extends LairBoss {
         return nearest();
     }
 
+    /** Flies there nose first, or, close by, with its eyes on this. Returns how far there is left. */
+    public final double wing(Vec3 to, double speed, double turn, @Nullable Vec3 eyes) {
+        double far = fly(to, speed, turn);
+        Vec3 w = wind();
+        if (eyes != null && (w.horizontalDistance() < 0.16 || far < 3)) turnTo(eyes, 8);
+        else if (w.horizontalDistance() > 0.05) turnTo(position().add(w.scale(20)), 11);
+        lookAt = eyes;
+        return far;
+    }
+
+    /** Round this point in the air. */
+    public final void circle(Vec3 round, double radius, double high, double speed, double turn, @Nullable Vec3 eyes) {
+        Vec3 d = position().subtract(round);
+        double a = Math.atan2(d.z, d.x) + (tickCount / 300 % 2 == 0 ? 0.6 : -0.6);
+        wing(new Vec3(round.x + Math.cos(a) * radius, round.y + high + Math.sin(tickCount * 0.06) * 0.5, round.z + Math.sin(a) * radius), speed, turn, eyes);
+    }
+
     // ------------------------------------------------------------------ being hurt
 
     /**

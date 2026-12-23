@@ -47,7 +47,7 @@ public class HoodooStrider extends Quarry {
     public static final double ARENA = 21;
     static final double[] TALLS = {1, 0.66, 0.42};
     /** What one stilt can take. */
-    private static final float STILT = 34;
+    private static final float STILT = 44;
     private static final int HEAD = 0, TRUNK = 1;
 
     public final Strider body = new Strider(Strider.Build.HERON);

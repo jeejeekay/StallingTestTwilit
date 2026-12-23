@@ -251,12 +251,56 @@ public final class Wings {
 
     private void tail(boolean fresh) {
         Vec3 way = now.hindWay.scale(-1), left = now.hindUp.cross(now.hindWay).normalize();
-        now.tail[0] = tail[0] = now.hips.add(way.scale(0.3 * build.body));
+        now.tail[0] = tail[0] = now.hips.add(way.scale(0.06 * build.body));
         for (int i = 1; i <= build.tail; i++) {
             way = way.add(left.scale(cues.lash * 0.22 + 0.03 * Math.sin(phase * 0.5 - i))).normalize();
             Vec3 stiff = tail[i - 1].add(way.scale(build.tailBone));
             Vec3 d = (fresh || tail[i] == null ? stiff : tail[i].add(0, -0.015, 0).lerp(stiff, 0.38)).subtract(tail[i - 1]);
             now.tail[i] = tail[i] = tail[i - 1].add((d.lengthSqr() < 1.0E-5 ? way : d.normalize()).scale(build.tailBone));
+        }
+    }
+
+    /** Puts a wing's three pieces on its bones; full = how long each is as built. Their names end in _l and _r: the trailing edge is on the other side. */
+    public static void wing(Frame f, int side, String[] names, double[] full, double wide, double glow, Pieces.Sink out) {
+        for (int i = 0; i < 3; i++) {
+            Vec3 a = f.wing[side][i], d = f.wing[side][i + 1].subtract(a);
+            double l = d.length();
+            if (l < 1.0E-3) continue;
+            d = d.scale(1 / l);
+            out.piece(names[i] + (side == 0 ? "_l" : "_r"), a, d, Pieces.square(d, f.up), wide, l / full[i], glow);
+        }
+    }
+
+    /** Pieces along the neck, from its root to the head. */
+    public static void neck(Frame f, String name, int n, double full, double sag, double glow, Pieces.Sink out) {
+        Vec3 a = f.neck, b = f.head.subtract(f.headWay.scale(0.15)), m = a.lerp(b, 0.5).add(f.up.scale(sag)).add(f.way.scale(-sag * 0.4)), up = f.up;
+        for (int i = 0; i < n; i++) {
+            Vec3 p = Pieces.curve(a, m, b, i / (double) n), d = Pieces.curve(a, m, b, (i + 1.0) / n).subtract(p);
+            double l = d.length();
+            if (l < 1.0E-3) continue;
+            d = d.scale(1 / l);
+            up = Pieces.square(d, up);
+            out.piece(name, p, d, up, 1 - 0.05 * i, l / full * 1.08, glow);
+        }
+    }
+
+    /** Pieces along the tail; the last one may be another. */
+    public static void tail(Frame f, String name, String tip, double thins, double glow, Pieces.Sink out) {
+        Vec3 up = f.hindUp;
+        int n = f.tail.length - 1;
+        for (int i = 0; i < n; i++) {
+            Vec3 d = f.tail[i + 1].subtract(f.tail[i]).normalize();
+            up = Pieces.square(d, up);
+            out.piece(i == n - 1 ? tip : name, f.tail[i], d, up, 1 - thins * i, 1, glow);
+        }
+    }
+
+    public static void legs(Frame f, String thigh, String shin, String foot, double thighLong, double shinLong, double glow, Pieces.Sink out) {
+        for (int s = 0; s < 2; s++) {
+            Pieces.bone(thigh, f.hip[s], f.knee[s], f.way, thighLong, 1, glow, out);
+            Pieces.bone(shin, f.knee[s], f.foot[s], f.way, shinLong, 1, glow, out);
+            Vec3 toe = Turning.mid(f.foot[s].subtract(f.knee[s]).normalize().add(f.hindWay.scale(0.6)).normalize(), f.way.multiply(1, 0, 1).normalize(), f.perch);
+            out.piece(foot, f.foot[s], toe, Pieces.square(toe, f.up), 1, 1, glow);
         }
     }
 }

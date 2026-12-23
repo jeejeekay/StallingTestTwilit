@@ -90,4 +90,35 @@ def things():
     return m
 
 
-ALL = {things: 'ThingsGeometry', hoodoo_strider: 'HoodooStriderGeometry'}
+def panel(q, s, front, back, z0, z1, mat, h=1, y=0):
+    """A flat piece of wing: from its leading edge to its trailing edge (the way it trails is +x on the left wing, -x on the right)."""
+    a, b = (-front, back) if s > 0 else (-back, front); q.box(a, y, z1, b - a, h, z0 - z1, mat)
+
+
+def selenmoth():
+    m = Model('selenmoth', (512, 512)); r = m.root
+    q = r.part('thorax'); eight(q, 'tx', 13, -13, 26, 'chalk'); q.part('tx_top', (0, -9, 0), (0, 0, 45)).box(-6, -6, -9, 12, 12, 19, 'dustwing')
+    q = r.part('ruff'); eight(q, 'rf', 15, -7, 9, 'chalk')
+    for i in range(10): q.part(f'rf_{i}', rot=(0, 0, i*36)).part(f'rf_t{i}', (0, -11, -3), (-38, 0, 0)).box(-2.5, -7, -1, 5, 9, 2, 'chalk')
+    q = r.part('head'); q.box(-6, -6, -7, 12, 11, 12, 'chalk').part('hd_r', (0, 0, -1), (0, 0, 45)).box(-6, -6, -5, 12, 12, 10, 'chalk')
+    for s, n in SIDES: q.box(4 if s > 0 else -9, -5, -6, 5, 8, 7, 'moonlit').part(f'hd_palp{n}', (s*2, 4, -6), (30, s*8, 0)).box(-1.5, -1.5, -7, 3, 3, 8, 'dustwing')
+    q.part('hd_tongue', (0, 5, -6), (60, 0, 0)).box(-.5, -.5, -11, 1, 1, 12, 'dark')
+    for s, n in SIDES:
+        q = r.part(f'antenna_{n}'); q.box(-.5, -.5, -28, 1, 1, 29, 'chalk')
+        for i in range(8): L = [5, 8, 10, 11, 10, 8, 6, 4][i]; q.box(-L, 0, -4 - i*3, 2*L + 1, 1, 1, 'dustwing')
+    q = r.part('belly'); eight(q, 'bl', 11, -17, 18, 'chalk')
+    q = r.part('ring'); eight(q, 'rg', 11.5, -9, 9, 'chalk'); eight(q, 'rg_b', 12, -4, 3, 'dustwing')
+    q = r.part('ring_tip'); eight(q, 'rt', 9, -9, 9, 'chalk'); q.part('rt_t', (0, 0, -8), (0, 45, 0)).box(-4, -4, -4, 8, 8, 8, 'chalk')
+    r.part('leg').box(-1.5, -1.5, -12, 3, 3, 13, 'dustwing'); r.part('tarsus').box(-1, -1, -7, 2, 2, 8, 'dark')
+    for s, n in SIDES:
+        q = r.part(f'fore_arm_{n}'); q.box(-2, -2, -26, 4, 4, 27, 'chalk'); panel(q, s, 1, 34, 0, -26, 'dustwing'); panel(q, s, -34, 38, -4, -24, 'chalk')
+        q = r.part(f'fore_mid_{n}'); q.box(-1.5, -1.5, -34, 3, 3, 35, 'chalk'); panel(q, s, 1, 40, 0, -34, 'dustwing'); panel(q, s, -40, 44, -3, -30, 'chalk')
+        c = q.part(f'fm_eye_{n}', (s*22, -.6, -19), (0, 45, 0)); c.box(-9, -.2, -9, 18, 1, 18, 'dark').box(-6, -.6, -6, 12, 2, 12, 'moonlit').part(f'fm_pup_{n}', rot=(0, 45, 0)).box(-3, -1, -3, 6, 3, 6, 'dark')
+        q = r.part(f'fore_tip_{n}'); q.box(-1, -1, -35, 2, 2, 36, 'chalk'); panel(q, s, 1, 34, 0, -12, 'dustwing'); panel(q, s, 1, 25, -12, -23, 'dustwing'); panel(q, s, 1, 14, -23, -32, 'dustwing'); panel(q, s, -34, 37, -1, -11, 'chalk'); panel(q, s, -25, 28, -12, -22, 'chalk')
+        q = r.part(f'hind_{n}'); q.box(-1, 0, -44, 2, 1, 45, 'chalk'); panel(q, s, 12, 22, 0, -14, 'dustwing'); panel(q, s, 18, 26, -14, -32, 'dustwing'); panel(q, s, 12, 20, -32, -44, 'dustwing'); panel(q, s, 6, 10, -44, -62, 'chalk')
+        q.part(f'hn_eye_{n}', (s*6, -.6, -24), (0, 45, 0)).box(-5, -.4, -5, 10, 2, 10, 'moonlit')
+    return m
+
+
+ALL = {things: 'ThingsGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry'}
+DARK = (selenmoth,)      # these also come in the dark

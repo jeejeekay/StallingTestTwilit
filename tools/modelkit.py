@@ -37,7 +37,7 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'soul':     ['#0c4650', '#127079', '#1da2a2', '#41cec3', '#86ead9', '#c6f8eb', '#f2fffb'],
     'strata':   ['#3a1a18', '#5e2a20', '#86402a', '#ad5a35', '#cb7645', '#e2975f', '#f3bd88'],   # canyon rock, red
     'cream':    ['#4a3026', '#745040', '#a07a5c', '#c69f78', '#dfc096', '#f0dab4', '#fbeed3'],   # its pale bands
-    'quill':    ['#1c1218', '#33201f', '#543229', '#7a4a34', '#a06a45', '#c48f62', '#e3b98b'],   # feathers, brown
+    'quill':    ['#14161f', '#252a38', '#3b4356', '#566178', '#76829a', '#9ba6ba', '#c6cdd8'],   # a heron's slate
     'chalk':    ['#3a3a4c', '#5d5e74', '#85879c', '#adb0c0', '#ced1da', '#e6e8ec', '#fafbfa'],   # pale down
     'dustwing': ['#232338', '#3a3a5a', '#59597f', '#7d7da3', '#a3a4c4', '#c8cae0', '#eceef8'],
     'moonlit':  ['#4356a0', '#6078c8', '#83a0ea', '#abc6fb', '#d0e2ff', '#eaf3ff', '#ffffff'],

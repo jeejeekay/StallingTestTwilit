@@ -133,8 +133,9 @@ public class Critter extends Monster {
             discard();
             return;
         }
-        LivingEntity e = turned ? boss : boss != null ? boss.nearest() : level().getNearestPlayer(this, 24);
+        LivingEntity e = turned ? boss : boss instanceof IGoByJake.forlornfossil.boss.Quarry q ? q.mark() : boss != null ? boss.nearest() : level().getNearestPlayer(this, 24);
         setTarget(e);
+        if (e == null && kind().flies) setDeltaMovement(getDeltaMovement().scale(0.9).add(Math.cos(tickCount * 0.1 + getId()) * 0.02, 0, Math.sin(tickCount * 0.1 + getId()) * 0.02));
         if (e == null || isNoAi()) return;
         if (wait > 0) wait--;
         Vec3 to = turned && boss != null ? boss.position() : e.getBoundingBox().getCenter();

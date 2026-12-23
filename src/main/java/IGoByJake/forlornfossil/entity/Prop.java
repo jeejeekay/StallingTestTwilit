@@ -196,6 +196,15 @@ public class Prop extends Entity {
     /** Turned by hand, an eighth at a time; the other way round while sneaking. */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        net.minecraft.world.item.ItemStack held = player.getItemInHand(hand);
+        if (kind() == Kind.KNOT && held.is(net.minecraft.world.item.Items.GLASS_BOTTLE)) {          // in it goes
+            if (!level().isClientSide) {
+                player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(held, player, new net.minecraft.world.item.ItemStack(ForlornFossil.STORM_BOTTLE.get())));
+                playSound(SoundEvents.BOTTLE_FILL_DRAGONBREATH, 1.4F, 1);
+                crumble(player);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (kind() != Kind.MIRROR) return InteractionResult.PASS;
         if (!level().isClientSide) {
             yaw(yaw() + (player.isShiftKeyDown() ? -22.5 : 22.5));
