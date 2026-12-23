@@ -57,10 +57,12 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'hornwood': ['#1a100c', '#2e1c14', '#472d1e', '#64422b', '#83593a', '#a5764e', '#c89a6c'],   # antler and hoof
     'slime':    ['#0a100d', '#14201a', '#21332a', '#32493a', '#48624c', '#658062', '#8fa87e'],
     'toxic':    ['#2c7a08', '#4ea80e', '#7ad61c', '#9cff3a', '#c2ff78', '#e2ffb4', '#fbfff0'],
+    'obsidian': ['#07060b', '#100e18', '#1c1927', '#2a2738', '#3d394d', '#5a5568', '#8a8596'],   # black glass
     'plating':  ['#1a1c26', '#333744', '#565c6a', '#828998', '#b0b7c2', '#d8dde4', '#fafcff'],   # mirror platinum
     'sun':      ['#a85a08', '#dc8a14', '#ffb830', '#ffd860', '#ffec9a', '#fff8d0', '#ffffff'],
-    'ferro':    ['#240c10', '#44141a', '#6e2026', '#9c3234', '#c24c48', '#dc7a6c', '#f2b0a0'],
-    'azur':     ['#0a1230', '#122250', '#1c387a', '#2a54a4', '#4678c6', '#74a2de', '#b0d0f4'],
+    'ferro':    ['#1c080c', '#360f16', '#58191f', '#80262a', '#a63a3a', '#c86258', '#e6a08f'],
+    'filing':   ['#101116', '#1d1f27', '#2d303b', '#414552', '#5a5f6d', '#7a808d', '#a5abb5'],   # a fleece of iron filings
+    'azur':     ['#080e26', '#0f1c42', '#183066', '#24488c', '#3c68b0', '#6694d0', '#a4c6ec'],
     'poleN':    ['#8a1010', '#c42020', '#f83c34', '#ff6c58', '#ff9c88', '#ffcfc2', '#fff4f0'],
     'poleS':    ['#0c3aa0', '#1a5ad8', '#3484ff', '#66a8ff', '#9ccaff', '#cde4ff', '#f4faff'],
     'basalt':   ['#0c0b0f', '#19181e', '#2a282f', '#3d3a42', '#545058', '#706b71', '#948d90'],
@@ -271,10 +273,10 @@ def paint_face(w, h, mat, style, face, seed, cracks):
         a = rng.random() * 1.2 + .4; band = np.floor((x * math.cos(a) + y * math.sin(a)) / max(2.0, min(w, h) / 2.2)).astype(int)
         t = 2.6 + (rng.random(64)[band % 64] - .5) * 2.6 + (1 - y / max(h - 1, 1)) * 1.1
         if min(w, h) >= 3: t[edge == 0] += 1.5
-    elif mat in ('fur', 'pelt'):                                          # rough coat: broken strands, darker at the roots
+    elif mat in ('fur', 'pelt', 'filing'):                                          # rough coat: broken strands, darker at the roots
         a = x if h >= w else y; b = y if h >= w else x
         t = base - 1.0 + (rng.random((max(w, h) + 1, 7))[a, (b // 3) % 7] - .5) * 3.0 + (rng.random((h, w)) - .5) * .8 - (b % 3 == 2) * .7
-    elif mat == 'cairn':                                          # knapped stone: flat scars with a bright lip
+    elif mat in ('cairn', 'obsidian'):                                          # knapped stone: flat scars with a bright lip
         cell = rng.integers(0, 5, (h // 4 + 2, w // 4 + 2)); sk = (x + (y // 3)) // 4, (y + (x // 5)) // 4
         t = base - .4 + (cell[sk[1] % cell.shape[0], sk[0] % cell.shape[1]] - 2) * .75 + (rng.random((h, w)) - .5) * .6
         t[((x + y // 3) % 4 == 0)] += .55

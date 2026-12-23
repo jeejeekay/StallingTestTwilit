@@ -92,6 +92,10 @@ public class Field extends Entity {
         return this;
     }
 
+    public boolean on(Entity who) {
+        return follows == who;
+    }
+
     public Field drifts(Vec3 a) {
         drift = a;
         return this;

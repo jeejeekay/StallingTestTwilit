@@ -117,6 +117,11 @@ public abstract class LairBoss extends PhasedBoss {
     public void broken(IGoByJake.forlornfossil.entity.Prop prop, @Nullable LivingEntity by) {
     }
 
+    /** Someone has struck or used a thing of its own. True if that is all there is to it: it does not wear. */
+    public boolean touched(IGoByJake.forlornfossil.entity.Prop prop, LivingEntity by) {
+        return false;
+    }
+
     /** One of the small ones that came with it has died; one that has changed sides has bitten it. */
     public void lost(IGoByJake.forlornfossil.entity.Critter c) {
     }

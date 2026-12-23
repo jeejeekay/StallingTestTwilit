@@ -45,6 +45,9 @@ public final class ClientSetup {
         lair("vesper", ForlornFossil.VESPER, VesperGeometry::create, 2.4);
         lair("sporestag", ForlornFossil.SPORESTAG, SporestagGeometry::create, 1.6);
         lair("halflife", ForlornFossil.HALFLIFE, HalflifeGeometry::create, 1.4);
+        lair("meridian", ForlornFossil.MERIDIAN, MeridianGeometry::create, 1.5);
+        lair("ferrox_azur", ForlornFossil.FERROX_AZUR, FerroxAzurGeometry::create, 1.5);
+        lair("kilnback", ForlornFossil.KILNBACK, KilnbackGeometry::create, 2.2);
         lair("hoodoo_strider", ForlornFossil.HOODOO_STRIDER, HoodooStriderGeometry::create, 2);
     }
 

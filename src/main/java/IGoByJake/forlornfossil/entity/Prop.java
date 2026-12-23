@@ -137,6 +137,7 @@ public class Prop extends Entity {
         super.tick();
         if (shook > 0) shook--;
         if (sprang > 0) sprang--;
+        if (!level().isClientSide && kind() == Kind.MIRROR && state() > 0) state(state() - 1);
         turnO = turn;
         turn += Mth.wrapDegrees(yaw() - turn) * 0.35F;
         Kind k = kind();
@@ -189,11 +190,12 @@ public class Prop extends Entity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide || isRemoved() || source.getEntity() instanceof LairBoss) return false;
+        if (boss != null && source.getEntity() instanceof LivingEntity l && boss.touched(this, l)) return true;
         wear(Math.max(1, amount), source.getEntity() instanceof LivingEntity l ? l : null);
         return true;
     }
 
-    /** Turned by hand, an eighth at a time; the other way round while sneaking. */
+    /** Turned by hand to face the way you look; a little at a time while sneaking. */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         net.minecraft.world.item.ItemStack held = player.getItemInHand(hand);
@@ -205,9 +207,13 @@ public class Prop extends Entity {
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
+        if (kind() == Kind.VENT) {
+            if (!level().isClientSide && boss != null) boss.touched(this, player);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (kind() != Kind.MIRROR) return InteractionResult.PASS;
         if (!level().isClientSide) {
-            yaw(yaw() + (player.isShiftKeyDown() ? -22.5 : 22.5));
+            yaw(player.isShiftKeyDown() ? yaw() + 15 : player.getYRot());
             playSound(SoundEvents.COPPER_PLACE, 1.2F, 0.6F);
         }
         return InteractionResult.sidedSuccess(level().isClientSide);

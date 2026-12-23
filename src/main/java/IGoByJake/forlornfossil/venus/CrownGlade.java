@@ -30,7 +30,7 @@ public final class CrownGlade extends Arena {
 
     private static BlockState cap(int x, int y, int z) {
         int n = roll(x, y, z);
-        return (n < 10 ? Blocks.WHITE_TERRACOTTA : wave(x, y, z, 3) > 0.2 ? Blocks.ORANGE_CONCRETE_POWDER : Blocks.ORANGE_TERRACOTTA).defaultBlockState();
+        return n < 10 ? Blocks.WHITE_TERRACOTTA.defaultBlockState() : other("ad_astra:strophar_cap", wave(x, y, z, 3) > 0.2 ? Blocks.ORANGE_CONCRETE_POWDER : Blocks.ORANGE_TERRACOTTA);
     }
 
     @Override
@@ -47,7 +47,7 @@ public final class CrownGlade extends Arena {
         for (int[] t : TREES) {
             double d = Math.hypot(x - t[0] - 0.6 * Math.sin(y * 0.4 + t[0]), z - t[1]), h = t[2], wide = t[3] + 0.4;
             if (gap && Math.abs(t[0]) < 4 && t[1] > 0) h += 3;     // the one over the way in stands high
-            if (y <= h && d < 1.5 + (y < 2 ? 0.8 : 0) && !(gap && y < 4)) return Blocks.MUSHROOM_STEM.defaultBlockState();
+            if (y <= h && d < 1.5 + (y < 2 ? 0.8 : 0) && !(gap && y < 4)) return other("ad_astra:strophar_stem", Blocks.MUSHROOM_STEM);
             double up = y - h;                                      // the cap: a dome with light on its underside
             if (up >= 0 && up < 4) {
                 double edge = wide * Math.sqrt(Math.max(0, 1 - Math.pow(up / 4, 2)));

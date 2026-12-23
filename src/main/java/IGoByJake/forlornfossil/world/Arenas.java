@@ -6,6 +6,9 @@ import IGoByJake.forlornfossil.mars.WeaverGround;
 import IGoByJake.forlornfossil.mars.BellCave;
 import IGoByJake.forlornfossil.venus.CrownGlade;
 import IGoByJake.forlornfossil.venus.GlowPit;
+import IGoByJake.forlornfossil.mercury.DialFloor;
+import IGoByJake.forlornfossil.mercury.LodeYard;
+import IGoByJake.forlornfossil.mercury.SlagWorks;
 import IGoByJake.forlornfossil.mars.StiltCanyon;
 
 import java.util.Collections;
@@ -22,6 +25,9 @@ public final class Arenas {
     public static final Arena BELLS = add(new BellCave());
     public static final Arena GLADE = add(new CrownGlade());
     public static final Arena PIT = add(new GlowPit());
+    public static final Arena DIAL = add(new DialFloor());
+    public static final Arena LODEYARD = add(new LodeYard());
+    public static final Arena SLAGWORKS = add(new SlagWorks());
     public static final Arena CANYON = add(new StiltCanyon());
 
     private Arenas() {

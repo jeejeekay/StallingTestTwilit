@@ -310,6 +310,10 @@ if __name__ == '__main__':
         if m.name not in ('face_pieces', 'rib_spike'): glow.save(f'{TEX}/{m.name}_glow.png')
         if fn in bestiary.DARK:
             a = tex.copy(); px = a.convert('RGB').point(lambda v: int(v * .16)); px.putalpha(tex.getchannel('A')); px.save(f'{TEX}/{m.name}_dark.png'); glow.save(f'{TEX}/{m.name}_dark_glow.png')
+        for end, swap in bestiary.SKINS.get(fn, {}).items():
+            n = fn()
+            for _, c in n.cubes(): c['mat'] = swap.get(c['mat'], c['mat'])
+            n.pack(); a, g = n.paint(); a.save(f'{TEX}/{m.name}{end}.png'); g.save(f'{TEX}/{m.name}{end}_glow.png')
         if fn is triceratops:
             for c in (1, 2):
                 a, g = m.paint(c); a.save(f'{TEX}/{m.name}_cracked{c}.png'); g.save(f'{TEX}/{m.name}_cracked{c}_glow.png')

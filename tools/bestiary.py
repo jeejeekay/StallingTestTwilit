@@ -1,6 +1,7 @@
 """The loose pieces of the thirteen later bosses, and of everything they throw and plant ("things"). make_models.py builds them.
 
 A piece is modelled with its length along -z, its back toward -y and x to its left; the body's own maths puts it into the world."""
+import math
 from modelkit import Model
 SIDES = ((1, 'l'), (-1, 'r'))
 
@@ -260,8 +261,100 @@ def halflife():
     return m
 
 
-ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry', sporestag: 'SporestagGeometry', halflife: 'HalflifeGeometry'}
+
+def meridian():
+    """Black glass under mirror plates, with a sundial on its back."""
+    m = Model('meridian', (512, 256)); r = m.root; D, P, S = 'obsidian', 'plating', 'sun'
+    q = r.part('thorax'); q.box(-6, -5, -37, 12, 10, 40, D).part('tx_o', rot=(0, 0, 45)).box(-5.4, -5.4, -35, 11, 11, 37, D); q.box(-2, 5, -34, 4, 1, 30, S)
+    q = r.part('plate_thorax')
+    for i in range(4): q.part(f'pt_{i}', (0, -5.2, -5 - i*9), (-12, 0, 0)).box(-7 + i*.4, -2, -9, 14 - i, 2, 10, P)
+    for s, n in SIDES: q.part(f'pt_s{n}', (s*6.4, -1, -18), (0, s*5, s*-8)).box(-1, -4, -16, 2, 9, 30, P)
+    q = r.part('ring'); eight(q, 'rg', 11, -13, 14, D); q.box(-6, 8, -11, 12, 1, 9, S); q = r.part('ring_tip'); eight(q, 'rt', 9, -11, 12, D); q.part('rt_t', (0, 0, -10), (0, 45, 0)).box(-4, -4, -4, 8, 8, 8, D); q.box(-1.5, -1.5, -20, 3, 3, 10, S)
+    q = r.part('plate_ring'); q.box(-11, -11, -13, 22, 3, 12, P)
+    for s, n in SIDES: q.part(f'pr_{n}', (s*9.5, -9, -7), (0, 0, s*32)).box(-2 if s > 0 else -12, -1.4, -6, 14, 3, 12, P).part(f'pr_b{n}', (s*11, 0, 0), (0, 0, s*42)).box(-1 if s > 0 else -8, -1.4, -6, 9, 3, 12, P)
+    q = r.part('plate_tip'); q.box(-8, -9, -11, 16, 3, 11, P).part('pq_t', (0, -7, -10), (24, 0, 0)).box(-5, -1, -9, 10, 2, 10, P)
+    for s, n in SIDES: q.part(f'pq_{n}', (s*7.5, -7, -5), (0, 0, s*38)).box(-2 if s > 0 else -9, -1.2, -5, 11, 2, 10, P)
+    r.part('neck').box(-2.5, -2.5, -9, 5, 5, 11, D)
+    # a wide triangle of a head, two lenses for eyes
+    q = r.part('head'); q.box(-4, -4, -5, 8, 9, 9, D).part('hd_chin', (0, 4, -2), (0, 0, 45)).box(-3.4, -3.4, -3, 7, 7, 6, D); q.box(-3, -5.6, -4, 6, 2, 7, P).part('hd_brow', (0, -4, -5), (30, 0, 0)).box(-2, -3, -1, 4, 5, 2, P)
+    for s, n in SIDES: q.part(f'hd_eye{n}', (s*6, -2.5, -1), (0, s*-16, s*28)).box(-3.5, -4, -4.5, 7, 7, 8, S).box(-4 if s > 0 else -4, -4.8, -4, 8, 1, 8, P)
+    r.part('mandible').box(-1, -1, -5, 2, 2, 6, P).part('md_t', (0, 0, -5), (20, 0, 0)).box(-.6, -.6, -3, 1, 1, 4, S); r.part('feeler').box(-.5, -.5, -22, 1, 1, 23, P)
+    limb(r, 'femur', 1.75, 5, 4, D).box(-3, -3.4, -20, 6, 2, 15, P)
+    q = r.part('tibia'); q.box(-1.5, -1.5, -36, 3, 3, 37, D).box(-2, -2.6, -16, 4, 2, 14, P).box(-1, -1, -40, 2, 2, 6, P)
+    for i in range(3): q.part(f'tb_{i}', (0, -1.5, -10 - i*8), (-50, 0, 0)).box(-.5, -4, -.5, 1, 4, 1, P)
+    q = limb(r, 'arm', 1.5, 7, 5, D); q.box(-4, -4.6, -20, 8, 2, 16, P).part('ar_s', (0, 0, -2), (0, 45, 0)).box(-4, -5, -4, 8, 9, 8, P)
+    q = r.part('scythe'); q.box(-2, -3, -26, 4, 6, 28, D).box(-2.6, -4.4, -24, 5, 2, 23, P).box(-.6, 3, -25, 1, 4, 23, P)
+    q.part('sy_a', (0, 0, -25), (-24, 0, 0)).box(-1.5, -2.5, -14, 3, 6, 15, P).box(-.5, 3, -13, 1, 3, 13, S).part('sy_b', (0, 0, -13), (-28, 0, 0)).box(-1, -2, -12, 2, 5, 13, P).box(-.5, 2.4, -11, 1, 2, 11, S).part('sy_c', (0, 0, -11), (-24, 0, 0)).box(-.6, -1.4, -9, 1, 3, 10, P)
+    for i in range(5): q.part(f'sy_t{i}', (0, 6, -4 - i*4.4), (-18, 0, 0)).box(-.5, -1, -.8, 1, 4, 2, S)
+    q = r.part('disc'); q.box(-6, -6, -1.6, 12, 12, 3, S).part('dc_o', rot=(0, 0, 45)).box(-6, -6, -1.4, 12, 12, 3, S); q.box(-2, -2, -3, 4, 4, 5, P)
+    q = r.part('disc_ring')
+    for i in range(8): q.part(f'dr_{i}', rot=(0, 0, i*45)).box(-6.4, -15, -1, 13, 4, 2, P).box(-1, -12, -1.4, 2, 7, 1, P)
+    r.part('hand_long').box(-1.2, -.6, -14, 2, 1, 15, S).part('hl_t', (0, 0, -13), (0, 45, 0)).box(-2, -.8, -2, 4, 2, 4, S); r.part('hand_short').box(-1, -.6, -8, 2, 1, 9, P)
+    return m
+
+
+
+def ferrox_azur():
+    m = Model('ferrox_azur', (512, 256)); r = m.root; H, W = 'ferro', 'filing'
+    q = r.part('chest'); eight(q, 'ch', 9.5, -10, 19, W, 1.1); q.part('ch_mane', (0, -1, -7), (-10, 0, 0)).box(-9, -9, -4, 18, 19, 8, W); q.box(-5, -13, -8, 10, 3, 16, 'gunmetal')
+    for s, n in SIDES: q.part(f'ch_pl{n}', (s*8.4, -1, -3), (0, s*8, s*-6)).box(-1, -6, -7, 2, 12, 13, H)
+    q = r.part('hips'); eight(q, 'hp', 8.5, -9, 17, W, 1.05); q.box(-4, -11, -7, 8, 3, 13, 'gunmetal')
+    for s, n in SIDES: q.part(f'hp_pl{n}', (s*7.6, 0, 0), (0, s*-6, s*-6)).box(-1, -5, -6, 2, 11, 12, H)
+    q = r.part('spine'); q.box(-7, -7, -5, 14, 14, 10, W).part('sp_o', rot=(0, 0, 45)).box(-6.4, -6.4, -4.6, 13, 13, 9, W); q.box(-3, -10, -4, 6, 3, 8, 'gunmetal')
+    q = r.part('neck'); q.box(-5.5, -6, -8, 11, 13, 10, W).part('nk_o', rot=(0, 0, 45)).box(-5.4, -5.4, -7, 11, 11, 8, W)
+    q = r.part('head'); q.box(-4, -4, -7, 8, 9, 11, H).part('hd_nose', (0, .5, -6), (14, 0, 0)).box(-3, -3.2, -7, 6, 6, 8, H).box(-2.5, -3.6, -8, 5, 3, 2, 'gunmetal'); q.part('hd_brow', (0, -4, -4), (32, 0, 0)).box(-4.5, -2, -4, 9, 3, 8, 'gunmetal')
+    for s, n in SIDES: q.box(3.2 if s > 0 else -5.2, -2.4, -5.4, 2, 2, 3, 'poleN')
+    r.part('jaw').box(-2.4, -.5, -11, 5, 3, 12, H).part('jw_b', (0, 2, -8), (14, 0, 0)).box(-1.5, 0, -2, 3, 5, 4, W)
+    r.part('ear').box(-1.5, -.5, -7, 3, 1, 8, H)
+    # a horn: seven lengths round a curl, like half a horseshoe, the end of it bare pole
+    for s, n in SIDES:
+        q = r.part(f'horn_{n}'); q = q.part(f'hr_0{n}', (0, 0, 0), (-34, 0, s*74))
+        for i in range(7):
+            w = [8, 8, 7.4, 7, 6.4, 6, 5][i]; L = [7, 7, 7, 6, 6, 6, 5][i]; q.box(-w/2, -L, -w/2, round(w), L + 1, round(w), 'poleN' if i > 4 else 'iron')
+            if i < 5: q.box(-w/2 - .5, -L + 1, -w/2 - .5, round(w) + 1, 2, round(w) + 1, 'gunmetal')
+            if i < 6: q = q.part(f'hr_{i+1}{n}', (0, -L + .5, 0), (43 if i else 30, 0, s*[-16, -14, -8, 4, 10, 12][i]))
+    r.part('bristle').box(-1, -1, -8, 2, 2, 9, 'gunmetal').box(-.5, -.5, -11, 1, 1, 4, 'iron')
+    limb(r, 'arm', 1.05, 8, 5, W); limb(r, 'forearm', 1.0, 5, 4, H).box(-3, -3.4, -9, 6, 3, 8, 'gunmetal'); limb(r, 'thigh', 1.0, 10, 6, W); limb(r, 'shin', .95, 6, 4, H); limb(r, 'hock', .62, 4, 4, H)
+    for nm, h in (('hoof', 5), ('hind_hoof', 2)): q = r.part(nm); q.box(-3, -4, -4, 6, 4, 7, 'gunmetal').box(-3.4, -1.6, -4.4, 7, 2, 8, 'poleN'); q.box(-2, -h - 1, -2, 4, h, 4, H)
+    r.part('tail').box(-2, -2, -5, 4, 4, 6, W); r.part('tail_tip').box(-2.5, -2, -5, 5, 5, 6, W)
+    q = r.part('charm'); q.box(-9, -10, -2, 5, 12, 5, 'iron').box(4, -10, -2, 5, 12, 5, 'iron').part('cm_a', (0, 2, .5), (0, 0, 45)).box(-6, -6, -2.5, 12, 12, 5, 'gunmetal'); q.box(-9, -16, -2, 5, 6, 5, 'poleN').box(4, -16, -2, 5, 6, 5, 'poleS')
+    return m
+
+
+
+def kilnback():
+    """A slug in slag, and on its back a furnace grown in a coil."""
+    m = Model('kilnback', (512, 512)); r = m.root; F, B = 'slug', 'basalt'
+    q = r.part('foot'); q.box(-15, -4, -8, 30, 7, 16, F).box(-18, 1, -8, 36, 3, 16, F).box(-10, -7, -8, 20, 5, 16, F)
+    for i, x in enumerate((-12, -5, 3, 10)): q.box(x, -5.4 - (2.6 if abs(x + 1) < 8 else 0), -5 + i*3 % 7, 4, 2, 4, B)
+    q = r.part('foot_tip'); q.box(-13, -3, -8, 26, 6, 16, F).part('ft_t', (0, 0, 7), (0, 45, 0)).box(-7, -2, -7, 14, 5, 14, F)
+    r.part('scar').box(-9, -1, -7, 18, 2, 14, 'forge').box(-6, -2, -6, 12, 2, 12, 'forge')
+    q = r.part('nape'); q.box(-7, -7, -8, 14, 13, 9, F).part('np_o', rot=(0, 0, 45)).box(-6.4, -6.4, -7.6, 13, 13, 8, F); q.box(-4, -9, -7, 8, 3, 6, B)
+    q = r.part('head'); q.box(-7, -5, -7, 14, 9, 13, F).part('hd_o', (0, 0, -6), (0, 45, 0)).box(-5, -4.6, -5, 10, 8, 10, F); q.box(-5, -7, -5, 10, 3, 9, B).box(-4, 1, -12.4, 8, 2, 2, 'forge')
+    q = r.part('jaw'); q.box(-6, -.6, -13, 12, 4, 14, F).box(-4, -1.2, -12, 8, 1, 11, 'forge')
+    for i in range(4): q.box(-5 + i*3, -2, -13.4, 1, 2, 1, B)
+    r.part('stalk').box(-1.5, -1.5, -16, 3, 3, 17, F); q = r.part('eye'); q.box(-2.5, -2.5, -2.5, 5, 5, 5, F).box(-1.6, -1.6, -3.4, 3, 3, 2, 'forge'); r.part('feeler').box(-1, -1, -11, 2, 2, 12, F)
+    # the shell: whorls, each smaller and further round, like a ram's horn seen from both sides
+    q = r.part('shell'); eight(q, 'sh', 27, -22, 44, B, 1.0); q.part('sh_band', rot=(0, 0, 22)).box(-22, -22, -13, 44, 44, 5, 'gunmetal').part('sh_band2', rot=(0, 0, 45)).box(-22, -22, 0, 44, 44, 5, 'gunmetal'); q.part('sh_band3', (0, 0, 13), (0, 0, 10)).box(-21, -21, 0, 42, 42, 5, 'gunmetal')
+    q.part('sh_front', (0, 4, -21), (10, 0, 0)).box(-15, -16, -7, 30, 32, 9, B).part('sh_lip', (0, 4, -6), (0, 0, 0)).box(-12, -12, -3, 24, 24, 4, 'gunmetal')
+    q.part('sh_back', (0, 0, 20), (0, 0, 45)).box(-13, -13, 0, 26, 26, 8, B)
+    for s, n in SIDES:
+        a = q.part(f'sh_w1{n}', (s*20, -2, 0), (s*0, 0, 0)); a.part(f'sh_w1a{n}', rot=(20, 0, 0)).box(-5, -15, -15, 10, 30, 30, B); a.part(f'sh_w1b{n}', rot=(65, 0, 0)).box(-4.6, -15, -15, 9, 30, 30, B)
+        b = q.part(f'sh_w2{n}', (s*25.5, -4, -2), (40, 0, 0)); b.box(-3, -9, -9, 6, 18, 18, 'gunmetal').part(f'sh_w2b{n}', rot=(45, 0, 0)).box(-3, -9, -9, 6, 18, 18, B); q.part(f'sh_c{n}', (s*28, -6, -4), (22, 0, 0)).box(-1.5, -4, -4, 3, 8, 8, 'forge').part(f'sh_c2{n}', rot=(45, 0, 0)).box(-1.4, -4, -4, 3, 8, 8, 'forge')
+        for k in range(9): t = k*34 + 200; R = 17.5 - k*.95; q.part(f'sh_g{n}{k}', (s*24.6, -2 - R*math.cos(math.radians(t)), R*math.sin(math.radians(t))), (-t, 0, 0)).box(-1, -1, -5, 2, 2, 10, 'forge')
+    q = r.part('spire'); q.part('sr_a', (0, -22, 4), (-14, 0, 0)).box(-9, -10, -9, 18, 14, 18, B).part('sr_b', (0, -9, 0), (-6, 45, 0)).box(-7, -10, -7, 14, 12, 14, B).box(-8, -12, -8, 16, 3, 16, 'gunmetal').box(-5, -12.6, -5, 10, 2, 10, 'forge')
+    for i, (x, z, a) in enumerate(((-13, -8, 24), (12, -10, -22), (-11, 14, 20), (13, 12, -24))): q.part(f'sr_s{i}', (x, -22, z), (0, 0, -a)).box(-2.5, -7, -2.5, 5, 9, 5, B)
+    for nm, core in (('vent_hot', 'forge'), ('vent_cold', 'dark')):
+        q = r.part(nm); q.box(-8, -8, -4, 16, 16, 8, 'gunmetal').part(nm + '_o', rot=(0, 0, 45)).box(-7.6, -7.6, -3, 15, 15, 7, 'gunmetal'); q.box(-5, -5, -5.4, 10, 10, 3, core).box(-6, -1, -6, 12, 2, 2, B).box(-1, -6, -6, 2, 12, 2, B)
+    q = r.part('heart'); q.box(-9, -9, -9, 18, 18, 18, 'forge').part('ht_o', rot=(45, 0, 45)).box(-9, -9, -9, 18, 18, 18, 'forge')
+    for i in range(4): q.part(f'ht_{i}', rot=(0, i*90 + 20, 0)).part(f'ht_c{i}', (0, 6, -10), (-26, 0, 0)).box(-5, -9, -2, 10, 14, 3, B)
+    q = r.part('charm'); q.box(-6, -6, -6, 12, 12, 12, 'forge').part('cm_o', rot=(20, 45, 20)).box(-5.6, -5.6, -5.6, 11, 11, 11, B); q.box(-7, 2, -7, 14, 5, 14, B).box(-7, -8, -2, 5, 6, 5, B).box(3, -8, 1, 4, 5, 4, B)
+    return m
+
+
+ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry', sporestag: 'SporestagGeometry', halflife: 'HalflifeGeometry', meridian: 'MeridianGeometry', ferrox_azur: 'FerroxAzurGeometry', kilnback: 'KilnbackGeometry'}
 DARK = (selenmoth,)      # these also come in the dark
+SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture
-CHARMS = {'halflife': (35, 24, .82, (0, 0, 0), 0), 'sporestag': (30, -62, .5, (0, 0, -9), 0)}
+CHARMS = {'kilnback': (35, 24, .8, (0, 0, 0), 0), 'ferrox_azur': (0, 4, .66, (0, -6, 0), 0), 'halflife': (35, 24, .82, (0, 0, 0), 0), 'sporestag': (30, -62, .5, (0, 0, -9), 0)}

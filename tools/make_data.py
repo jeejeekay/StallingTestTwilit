@@ -45,6 +45,15 @@ BESTIARY = {
     'halflife': ('Halflife', ('half_life', 'Half Life', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
         'pit', 'glow_pit', 'Glow Pit', 'If it falls apart, make sure all of it does', air(0x1C2A10, 0x182410, 0x4A7A20, 0x10200A, 0x6A9A30, 'warped_spore', 0.01, 'ambient.warped_forest.loop', 0.8),
         lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring both halves of the Halflife down at once')),
+    'meridian': ('Meridian', ('sunlit_shard', 'Sunlit Shard', 'Burns a line through whatever you look at'), [('minecraft:gold_ingot', (12, 24)), ('minecraft:quartz', (16, 32)), ('minecraft:copper_ingot', (12, 24))],
+        'dial', 'dial_floor', 'Dial Floor', 'Mind the mirrors: turn them, do not break them', air(0x1A0F0A, 0x2A1810, 0x6A4A3A, 0x1A0C08, 0x8A7A60, 'white_ash', 0.004, None, 2.0),
+        lies('ground', 0, ['?quicreate:mercury_shattered_rift', '?ad_astra:mercury_deltas'], 30, 447190265), ('High Noon', "Turn the Meridian's own light on it")),
+    'ferrox_azur': ('Ferrox and Azur', ('twin_poles', 'Twin Poles', 'Draws in what is near; sneak to throw it off'), [('minecraft:iron_ingot', (24, 48)), ('minecraft:redstone', (12, 24)), ('minecraft:lapis_lazuli', (12, 24))],
+        'lodeyard', 'lode_yard', 'Lode Yard', 'Stand between them. Then do not', air(0x141420, 0x12121C, 0x3A3A5A, 0x0A0A14, 0x6A6A80, 'white_ash', 0.002, 'ambient.basalt_deltas.loop', 0.5),
+        lies('buried', 44, ['?alexscaves:magnetic_caves', '?ad_astra:mercury_deltas'], 30, 733901825), ('Opposites Attract', 'Introduce Ferrox to Azur')),
+    'kilnback': ('Kilnback', ('kiln_heart', 'Kiln Heart', 'Still hot enough to breathe on something'), [('minecraft:basalt', (32, 64)), ('minecraft:magma_cream', (8, 16)), ('minecraft:blaze_powder', (8, 16))],
+        'slagworks', 'slag_works', 'Slag Works', 'Five valves in the floor. Lead it over them', air(0x2A1008, 0x24120C, 0x6A3A2A, 0x1A0A06, 0x8A5A3A, 'ash', 0.03, 'ambient.basalt_deltas.loop', 2.0),
+        lies('ground', 0, ['?ad_astra:mercury_deltas', '?quicreate:mercury_shattered_rift'], 32, 206637184), ('Put a Lid on It', 'Quench the Kilnback three times')),
 }
 READY = [b for b in BESTIARY if os.path.exists(f'{A}/textures/entity/{b}.png')]
 
@@ -83,7 +92,7 @@ for b, name in ALL.items():
 ITEMS = {'mask_fragment': ('Mask Fragment', 'generated', None), 'weld_lens': ('Weld Lens', 'generated', None), 'lodestar_sting': ('Lodestar Sting', 'generated', None),
          'herd_horn': ('Herd Horn', 'generated', 'Blow it: three of the herd run where you look'), 'echo_tooth': ('Echo Tooth', 'handheld', 'Use it on the ground: a row of sculk spurs')}
 ITEMS['storm_bottle'] = ('Bottled Gale', 'generated', 'Throw it. It is a long way from calm')
-ITEMS.update({'sunlit_shard': ('Sunlit Shard', 'generated', ''), 'twin_poles': ('Twin Poles', 'generated', ''), 'kiln_heart': ('Kiln Heart', 'generated', ''), 'glacier_tusk': ('Glacier Tusk', 'generated', ''), 'tide_shell': ('Tide Shell', 'generated', ''), 'deck_gun': ('Deck Gun', 'generated', '')})
+ITEMS.update({'glacier_tusk': ('Glacier Tusk', 'generated', ''), 'tide_shell': ('Tide Shell', 'generated', ''), 'deck_gun': ('Deck Gun', 'generated', '')})
 ITEMS.update({BESTIARY[b][1][0]: (BESTIARY[b][1][1], 'generated', BESTIARY[b][1][2]) for b in BESTIARY})
 for i, (name, how, tip) in ITEMS.items():
     put(f'{A}/models/item/{i}.json', {'parent': f'item/{how}', 'textures': {'layer0': f'{M}:item/{i}'}}); ENGLISH[f'item.{M}.{i}'] = name
