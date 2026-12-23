@@ -16,7 +16,7 @@ public final class Shoals extends Arena {
     private static final double[][] KEELS = {{-24.5, 5, 1.35, 7}, {14, 21.5, -0.55, 6}, {23, -11, 1.95, 6}};
 
     public Shoals() {
-        super("shoals", 31, -8, 16, "wreck_shoals");
+        super("shoals", 31, -26, 16, "wreck_shoals");
     }
 
     @Override
@@ -35,6 +35,7 @@ public final class Shoals extends Arena {
         double r = Math.sqrt(x * x + z * z);
         if (r > out - 0.5) return null;
         double top = r < 22.5 ? 0 : -(r - 22.5) * 0.85 + 0.4 * wave(x, 0, z, 4), pool = r > 13 && r < 20 ? wave(x, 0, z, 5.5) : 0;
+        if (y < -8 && r > 29 - (-8 - y) * 0.35 + wave(x, y, z, 6)) return Blocks.WATER.defaultBlockState();      // the bank goes down to the sea floor
         if (y < top - 0.5) {
             if (pool > 0.62 && y == -1) return Blocks.WATER.defaultBlockState();
             if (y < -3) return Blocks.SANDSTONE.defaultBlockState();

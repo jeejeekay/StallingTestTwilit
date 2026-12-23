@@ -74,7 +74,6 @@ def things():
     q.box(-4, -4, -4, 8, 8, 8, 'storm')
     q = r.part('iceblock'); q.box(-13, -13, -6, 26, 26, 6, 'ice').box(-13, -13, -40, 26, 26, 8, 'ice').part('ib_o', (0, 0, -38), (12, 0, 24)).box(-8, -8, -8, 16, 16, 10, 'ice')      # open at the sides, so that one sees who is in it
     for x, y, w in ((-13, -13, 6), (8, -13, 5), (-13, 8, 5), (7, 7, 6)): q.box(x, y, -33, w, w, 28, 'ice')
-    q.box(-3, -12, -14, 5, 3, 9, 'frost').box(-12, -2, -31, 3, 5, 10, 'frost').box(9, 0, -16, 3, 4, 11, 'frost')
     q = r.part('stilt')
     for i, (w, mat) in enumerate(((22, 'strata'), (19, 'cream'), (21, 'strata'), (17, 'strata'))): q.part(f'st_{i}', (0, 0, -i*9), (0, 0, i*31)).box(-w/2, -w/2, -9, w, w, 9, mat)
     q = r.part('cocoon'); q.box(-8, -8, -26, 16, 16, 24, 'chalk').part('co_o', (0, 0, -14), (0, 0, 45)).box(-8, -8, -14, 16, 16, 27, 'chalk'); q.box(-3, -9, -18, 6, 1, 8, 'moonlit')
@@ -84,9 +83,9 @@ def things():
     q = r.part('vent'); q.box(-12, -12, -6, 24, 24, 6, 'iron').box(-8, -8, -8, 16, 16, 3, 'frost')
     r.part('vent_lid').box(-9, -9, -2, 18, 18, 3, 'iron')
     # ---- frozen inside the ice
-    r.part('frozen1').box(-5, -6, -3, 10, 14, 6, 'frost').box(-4, -14, -4, 8, 8, 8, 'chalk')
+    q = r.part('frozen1'); q.box(-5, -6, -3, 10, 14, 6, 'gunmetal').box(-4, -14, -4, 8, 8, 8, 'chalk').box(-3, -11, -4.6, 2, 2, 1, 'frost').box(1, -11, -4.6, 2, 2, 1, 'frost').box(-8, -6, -3, 3, 12, 5, 'chalk').box(5, -6, -3, 3, 12, 5, 'chalk')
     r.part('frozen2').box(-6, -4, -9, 12, 12, 18, 'wool').box(-4, -8, -14, 8, 9, 7, 'wool')
-    r.part('frozen3').box(-5, -6, -3, 10, 14, 6, 'plank').box(-4, -14, -4, 8, 8, 8, 'sand')
+    r.part('frozen3').box(-6, -6, -4, 12, 14, 8, 'hide').box(-4, -14, -4, 8, 8, 8, 'sand').box(-5, -16, -5, 10, 5, 10, 'wool').box(-9, -6, -3, 3, 12, 5, 'hide').box(6, -6, -3, 3, 12, 5, 'hide')
     # ---- small fry
     q = r.part('crablet'); q.box(-5, -7, -4, 10, 5, 8, 'chitin').box(-3, -9, -4, 2, 3, 2, 'dark').box(1, -9, -4, 2, 3, 2, 'dark').box(-8, -6, -8, 4, 4, 5, 'chitin').box(4, -6, -8, 4, 4, 5, 'chitin'); r.part('crablet_limb').box(-.5, -.5, -5, 1, 1, 6, 'chitin')
     r.part('mothling').box(-2, -2, -4, 4, 4, 9, 'chalk').box(-2, -2, -6, 4, 3, 2, 'moonlit'); r.part('mothling_limb').box(-4, -.5, -9, 9, 1, 9, 'dustwing')
@@ -94,7 +93,8 @@ def things():
     q = r.part('batling'); q.box(-3, -3, -4, 6, 6, 8, 'velvet').box(-2, -2, -5, 4, 2, 1, 'blood').box(-4, -7, -3, 3, 5, 1, 'membrane').box(1, -7, -3, 3, 5, 1, 'membrane'); r.part('batling_limb').box(-4, -.5, -12, 9, 1, 12, 'membrane')
     q = r.part('sporeling'); q.box(-3, -9, -3, 6, 7, 6, 'chalk').box(-6, -14, -6, 12, 5, 12, 'cap').box(-2, -7, -3.5, 1, 2, 1, 'dark').box(1, -7, -3.5, 1, 2, 1, 'dark'); r.part('sporeling_limb').box(-1, -1, -5, 2, 2, 5, 'chalk')
     q = r.part('newt'); q.box(-3, -5, -8, 6, 4, 16, 'slime').box(-3.5, -5.5, -13, 7, 4, 6, 'slime').box(-1, -5.5, -6, 2, 1, 12, 'toxic').box(-1.5, -4, 8, 3, 3, 10, 'slime'); r.part('newt_limb').box(-1, -1, -5, 2, 2, 5, 'slime')
-    q = r.part('icebound'); q.box(-5, -24, -3, 10, 13, 6, 'frost').box(-4, -32, -4, 8, 8, 8, 'chalk').box(-2.5, -29, -4.5, 2, 2, 1, 'frost').box(.5, -29, -4.5, 2, 2, 1, 'frost').box(-8, -24, -9, 3, 3, 9, 'ice').box(5, -24, -9, 3, 3, 9, 'ice'); r.part('icebound_limb').box(-2, -2, -12, 4, 4, 13, 'plank')
+    q = r.part('coat'); q.box(-6, -25, -4, 12, 15, 8, 'hide').box(-4, -33, -4, 8, 8, 8, 'sand').box(-5, -35, -5, 10, 5, 10, 'wool').box(-9, -24, -9, 3, 4, 10, 'hide').box(6, -24, -9, 3, 4, 10, 'hide').box(-9, -26, -11, 2, 9, 2, 'iron').box(-9, -30, -14, 2, 4, 8, 'iron'); r.part('coat_limb').box(-2, -2, -12, 4, 4, 13, 'hide')      # with his ice axe
+    q = r.part('icebound'); q.box(-5, -24, -3, 10, 13, 6, 'gunmetal').box(-4, -32, -4, 8, 8, 8, 'chalk').box(-2.5, -29, -4.5, 2, 2, 1, 'frost').box(.5, -29, -4.5, 2, 2, 1, 'frost').box(-8, -24, -9, 3, 3, 9, 'ice').box(5, -24, -9, 3, 3, 9, 'ice'); r.part('icebound_limb').box(-2, -2, -12, 4, 4, 13, 'plank')
     q = r.part('snowcalf'); q.box(-7, -19, -9, 14, 12, 19, 'wool').box(-5, -20, -16, 10, 11, 9, 'wool').box(-1.5, -14, -18, 3, 9, 3, 'wool'); r.part('snowcalf_limb').box(-2.5, -2.5, -8, 5, 5, 9, 'wool')
     for s, n in SIDES: q.part(f'sn_{n}', (s*3, -11, -16), (0, s*-10, 0)).box(-1, -1, -5, 2, 2, 6, 'ivory')
     return m

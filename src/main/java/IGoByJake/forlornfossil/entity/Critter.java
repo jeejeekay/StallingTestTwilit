@@ -60,6 +60,8 @@ public class Critter extends Monster {
     }
 
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Critter.class, EntityDataSerializers.INT);
+    /** Drawn as somebody on your side. */
+    private static final EntityDataAccessor<Boolean> FRIEND = SynchedEntityData.defineId(Critter.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> BOSS = SynchedEntityData.defineId(Critter.class, EntityDataSerializers.INT);
     @Nullable
     private LairBoss boss;
@@ -106,6 +108,7 @@ public class Critter extends Monster {
     /** From now on it is on the other side. */
     public Critter turned() {
         turned = true;
+        entityData.set(FRIEND, true);
         setTarget(boss);
         return this;
     }
@@ -184,19 +187,20 @@ public class Critter extends Monster {
         up = up.add(l.scale(die * 3 + (k.flies ? 0 : 0.12 * Math.sin(walk * 1.1) * much))).normalize();
         f = Pieces.square(up, f);
         Vec3 b = at.add(0, bob + (k.flies ? getBbHeight() * 0.5 : 0), 0);
-        out.piece(k.piece, b, f, up, 1, 1, 1);
+        String look = k == Kind.ICEBOUND && entityData.get(FRIEND) ? "coat" : k.piece;
+        out.piece(look, b, f, up, 1, 1, 1);
         for (int i = 0; i < k.limbs; i++) {
             int s = i % 2 == 0 ? 1 : -1, row = i / 2, rows = k.limbs / 2;
             if (k.flies) {
                 double a = 0.9 * Math.sin(age * 1.5 + getId());
                 Vec3 out2 = l.scale(s * Math.cos(a)).add(up.scale(Math.sin(a)));
-                out.piece(k.piece + "_limb", b.add(l.scale(0.12 * s)), out2, Pieces.square(out2, f), 1, 1, 1);
+                out.piece(look + "_limb", b.add(l.scale(0.12 * s)), out2, Pieces.square(out2, f), 1, 1, 1);
             } else {
                 double z = rows == 1 ? 0 : (row / (rows - 1.0) - 0.5) * getBbWidth() * 1.1, a = 0.8 * Math.sin(walk * 1.1 + (s + 1) * 1.57 + row * 2.2) * much;
                 boolean crab = k == Kind.CRABLET;
                 Vec3 hip = b.add(l.scale(s * getBbWidth() * (crab ? 0.42 : 0.26))).add(f.scale(z)).add(0, k == Kind.NEWT ? 0.2 : crab ? 0.25 : getBbHeight() * 0.42, 0);
                 Vec3 way = crab || k == Kind.NEWT ? l.scale(s).add(f.scale(a)).add(0, -0.7, 0).normalize() : up.scale(-1).add(f.scale(a)).normalize();
-                out.piece(k.piece + "_limb", hip, way, Pieces.square(way, f), 1, 1, 1);
+                out.piece(look + "_limb", hip, way, Pieces.square(way, f), 1, 1, 1);
             }
         }
     }
@@ -254,6 +258,7 @@ public class Critter extends Monster {
         super.defineSynchedData();
         entityData.define(KIND, 0);
         entityData.define(BOSS, -1);
+        entityData.define(FRIEND, false);
     }
 
     @Override

@@ -62,7 +62,7 @@ BESTIARY = {
         lies('ground', -2, ['minecraft:ocean', 'minecraft:deep_ocean', 'minecraft:lukewarm_ocean', 'minecraft:deep_lukewarm_ocean', 'minecraft:warm_ocean'], 40, 577120394), ('No Man Is', 'Take the island out from under the Driftback')),
     'wreckhermit': ('Wreckhermit', ('deck_gun', 'Deck Gun', 'One cannonball, wherever you are looking'), [('minecraft:gunpowder', (12, 24)), ('minecraft:chain', (6, 12)), ('minecraft:nautilus_shell', (3, 6))],
         'shoals', 'wreck_shoals', 'Wreck Shoals', 'Not all of these ships are empty', air(0x8AA8B8, 0xA8BCC4, 0x3A6A80, 0x0E2A38, 0x8A9A5A, None, 0, None, 0.5),
-        lies('ground', -1, ['minecraft:ocean', 'minecraft:cold_ocean', 'minecraft:deep_cold_ocean', 'minecraft:beach', 'minecraft:stony_shore'], 36, 128840557), ('Out of House and Home', 'Leave the Wreckhermit nothing to wear')),
+        lies('ground', -1, ['minecraft:ocean', 'minecraft:cold_ocean', 'minecraft:deep_cold_ocean', 'minecraft:deep_ocean'], 36, 128840557), ('Out of House and Home', 'Leave the Wreckhermit nothing to wear')),
 }
 READY = [b for b in BESTIARY if os.path.exists(f'{A}/textures/entity/{b}.png')]
 

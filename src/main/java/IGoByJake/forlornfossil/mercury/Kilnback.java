@@ -200,7 +200,7 @@ public class Kilnback extends Quarry {
     private void wall(BlockPos foot, int high) {
         Vec3 at = Vec3.atBottomCenterOf(foot);
         if (!level().getBlockState(foot).isAir() && level().getBlockState(foot).getBlock() != Blocks.LIGHT || walls.contains(foot) || at.distanceTo(position()) < 2.4) return;
-        if (challengers().stream().anyMatch(e -> e.position().distanceTo(at) < 1.3) || props(Prop.Kind.VENT).stream().anyMatch(p -> p.position().distanceTo(at) < 1.8)) return;
+        if (level().getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(foot).expandTowards(0, high - 1, 0).inflate(0.8), e -> e != this).size() > 0 || props(Prop.Kind.VENT).stream().anyMatch(p -> p.position().distanceTo(at) < 1.8)) return;
         for (int y = 0; y < high; y++) {
             BlockPos p = foot.above(y);
             if (level().getBlockState(p).isAir() || level().getBlockState(p).is(Blocks.LIGHT)) mess.set(level(), p, y == 0 && random.nextInt(3) == 0 ? Blocks.MAGMA_BLOCK.defaultBlockState() : random.nextInt(3) == 0 ? Blocks.SMOOTH_BASALT.defaultBlockState() : Blocks.BASALT.defaultBlockState());
