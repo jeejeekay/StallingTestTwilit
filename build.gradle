@@ -56,8 +56,33 @@ legacyForge {
     }
 }
 
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+// The mods this one needs, by their Modrinth version ids. Nothing is compiled against them: their blocks, items and tags
+// are looked up by name.
+def needed = ['maven.modrinth:ad-astra:8EwzHQkx', 'maven.modrinth:botarium:O7D6FTfW', 'maven.modrinth:resourceful-lib:OhsHaCcW', 'maven.modrinth:resourceful-config:DERs8u7v']
+
+configurations {
+    neededJars { transitive = false }
+}
+
 dependencies {
     selftestImplementation sourceSets.main.output
+    needed.each {
+        modRuntimeOnly(it) { transitive = false }
+        neededJars it
+    }
+}
+
+// Puts the needed mods' own jars into build/needed, for a mods folder that does not have them yet.
+tasks.register('collectNeeded', Copy) {
+    from configurations.neededJars
+    into layout.buildDirectory.dir('needed')
 }
 
 tasks.withType(ProcessResources).configureEach {

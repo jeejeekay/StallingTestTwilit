@@ -1,0 +1,25 @@
+{
+  "display": {
+    "icon": {
+      "item": "forlornfossil:mask_fragment"
+    },
+    "title": {
+      "translate": "advancements.forlornfossil.root.title"
+    },
+    "description": {
+      "translate": "advancements.forlornfossil.root.description"
+    },
+    "frame": "task",
+    "background": "forlornfossil:textures/block/hollowstone_bricks.png"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:player_hurt_entity",
+      "conditions": {
+        "entity": {
+          "type": "#forlornfossil:bosses"
+        }
+      }
+    }
+  }
+}

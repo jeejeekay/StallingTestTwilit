@@ -1,0 +1,25 @@
+{
+  "parent": "forlornfossil:root",
+  "display": {
+    "icon": {
+      "item": "forlornfossil:echo_tooth"
+    },
+    "title": {
+      "translate": "advancements.forlornfossil.rat.title"
+    },
+    "description": {
+      "translate": "advancements.forlornfossil.rat.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "forlornfossil:rat_king"
+        }
+      }
+    }
+  }
+}

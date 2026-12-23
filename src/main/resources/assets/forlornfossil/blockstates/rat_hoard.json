@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "echo=false": {
+      "model": "forlornfossil:block/rat_hoard"
+    },
+    "echo=true": {
+      "model": "forlornfossil:block/rat_hoard_echo"
+    }
+  }
+}

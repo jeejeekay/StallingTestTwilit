@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "forlornfossil:hollowstone",
+    "forlornfossil:hollowstone_bricks",
+    "forlornfossil:cracked_hollowstone_bricks",
+    "forlornfossil:chiseled_hollowstone",
+    "forlornfossil:bone_dust",
+    "minecraft:bone_block",
+    "minecraft:ochre_froglight",
+    "minecraft:dripstone_block"
+  ]
+}

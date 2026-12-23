@@ -1,8 +1,8 @@
 # Builds the jar and tests it, but only when asked: put [build] in the commit message, or press "Run workflow" on the
 # Actions page. Every other push is just saved, so nobody waits for small changes. Add [only cratersting] to test and
-# photograph just that boss (the others are skipped).
+# photograph just that boss (the others are skipped). [compile] only builds the jar, which takes about two minutes.
 #   1. Build        compiles the mod and makes the jar
-#   2. Self-test    a real dedicated server: rails, riding, ramming, all three phases, the arena
+#   2. Self-test    a real dedicated server: every boss, move by move, and its arena
 #   3. Screenshots  a real client on a virtual screen
 # Logs, report and pictures go to the branch "ci-out/<this branch>".
 name: build
@@ -15,7 +15,7 @@ permissions:
 jobs:
   build:
     name: forge 1.20.1
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]') || contains(github.event.head_commit.message, '[compile]')
     runs-on: ubuntu-latest
     timeout-minutes: 70
     env:
@@ -27,7 +27,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           echo "OUT=$RUNNER_TEMP/out" >> "$GITHUB_ENV"
-          echo "ONLY=$(printf '%s' "$MESSAGE" | grep -oE '\[only [a-z]+\]' | head -1 | tr -dc 'a-z ' | cut -d' ' -f2)" >> "$GITHUB_ENV"
+          echo "ONLY=$(printf '%s' "$MESSAGE" | grep -oE '\[only [a-z_]+\]' | head -1 | tr -dc 'a-z_ ' | cut -d' ' -f2)" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
@@ -39,9 +39,10 @@ jobs:
           if grep -iE 'SelfTest|Demo' "$OUT/jar-contents.txt"; then echo "::error::test classes in the jar"; exit 1; fi
           mkdir -p "$OUT/jar"; cp build/libs/*.jar "$OUT/jar/"
       - name: Self-test on a dedicated server
+        if: "!contains(env.MESSAGE, '[compile]')"
         run: bash .github/scripts/selftest.sh
       - name: Screenshots from a real client
-        if: always()
+        if: always() && !contains(env.MESSAGE, '[compile]')
         continue-on-error: true
         run: bash .github/scripts/demo.sh
       - name: Push results to ci-out

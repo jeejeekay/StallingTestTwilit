@@ -1,7 +1,7 @@
 package IGoByJake.forlornfossil.client;
 
 import IGoByJake.forlornfossil.ForlornFossil;
-import IGoByJake.forlornfossil.cairnfang.Cairnling;
+import IGoByJake.forlornfossil.rat.SculkRat;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -9,20 +9,20 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-public class CairnlingRenderer extends MobRenderer<Cairnling, CairnlingRenderer.Model> {
-    static final ResourceLocation TEXTURE = ForlornFossil.id("textures/entity/cairnling.png"), GLOW = ForlornFossil.id("textures/entity/cairnling_glow.png");
+public class SculkRatRenderer extends MobRenderer<SculkRat, SculkRatRenderer.Model> {
+    static final ResourceLocation TEXTURE = ForlornFossil.id("textures/entity/sculk_rat.png"), GLOW = ForlornFossil.id("textures/entity/sculk_rat_glow.png");
 
-    public CairnlingRenderer(EntityRendererProvider.Context context) {
-        super(context, new Model(context.bakeLayer(ClientSetup.CAIRNLING)), 0.4F);
+    public SculkRatRenderer(EntityRendererProvider.Context context) {
+        super(context, new Model(context.bakeLayer(ClientSetup.SCULK_RAT)), 0.4F);
         addLayer(new GlowLayer<>(this, e -> GLOW));
     }
 
     @Override
-    public ResourceLocation getTextureLocation(Cairnling e) {
+    public ResourceLocation getTextureLocation(SculkRat e) {
         return TEXTURE;
     }
 
-    public static class Model extends HierarchicalModel<Cairnling> {
+    public static class Model extends HierarchicalModel<SculkRat> {
         private final ModelPart root, body, head, jaw, tail;
         /** Front left, front right, hind left, hind right. */
         private final ModelPart[] leg = new ModelPart[4], low = new ModelPart[4];
@@ -47,7 +47,7 @@ public class CairnlingRenderer extends MobRenderer<Cairnling, CairnlingRenderer.
 
         /** Walks in diagonals, bounds when it runs; the head goes low when it closes in. */
         @Override
-        public void setupAnim(Cairnling e, float swing, float amount, float age, float headYaw, float headPitch) {
+        public void setupAnim(SculkRat e, float swing, float amount, float age, float headYaw, float headPitch) {
             root.getAllParts().forEach(ModelPart::resetPose);
             float a = Math.min(1, amount * 1.3F), s = swing * 0.9F, run = Mth.clamp((amount - 0.7F) * 3, 0, 1);
             for (int i = 0; i < 4; i++) {
@@ -63,19 +63,19 @@ public class CairnlingRenderer extends MobRenderer<Cairnling, CairnlingRenderer.
             tail.yRot += Mth.sin(age * 0.2F) * 0.2F + Mth.sin(s) * 0.2F * a;
             tail.xRot += run * 0.4F;
             jaw.xRot += 0.08F + 0.06F * Mth.sin(age * 0.6F) + attackTime * 0.7F;
-            if (e.state() == Cairnling.DAZED) {
+            if (e.state() == SculkRat.DAZED) {
                 body.zRot += Mth.sin(age * 0.5F) * 0.18F;
                 body.y += 2.5F;
                 head.zRot += Mth.sin(age * 0.8F) * 0.4F;
                 for (int i = 0; i < 4; i++) leg[i].zRot -= (i % 2 == 0 ? 1 : -1) * 0.5F;
-            } else if (e.state() == Cairnling.DARTING) {
+            } else if (e.state() == SculkRat.DARTING) {
                 body.y += 1.2F;
                 head.xRot += 0.15F;
                 jaw.xRot += 0.4F;
             }
         }
 
-        /** Holding on to the beast, legs spread and dug in. */
+        /** Holding on to the King, legs spread and dug in. */
         void cling(int seat, float age, boolean asleep, boolean snaps) {
             root.getAllParts().forEach(ModelPart::resetPose);
             for (int i = 0; i < 4; i++) {

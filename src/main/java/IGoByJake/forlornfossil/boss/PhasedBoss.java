@@ -120,6 +120,12 @@ public abstract class PhasedBoss extends Monster {
         return phases.get(Mth.clamp(entityData.get(PHASE), 0, phases.size() - 1));
     }
 
+    /** How many phases it has. */
+    public final int phases() {
+        build();
+        return phases.size();
+    }
+
     public final int phaseIndex() {
         return entityData.get(PHASE);
     }

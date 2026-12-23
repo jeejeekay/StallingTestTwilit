@@ -1,8 +1,8 @@
 {
-  "parent": "forlornfossil:wake",
+  "parent": "forlornfossil:root",
   "display": {
     "icon": {
-      "item": "forlornfossil:hollow_heart"
+      "item": "forlornfossil:herd_horn"
     },
     "title": {
       "translate": "advancements.forlornfossil.win.title"

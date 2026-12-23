@@ -49,29 +49,9 @@ def blocks():
     for _ in range(9):
         x, y = rng.integers(0, 16, 2); d[y, x] = 6; d[y, (x + 1) % 16] = 5.6; d[(y + 1) % 16, x] = 1
     save('block', 'bone_dust', 'dust', d)
-    # gear rail: a recessed iron channel between brass lips, brass teeth 4 px apart
-    p = 3.4 + (np.random.default_rng(6).random((16, 16)) - .5) * .8; ee = e
-    q = p.copy(); q[ee == 0] = 1.4; q[ee == 1] = 5.2; q[(ee > 3)] -= 1
-    for cx, cy in ((3, 3), (12, 3), (3, 12), (12, 12)): q[cy, cx] = 6; q[cy + 1, cx] = .8
-    save('block', 'gear_rail_top', 'brass', q)
-    s = p.copy(); s[(Y == 0) | (Y == 13)] = 5.6; s[(Y == 2) | (Y == 15)] = 1; s[(Y == 1) | (Y == 14)] = 3.6; s[(Y == 1) & (X % 8 == 3)] = 6; s[(Y == 14) & (X % 8 == 7)] = 6
-    save('block', 'gear_rail_side', 'brass', s)
-    save('block', 'gear_rail_channel', 'iron', 1.5 + (wrap_noise(30, 4) - .5) * 1.4 + (Y == 3) * -1 + (Y == 12) * .8)
-    save('block', 'gear_rail_tooth', 'brass', 3.8 + (X % 4 == 1) * 1.4 - (X % 4 == 3) * 1.6 + (np.random.default_rng(7).random((16, 16)) - .5) * .6)
-    # lamp
-    for name, lit in (('cog_lamp', False), ('cog_lamp_lit', True)):
-        frame = R['brass'][np.clip(np.round(2.6 + (e == 1) * 2.4 - (e == 0) * 1.4), 0, 6).astype(int)]
-        core = R['glow' if lit else 'dark'][np.clip(np.round((6.6 if lit else 5.4) - r * .75), 0, 6).astype(int)]
-        im = np.where(((e > 2) & ~((X == 7) | (Y == 8)))[..., None], core, frame).astype(np.uint8); Image.fromarray(im).save(f'{A}/block/{name}.png')
     # bone gate: bars
     g = 4 + (np.random.default_rng(9).random((16, 16)) - .5) * 1.2; m = ((X % 5 >= 1) & (X % 5 <= 3)) | (Y % 8 == 3) | (Y % 8 == 4); m &= X < 15
     g[(X % 5 == 3)] -= 2; g[(X % 5 == 1)] += 1.4; g[(Y % 8 == 4)] -= 1.6; save('block', 'bone_gate', 'bone', g, m)
-    # winding altar
-    t = bricks(14); save('block', 'winding_altar_side', 'stone', np.where(Y < 3, 5 - Y * 1.2, t))
-    top = rock(15) + 1.2; top[e == 0] = 1; rgb = STONE[np.clip(np.round(top), 0, 6).astype(int)]
-    ring = (r > 3.4) & (r < 6.2) | ((r < 7.2) & (r > 3.4) & (np.cos(ang * 10) > .2)); bt = R['brass'][np.clip(np.round(4.6 - (Y - X) * .12 - (r > 6) * 1.2), 0, 6).astype(int)]
-    rgb = np.where(ring[..., None], bt, rgb); key = (r < 1.7) | ((abs(X - 7.5) < 1) & (Y > 7) & (Y < 11)); rgb = np.where(key[..., None], R['dark'][0], rgb)
-    Image.fromarray(rgb.astype(np.uint8)).save(f'{A}/block/winding_altar_top.png')
 
 
 def smelt_art():
@@ -102,14 +82,28 @@ def crater_art():
     save('block', 'star_crystal', 'star', t + (r.random((16, 16)) - .5) * .5)
 
 
-def den_art():
-    # fieldstone, knapped and lichened; with an ember inside it glows out of the cracks
-    t = 3.0 + (wrap_noise(71, 4) - .5) * 2.8 + (wrap_noise(72, 8) - .5) * 1.4 + (np.random.default_rng(73).random((16, 16)) - .5) * 1.0
-    n = wrap_noise(74, 4) + wrap_noise(75, 8) * .7; crack = abs(n - .85) < .05; t[crack] = .3; save('block', 'cairn', 'cairn', t)
-    rgb = RAMPS['cairn'][np.clip(np.round(t - .4), 0, 6).astype(int)]; hot = abs(n - .85) < .085; core = np.clip(np.round(5.6 - abs(n - .85) * 46), 1, 6).astype(int)
-    Image.fromarray(np.where(hot[..., None], RAMPS['soul'][core], rgb).astype(np.uint8)).save(f'{A}/block/cairn_ember.png')
-    C = {str(i): ('cairn', i) for i in range(7)}; F = {c: ('fur', i) for i, c in enumerate('abcdefg')}; S = {c: ('soul', i) for i, c in enumerate('hijklmn')}
-    item('stone_fang', ['.............66.', '............6541', '...........65431', '..........65431.', '.........65421..', '........654310..', '.......65431....', '......654321....', '..2..65431......', '..32.5431.......', '...3243l1.......', '...e3lk0........', '..dfb233........', '.cec...32.......', '.db......2......', '..a.............'], {**C, **F, **S})
+def warren_art():
+    # a rat's nest: straw every which way, sculk growing through it; with an echo inside it lights up between the straws
+    rng = np.random.default_rng(71); t = 1.6 + (wrap_noise(72, 4) - .5) * 1.6; straw = np.zeros((16, 16))
+    for k in range(26):
+        x, y, a = rng.random() * 16, rng.random() * 16, rng.choice([.3, -.5, 1.1, 2.6]) + rng.random() * .3; c = 3 + rng.random() * 2.6
+        for i in range(rng.integers(4, 9)): straw[int(y) % 16, int(x) % 16] = c - (i % 3 == 2) * .8; x += math.cos(a); y += math.sin(a)
+    sculk = wrap_noise(74, 4) + wrap_noise(75, 8) * .6 > 1.02
+    for name, lit in (('rat_hoard', False), ('rat_hoard_echo', True)):
+        base = RAMPS['echo'][np.clip(np.round(2.2 + wrap_noise(76, 4) * 4), 0, 6).astype(int)] if lit else RAMPS['sculk'][np.clip(np.round(t), 0, 6).astype(int)]
+        rgb = np.where((straw > 0)[..., None], RAMPS['wood'][np.clip(np.round(straw), 0, 6).astype(int)] * [1.1, 1.06, .9], base)
+        rgb = np.where((sculk & (straw < 4.4))[..., None], RAMPS['sculk'][np.clip(np.round(t + .6), 0, 6).astype(int)], rgb)
+        Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)).save(f'{A}/block/{name}.png')
+    S = {str(i): ('mask', i) for i in range(7)}; E = {c: ('echo', i) for i, c in enumerate('abcdefg')}; P = {c: ('sculk', i) for i, c in enumerate('hijklmn')}
+    item('echo_tooth', ['.............66.', '............6541', '...........65431', '..........65431.', '.........65421..', '........654310..', '.......65431....', '......6e4321....', '..j..6d431......', '..ki.5431.......', '...kjhl1.......',
+        '...hkeli........', '..ijhkji........', '.hij...ki.......', '.ih......i......', '..h.............'], {**S, **E, **P})
+
+
+def horn_art():
+    # one brow horn, hollowed, bound with a string of amber
+    S = {str(i): ('mask', i) for i in range(7)}; G = {c: ('amber', i) for i, c in enumerate('abcdefg')}; B = {c: ('bone', i) for i, c in enumerate('hijklmn')}; K = {'z': ('dark', 0), 'y': ('dark', 1)}
+    item('herd_horn', ['................', '.1..............', '.42.............', '.542............', '..643...........', '..6542..........', '...6543.........', '...65432........', '....eg432.......', '....cegd21..nn..', '.....bcdfd.nyzm.', '......4bcennyzzm',
+        '......23454nzzzl', '.......1233mzzyk', '.........11lmyk.', '...........kjj..'], {**S, **G, **B, **K})
 
 
 def item(name, rows, pal):
@@ -129,20 +123,12 @@ def items():
     H = {c: ('ember', i) for i, c in enumerate('HIJKLMN')}; V = {c: ('bronzed', i) for i, c in enumerate('OPQRSTU')}
     pal = {**B, **N, **G, **I, **W, **H, **V}
     item('weld_lens', ['................', '.....STTS.......', '...STRQQRTS.....', '..SRPsttsPRQ....', '..TPsIJJIsPQ....', '.SRsIKLLKIsQP...', '.TQtJLNNLJtPO...', '.TQtJLNMLJtPO...', '.SRsIKLLKIsQO...', '..RPsIJJIsPO....', '..QQPsttsPQO....', '...PQOPPOPO.....', '.....OPPOsr.....', '..........srq...', '...........rq...', '................'], pal)
-    item('gear_top', ['................', '................', '.....15..52.....', '..14.5664464.21.', '..255EFFFFEE431.', '.1.5EFFGGFFED31.',
-        '134EFFGvuGFFED41', '155DFFGtrGFEDD32', '.24DDFFFFFEDDC2.', '.0334DDEEDDCC310', '.134.2343321.210', '..11.13.2310.10.', '.....01srq0.....', '.......sq.......', '.......p........', '................'], pal)
-    item('winding_key', ['................', '..2443....2442..', '.246653..345542.', '.25..452.35..42.', '.24..1455431.31.', '.13..2.1551.231.', '..123320342321..', '...0110.341.10..',
-        '........541.....', '........531.....', '........541.....', '........531.....', '.......65431....', '........53.31...', '.......65421....', '........10......'], pal)
-    item('clatter_gear', ['................', '......34........', '...3..56..32....', '...55455443.....', '....5pqqp42.....', '..34pqstrp421...', '.565qsuutqp4310.', '..45qtuvsqp32...',
-        '...4prstqqp31...', '..344pqqqp3210..', '.35..4pp332..1..', '......4321......', '......31.10.....', '.......0........', '................', '................'], pal)
-    item('hollow_heart', ['................', '......45........', '..34..54..43....', '..455455443.....', '...5hjkkjh3.....', '...4jlmmlkh21...', '.455kmnnmlj3321.', '.344kmnnmli3210.',
-        '...4jlmmlkh1....', '...3hikkih21....', '..332h1111210...', '..21..32..10....', '......21........', '................', '................', '................'], pal)
     item('mask_fragment', ['................', '........df......', '......dfggd.....', '....dfgfeedc....', '..dfgfedeeedb...', '..cfeefeedcedb..', '...ceedffecdcb..', '...bdecefedccdb.',
         '....cddcfdcdccb.', '....bcdkldccdba.', '.....bckjcccba..', '......bdcccba...', '......abccba....', '.......abba.....', '........a.......', '................'], pal)
 
 
 if __name__ == '__main__':
-    blocks(); items(); smelt_art(); crater_art(); den_art()
+    blocks(); items(); smelt_art(); crater_art(); warren_art(); horn_art()
     import glob
     fs = sorted(glob.glob(f'{A}/block/*.png')) + sorted(glob.glob(f'{A}/item/*.png'))
     s = Image.new('RGB', (8 * 136, ((len(fs) + 7) // 8) * 136), (70, 70, 80))

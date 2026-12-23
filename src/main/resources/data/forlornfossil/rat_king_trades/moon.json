@@ -1,0 +1,124 @@
+{
+  "trades": [
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 1
+      },
+      "result": {
+        "item": "minecraft:echo_shard",
+        "count": 2
+      }
+    },
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 1
+      },
+      "result": {
+        "item": "ad_astra:ice_shard",
+        "count": 8
+      }
+    },
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 1
+      },
+      "result": {
+        "item": "ad_astra:cheese",
+        "count": 12
+      }
+    },
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 2
+      },
+      "result": {
+        "item": "ad_astra:desh_ingot",
+        "count": 3
+      }
+    },
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 1
+      },
+      "result": {
+        "item": "minecraft:amethyst_shard",
+        "count": 16
+      }
+    },
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 1
+      },
+      "result": {
+        "item": "minecraft:ender_pearl",
+        "count": 4
+      }
+    },
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 1
+      },
+      "result": {
+        "item": "minecraft:sculk",
+        "count": 16
+      }
+    },
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 2
+      },
+      "result": {
+        "item": "minecraft:sculk_sensor",
+        "count": 1
+      }
+    },
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 4
+      },
+      "result": {
+        "item": "minecraft:sculk_shrieker",
+        "count": 1
+      }
+    },
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 3
+      },
+      "result": {
+        "item": "minecraft:sculk_catalyst",
+        "count": 1
+      }
+    },
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 8
+      },
+      "result": {
+        "item": "minecraft:recovery_compass",
+        "count": 1
+      }
+    },
+    {
+      "cost": {
+        "item": "minecraft:diamond",
+        "count": 1
+      },
+      "result": {
+        "item": "forlornfossil:rat_hoard",
+        "count": 1
+      }
+    }
+  ]
+}

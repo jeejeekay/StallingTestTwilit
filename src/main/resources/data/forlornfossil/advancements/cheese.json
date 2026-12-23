@@ -1,0 +1,20 @@
+{
+  "parent": "forlornfossil:root",
+  "display": {
+    "icon": {
+      "item": "minecraft:yellow_glazed_terracotta"
+    },
+    "title": {
+      "translate": "advancements.forlornfossil.cheese.title"
+    },
+    "description": {
+      "translate": "advancements.forlornfossil.cheese.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
