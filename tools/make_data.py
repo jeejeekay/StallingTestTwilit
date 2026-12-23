@@ -42,6 +42,9 @@ BESTIARY = {
     'sporestag': ('Sporestag', ('crown_cap', 'Crown Cap', 'Throws you up and forward, and leaves spores behind you'), [('minecraft:shroomlight', (6, 12)), ('minecraft:moss_block', (12, 24)), ('minecraft:leather', (6, 12))],
         'glade', 'crown_glade', 'Crown Glade', 'The way up is to bounce', air(0xE8A860, 0xD8944C, 0x7A8A3A, 0x2A3014, 0x7A9A40, 'crimson_spore', 0.01, None, 0.9),
         lies('ground', 0, ['?quicreate:venus_fungal_forest', '?ad_astra:venus_wastelands'], 32, 519203377), ('Buck Stops Here', 'Bring down the Sporestag from above')),
+    'halflife': ('Halflife', ('half_life', 'Half Life', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
+        'pit', 'glow_pit', 'Glow Pit', 'If it falls apart, make sure all of it does', air(0x1C2A10, 0x182410, 0x4A7A20, 0x10200A, 0x6A9A30, 'warped_spore', 0.01, 'ambient.warped_forest.loop', 0.8),
+        lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring both halves of the Halflife down at once')),
 }
 READY = [b for b in BESTIARY if os.path.exists(f'{A}/textures/entity/{b}.png')]
 
@@ -80,7 +83,7 @@ for b, name in ALL.items():
 ITEMS = {'mask_fragment': ('Mask Fragment', 'generated', None), 'weld_lens': ('Weld Lens', 'generated', None), 'lodestar_sting': ('Lodestar Sting', 'generated', None),
          'herd_horn': ('Herd Horn', 'generated', 'Blow it: three of the herd run where you look'), 'echo_tooth': ('Echo Tooth', 'handheld', 'Use it on the ground: a row of sculk spurs')}
 ITEMS['storm_bottle'] = ('Bottled Gale', 'generated', 'Throw it. It is a long way from calm')
-ITEMS.update({'half_life': ('Half Life', 'generated', ''), 'sunlit_shard': ('Sunlit Shard', 'generated', ''), 'twin_poles': ('Twin Poles', 'generated', ''), 'kiln_heart': ('Kiln Heart', 'generated', ''), 'glacier_tusk': ('Glacier Tusk', 'generated', ''), 'tide_shell': ('Tide Shell', 'generated', ''), 'deck_gun': ('Deck Gun', 'generated', '')})
+ITEMS.update({'sunlit_shard': ('Sunlit Shard', 'generated', ''), 'twin_poles': ('Twin Poles', 'generated', ''), 'kiln_heart': ('Kiln Heart', 'generated', ''), 'glacier_tusk': ('Glacier Tusk', 'generated', ''), 'tide_shell': ('Tide Shell', 'generated', ''), 'deck_gun': ('Deck Gun', 'generated', '')})
 ITEMS.update({BESTIARY[b][1][0]: (BESTIARY[b][1][1], 'generated', BESTIARY[b][1][2]) for b in BESTIARY})
 for i, (name, how, tip) in ITEMS.items():
     put(f'{A}/models/item/{i}.json', {'parent': f'item/{how}', 'textures': {'layer0': f'{M}:item/{i}'}}); ENGLISH[f'item.{M}.{i}'] = name

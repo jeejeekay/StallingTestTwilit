@@ -237,8 +237,31 @@ def sporestag():
     return m
 
 
-ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry', sporestag: 'SporestagGeometry'}
+
+def halflife():
+    m = Model('halflife', (512, 256)); r = m.root
+    q = r.part('chest'); q.box(-11, -7, -11, 22, 13, 24, 'slime').part('ch_o', (0, -1, 0), (0, 0, 45)).box(-8, -8, -10, 16, 16, 22, 'slime'); q.box(-8, 5.2, -9, 16, 1, 20, 'toxic').box(-11.4, -4, -8, 1, 5, 9, 'toxic').box(10.4, -2, -2, 1, 5, 11, 'toxic').box(-7, -7.4, -8, 6, 1, 7, 'toxic').box(2, -7.4, 0, 5, 1, 9, 'toxic')
+    q = r.part('hips'); q.box(-10, -6.5, -12, 20, 12, 23, 'slime').part('hp_o', (0, -1, 0), (0, 0, 45)).box(-7.5, -7.5, -10, 15, 15, 20, 'slime'); q.box(-7, 4.8, -9, 14, 1, 18, 'toxic').box(-10.4, -3, 0, 1, 5, 9, 'toxic').box(9.4, -4, -8, 1, 5, 9, 'toxic').box(1, -6.9, -9, 6, 1, 6, 'toxic').box(-7, -6.9, 1, 5, 1, 8, 'toxic')
+    q = r.part('spine'); q.box(-10, -6.5, -4.5, 20, 12, 9, 'slime').part('sp_o', (0, -1, 0), (0, 0, 45)).box(-7.6, -7.6, -4.4, 15, 15, 9, 'slime'); q.box(-7, 4.8, -4, 14, 1, 8, 'toxic').box(-10.4, -3, -3, 1, 4, 5, 'toxic').box(9.4, -4, -1, 1, 5, 4, 'toxic')
+    q = r.part('neck'); q.box(-9, -5.5, -11, 18, 10, 13, 'slime')
+    # a wide flat head, all mouth, eyes on top
+    q = r.part('head'); q.box(-11, -5, -10, 22, 7, 17, 'slime').box(-9, -4.4, -15, 18, 6, 6, 'slime'); q.box(-9, -5.4, -2, 5, 1, 8, 'toxic').box(4, -5.4, 0, 5, 1, 6, 'toxic').box(-3, -5.4, -12, 5, 1, 5, 'toxic'); q.part('hd_nose', (0, 0, -9), (0, 45, 0)).box(-7, -4.8, -7, 14, 6, 14, 'slime'); q.box(-8, 1.6, -13, 16, 1, 2, 'ivory')
+    for s, n in SIDES: q.part(f'hd_eye{n}', (s*7, -5, -5), (0, s*20, s*14)).box(-2.5, -3, -3, 5, 5, 6, 'slime').box(-3 if s < 0 else -1, -2.2, -2, 4, 3, 4, 'toxic').box(-3.3 if s < 0 else 1.7, -1.4, -1, 2, 2, 2, 'dark')
+    q = r.part('jaw'); q.box(-10, -1, -19, 20, 4, 21, 'slime').box(-8, -1.7, -18, 16, 1, 17, 'toxic').part('jw_o', (0, 0, -17), (0, 45, 0)).box(-7, -.6, -7, 14, 3, 14, 'slime')
+    r.part('frond').box(-1, -1, -15, 2, 2, 16, 'slime').box(-4, -.4, -15, 8, 1, 11, 'toxic').box(-2.5, -.6, -19, 5, 1, 5, 'toxic')
+    q = r.part('gland'); q.part('gl_o', rot=(0, 45, 0)).box(-3, -3, -3, 6, 5, 6, 'toxic'); q.box(-2.5, -4.6, -2.5, 5, 6, 5, 'toxic')
+    r.part('tongue').box(-1.5, -1, -16, 3, 2, 17, 'gill'); q = r.part('tongue_tip'); q.box(-1.5, -1, -16, 3, 2, 17, 'gill').box(-3.5, -2, -19, 7, 4, 6, 'gill')
+    limb(r, 'arm', .75, 7, 6, 'slime'); limb(r, 'forearm', .72, 6, 5, 'slime'); limb(r, 'thigh', .8, 8, 7, 'slime'); limb(r, 'shin', .75, 6, 5, 'slime')
+    for nm in ('hoof', 'hind_hoof'):
+        q = r.part(nm); q.box(-3, -3.5, -3, 6, 4, 6, 'slime')
+        for i in range(4): q.part(f'{nm}_{i}', ((i - 1.5)*1.5, -1.6, -2), (0, (i - 1.5)*-26, 0)).box(-1, -.5, -8, 2, 2, 8, 'slime').box(-1.5, -.7, -10, 3, 2, 3, 'toxic')
+    q = r.part('tail'); q.box(-5, -5.5, -9, 10, 10, 10, 'slime').box(-5.4, -3, -7, 1, 5, 5, 'toxic').box(4.4, -2, -5, 1, 4, 5, 'toxic').box(-1, -10, -9, 2, 5, 10, 'toxic').box(-1, 4, -9, 2, 3, 10, 'toxic'); q = r.part('tail_tip'); q.box(-3, -5, -12, 6, 9, 13, 'slime').box(-1, -9, -15, 2, 15, 15, 'toxic')
+    q = r.part('charm'); q.part('cm_a', rot=(0, 45, 0)).box(-4, -5, -4, 8, 9, 8, 'toxic'); q.box(-3.5, -7, -3.5, 7, 13, 7, 'toxic').box(-7, 3, -5, 14, 4, 10, 'slime').box(-5, 6, -7, 10, 3, 14, 'slime')
+    return m
+
+
+ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry', sporestag: 'SporestagGeometry', halflife: 'HalflifeGeometry'}
 DARK = (selenmoth,)      # these also come in the dark
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture
-CHARMS = {'sporestag': (30, -62, .5, (0, 0, -9), 0)}
+CHARMS = {'halflife': (35, 24, .82, (0, 0, 0), 0), 'sporestag': (30, -62, .5, (0, 0, -9), 0)}

@@ -24,7 +24,7 @@ public final class VenusTest {
         S.step("wakes and sows the first five", 140, () -> S.bait(S.d(2, 6)), () -> !S.boss.asleep() && S.boss.move() == null && S.boss.toadstools().size() >= 5);
         S.step("a toadstool throws whoever comes down on it", 60, () -> {
             Prop p = S.boss.toadstools().get(0);
-            S.was = p.getY();
+            S.was = (float) p.getY();
             S.bait(p.position().add(0, 3.4, 0));
         }, () -> {
             S.boss.endMove();

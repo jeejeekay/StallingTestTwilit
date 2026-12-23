@@ -136,6 +136,11 @@ public class Fight<T extends PhasedBoss> {
         return SelfTest.level.getEntitiesOfClass(type, room(), Entity::isAlive);
     }
 
+    /** Of those with two bodies, only the one that counts. */
+    public List<T> bodies() {
+        return around(kind).stream().filter(b -> !(b instanceof LairBoss l) || l.leads()).toList();
+    }
+
     public boolean dropped(Item item) {
         return !SelfTest.level.getEntitiesOfClass(ItemEntity.class, room(), e -> e.getItem().is(item)).isEmpty();
     }
@@ -159,7 +164,7 @@ public class Fight<T extends PhasedBoss> {
             int n = arena.build(SelfTest.level, centre);
             check(name + ": arena blocks", n > 900, "" + n);
         }, () -> {
-            List<T> all = around(kind);
+            List<T> all = bodies();
             if (all.isEmpty()) return false;
             boss = all.get(0);
             return SelfTest.waited > 5 && (!(boss instanceof LairBoss b) || b.asleep()) && SelfTest.level.getBiome(centre.above(2)).is(ForlornFossil.id(biome));
@@ -196,7 +201,7 @@ public class Fight<T extends PhasedBoss> {
     public void chooses(int ticks, int atLeast, float blow, float keepAbove) {
         step("chooses for itself, all through the fight", ticks + 10, () -> {
             arena.build(SelfTest.level, centre);
-            boss = around(kind).get(0);
+            boss = bodies().get(0);
             moves.clear();
             turned = travelled = bent = twirl = 0;
             bait(d(0, 6));

@@ -5,6 +5,7 @@ import IGoByJake.forlornfossil.orbit.WreckField;
 import IGoByJake.forlornfossil.mars.WeaverGround;
 import IGoByJake.forlornfossil.mars.BellCave;
 import IGoByJake.forlornfossil.venus.CrownGlade;
+import IGoByJake.forlornfossil.venus.GlowPit;
 import IGoByJake.forlornfossil.mars.StiltCanyon;
 
 import java.util.Collections;
@@ -20,6 +21,7 @@ public final class Arenas {
     public static final Arena NEST = add(new WeaverGround());
     public static final Arena BELLS = add(new BellCave());
     public static final Arena GLADE = add(new CrownGlade());
+    public static final Arena PIT = add(new GlowPit());
     public static final Arena CANYON = add(new StiltCanyon());
 
     private Arenas() {

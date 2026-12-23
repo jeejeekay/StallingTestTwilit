@@ -55,7 +55,7 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'gill':     ['#8a3c0c', '#c4600f', '#f08a20', '#ffb03a', '#ffcf6e', '#ffe7a8', '#fffbe6'],
     'hide':     ['#1e1612', '#34261e', '#50392b', '#70513b', '#92704f', '#b4936c', '#d6ba92'],
     'hornwood': ['#1a100c', '#2e1c14', '#472d1e', '#64422b', '#83593a', '#a5764e', '#c89a6c'],   # antler and hoof
-    'slime':    ['#0c1a0a', '#17310f', '#285016', '#40761f', '#62a02d', '#90c84a', '#c8ec86'],
+    'slime':    ['#060908', '#0d1512', '#17241d', '#243629', '#364d39', '#50694c', '#7a9468'],
     'toxic':    ['#2c7a08', '#4ea80e', '#7ad61c', '#9cff3a', '#c2ff78', '#e2ffb4', '#fbfff0'],
     'plating':  ['#1a1c26', '#333744', '#565c6a', '#828998', '#b0b7c2', '#d8dde4', '#fafcff'],   # mirror platinum
     'sun':      ['#a85a08', '#dc8a14', '#ffb830', '#ffd860', '#ffec9a', '#fff8d0', '#ffffff'],

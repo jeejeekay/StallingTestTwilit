@@ -375,6 +375,15 @@ public abstract class LairBoss extends PhasedBoss {
         return entityData.get(ASLEEP);
     }
 
+    protected final void asleep(boolean on) {
+        entityData.set(ASLEEP, on);
+    }
+
+    /** False for the lesser of two bodies ({@link Paired}). */
+    public boolean leads() {
+        return true;
+    }
+
     public int side() {
         return entityData.get(SIDE);
     }

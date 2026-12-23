@@ -44,6 +44,12 @@ public final class Gait {
         public static final Build MAMMOTH = new Build(1.9, 3.6, 4.1, 2.05, 1.95, 1.95, 1.75, 1.35, 3, 0.7,
                 1.25, 1.1, 1.0, 0.2, 0.75, 0.6, 10.5, 5.2, 0.75, 0.4, 0.4, 36, 0.05, 1.5);
 
+        /** The same animal, this much bigger or smaller. */
+        public Build scaled(double k) {
+            return new Build(shoulders * k, spine * k, stand * k, arm * k, forearm * k, thigh * k, shin * k, neck * k, tail, tailBone * k, feet * k, joint * k, hip * k, heelBack * k, heelUp * k, wrist * k,
+                    slow * Math.sqrt(k), fast * Math.sqrt(k), lift, bob, lean, bend, hump * k, nose * k);
+        }
+
         double step() {
             return stand / 2.05;
         }
