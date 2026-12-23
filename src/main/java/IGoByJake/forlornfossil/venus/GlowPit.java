@@ -27,7 +27,7 @@ public final class GlowPit extends Arena {
 
     private static BlockState rock(int x, int y, int z) {
         double seam = Math.abs(wave(x, y * 1.4, z, 7));
-        if (seam < 0.045) return roll(x, y, z) < 55 ? Blocks.VERDANT_FROGLIGHT.defaultBlockState() : Blocks.LIME_TERRACOTTA.defaultBlockState();
+        if (seam < 0.06) return roll(x, y, z) < 55 ? Blocks.VERDANT_FROGLIGHT.defaultBlockState() : Blocks.LIME_TERRACOTTA.defaultBlockState();
         if (seam < 0.12) return other("alexscaves:radrock", Blocks.GREEN_TERRACOTTA);
         return roll(x, y, z) < 22 ? Blocks.TUFF.defaultBlockState() : other("alexscaves:radrock", Blocks.DEEPSLATE);
     }
@@ -40,15 +40,15 @@ public final class GlowPit extends Arena {
         if (y < 0) {
             if (y < -1 || r > 23) return rock(x, y, z);
             double puddle = wave(x, 0, z, 4.5);
-            if (puddle > 0.62 && r > 6) return Blocks.LIME_CONCRETE.defaultBlockState();
-            if (puddle > 0.5 && r > 6) return Blocks.LIME_TERRACOTTA.defaultBlockState();
-            return roll(x, y, z) < 30 ? Blocks.GRAVEL.defaultBlockState() : puddle < -0.4 ? Blocks.TUFF.defaultBlockState() : Blocks.DEAD_FIRE_CORAL_BLOCK.defaultBlockState();
+            if (puddle > 0.55 && r > 5) return Blocks.LIME_CONCRETE.defaultBlockState();
+            if (puddle > 0.38 && r > 5) return Blocks.LIME_TERRACOTTA.defaultBlockState();
+            return roll(x, y, z) < 30 ? Blocks.GRAVEL.defaultBlockState() : puddle < -0.4 ? Blocks.TUFF.defaultBlockState() : Blocks.MUD_BRICKS.defaultBlockState();
         }
         if (y > top || r > wall && !door) return rock(x, y, z);
         for (int i = 0; i < 9; i++) {                               // drums, some lying down
             double a = i * 0.72 + 0.35, dx = x - Math.cos(a) * 21, dz = z - Math.sin(a) * 21;
             if (Math.abs(dx) < 0.6 && Math.abs(dz) < 0.6 && y < 1 + i % 2 && !(z > 0 && Math.abs(x) < 4)) return (i % 3 == 0 ? Blocks.YELLOW_CONCRETE : Blocks.YELLOW_TERRACOTTA).defaultBlockState();
         }
-        return lit(x, y, z, 6, 7);
+        return lit(x, y, z, 5, 12);
     }
 }

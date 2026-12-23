@@ -47,6 +47,7 @@ public class Fight<T extends PhasedBoss> {
     private Vec3 stood = Vec3.ZERO;
     private float faced;
     private int jumped;
+    private Gait walker;
 
     public Fight(String name, Class<T> kind, Arena arena, int z) {
         this.name = name;
@@ -264,6 +265,10 @@ public class Fight<T extends PhasedBoss> {
         else if (jumped > 0) jumped--;
         boolean moved = jumped > 0;
         Gait body = boss instanceof BeastBoss b ? b.gait : gait.get();
+        if (body != walker) {                                       // another body altogether
+            walker = body;
+            java.util.Arrays.fill(paw, null);
+        }
         if (body != null) {
             for (Gait.Leg leg : body.legs) {
                 int i = leg.index;

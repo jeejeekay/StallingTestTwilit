@@ -29,7 +29,7 @@ public final class VenusTest {
         S.step("a toadstool throws whoever comes down on it", 60, () -> {
             Prop p = S.boss.toadstools().get(0);
             S.was = (float) p.getY();
-            S.bait(p.position().add(0, 3.4, 0));
+            S.bait(p.position().add(0, p.getBbHeight(), 0));
         }, () -> {
             S.boss.endMove();
             return S.prey.getDeltaMovement().y > 0.7;
@@ -93,7 +93,8 @@ public final class VenusTest {
         }, () -> {
             S.bait(S.d(0, 19));
             if (SelfTest.waited > 60 && S.boss.move() != null) S.boss.endMove();
-            return S.around(Critter.class).isEmpty() && S.around(Prop.class).stream().anyMatch(p -> p.kind() == Prop.Kind.BIG_TOADSTOOL);
+            if (SelfTest.waited == 320) SelfTest.check("sporestag: young", true, S.around(Critter.class).stream().map(c -> c.kind() + " " + c.tickCount).toList() + " " + S.around(Prop.class).stream().map(p -> p.kind() + " " + p.position()).toList());
+            return SelfTest.waited > 60 && S.around(Critter.class).isEmpty() && S.around(Prop.class).stream().anyMatch(p -> p.kind() == Prop.Kind.BIG_TOADSTOOL);
         });
         S.everyMove(Set.of("wake", "death"), S.d(3, 7), 5200);
         S.dies(60, 3, 26, 900, Fight.trophy("crown_cap"), () -> S.boss == null || S.boss.isRemoved() || S.around(Prop.class).isEmpty());
@@ -149,12 +150,14 @@ public final class VenusTest {
         H.step("unless it is hurt at it", 200, () -> {
             H.boss.endMove();
             mate().endMove();
+            H.count = 0;
             fell(mate());
         }, () -> {
+            if (H.count > 0) return !H.boss.doing("tend") && mate().down();
             if (H.during("tend", 1)) {
                 H.blow(12);
                 H.blow(12);
-                return !H.boss.doing("tend") && mate().down();
+                H.count = 1;
             }
             return false;
         });
