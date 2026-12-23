@@ -176,8 +176,8 @@ public final class RatKingTest {
             return F.boss.worn() >= 9;
         });
         F.step("ran as a bare rat the while", 0, () -> { }, () -> {
-            check("rat king: turning so far", true, String.format("%.0f degrees over %.0f blocks, %d steps, back bent up to %.0f, most in one tick %.1f", turned, travelled, steps, bent, twirl));
-            return bent > 18 && twirl < 19 && steps > 100;
+            check("rat king: turning so far", true, String.format("%.0f degrees over %.0f blocks, %d F.steps, back F.bent up to %.0f, most in one tick %.1f", F.turned, F.travelled, F.steps, F.bent, F.twirl));
+            return F.bent > 18 && F.twirl < 19 && F.steps > 100;
         });
         F.step("last third", 400, () -> { }, () -> {
             F.bait(F.round(180, 4));
@@ -212,11 +212,11 @@ public final class RatKingTest {
         F.step("(on your feet again)", 0, () -> F.prey.setShiftKeyDown(false), () -> true);
         F.step("crosses four times, then has to breathe", 160, () -> {
             F.place(0, -8, 0);
-            travelled = 0;
+            F.travelled = 0;
             F.make("crosscut");
         }, () -> {
             F.bait(F.d(0, 0));
-            return F.during("crosscut", 2) && F.boss.open() && travelled > 12;
+            return F.during("crosscut", 2) && F.boss.open() && F.travelled > 12;
         });
         F.everyMove(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 4200);
         F.dies(180, 4, 40, 900, ForlornFossil.ECHO_TOOTH.get(), () -> loose().isEmpty() && standing() == 6);
