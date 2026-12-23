@@ -9,16 +9,19 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A round garden of pale stone on the Moon. In the middle of it a spire, fifteen blocks high, with one flight of steps
- * winding once round it from the south; and at the top of that, one lamp.
+ * A round garden of pale stone on the Moon. In the middle of it stands a crag of moon stone, drawn up to a point as if it
+ * had grown there, with a ledge two blocks wide winding up it from the south, most of the way round again; at the top a
+ * gallery between teeth of rock, and in the middle of that the lamp. Everything here is measured for someone who weighs a
+ * sixth of what they are used to: the ledge comes round fifteen blocks above itself, out of reach of the best jump, and the
+ * rim of the crater is too high to hop over.
  */
 public final class LampGarden extends Arena {
-    /** How high the platform is, how wide the core, how far out the steps go. */
-    public static final int HIGH = 15;
-    public static final double CORE = 2.7, STEPS = 6.4;
+    /** How high the gallery is; how many steps lead there, fifteen to a turn; how wide the ledge is, and how far out the gallery goes. */
+    public static final int HIGH = 21, FLIGHT = 21, TURN = 15;
+    public static final double LEDGE = 2.15, GALLERY = 5.3;
 
     public LampGarden() {
-        super("garden", 27, -5, HIGH + 12, "lamp_garden");
+        super("garden", 29, -5, HIGH + 14, "lamp_garden");
     }
 
     @Override
@@ -26,37 +29,68 @@ public final class LampGarden extends Arena {
         return Selenmoth.lay(level, centre);
     }
 
-    /** Which step lies here, 0 to 14, counted from the south and round to the east. */
-    public static int step(double x, double z) {
-        double a = Math.toDegrees(Math.atan2(x, z));
-        return (int) Math.floor(((a + 372) % 360) / 24);
+    /** How far the rock reaches at this height: broad at the foot, narrow under the gallery. */
+    public static double core(double y) {
+        return 4.4 - 1.7 * Math.pow(Math.max(0, Math.min(1, y / HIGH)), 0.8);
     }
 
-    private static BlockState stone(int x, int y, int z) {
-        int roll = roll(x, y, z);
-        return roll < 14 ? other("ad_astra:cracked_moon_stone_bricks", Blocks.CRACKED_STONE_BRICKS) : other("ad_astra:moon_stone_bricks", Blocks.STONE_BRICKS);
+    /** Which step of a turn lies this way, 0 to 14, counted from the south and round to the east. */
+    private static int bearing(double x, double z) {
+        return (int) Math.floor((Math.toDegrees(Math.atan2(x, z)) + 372) % 360 / 24);
+    }
+
+    /** Which step someone stands on who stands here. */
+    public static int step(double x, double y, double z) {
+        int s = bearing(x, z);
+        return y - s > TURN * 0.55 && s + TURN < FLIGHT ? s + TURN : s;
+    }
+
+    private static BlockState rock(int x, int y, int z) {
+        double seam = Math.abs(wave(x, y * 0.8, z, 4) - 0.25);
+        if (seam < 0.05 && y > 1) return Blocks.AMETHYST_BLOCK.defaultBlockState();
+        return roll(x, y, z) < 22 ? other("ad_astra:moon_cobblestone", Blocks.COBBLESTONE) : other("ad_astra:moon_stone", Blocks.STONE);
+    }
+
+    private static BlockState laid(int x, int y, int z) {
+        return roll(x, y, z) < 25 ? other("ad_astra:cracked_moon_stone_bricks", Blocks.CRACKED_STONE_BRICKS) : other("ad_astra:moon_stone_bricks", Blocks.STONE_BRICKS);
     }
 
     @Override
     public BlockState at(int x, int y, int z) {
-        double r = Math.sqrt(x * x + z * z);
+        double r = Math.sqrt(x * x + z * z), a = Math.atan2(z, x);
         if (r > out - 0.5) return null;
         if (y < 0) {
-            if (r > 25 || y < -1) return y < -1 && r > 25.5 ? null : other("ad_astra:moon_stone", Blocks.STONE);
-            if (r < STEPS + 1.6) return other("ad_astra:polished_moon_stone", Blocks.POLISHED_ANDESITE);
-            double band = Math.abs(r - 14);
-            if (band < 0.7) return other("ad_astra:polished_moon_stone", Blocks.POLISHED_ANDESITE);
+            if (r > 27 || y < -1) return y < -1 && r > 27.5 ? null : other("ad_astra:moon_stone", Blocks.STONE);
+            if (r < core(0) + LEDGE + 1) return rock(x, 0, z);
+            if (Math.abs(r - 14) < 0.7) return other("ad_astra:polished_moon_stone", Blocks.POLISHED_ANDESITE);
             return wave(x, 0, z, 6) > 0.35 ? other("ad_astra:moon_stone", Blocks.STONE) : other("ad_astra:moon_sand", Blocks.LIGHT_GRAY_CONCRETE_POWDER);
         }
-        if (r <= CORE && y <= HIGH) return y == HIGH ? other("ad_astra:chiseled_moon_stone_bricks", Blocks.CHISELED_STONE_BRICKS) : y % 5 == 4 ? Blocks.AMETHYST_BLOCK.defaultBlockState() : other("ad_astra:moon_pillar", Blocks.QUARTZ_PILLAR);
-        if (x == 0 && z == 0 && y == HIGH + 1) return ForlornFossil.MOTH_LAMP.get().defaultBlockState();
-        if (r <= STEPS && y <= HIGH) {
-            int s = step(x, z), half = (int) Math.floor(((Math.toDegrees(Math.atan2(x, z)) + 372) % 360) / 12) % 2;
-            if (y == HIGH && s < 10) return r > STEPS - 1 && s % 3 == 1 ? Blocks.AMETHYST_BLOCK.defaultBlockState() : other("ad_astra:polished_moon_stone", Blocks.POLISHED_ANDESITE);      // the platform; open over the last steps
-            if (y == s) return half == 0 ? other("ad_astra:moon_stone_brick_slab", Blocks.STONE_BRICK_SLAB) : stone(x, y, z);       // half a block at a time: nobody has to jump
-            if (y == s - 1) return stone(x, y, z);
+        if (r > 24.2) {                                            // the rim of the crater
+            double rim = 6.5 + 3.5 * wave(x, 0, z, 5) + (r - 24) * 1.2;
+            return y < rim && !(z > 0 && Math.abs(x) < 3 && y < 5) ? rock(x, y, z) : lit(x, y, z, 7, 12);
         }
-        if (r > 23.4 && y <= 1 + roll((int) Math.round(Math.toDegrees(Math.atan2(z, x)) / 9), 0, 0) % 3 && !(z > 0 && Math.abs(x) < 4)) return stone(x, y, z);      // what is left of a wall
-        return lit(x, y, z, 7, 11);
+        if (r > GALLERY + 1.5) return lit(x, y, z, 7, 12);
+        int b = bearing(x, z), half = (int) Math.floor((Math.toDegrees(Math.atan2(x, z)) + 372) % 360 / 12) % 2;
+        double in = core(y), edge = in + LEDGE;
+        boolean gap = b >= 2 && b <= 5;                            // over the last steps the gallery is open
+        if (y == HIGH) {
+            if (r <= in + 0.2) return other("ad_astra:chiseled_moon_stone_bricks", Blocks.CHISELED_STONE_BRICKS);
+            return r <= GALLERY && !gap ? laid(x, y, z) : lit(x, y, z, 7, 12);
+        }
+        if (y > HIGH) {
+            if (x == 0 && z == 0 && y == HIGH + 1) return ForlornFossil.MOTH_LAMP.get().defaultBlockState();
+            int up = y - HIGH;                                     // teeth of rock round the edge, leaning out: something to hold on to
+            boolean tooth = !gap && b % 3 == 1 && r > GALLERY - 1.6 + up * 0.35 && r <= GALLERY + 0.1 + up * 0.3;
+            return tooth && up <= 3 ? rock(x, y, z) : lit(x, y, z, 7, 12);
+        }
+        for (int s = b; s < FLIGHT; s += TURN) {
+            if (r <= in - 0.3 || r > edge) break;
+            if (y == s) return half == 0 ? other("ad_astra:moon_stone_brick_slab", Blocks.STONE_BRICK_SLAB) : laid(x, y, z);       // half a block at a time: nobody has to jump
+            if (y > s && y <= s + 5) return lit(x, y, z, 7, 12);    // head room
+            if (y < s && y >= s - 2 - roll(x, 1, z) % 2 && r <= edge - (s - 1 - y) * 0.8) return rock(x, y, z);      // it hangs out over the drop
+        }
+        if (!gap && y > HIGH - 4 && r <= in + (y - HIGH + 4) * 0.75) return rock(x, y, z);         // what holds the gallery up
+        double rough = in + 0.55 * wave(x * 1.4, y * 0.7, z * 1.4, 4);
+        return r <= rough ? rock(x, y, z) : lit(x, y, z, 7, 12);
     }
 }

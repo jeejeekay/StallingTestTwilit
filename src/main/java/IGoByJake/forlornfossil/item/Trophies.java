@@ -4,8 +4,6 @@ import IGoByJake.forlornfossil.boss.LairBoss;
 import IGoByJake.forlornfossil.entity.Field;
 import IGoByJake.forlornfossil.entity.Harm;
 import IGoByJake.forlornfossil.entity.Shot;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -19,13 +17,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -64,10 +60,6 @@ public final class Trophies {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
 
-        @Override
-        public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
-            lines.add(Component.translatable(getDescriptionId() + ".tip").withStyle(ChatFormatting.GRAY));
-        }
     }
 
     private static Supplier<Item> make(int wait, SoundEvent sound, double pitch, Consumer<Player> does) {

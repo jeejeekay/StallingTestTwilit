@@ -42,7 +42,7 @@ public class FossilRenderer extends LooseRenderer<FossilBoss> {
         frame.between(e.gait.before, e.gait.now, partial);
         double loose = e.loose(partial), glow = (e.gapes() ? 1 : e.hasFace() ? 0.8 : 0.9) * (1 - 0.85 * loose) * (0.85 + 0.15 * Math.sin(age * 0.2));
         double shake = e.doing("flinch") ? 0.05 : 0;
-        FossilBones.place(frame, e.hasFace(), loose, age, glow, shake == 0 ? out : (name, at, f, u, w, l, g) ->
+        FossilBones.place(frame, e.hasFace(), loose, e.doing("death"), age, glow, shake == 0 ? out : (name, at, f, u, w, l, g) ->
                 out.piece(name, at.add(new Vec3(Math.sin(age * 3.1 + name.length()), Math.sin(age * 3.7), Math.cos(age * 2.9)).scale(shake)), f, u, w, l, g));
     }
 }

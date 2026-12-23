@@ -146,7 +146,6 @@ final class RatMoves {
         public void active(int t) {
             boss.lookAt = prey();
             if (t == 4) boss.shriek(1);
-            if (t == 6) for (LivingEntity e : boss.challengers()) if (e instanceof net.minecraft.world.entity.player.Player p) p.displayClientMessage(net.minecraft.network.chat.Component.translatable("hint.forlornfossil.rat_king"), true);
             if (t > 4 && t < 34 && t % 4 == 0) {
                 boss.echo(boss.gait.now.head.add(0, 0.6, 0), 18, 0.9, 0.9);
                 if (t % 8 == 0) boss.echo(boss.position().add(0, 0.3, 0), 22, 0.8, 0.05);

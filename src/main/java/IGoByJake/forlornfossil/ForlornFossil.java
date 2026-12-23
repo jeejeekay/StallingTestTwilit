@@ -122,6 +122,7 @@ public final class ForlornFossil {
 
     /** Squares of light, for everything that is not solid. */
     public static final RegistryObject<Mote.Type> MOTE = PARTICLES.register("mote", Mote.Type::new);
+    public static final RegistryObject<IGoByJake.forlornfossil.entity.Dizzy.Type> DIZZY = PARTICLES.register("dizzy", IGoByJake.forlornfossil.entity.Dizzy.Type::new);
 
     // what any of them may throw, set alight, plant or bring along
     public static final RegistryObject<EntityType<Shot>> SHOT = thing("shot", Shot::new, 0.6F, 0.6F, 1);
@@ -206,11 +207,11 @@ public final class ForlornFossil {
         STRUCTURES.register(bus);
         PIECES.register(bus);
         bus.addListener(ForlornFossil::attributes);
-        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () -> net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT, IGoByJake.forlornfossil.client.ClientOptions.SPEC));
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> ArenaCommand.register(e.getDispatcher()));
         MinecraftForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new RatTrades()));
         MinecraftForge.EVENT_BUS.addListener(ForlornFossil::placed);
         MinecraftForge.EVENT_BUS.addListener(Vesper::sound);
+        MinecraftForge.EVENT_BUS.addListener(IGoByJake.forlornfossil.moon.Selenmoth::lands);
         MinecraftForge.EVENT_BUS.addListener(IGoByJake.forlornfossil.earth.Drifting::tick);
     }
 

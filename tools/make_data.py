@@ -59,9 +59,20 @@ for n in ('rat_hoard', 'rat_hoard_echo'):
         lump([12, 3, 2], [15, 8, 5], 0, '#gold'), lump([2, 5, 10], [5, 9, 14], 22.5, '#copper'), lump([7, 9, 11], [9, 16, 13], 45, '#shard'), lump([10, 8, 4], [12, 13, 6], -22.5, '#shard')]})
 put(f'{A}/blockstates/rat_hoard.json', {'variants': {'echo=false': {'model': T('rat_hoard')}, 'echo=true': {'model': T('rat_hoard_echo')}}})
 # a lamp: a globe in a little frame; a bell: a standing stone with a hollow in it
+def tilt(a, b, tex, o, axis, angle): return {'from': a, 'to': b, 'rotation': {'origin': o, 'axis': axis, 'angle': angle}, 'faces': {d: {'texture': tex} for d in SIDES}}
 for n in ('moth_lamp', 'moth_lamp_lit'):
-    put(f'{A}/models/block/{n}.json', {'parent': 'block/block', 'textures': {'particle': 'minecraft:block/quartz_block_side', 'all': 'minecraft:block/quartz_block_side', 'glass': T(n)}, 'elements': [
-        lump([4, 0, 4], [12, 2, 12]), lump([4, 11, 4], [12, 13, 12]), lump([6, 13, 6], [10, 14, 10]), lump([5, 2, 5], [11, 11, 11], 0, '#glass'), *[lump([x, 2, z], [x + 1, 11, z + 1]) for x in (4, 11) for z in (4, 11)]]})
+    rock = 'ad_astra:block/moon_stone'
+    claw = lambda x, z, ax, s: [tilt([x - 2, -1, z - 2], [x + 2, 12, z + 2], '#all', [x, 0, z], ax, 22.5*s), ]
+    put(f'{A}/models/block/{n}.json', {'parent': 'block/block', 'textures': {'particle': rock, 'all': rock, 'glass': T(n), 'gem': 'minecraft:block/amethyst_block'}, 'elements': [
+        lump([1, 0, 1], [15, 3, 15]), lump([-1, 0, 3], [17, 2, 13], 22.5), lump([4, 3, 4], [12, 6, 12], 45),
+        # the light: a rough crystal, three blocks set askew
+        lump([2, 7, 2], [14, 25, 14], 0, '#glass'), lump([3, 5, 3], [13, 28, 13], 45, '#glass'), lump([5, 28, 5], [11, 32, 11], 22.5, '#glass'),
+        # four claws of rock hold it, each of a different height, bent in again at the top
+        tilt([-2, 2, 6], [2, 17, 10], '#all', [0, 2, 8], 'z', 22.5), tilt([-5.5, 15, 6.5], [-2.5, 27, 9.5], '#all', [-4, 15, 8], 'z', -22.5),
+        tilt([14, 2, 6], [18, 15, 10], '#all', [16, 2, 8], 'z', -22.5), tilt([18.5, 13, 6.5], [21.5, 22, 9.5], '#all', [20, 13, 8], 'z', 22.5),
+        tilt([6, 2, -2], [10, 14, 2], '#all', [8, 2, 0], 'x', -22.5), tilt([6.5, 12, -6], [9.5, 24, -3], '#all', [8, 12, -4.5], 'x', 22.5),
+        tilt([6, 2, 14], [10, 18, 18], '#all', [8, 2, 16], 'x', 22.5), tilt([6.5, 16, 19.5], [9.5, 25, 22.5], '#all', [8, 16, 21], 'x', -22.5),
+        lump([12, 3, 11], [16, 9, 15], 22.5, '#gem'), lump([0, 3, 1], [3, 8, 4], -22.5, '#gem')]})
 put(f'{A}/blockstates/moth_lamp.json', {'variants': {'lit=false': {'model': T('moth_lamp')}, 'lit=true': {'model': T('moth_lamp_lit')}}})
 put(f'{A}/models/block/dusk_bell.json', {'parent': 'block/block', 'textures': {'particle': T('dusk_bell'), 'all': T('dusk_bell'), 'in': 'minecraft:block/amethyst_block'}, 'elements': [
     lump([3, 0, 3], [13, 3, 13]), lump([4, 3, 4], [12, 6, 12]), lump([4, 6, 4], [6, 13, 12]), lump([10, 6, 4], [12, 13, 12]), lump([4, 13, 4], [12, 16, 12]), lump([7, 6, 7], [9, 12, 9], 45, '#in')]})
@@ -80,7 +91,6 @@ ITEMS = {'mask_fragment': ('Mask Fragment', 'generated', None), 'weld_lens': ('W
 ITEMS.update({BESTIARY[b][1][0]: (BESTIARY[b][1][1], 'generated', BESTIARY[b][1][2]) for b in BESTIARY})
 for i, (name, how, tip) in ITEMS.items():
     put(f'{A}/models/item/{i}.json', {'parent': f'item/{how}', 'textures': {'layer0': f'{M}:item/{i}'}}); ENGLISH[f'item.{M}.{i}'] = name
-    if tip: ENGLISH[f'item.{M}.{i}.tip'] = tip
 
 # ------------------------------------------------------------------ creatures: name, English, has an egg
 CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('Smeltcoil', 1), 'cratersting': ('Cratersting', 1), 'star_mite': ('Star Mite', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
@@ -141,7 +151,7 @@ ARENAS = {
     **{BESTIARY[b][3]: (BESTIARY[b][4], BESTIARY[b][5], BESTIARY[b][6], BESTIARY[b][7], BESTIARY[b][8] and dict(BESTIARY[b][8], name=BESTIARY[b][4])) for b in READY},
 }
 for a, (biome, name, says, look, gen) in ARENAS.items():
-    put(f'{D}/worldgen/biome/{biome}.json', look); ENGLISH[f'biome.{M}.{biome}'] = name; ENGLISH[f'command.{M}.arena_{a}'] = f'Built the {name} (%s blocks). {says}'
+    put(f'{D}/worldgen/biome/{biome}.json', look); ENGLISH[f'biome.{M}.{biome}'] = name
     if not gen: continue
     n = gen['name']; tag(f'{M}/tags/worldgen/biome/has_structure/{n}', gen['biomes'])
     put(f'{D}/worldgen/structure/{n}.json', {'type': f'{M}:arena', 'biomes': f'#{M}:has_structure/{n}', 'step': 'underground_structures' if gen['where'] == 'buried' else 'surface_structures', 'spawn_overrides': {'monster': {'bounding_box': 'full', 'spawns': []}},
@@ -150,10 +160,11 @@ for a, (biome, name, says, look, gen) in ARENAS.items():
 
 for p in ('streak', 'star_streak', 'soul_streak', 'hue_streak'): put(f'{A}/particles/{p}.json', {'textures': [f'{M}:streak']})
 put(f'{A}/particles/mote.json', {'textures': [f'{M}:mote']})
+put(f'{A}/particles/dizzy.json', {'textures': [f'{M}:dizzy']})
 
 # ------------------------------------------------------------------ advancements
 def adv(name, icon, title, says, crit, parent='root', frame='challenge'):
-    d = {'icon': {'item': icon}, 'title': {'translate': f'advancements.{M}.{name}.title'}, 'description': {'translate': f'advancements.{M}.{name}.description'}, 'frame': frame}
+    d = {'icon': {'item': icon}, 'title': {'translate': f'advancements.{M}.{name}.title'}, 'description': {'translate': f'advancements.{M}.{name}.description'}, 'frame': frame, 'show_toast': False, 'announce_to_chat': False}
     if not parent: d['background'] = 'minecraft:textures/block/bone_block_side.png'
     put(f'{D}/advancements/{name}.json', {**({'parent': f'{M}:{parent}'} if parent else {}), 'display': d, 'criteria': {'done': crit}})
     ENGLISH[f'advancements.{M}.{name}.title'] = title; ENGLISH[f'advancements.{M}.{name}.description'] = says
@@ -168,8 +179,5 @@ adv('rat', f'{M}:echo_tooth', 'Uneasy Lies the Head', 'Bring down the Sculk Rat 
 for b in READY: adv(b, f'{M}:{BESTIARY[b][1][0]}', *BESTIARY[b][9], kill(b))
 adv('cheese', 'minecraft:yellow_glazed_terracotta', 'The Moon Is Made Of', 'End a fight with a block of cheese', {'trigger': 'minecraft:impossible'}, 'root', 'goal')
 
-ENGLISH[f'hint.{M}.rat_king'] = 'His rats are his armour. Knock them off, then strike where he glows'
-ENGLISH[f'hint.{M}.driftback_shallow'] = 'Not enough sea here. It slips away under you'
-ENGLISH[f'command.{M}.warning'] = 'Warnings now look like this: %s'
 put(f'{A}/lang/en_us.json', ENGLISH)
 put(f'{R}/pack.mcmeta', {'pack': {'description': 'Forlorn Fossil', 'pack_format': 15}})

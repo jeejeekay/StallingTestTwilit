@@ -7,7 +7,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 
@@ -33,10 +32,6 @@ public final class ArenaCommand {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> builds(String id, BiFunction<ServerLevel, BlockPos, Integer> build) {
-        return Commands.literal(id).executes(c -> {
-            int n = build.apply(c.getSource().getLevel(), BlockPos.containing(c.getSource().getPosition()));
-            c.getSource().sendSuccess(() -> Component.translatable("command.forlornfossil.arena_" + id, n), true);
-            return n;
-        });
+        return Commands.literal(id).executes(c -> build.apply(c.getSource().getLevel(), BlockPos.containing(c.getSource().getPosition())));
     }
 }

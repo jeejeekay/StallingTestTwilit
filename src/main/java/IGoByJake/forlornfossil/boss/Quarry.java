@@ -101,19 +101,6 @@ public abstract class Quarry extends LairBoss {
         wing(new Vec3(round.x + Math.cos(a) * radius, round.y + high + Math.sin(tickCount * 0.06) * 0.5, round.z + Math.sin(a) * radius), speed, turn, eyes);
     }
 
-    /** Carries it along an arc, for a leap: call every tick with p from 0 to 1, and {@link #lands} when it is over or broken off. */
-    public final void arc(Vec3 from, Vec3 to, double p, double high) {
-        held = true;
-        setNoGravity(true);
-        Vec3 at = from.lerp(to, p);
-        setPos(at.x, Mth.lerp(p, from.y, middle().y) + high * 4 * p * (1 - p), at.z);
-        setDeltaMovement(Vec3.ZERO);
-    }
-
-    public final void lands() {
-        setNoGravity(false);
-    }
-
     /** Its own things do not stand in its way. */
     @Override
     public boolean canCollideWith(Entity e) {
@@ -173,10 +160,14 @@ public abstract class Quarry extends LairBoss {
     }
 
     /** A blow that did nothing. */
-    protected final float glances(@Nullable Vec3 from, Vec3 on) {
-        say(SoundEvents.SHIELD_BLOCK, 0.8F, 0.7F);
-        burst(net.minecraft.core.particles.ParticleTypes.CRIT, from == null ? on : from.lerp(on, 0.7), 5, 0.2, 0.2);
+    protected final float glances(DamageSource source, Vec3 on) {
+        turnsAside(source, on);
         return 0;
+    }
+
+    /** Was it shot or thrown, not struck by hand? Only these are ever turned aside, save by the few whose armour is the fight. */
+    public static boolean shot(DamageSource source) {
+        return source.getDirectEntity() != source.getEntity();
     }
 
     /** Did this blow meet that spot? Arrows by the line they fly, a player's weapon by where they look, anyone else by how close they are. */

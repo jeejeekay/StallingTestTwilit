@@ -87,6 +87,7 @@ public final class ClientSetup {
     public static void particles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ForlornFossil.HUE_STREAK.get(), StreakParticle.Hued::new);
         event.registerSpriteSet(ForlornFossil.MOTE.get(), MoteParticle.Provider::new);
+        event.registerSpriteSet(ForlornFossil.DIZZY.get(), DizzyParticle.Provider::new);
         event.registerSpriteSet(ForlornFossil.STREAK.get(), s -> new StreakParticle.Provider(s, 0));
         event.registerSpriteSet(ForlornFossil.STAR_STREAK.get(), s -> new StreakParticle.Provider(s, 1));
         event.registerSpriteSet(ForlornFossil.SOUL_STREAK.get(), s -> new StreakParticle.Provider(s, 2));

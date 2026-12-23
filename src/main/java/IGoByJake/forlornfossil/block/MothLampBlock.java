@@ -22,7 +22,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** A lamp that is lit and put out by hand. */
 public class MothLampBlock extends Block {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    private static final VoxelShape SHAPE = box(3, 0, 3, 13, 14, 13);
+    private static final VoxelShape SHAPE = box(0, 0, 0, 16, 28, 16);
 
     public MothLampBlock(Properties properties) {
         super(properties);
@@ -54,6 +54,6 @@ public class MothLampBlock extends Block {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (state.getValue(LIT) && random.nextInt(3) == 0) level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.3 + random.nextDouble() * 0.4, pos.getY() + 0.9, pos.getZ() + 0.3 + random.nextDouble() * 0.4, 0, 0.02, 0);
+        if (state.getValue(LIT) && random.nextInt(3) == 0) level.addParticle(ParticleTypes.END_ROD, pos.getX() - 0.2 + random.nextDouble() * 1.4, pos.getY() + 0.6 + random.nextDouble() * 1.4, pos.getZ() - 0.2 + random.nextDouble() * 1.4, 0, 0.02, 0);
     }
 }

@@ -1,8 +1,6 @@
 package IGoByJake.forlornfossil.rat;
 
 import IGoByJake.forlornfossil.entity.GroundSpike;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -12,12 +10,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nullable;
-import java.util.List;
 
 /** One of the Rat King's teeth, with a grip. Used on the ground, it raises a row of sculk. */
 public class EchoToothItem extends SwordItem {
@@ -42,8 +37,4 @@ public class EchoToothItem extends SwordItem {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
-    @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("item.forlornfossil.echo_tooth.tip").withStyle(ChatFormatting.GRAY));
-    }
 }

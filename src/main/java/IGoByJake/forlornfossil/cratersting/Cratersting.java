@@ -36,6 +36,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.entity.PartEntity;
 import org.joml.Vector3f;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -146,7 +147,7 @@ public class Cratersting extends PhasedBoss {
             to = to.scale(1 / far);
             Vec3 across = Rig.turn(to, tickCount / 90 % 2 == 0 ? 90 : -90);
             double pace = 0.12 + 0.035 * phaseIndex();
-            wish(far > 6.5 ? to.scale(pace * 1.5).add(across.scale(pace * 0.4)) : far < 3.6 ? to.scale(-pace).add(across.scale(pace * 0.6)) : across.scale(pace));
+            wish(far > 6.5 ? to.scale(pace * 1.5).add(across.scale(pace * 0.4)) : far < 4.4 ? to.scale(-pace * 2.1).add(across.scale(pace * 0.5)) : across.scale(pace));
             bear(e.position(), 5.5F + phaseIndex());
         }
     }
@@ -357,6 +358,12 @@ public class Cratersting extends PhasedBoss {
         return doing("stuck") || doing("collapse");
     }
 
+    @Override
+    @Nullable
+    public Vec3 dizzy() {
+        return open() && stage() == BossMove.Stage.ACTIVE && rig.now.spine[1] != null ? rig.now.centre.add(0, 2.1, 0) : null;
+    }
+
     /** Kept inside the crater. */
     Vec3 inside(Vec3 at, double edge) {
         Vec3 d = at.subtract(middle()).multiply(1, 0, 1);
@@ -424,11 +431,10 @@ public class Cratersting extends PhasedBoss {
         if (doing("guard") && stage() != BossMove.Stage.RECOVER && from != null) {
             if (Math.abs(gap(from)) < 70) {
                 blocked++;
-                say(SoundEvents.ANVIL_LAND, 1F, 1.3F);
-                glints(rig.now.wrist[blocked % 2], 6, 0.4, 0.3);
-                return false;
-            }
-            flanked++;
+                turnsAside(source, rig.now.wrist[blocked % 2]);
+                if (source.getDirectEntity() != source.getEntity()) return false;      // a blade gets in between them, a little
+                amount *= 0.5F;
+            } else flanked++;
         }
         float much = open() ? 1.5F : leg ? 1 : phaseIndex() >= 2 ? 0.85F : 0.5F;
         if (!super.hurt(source, amount * much)) return false;

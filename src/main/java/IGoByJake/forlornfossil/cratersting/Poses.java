@@ -12,7 +12,7 @@ public final class Poses {
     /** Ticks of one jab, and the tick it lands. */
     public static final int JAB = 20, JAB_LANDS = 15;
     /** Ticks into a swipe when the second claw goes. */
-    public static final int SECOND = 11;
+    public static final int SECOND = 17;
 
     private Poses() {
     }

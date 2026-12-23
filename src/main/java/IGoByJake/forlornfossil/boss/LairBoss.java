@@ -163,6 +163,7 @@ public abstract class LairBoss extends PhasedBoss {
         } else if (near.isEmpty() && !dying()) {
             if (++alone > 200) settle();
         } else alone = 0;
+        if (tickCount % 4 == 0) fades(false);
         ran = held = false;
         lookAt = null;
         super.customServerAiStep();
@@ -240,6 +241,7 @@ public abstract class LairBoss extends PhasedBoss {
         alone = 0;
         endMove();
         stopFlying();
+        fades(true);
         mess.restore(level());
         setHealth(getMaxHealth());
         settled();
@@ -313,8 +315,75 @@ public abstract class LairBoss extends PhasedBoss {
         return true;
     }
 
+    /** Goes backward, or backward and to one side, with its face to this: for making room. Returns how far off it is. */
+    public double back(Vec3 from, double speed, double turn) {
+        ran = true;
+        turnTo(from, (float) turn);
+        lookAt = from;
+        Vec3 way = forward().scale(-1), out = position().subtract(middle()).multiply(1, 0, 1);
+        if (out.length() > arena() - 4 && out.dot(way) > 0) {     // the wall is behind it: along that instead
+            Vec3 along = new Vec3(-out.z, 0, out.x).normalize();
+            way = along.scale(along.dot(way) >= 0 ? 1 : -1).add(out.normalize().scale(-0.25)).normalize();
+        }
+        pace = Mth.lerp(0.16, pace, speed);
+        slide = slide.lerp(way.scale(pace), 0.25);
+        return from.subtract(position()).horizontalDistance();
+    }
+
+    private int crowded;
+
+    // ------------------------------------------------------------------ ground that changes for a while
+
+    private record Brief(BlockState was, BlockState now, int until) { }
+
+    private final java.util.Map<BlockPos, Brief> brief = new java.util.HashMap<>();
+
+    /** Turns one block into another for so many ticks. Longer if it is one already. */
+    public final void brief(BlockPos at, BlockState to, int ticks) {
+        BlockPos p = at.immutable();
+        Brief b = brief.get(p);
+        if (b == null) {
+            b = new Brief(level().getBlockState(p), to, tickCount + ticks);
+            mess.quiet(level(), p, to);
+        }
+        brief.put(p, new Brief(b.was, b.now, tickCount + ticks));
+    }
+
+    /** The top of the floor for this far round here, for so many ticks. Only whole blocks, and only those one could stand on. */
+    public final void spreads(Vec3 at, double r, BlockState to, int ticks) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -Mth.ceil(r); x <= Mth.ceil(r); x++) for (int z = -Mth.ceil(r); z <= Mth.ceil(r); z++) {
+            if (Math.hypot(Mth.floor(at.x) + x + 0.5 - at.x, Mth.floor(at.z) + z + 0.5 - at.z) > r + (random.nextDouble() - 0.5) * 0.7) continue;
+            p.set(Mth.floor(at.x) + x, Mth.floor(ground(Mth.floor(at.x) + x + 0.5, Mth.floor(at.z) + z + 0.5, at.y + 0.2) - 0.01), Mth.floor(at.z) + z);
+            BlockState s = level().getBlockState(p);
+            if (brief.containsKey(p) || s.isCollisionShapeFullBlock(level(), p) && !s.hasBlockEntity() && level().getBlockState(p.above()).getCollisionShape(level(), p.above()).isEmpty()) brief(p, to, ticks + random.nextInt(20));
+        }
+    }
+
+    private void fades(boolean all) {
+        if (!brief.isEmpty()) brief.entrySet().removeIf(e -> {
+            Brief b = e.getValue();
+            if (!all && tickCount < b.until) return false;
+            if (level().getBlockState(e.getKey()) == b.now) level().setBlock(e.getKey(), b.was, 2 | 16);
+            return true;
+        });
+    }
+
+
+    /** Is someone right in its face? Then it backs off to this distance before it does anything else. */
+    protected final boolean givesGround(Vec3 prey, double near, double to, double speed) {
+        double far = prey.subtract(position()).horizontalDistance();
+        if (far < near) crowded = Math.max(crowded, 26);
+        if (crowded <= 0) return false;
+        crowded--;
+        if (far > to) crowded = 0;
+        back(prey, speed, 7);
+        return true;
+    }
+
     /** Round this point at a distance, body along the circle, eyes on the middle; the other way round now and then. */
     public void prowl(Vec3 prey, double radius, double speed, double turn) {
+        if (givesGround(prey, radius * 0.55, radius * 0.95, Math.max(0.24, speed))) return;
         Vec3 out = position().subtract(prey).multiply(1, 0, 1);
         double far = out.length();
         out = far < 0.1 ? forward() : out.scale(1 / far);
@@ -398,6 +467,19 @@ public abstract class LairBoss extends PhasedBoss {
 
     public void stopFlying() {
         aloft(false);
+    }
+
+    /** Carries it along an arc, for a leap: call every tick with p from 0 to 1, and {@link #lands} when it is over or broken off. */
+    public final void arc(Vec3 from, Vec3 to, double p, double high) {
+        held = true;
+        setNoGravity(true);
+        Vec3 at = from.lerp(to, p);
+        setPos(at.x, Mth.lerp(p, from.y, middle().y) + high * 4 * p * (1 - p), at.z);
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    public final void lands() {
+        setNoGravity(false);
     }
 
     /** How far it still has to turn to face this, in degrees; + is to its right. */

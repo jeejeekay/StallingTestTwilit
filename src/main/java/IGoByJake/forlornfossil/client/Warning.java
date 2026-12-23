@@ -21,12 +21,9 @@ import java.util.Map;
 
 /**
  * The one warning every boss shares: it starts small, and when it has grown to its full size the blow lands. It is painted
- * onto whatever is there: floors, steps, walls, ceilings. Which picture it uses is each player's own choice
- * (config/forlornfossil-client.toml, or /forlornwarning).
+ * onto whatever is there: floors, steps, walls, ceilings.
  */
 public final class Warning {
-    /** The pictures there are; the first is the one it comes with. */
-    public static final String[] STYLES = {"cross", "ring", "fangs"};
     private static final int[] SIZES = {32, 64, 128};
     private static final Map<String, RenderType> LOOKS = new HashMap<>();
 
@@ -42,10 +39,9 @@ public final class Warning {
     /** @param t 0 as it appears, 1 as the blow lands */
     public static void draw(Level level, Vec3 at, Direction side, double radius, float t, float age, PoseStack pose, MultiBufferSource buffers) {
         if (t <= 0 || t > 1.001F) return;
-        String style = ClientOptions.style();
         double grown = radius * (0.12 + 0.88 * t);
         if (radius > 1.1) paint(level, at, side, radius, buffers.getBuffer(look("edge", radius)), pose, 0.55F);      // how far it will reach
-        paint(level, at, side, grown, buffers.getBuffer(look(style, radius)), pose, t > 0.82F && (int) age % 2 == 0 ? 0.75F : 1);
+        paint(level, at, side, grown, buffers.getBuffer(look("fangs", radius)), pose, t > 0.82F && (int) age % 2 == 0 ? 0.75F : 1);
     }
 
     /** Lays a square of this half width over every block face under it that looks this way. */

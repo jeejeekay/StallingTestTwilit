@@ -46,17 +46,19 @@ import java.util.Map;
 /**
  * The Selenmoth: pale, soft, as big as a house, and helpless before a light.
  * <p>
- * There is one lamp in her garden, at the top of a spire with one flight of steps round it. Climb it (she makes that hard),
- * light the lamp, and she comes and hangs on it, drinking. Put it out under her nose and she drops where she is, dazed,
- * right in front of you. Then the lamp is cold for a while, she clears the platform, and it all begins again from below.
- * On the ground she swoops, lays eggs and calls down the moon; on the steps she rakes you, blows you off, gnaws the steps
- * away and comes up the whole flight herself. Whoever she knocks off floats down on her dust.
+ * There is one lamp in her garden, at the top of a crag with a ledge winding up it. Climb it (she makes that hard), light the
+ * lamp, and she comes: round and round it first, closer each time, sweeping the gallery with her wings; then she settles on
+ * it and drinks. Put it out under her nose and she drops where she is, dazed, right in front of you. Leave it lit and she
+ * uses it: she turns its light on the garden like a lighthouse, or lets it all out at once.
+ * On the ground she swoops, lays eggs and calls down the moon; on the ledge she rakes you, blows you off, claps you off,
+ * gnaws the ledge away and comes up the whole flight herself. Her orbs lift whoever they touch, and whoever is in the air
+ * when she knocks them comes down hard.
  */
 public class Selenmoth extends Quarry {
     private static final EntityDataAccessor<Boolean> DRINKS = SynchedEntityData.defineId(Selenmoth.class, EntityDataSerializers.BOOLEAN);
     public static final double ARENA = 21;
     /** Ticks it takes her to drink the lamp dry, how soon it dazes her when it goes out under her, how long it stays cold, how long a gap in the steps stays. */
-    private static final int DRINK = 130, USED = 18, COLD = 460, GAP = 260;
+    private static final int DRINK = 120, USED = 18, COLD = 460, GAP = 260;
     /** No closer to the spire than this, unless she means to. */
     private static final double CLEAR = 10;
 
@@ -65,7 +67,7 @@ public class Selenmoth extends Quarry {
     private final Map<BlockPos, Integer> gaps = new HashMap<>();
     private int drunk, coldUntil, longing;
     /** She gets one blow in on the way to a light, and then it has her. */
-    private boolean drawn, told = true;
+    private boolean drawn, told = true, circled;
     private Vec3 aim = Vec3.ZERO;
 
     public Selenmoth(EntityType<? extends Selenmoth> type, Level level) {
@@ -156,10 +158,15 @@ public class Selenmoth extends Quarry {
         return tickCount < coldUntil;
     }
 
+    /** The ground under this, wherever that is. */
+    private Vec3 under(Vec3 at) {
+        return new Vec3(at.x, ground(at.x, at.z, at.y), at.z);
+    }
+
     private void cool(int ticks) {
         MothLampBlock.light(level(), lamp(), false);
         coldUntil = tickCount + ticks;
-        told = false;
+        told = circled = false;
     }
 
     public boolean drinks() {
@@ -171,17 +178,17 @@ public class Selenmoth extends Quarry {
         return middle().add(2.9, LampGarden.HIGH + 1.3, -1.7);
     }
 
-    /** The middle of this step (0 to 14; between them for halves), on top of it. */
+    /** The middle of this step (from 0; between them for halves), on top of it. */
     public Vec3 step(double s) {
-        double a = Math.toRadians(s * 24);
-        return middle().add(Math.sin(a) * 4.6, Math.max(0, s) + 1, Math.cos(a) * 4.6);
+        double a = Math.toRadians(s * 24), r = LampGarden.core(s) + LampGarden.LEDGE * 0.52;
+        return middle().add(Math.sin(a) * r, Math.max(0, s) + 1, Math.cos(a) * r);
     }
 
-    /** Whoever she is after is on the spire: which step, or -1. The platform counts as 15. */
+    /** Whoever she is after is on the crag: which step, or -1. The gallery counts as one more than there are. */
     public int climber() {
         Vec3 p = prey(), d = p.subtract(middle());
-        if (d.horizontalDistance() > LampGarden.STEPS + 1 || d.y < 1.8) return -1;
-        return d.y > LampGarden.HIGH + 0.6 ? 15 : LampGarden.step(d.x, d.z);
+        if (d.horizontalDistance() > LampGarden.core(d.y) + LampGarden.LEDGE + 1.2 || d.y < 1.8) return -1;
+        return d.y > LampGarden.HIGH + 0.6 ? LampGarden.FLIGHT : LampGarden.step(d.x, d.y, d.z);
     }
 
     @Override
@@ -189,7 +196,7 @@ public class Selenmoth extends Quarry {
         MothLampBlock.light(level(), lamp(), false);
         entityData.set(DRINKS, false);
         drunk = longing = coldUntil = 0;
-        drawn = false;
+        drawn = circled = false;
         told = true;
         gaps.clear();
     }
@@ -218,20 +225,35 @@ public class Selenmoth extends Quarry {
         if (drunk > 0 && !lit()) {                                 // it went out, and not by her
             boolean under = drunk > USED && position().distanceTo(seat()) < 5;
             drunk = 0;
-            drawn = false;
+            drawn = circled = false;
             entityData.set(DRINKS, false);
             if (under) startMove(daze);
         }
         if (move() != null) entityData.set(DRINKS, false);
     }
 
-    /** Off the spire they go, and down on a cloud of her dust. */
+    /** Off the crag they go. If they were floating they stop floating, there and then. */
     private void knocks(LivingEntity e, float damage, double push) {
         Vec3 d = e.position().subtract(middle()).multiply(1, 0, 1);
         d = d.lengthSqr() < 0.04 ? forward() : d.normalize();
-        if (damage > 0) strike(e, damage, d.scale(push).add(0, 0.3, 0));
-        else Harm.shove(e, d.scale(push).add(0, 0.3, 0));
-        e.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 90, 0, false, false));
+        boolean floats = e.removeEffect(MobEffects.LEVITATION);
+        Vec3 to = d.scale(push).add(0, floats ? -0.7 : 0.25, 0);
+        if (damage > 0) strike(e, damage, to);
+        else Harm.shove(e, to);
+        if (floats) burst(ParticleTypes.CLOUD, e.position().add(0, 0.8, 0), 14, 0.4, 0.1);
+    }
+
+    /** Coming down hard in her garden costs so much and no more; the ground shows it. */
+    public static void lands(net.minecraftforge.event.entity.living.LivingFallEvent event) {
+        LivingEntity e = event.getEntity();
+        if (e.level().isClientSide || event.getDistance() < 7 || e instanceof PhasedBoss) return;
+        for (Selenmoth m : e.level().getEntitiesOfClass(Selenmoth.class, e.getBoundingBox().inflate(50))) {
+            if (m.asleep()) continue;
+            event.setDistance(Math.min(event.getDistance(), 10));
+            m.burst(m.soil(), e.position(), 40, 0.8, 0.2);
+            e.level().playSound(null, e.blockPosition(), SoundEvents.PLAYER_BIG_FALL, m.getSoundSource(), 1.5F, 0.7F);
+            return;
+        }
     }
 
     // ------------------------------------------------------------------ flying round it
@@ -253,7 +275,12 @@ public class Selenmoth extends Quarry {
         LivingEntity e = nearest();
         if (!lit() || cold()) {
             double high = e == null ? 7 : Mth.clamp(e.getY() - middle().y + 3.5, 5, LampGarden.HIGH + 5);
-            circle(middle(), 13, high, 0.34, 6, e == null ? null : e.position());
+            circle(middle(), 14, high, 0.38, 6, e == null ? null : e.position());
+            return;
+        }
+        if (!circled) {                                            // like any moth: round it first
+            circled = true;
+            startMove(orbit);
             return;
         }
         double far = seat().distanceTo(position());
@@ -279,8 +306,7 @@ public class Selenmoth extends Quarry {
         drunk = 0;
         drawn = false;
         entityData.set(DRINKS, false);
-        cool(COLD / 2);
-        startMove(burst);
+        startMove(random.nextInt(3) > 0 ? beacon : burst);
     }
 
     // ------------------------------------------------------------------ the fight
@@ -301,8 +327,9 @@ public class Selenmoth extends Quarry {
         if (on >= 0) {
             may(rake, 6);
             may(gust, on > 2 ? 4 : 1);
-            may(gnaw, on < 11 && gaps.isEmpty() ? 5 : 0);
-            may(spiral, act > 1 && on < 14 ? 6 : act > 0 && on < 14 ? 2 : 0);
+            may(clap, on > 3 ? 5 : 2);
+            may(gnaw, on < LampGarden.FLIGHT - 4 && gaps.isEmpty() ? 5 : 0);
+            may(spiral, on < LampGarden.FLIGHT ? act > 1 ? 6 : act > 0 ? 3 : 0 : 0);
         } else may(swoop, 7);
         may(moonfall, act > 0 ? 4 : 1);
         return pick();
@@ -310,6 +337,12 @@ public class Selenmoth extends Quarry {
 
     public boolean open() {
         return doing("daze") && stage() != BossMove.Stage.WINDUP;
+    }
+
+    @Override
+    @Nullable
+    public Vec3 dizzy() {
+        return doing("daze") && stage() == BossMove.Stage.ACTIVE && body.ready() ? body.now.head.add(0, 1.3, 0) : null;
     }
 
     @Override
@@ -401,7 +434,7 @@ public class Selenmoth extends Quarry {
             if (t == 4) {
                 int s = boss.climber();
                 at = prey();
-                next = s < 0 || s >= 14 ? at : boss.step(s + 1.2);
+                next = s < 0 || s >= LampGarden.FLIGHT - 1 ? at : boss.step(s + 1.2);
                 side = boss.random.nextBoolean() ? 1 : -1;
                 Field.warn(boss, at, 1.7, 22);
                 if (next != at) Field.warn(boss, next, 1.7, 22);
@@ -419,31 +452,74 @@ public class Selenmoth extends Quarry {
             Vec3 out = at.subtract(boss.middle()).multiply(1, 0, 1).normalize();
             boss.wing(t < 6 ? at.add(out.scale(1.2)).add(0, 0.2, 0) : boss.middle().add(out.yRot(-side * 0.8F).scale(13)).add(0, at.y - boss.middle().y + 2, 0), 1.1, 24, null);
             if (t != 1 && t != 4) return;
-            for (LivingEntity e : boss.challengers()) if (e.position().distanceTo(at) < 2 || e.position().distanceTo(next) < 2) boss.knocks(e, t == 1 ? 7 : 0, 0.55);
+            for (LivingEntity e : boss.challengers()) if (e.position().distanceTo(at) < 2 || e.position().distanceTo(next) < 2) boss.knocks(e, t == 1 ? 7 : 0, 0.75);
             for (Vec3 p : new Vec3[]{at, next}) boss.burst(boss.soil(), p, 14, 0.8, 0.2);
         }
     };
 
-    /** Stands in the air beside the stairs and beats her wings: a slow wind, and then a hard one. Crouch, or lose your footing. */
-    private final LairMove<Selenmoth> gust = new LairMove<>(this, "gust", 26, 14, 14, 18) {
+    /** Stands in the air off the ledge, draws her wings right back, and blows at the place she has picked. Be somewhere else, or crouch. */
+    private final LairMove<Selenmoth> gust = new LairMove<>(this, "gust", 34, 22, 14, 18) {
+        private Vec3 at = Vec3.ZERO;
+
         @Override
         public void windup(int t) {
-            Vec3 p = prey(), out = p.subtract(boss.middle()).multiply(1, 0, 1);
+            if (t < 12) at = prey();
+            Vec3 out = at.subtract(boss.middle()).multiply(1, 0, 1);
             out = out.lengthSqr() < 1 ? boss.forward().scale(-1) : out.normalize();
-            boss.skirt(boss.middle().add(out.yRot(0.9F).scale(9.5)).add(0, p.y - boss.middle().y + 1, 0), 0.8, 14, p);
-            boss.turnTo(p, 9);
-            if (t == 4) Field.warn(boss, p, 2.6, 22).follows(boss.nearest() == null ? boss : boss.nearest());
-            if (t % 9 == 4) boss.say(SoundEvents.ENDER_DRAGON_FLAP, 2F, 1.2F);
+            boss.skirt(boss.middle().add(out.yRot(0.9F).scale(10)).add(0, at.y - boss.middle().y + 1, 0), 0.8, 14, at);
+            boss.turnTo(at, 11);
+            if (t == 12) Field.warn(boss, boss.under(at), 3, 24);
+            if (t % 11 == 4) boss.say(SoundEvents.ENDER_DRAGON_FLAP, 2F, 1.2F);
         }
 
         @Override
         public void active(int t) {
             boss.hover(boss.position());
-            Vec3 from = boss.body.now.chest;
-            for (int i = 0; i < 5; i++) boss.burst(ParticleTypes.CLOUD, from.add(prey().add(0, 1, 0).subtract(from).scale(0.2 * i + 0.1)), 3, 0.7, 0.12);
-            if (t != 0) return;
+            Vec3 from = boss.body.now.chest, d = at.add(0, 1, 0).subtract(from);
+            if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (int i = 0; i < 9; i++) {
+                Vec3 v = d.normalize().add((boss.random.nextDouble() - 0.5) * 0.3, (boss.random.nextDouble() - 0.5) * 0.3, (boss.random.nextDouble() - 0.5) * 0.3);
+                l.sendParticles(i % 3 == 0 ? ParticleTypes.END_ROD : ParticleTypes.CLOUD, from.x, from.y, from.z, 0, v.x, v.y, v.z, 1.1);
+            }
+            if (t % 7 != 2) return;
             boss.say(SoundEvents.ENDER_DRAGON_FLAP, 4F, 0.7F);
-            for (LivingEntity e : boss.challengers()) if (e.position().distanceTo(boss.position()) < 13 && !e.isShiftKeyDown()) boss.knocks(e, 3, 0.95);
+            for (LivingEntity e : boss.challengers()) if (e.position().distanceTo(at) < 3.6 && !e.isShiftKeyDown()) boss.knocks(e, 3, 1.05);
+        }
+    };
+
+    /** Comes up right in front of the ledge with her wings wide, and brings them together. Two marks to either side of you: go up or down past them. */
+    private final LairMove<Selenmoth> clap = new LairMove<>(this, "clap", 30, 10, 20, 16) {
+        private Vec3 at = Vec3.ZERO;
+        private int s;
+
+        @Override
+        public void windup(int t) {
+            if (t < 10) {
+                at = prey();
+                s = boss.climber();
+            }
+            Vec3 out = at.subtract(boss.middle()).multiply(1, 0, 1);
+            out = out.lengthSqr() < 1 ? boss.forward().scale(-1) : out.normalize();
+            boss.skirt(at.add(out.scale(t < 22 ? 5.5 : 3.4)).add(0, 0.4, 0), 0.8, 18, at);
+            boss.turnTo(at, 13);
+            if (t == 10) for (double d = -1.3; d <= 1.4; d += 1.3) Field.warn(boss, s < 0 || s >= LampGarden.FLIGHT ? boss.under(at.add(out.yRot(1.57F).scale(d * 1.6))) : boss.step(Mth.clamp(s + d, 0, LampGarden.FLIGHT - 1)), 1.7, 23);
+            if (t == 12) boss.say(SoundEvents.PHANTOM_AMBIENT, 4F, 0.6F);
+        }
+
+        @Override
+        public void active(int t) {
+            boss.hover(boss.position());
+            if (t != 3) return;
+            boss.say(SoundEvents.GENERIC_EXPLODE, 2F, 1.5F);
+            boss.say(SoundEvents.ENDER_DRAGON_FLAP, 4F, 0.5F);
+            boss.burst(ParticleTypes.CLOUD, at.add(0, 1, 0), 40, 1.6, 0.25);
+            boss.burst(ParticleTypes.END_ROD, at.add(0, 1, 0), 24, 1.2, 0.2);
+            boss.shake(false);
+            for (LivingEntity e : boss.challengers()) if (e.position().subtract(at).horizontalDistance() < 4 && Math.abs(e.getY() - at.y) < 2.6) boss.knocks(e, 7, 1.15);
+        }
+
+        @Override
+        public void recover(int t) {                               // close, slow, and right in front of you
+            boss.hover(boss.position());
         }
     };
 
@@ -454,7 +530,7 @@ public class Selenmoth extends Quarry {
         @Override
         public void windup(int t) {
             if (t == 2) {
-                s = Mth.clamp(boss.climber() + 3, 1, 13);
+                s = Mth.clamp(boss.climber() + 3, 1, LampGarden.FLIGHT - 3);
                 Field.warn(boss, boss.step(s), 1.5, 28);
                 Field.warn(boss, boss.step(s + 0.7), 1.5, 28);
             }
@@ -468,9 +544,9 @@ public class Selenmoth extends Quarry {
             boss.hover(boss.position());
             if (t != 4) return;
             BlockPos c = BlockPos.containing(boss.middle());
-            for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) for (int y = s - 1; y <= s; y++) {
+            for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) for (int y = s - 3; y <= s; y++) {
                 double r = Math.sqrt(x * x + z * z);
-                if (r <= LampGarden.CORE || r > LampGarden.STEPS || LampGarden.step(x, z) != s) continue;
+                if (r <= LampGarden.core(y) - 0.3 || r > LampGarden.core(y) + LampGarden.LEDGE + 0.3 || LampGarden.step(x, s, z) != s) continue;
                 BlockPos p = c.offset(x, y, z);
                 if (boss.level().getBlockState(p).isAir()) continue;
                 boss.mess.quiet(boss.level(), p, Blocks.AIR.defaultBlockState());
@@ -483,8 +559,8 @@ public class Selenmoth extends Quarry {
         }
     };
 
-    /** Orbs like a shulker's: they leave sideways, come round in an arc, and follow you. Slow; hit them, shoot them, or put the spire between. */
-    private final LairMove<Selenmoth> motes = new LairMove<>(this, "motes", 18, 20, 12, 24) {
+    /** Orbs like a shulker's: each gathers beside her first, leaves sideways, comes round in an arc and follows you. Whoever it touches floats. Hit them, shoot them, or put the crag between. */
+    private final LairMove<Selenmoth> motes = new LairMove<>(this, "motes", 18, 44, 12, 28) {
         @Override
         public void windup(int t) {
             Vec3 p = prey(), out = boss.position().subtract(boss.middle()).multiply(1, 0, 1).normalize();
@@ -497,11 +573,94 @@ public class Selenmoth extends Quarry {
         public void active(int t) {
             boss.hover(boss.position());
             boss.turnTo(prey(), 5);
-            if (t % 5 != 0 || t / 5 >= 3 + boss.phaseIndex()) return;
-            double a = t / 5 * 2.2 + 0.6;
-            Vec3 way = boss.body.now.left().scale(Math.cos(a)).add(0, 0.35 + Math.abs(Math.sin(a)), 0).normalize();
-            Shot.fire(boss, Shot.Kind.MOTE, boss.body.now.chest.add(way), way.scale(0.42), 6).homes(boss.nearest(), 4.2).lives(190);
-            boss.say(SoundEvents.SHULKER_SHOOT, 2F, 0.8F + t * 0.02F);
+            if (t % 11 != 0 || t / 11 >= 2 + boss.phaseIndex()) return;
+            int i = t / 11;
+            Vec3 way = boss.body.now.left().scale(i % 2 == 0 ? 1 : -1).add(0, 0.25 + 0.35 * (i / 2), 0).normalize();
+            Shot.fire(boss, Shot.Kind.MOTE, boss.body.now.chest.add(way.scale(2.6)), way.scale(0.4), 5).big(1.5F).waits(16).homes(boss.nearest(), 4).lives(200).lands((o, on) -> {
+                if (on == null) return;
+                on.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 70, 1), boss);
+                boss.burst(ParticleTypes.END_ROD, on.position().add(0, 0.6, 0), 16, 0.4, 0.08);
+            });
+            boss.say(SoundEvents.SHULKER_SHOOT, 2F, 0.8F + i * 0.08F);
+        }
+    };
+
+    /** A light! Round it she goes, three times, each time closer, and whatever stands on that ring goes over the edge. Keep off the rings, or in under the lamp. */
+    private final LairMove<Selenmoth> orbit = new LairMove<>(this, "orbit", 40, 72, 8, 0) {
+        private double from;
+        private int way = 1;
+
+        @Override
+        public void windup(int t) {
+            Vec3 d = boss.position().subtract(boss.middle());
+            if (t < 30) from = Math.atan2(d.z, d.x);
+            double r = 9;
+            boss.skirt(boss.middle().add(Math.cos(from) * r, LampGarden.HIGH + 2.4, Math.sin(from) * r), 0.95, 16, Vec3.atCenterOf(boss.lamp()));
+            if (t == 4) boss.say(SoundEvents.PHANTOM_AMBIENT, 4F, 1F);
+            if (t == 30) {
+                way = boss.random.nextBoolean() ? 1 : -1;
+                for (int i = 0; i < 9; i++) {
+                    double a = from + way * i * Math.PI * 2 / 9;
+                    Field.warn(boss, boss.middle().add(Math.cos(a) * 4.1, LampGarden.HIGH + 1, Math.sin(a) * 4.1), 1.3, 12 + 24 + i * 2);
+                }
+            }
+        }
+
+        @Override
+        public void active(int t) {
+            double r = Mth.lerp(t / 72.0, 8.5, 3.4), a = from + way * t / 24.0 * Math.PI * 2;
+            boss.wing(boss.middle().add(Math.cos(a + way * 0.5) * r, LampGarden.HIGH + 1.7, Math.sin(a + way * 0.5) * r), 1.25, 34, null);
+            boss.burst(ParticleTypes.END_ROD, boss.position(), 3, 0.8, 0.02);
+            if (t % 12 == 0) boss.say(SoundEvents.PHANTOM_FLAP, 4F, 0.8F + t * 0.004F);
+            if (t < 22 || t % 4 != 0) return;
+            for (LivingEntity e : boss.challengers()) {
+                Vec3 d = e.position().subtract(boss.middle());
+                if (d.y > LampGarden.HIGH && d.horizontalDistance() > 2.3 && (boss.touches(e.getBoundingBox().inflate(0.3)) || e.distanceTo(boss) < 2.6)) boss.knocks(e, 5, 1.1);
+            }
+        }
+    };
+
+    /** She has drunk enough to use it: the light goes out over the garden in two beams, each a line of fire along the ground, and turns, right round. Run with it, jump it, or be up on the crag. */
+    private final LairMove<Selenmoth> beacon = new LairMove<>(this, "beacon", 34, 150, 20, 26) {
+        private double from;
+        private int way = 1;
+
+        private Vec3 out(int arm, double t, double r) {
+            double a = from + arm * Math.PI + way * Math.max(0, t) / 150.0 * Math.PI * 2.2;
+            return boss.middle().add(Math.cos(a) * r, 0.7, Math.sin(a) * r);
+        }
+
+        @Override
+        public void windup(int t) {
+            boss.hover(boss.middle().add(0, LampGarden.HIGH + 4.6, 0));
+            if (t == 0) {
+                Vec3 d = prey().subtract(boss.middle());
+                way = boss.random.nextBoolean() ? 1 : -1;
+                from = Math.atan2(d.z, d.x) - way * 0.9;
+                for (int arm = 0; arm < 2; arm++) {
+                    int k = arm;
+                    int[] n = {-34, -34};
+                    Ray.cast(boss, () -> !boss.doing("beacon") ? null : new Vec3[]{Vec3.atCenterOf(boss.lamp()).add(0, 1.2, 0), out(k, n[0]++, 22)}, 1.2, 34, 150, glow, 0).through();
+                    Ray.cast(boss, () -> !boss.doing("beacon") ? null : new Vec3[]{out(k, n[1], 6), out(k, n[1]++, 22)}, 1.5, 34, 150, glow, 0).through().touches(e -> boss.knocks(e, 8, 0.9));
+                }
+                boss.say(SoundEvents.BEACON_ACTIVATE, 4F, 0.6F);
+            }
+            if (t == 30) boss.say(SoundEvents.BEACON_POWER_SELECT, 4F, 0.6F);
+        }
+
+        @Override
+        public void active(int t) {
+            boss.hover(boss.middle().add(0, LampGarden.HIGH + 4.6, 0));
+            Vec3 to = out(0, t, 20);
+            boss.turnTo(to, 6);
+            if (t % 3 == 0) for (int arm = 0; arm < 2; arm++) boss.burst(ParticleTypes.END_ROD, out(arm, t, 6 + boss.random.nextInt(16)), 5, 0.5, 0.05);
+            if (t % 20 == 0) boss.say(SoundEvents.BEACON_AMBIENT, 4F, 1.3F);
+        }
+
+        @Override
+        public void recover(int t) {
+            boss.hover(boss.middle().add(0, LampGarden.HIGH + 4, 0));
+            if (t == 0) boss.cool(COLD / 2);
         }
     };
 
@@ -537,10 +696,12 @@ public class Selenmoth extends Quarry {
         public void active(int t) {
             boss.hover(boss.middle().add(0, LampGarden.HIGH + 7, 0));
             boss.turnTo(prey(), 3);
-            if (t % (12 - 2 * boss.phaseIndex()) != 0) return;
+            int every = 14 - 2 * boss.phaseIndex();
+            if (t % every != 0) return;
             LivingEntity e = boss.nearest();
             if (e == null) return;
-            Vec3 at = e.position().add(e.getDeltaMovement().multiply(6, 0, 6));
+            int on = boss.climber();                               // one for you, one for where you might go
+            Vec3 at = t / every % 2 == 0 ? e.position().add(e.getDeltaMovement().multiply(6, 0, 6)) : on >= 0 && on < LampGarden.FLIGHT ? boss.step(Mth.clamp(on + (t / every % 4 == 1 ? 2 : -2), 0, LampGarden.FLIGHT - 1)) : e.position().add(new Vec3(5 + boss.random.nextInt(3), 0, 0).yRot(boss.random.nextFloat() * 6.28F));
             Vec3 floor = new Vec3(at.x, boss.ground(at.x, at.z, e.getY()), at.z);
             Field.mark(boss, floor, 1.9, 24, glow, 9).ends(() -> {
                 Ray.cast(boss, () -> new Vec3[]{floor.add(0, 16, 0), floor}, 1.6, 0, 6, glow, 0).through();
@@ -550,21 +711,21 @@ public class Selenmoth extends Quarry {
     };
 
     /** Up the whole flight herself, from the bottom step to the top: the crosses run ahead of her. Get off it, or be on the platform already. */
-    private final LairMove<Selenmoth> spiral = new LairMove<>(this, "spiral", 32, 46, 14, 22) {
+    private final LairMove<Selenmoth> spiral = new LairMove<>(this, "spiral", 32, LampGarden.FLIGHT * 3 + 4, 14, 22) {
         @Override
         public void windup(int t) {
             boss.skirt(boss.step(0).add(0, 0.6, 5), 0.8, 16, boss.step(2));
-            if (t % 2 == 0 && t / 2 < 15) Field.warn(boss, boss.step(t / 2), 1.7, 32 + t / 2 * 3 - t);
+            if (t < LampGarden.FLIGHT) Field.warn(boss, boss.step(t), 1.6, 32 + t * 3 - t);
             if (t == 2) boss.say(SoundEvents.PHANTOM_AMBIENT, 4F, 0.5F);
         }
 
         @Override
         public void active(int t) {
             double s = t / 3.0;
-            Vec3 to = s > 14.5 ? boss.middle().add(boss.forward().scale(12)).add(0, LampGarden.HIGH + 5, 0) : boss.step(s + 1).add(0, 0.5, 0);
+            Vec3 to = s > LampGarden.FLIGHT - 0.5 ? boss.middle().add(boss.forward().scale(12)).add(0, LampGarden.HIGH + 5, 0) : boss.step(s + 1).add(0, 0.5, 0);
             boss.wing(to, 1.1, 40, null);
             if (t % 9 == 0) boss.say(SoundEvents.PHANTOM_FLAP, 4F, 0.6F);
-            if (s <= 14.5) for (LivingEntity e : boss.challengers()) if (e.position().distanceTo(boss.step(s)) < 2.4 || boss.touches(e.getBoundingBox())) boss.knocks(e, 10, 0.8);
+            if (s <= LampGarden.FLIGHT - 0.5) for (LivingEntity e : boss.challengers()) if (e.position().distanceTo(boss.step(s)) < 2.4 || boss.touches(e.getBoundingBox())) boss.knocks(e, 10, 1);
         }
     };
 
@@ -573,7 +734,7 @@ public class Selenmoth extends Quarry {
         @Override
         public void windup(int t) {
             boss.wing(boss.middle().add(0, LampGarden.HIGH + 4.5, 0), 0.6, 14, prey());
-            if (t == 2) Field.warn(boss, boss.middle().add(0, LampGarden.HIGH + 1, 0), LampGarden.STEPS + 0.4, 26);
+            if (t == 2) Field.warn(boss, boss.middle().add(0, LampGarden.HIGH + 1, 0), LampGarden.GALLERY + 0.4, 26);
             if (t % 8 == 0) boss.say(SoundEvents.BEACON_ACTIVATE, 3F, 0.6F + t * 0.03F);
         }
 
@@ -582,8 +743,8 @@ public class Selenmoth extends Quarry {
             boss.hover(boss.middle().add(0, LampGarden.HIGH + 4, 0));
             if (t != 0) return;
             Vec3 top = boss.middle().add(0, LampGarden.HIGH + 1, 0);
-            for (LivingEntity e : boss.challengers()) if (e.position().subtract(top).horizontalDistance() < LampGarden.STEPS + 1.4 && e.getY() > top.y - 0.6) boss.knocks(e, 9, 1.1);
-            Field.ring(boss, top.add(0, 0.1, 0), LampGarden.STEPS, 6, glow, 0).of(Field.LIGHT);
+            for (LivingEntity e : boss.challengers()) if (e.position().subtract(top).horizontalDistance() < LampGarden.GALLERY + 1.4 && e.getY() > top.y - 0.6) boss.knocks(e, 9, 1.1);
+            Field.ring(boss, top.add(0, 0.1, 0), LampGarden.GALLERY, 6, glow, 0).of(Field.LIGHT);
             boss.burst(ParticleTypes.END_ROD, boss.body.now.chest, 120, 2, 0.3);
             boss.say(SoundEvents.GENERIC_EXPLODE, 3F, 1.3F);
             boss.shake(true);
@@ -591,7 +752,7 @@ public class Selenmoth extends Quarry {
     };
 
     /** The light went out under her nose. She does not know which way is up, and she is right there. */
-    private final LairMove<Selenmoth> daze = new LairMove<>(this, "daze", 8, 110, 16, 0) {
+    private final LairMove<Selenmoth> daze = new LairMove<>(this, "daze", 8, STUN, 16, 0) {
         @Override
         public void windup(int t) {
             if (t != 0) return;
@@ -605,8 +766,7 @@ public class Selenmoth extends Quarry {
         @Override
         public void active(int t) {
             if (t % 16 == 8) boss.say(SoundEvents.PHANTOM_FLAP, 2F, 1.1F);
-            if (t % 8 == 0) boss.burst(ParticleTypes.CRIT, boss.body.now.head.add(0, 0.8, 0), 5, 0.4, 0.05);
-            if (boss.pain > boss.getMaxHealth() * 0.24F && t > 40) boss.nextStage();
+            if (boss.comesRound()) boss.nextStage();
         }
 
         @Override
