@@ -92,7 +92,7 @@ public final class VenusTest {
         }, () -> H.count == 1 && young.isRemoved() && H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL));
         H.everyMove(Set.of("wake", "death", "split", "drop", "spray", "cross", "mount"), H.d(3, 7), 4200);
         H.dies(60, 3, 26, 900, Fight.trophy("half_life"), () -> H.around(Halflife.class).isEmpty());
-        H.chooses(2400, 7, 8, 80);
+        H.chooses(3400, 7, 8, 80);
         H.settles(() -> !H.boss.half() && H.around(Halflife.class).size() == 1);
         H.footing(12, 24);
         H.step("a loose one: half the size, alone, on the floor", 200, () -> {

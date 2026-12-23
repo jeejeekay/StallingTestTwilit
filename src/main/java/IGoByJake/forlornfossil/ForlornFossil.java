@@ -22,7 +22,7 @@ import IGoByJake.forlornfossil.fossil.FacePiece;
 import IGoByJake.forlornfossil.fossil.FossilBoss;
 import IGoByJake.forlornfossil.fossil.HerdHornItem;
 import IGoByJake.forlornfossil.moon.Selenmoth;
-import IGoByJake.forlornfossil.mars.Vesper;
+import IGoByJake.forlornfossil.mars.DireMole;
 import IGoByJake.forlornfossil.venus.Halflife;
 import IGoByJake.forlornfossil.mercury.Ram;
 import IGoByJake.forlornfossil.earth.Driftback;
@@ -99,7 +99,7 @@ public final class ForlornFossil {
             .mapColor(MapColor.SAND).strength(8.0F, 1200.0F).sound(SoundType.BONE_BLOCK).requiresCorrectToolForDrops().noOcclusion()));
     /** Sea that does not run; only ever there while the Driftback is under. */
     public static final RegistryObject<Block> SWELL = BLOCKS.register("swell", () -> new IGoByJake.forlornfossil.block.SwellBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.WATER).replaceable().noCollission().strength(100).noLootTable().noOcclusion()));
-    /** What the Selenmoth cannot leave alone, and what Vesper cannot. */
+    /** What the Selenmoth cannot leave alone, and what the dire mole cannot bear. */
     public static final RegistryObject<Block> MOTH_LAMP = block("moth_lamp", () -> new MothLampBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.QUARTZ).strength(2.0F, 6.0F).sound(SoundType.LANTERN).lightLevel(s -> s.getValue(MothLampBlock.LIT) ? 15 : 0).noOcclusion().isValidSpawn((s, l, p, t) -> false)));
     public static final RegistryObject<Block> DUSK_BELL = block("dusk_bell", () -> new DuskBellBlock(BlockBehaviour.Properties.of()
@@ -125,7 +125,7 @@ public final class ForlornFossil {
 
     // what any of them may throw, set alight, plant or bring along
     public static final RegistryObject<EntityType<Shot>> SHOT = thing("shot", Shot::new, 0.6F, 0.6F, 1);
-    public static final RegistryObject<EntityType<Field>> FIELD = thing("field", Field::new, 0.5F, 0.5F, 2);
+    public static final RegistryObject<EntityType<Field>> FIELD = thing("field", Field::new, 0.5F, 0.5F, 1);
     public static final RegistryObject<EntityType<Ray>> RAY = thing("ray", Ray::new, 0.5F, 0.5F, 1);
     public static final RegistryObject<EntityType<Prop>> PROP = thing("prop", Prop::new, 1.5F, 1.5F, 3);
     public static final RegistryObject<EntityType<Critter>> CRITTER = mob("critter", Critter::new, 0.7F, 0.7F);
@@ -138,7 +138,7 @@ public final class ForlornFossil {
     public static final RegistryObject<EntityType<SculkRat>> SCULK_RAT = mob("sculk_rat", SculkRat::new, 0.7F, 0.9F);
 
     public static final RegistryObject<EntityType<Selenmoth>> SELENMOTH = boss("selenmoth", Selenmoth::new, 2.0F, 1.8F);
-    public static final RegistryObject<EntityType<Vesper>> VESPER = boss("vesper", Vesper::new, 2.0F, 1.8F);
+    public static final RegistryObject<EntityType<DireMole>> DIRE_MOLE = boss("dire_mole", DireMole::new, 2.8F, 3.4F);
     public static final RegistryObject<EntityType<Halflife>> HALFLIFE = boss("halflife", Halflife::new, 2.2F, 1.4F);
     /** The same thing, half the size, loose in the caves of Venus. */
     public static final RegistryObject<EntityType<Halflife>> RADAMANDER = ENTITIES.register("radamander", () -> EntityType.Builder.<Halflife>of(Halflife::new, MobCategory.MONSTER).sized(1.6F, 1.0F).clientTrackingRange(8).updateInterval(1).fireImmune().build("radamander"));
@@ -179,7 +179,7 @@ public final class ForlornFossil {
     public static final RegistryObject<Item> RAT_KING_EGG = ITEMS.register("rat_king_spawn_egg", () -> new ForgeSpawnEggItem(RAT_KING, 0x2B2730, 0x29DFEB, new Item.Properties()));
     public static final RegistryObject<Item> SCULK_RAT_EGG = ITEMS.register("sculk_rat_spawn_egg", () -> new ForgeSpawnEggItem(SCULK_RAT, 0x3A3540, 0xB07C74, new Item.Properties()));
     public static final RegistryObject<Item> SELENMOTH_EGG = egg("selenmoth", SELENMOTH, 0xC8CAE0, 0x6078C8);
-    public static final RegistryObject<Item> VESPER_EGG = egg("vesper", VESPER, 0x2C1C26, 0xB8264A);
+    public static final RegistryObject<Item> DIRE_MOLE_EGG = egg("dire_mole", DIRE_MOLE, 0x26212C, 0xEE7C84);
     public static final RegistryObject<Item> HALFLIFE_EGG = egg("halflife", HALFLIFE, 0x17241D, 0x9CFF3A);
     public static final RegistryObject<Item> RADAMANDER_EGG = egg("radamander", RADAMANDER, 0x21332A, 0xC2FF78);
     public static final RegistryObject<Item> FERROX_AZUR_EGG = egg("ferrox_azur", FERROX_AZUR, 0x6E2026, 0x1C387A);
@@ -212,7 +212,7 @@ public final class ForlornFossil {
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> ArenaCommand.register(e.getDispatcher()));
         MinecraftForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new RatTrades()));
         MinecraftForge.EVENT_BUS.addListener(ForlornFossil::placed);
-        MinecraftForge.EVENT_BUS.addListener(Vesper::sound);
+        MinecraftForge.EVENT_BUS.addListener(DireMole::trodden);
         MinecraftForge.EVENT_BUS.addListener(IGoByJake.forlornfossil.moon.Selenmoth::falls);
         MinecraftForge.EVENT_BUS.addListener(IGoByJake.forlornfossil.earth.Drifting::tick);
     }
@@ -221,7 +221,7 @@ public final class ForlornFossil {
         event.put(FORLORN_FOSSIL.get(), FossilBoss.attributes().build());
         event.put(RAT_KING.get(), RatKing.attributes().build());
         event.put(SELENMOTH.get(), Selenmoth.attributes().build());
-        event.put(VESPER.get(), Vesper.attributes().build());
+        event.put(DIRE_MOLE.get(), DireMole.attributes().build());
         event.put(HALFLIFE.get(), Halflife.attributes().build());
         event.put(RADAMANDER.get(), Halflife.looseAttributes().build());
         event.put(FERROX_AZUR.get(), Ram.attributes().build());

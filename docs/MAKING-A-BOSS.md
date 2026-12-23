@@ -3,7 +3,7 @@
 Most of a new boss is its moves. Everything round them is shared.
 
 ## The short way
-1. **A body.** Pick one and give it a build (sizes and weights): `Gait` (four legs; `Beast` hangs the pieces on it), `Strider` (any number of legs, plus arms), `Wings` (fliers), `Crawler` (one long foot). For something odd, write a small simulation like `TurtleBody`. Plain maths only: it runs on both sides, and outside the game.
+1. **A body.** Pick one and give it a build (sizes and weights): `Gait` (four legs; `Beast` hangs the pieces on it), `Strider` (any number of legs, plus arms), `Wings` (fliers), `Crawler` (one long foot). For something odd, write a small simulation like `TurtleBody` or `MoleBody` (a trunk standing in the ground that pulls itself along by its hands). Plain maths only: it runs on both sides, and outside the game.
 2. **A pose for each move**, in `<Name>Body.pose(...)`: it only fills the body's *cues* (how high, where the head or a hand should be). The body gets there in its own time.
 3. **A model of loose pieces** in `tools/bestiary.py`: each built round its own joint, length along -z, back toward -y. Then `python3 tools/make_models.py`.
 4. **The boss**, a class that extends `Quarry`. Each move is a `LairMove` field; making one is enough for it to be known.

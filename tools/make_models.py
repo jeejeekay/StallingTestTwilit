@@ -24,7 +24,7 @@ def smelt_head():
         q = h.part(f'arm{i}', rot=(0, 0, i*120)).part(f'petal{i}', (0, -9, -11), (17, 0, 0))
         q.box(-8, -3, -10, 16, 6, 11, 'gunmetal')
         q.part(f'blade{i}', (0, .5, -10), (0, 45, 0)).box(-6, -3, -6, 12, 5, 12, 'gunmetal')
-        q.part(f'point{i}', (0, 4, -18), (24, 45, 0)).box(-4, -2, -4, 8, 4, 8, 'iron')
+        q.part(f'point{i}', (0, 4, -18), (24, 45, 0)).box(-4, -2, -4, 8, 4, 8, 'harbor')
         q.box(-1.5, -5, -13, 3, 3, 13, 'bronzed').box(-5, 3, -8, 10, 1, 7, 'ember')
     for s, n in SIDES:
         for i in range(3): h.box(s*10.6 - .5, -6 + i*4, -6 + i*3, 1, 2, 6, 'ember')
@@ -36,7 +36,7 @@ def smelt_segment():
     m = Model('smeltcoil_segment', (128, 128)); b = m.root.part('segment')
     octa(b, 'barrel', 10, -10, 20, 'gunmetal'); octa(b, 'band', 11.5, -3, 6, 'bronzed')
     octa(b, 'seam', 8.5, -12, 3, 'ember')
-    p = b.part('stack', (0, -9, 2), (-26, 0, 0)); p.box(-2, -9, -3, 4, 10, 7, 'iron').box(-1, -9.6, -2, 2, 1, 5, 'ember')
+    p = b.part('stack', (0, -9, 2), (-26, 0, 0)); p.box(-2, -9, -3, 4, 10, 7, 'harbor').box(-1, -9.6, -2, 2, 1, 5, 'ember')
     for s, n in SIDES: b.part(f'vane_{n}', (s*8.5, 3, 1), (0, s*24, s*20)).box(0 if s > 0 else -7, -1, -4, 7, 2, 9, 'bronzed')
     return m
 
@@ -46,7 +46,7 @@ def smelt_tail():
     octa(b, 'barrel', 8, -10, 10, 'gunmetal'); octa(b, 'mid', 6, 0, 9, 'bronzed'); octa(b, 'seam', 6.5, -12, 3, 'ember')
     for i in range(3):
         q = b.part(f'hook_arm{i}', rot=(0, 0, i*120)).part(f'hook{i}', (0, -3, 7), (-34, 0, 0)); q.box(-2, -2, 0, 4, 4, 13, 'gunmetal')
-        q.part(f'hook_tip{i}', (0, 0, 12), (-62, 0, 0)).box(-1.5, -1.5, 0, 3, 3, 9, 'iron')
+        q.part(f'hook_tip{i}', (0, 0, 12), (-62, 0, 0)).box(-1.5, -1.5, 0, 3, 3, 9, 'harbor')
     return m
 
 
@@ -56,7 +56,7 @@ def shard(part, name, at, rot, w, h, mat='star'):
     t = max(1, w - 2); q.box(-t/2, -h - t, -t/2, t, t, t, mat)
 
 
-def cratersting(kind='a'):
+def cratersting(kind='b'):
     """Loose pieces, each built round its own joint: -z runs along the bone, -y is its back. The game places them (Pieces).
     a: the shape of 0.7.0 with its joints, rims and growths back. b: a geode, split along the back, crystal inside. c: rock grown over in cut diamond plates."""
     m = Model('cratersting', (512, 256)); r = m.root; K, D, A, X = 'moon', 'dusk', 'star', 'diamond'; geo, cut = kind == 'b', kind == 'c'
@@ -263,6 +263,11 @@ if __name__ == '__main__':
             n = fn()
             for _, c in n.cubes(): c['mat'] = swap.get(c['mat'], c['mat'])
             n.pack(); a, g = n.paint(); a.save(f'{TEX}/{m.name}{end}.png'); g.save(f'{TEX}/{m.name}{end}_glow.png')
+        if fn is bestiary.dire_mole:
+            import modelkit
+            for k in (1, 2):
+                modelkit.EYES = k; a, g = m.paint(); a.save(f'{TEX}/{m.name}_{k}.png'); g.save(f'{TEX}/{m.name}_{k}_glow.png')
+            modelkit.EYES = 0
         if fn is triceratops:
             for c in (1, 2):
                 a, g = m.paint(c); a.save(f'{TEX}/{m.name}_cracked{c}.png'); g.save(f'{TEX}/{m.name}_cracked{c}_glow.png')

@@ -31,7 +31,7 @@ import java.util.function.Consumer;
  * everybody (client/Warning), on whatever surface it lies; all the rest are particles.
  */
 public class Field extends Entity {
-    public static final int RING = 0, MARK = 1, POOL = 2, COLUMN = 3;
+    public static final int RING = 0, MARK = 1, POOL = 2, COLUMN = 3, HEAP = 4;
     /** What a ring, a pool or a column is made of besides its light: the ground it runs over, spray, flames. */
     public static final int GROUND = 0, SPRAY = 1, FIRE = 2, LIGHT = 3;
     private static final EntityDataAccessor<Integer> STUFF = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
@@ -97,6 +97,11 @@ public class Field extends Entity {
         Field f = make(owner, COLUMN, at, radius, height, ticks, colour);
         f.every = 1;
         return f;
+    }
+
+    /** Earth heaped up by something that goes along under it: it hurts nobody. Move it by hand. */
+    public static Field heap(LivingEntity owner, Vec3 at, double radius, int ticks) {
+        return make(owner, HEAP, at, radius, 1, ticks, 0);
     }
 
     /** Shows and does nothing else: the blow comes from whoever put it there. */
@@ -195,7 +200,7 @@ public class Field extends Entity {
         if (kind == MARK && side() != Direction.UP) {              // on a wall or overhead: whoever is up against it
             Vec3 n = Vec3.atLowerCornerOf(side().getNormal());
             if (last && (damage > 0 || touch != null)) for (LivingEntity e : Harm.foes(owner, level(), AABB.ofSize(position(), r * 2 + 1, r * 2 + 1, r * 2 + 1))) if (e.getBoundingBox().getCenter().distanceTo(position()) < r + 0.8) on(e, n.scale(0.5).add(0, 0.2, 0));
-        } else if (kind != MARK || last) for (LivingEntity e : Harm.foes(owner, level(), new AABB(getX() - now - 1, getY() - 1, getZ() - now - 1, getX() + now + 1, getY() + h, getZ() + now + 1))) {
+        } else if (kind != HEAP && (kind != MARK || last)) for (LivingEntity e : Harm.foes(owner, level(), new AABB(getX() - now - 1, getY() - 1, getZ() - now - 1, getX() + now + 1, getY() + h, getZ() + now + 1))) {
             Vec3 d = e.position().subtract(position()).multiply(1, 0, 1);
             double far = d.length();
             Vec3 away = far < 0.01 ? Vec3.ZERO : d.scale(1 / far);
@@ -225,7 +230,13 @@ public class Field extends Entity {
         int kind = kind(), c = colour(), stuff = entityData.get(STUFF);
         float r = reach(), h = height();
         double y = getY() + 0.12;
-        if (kind == RING) {
+        if (kind == HEAP) {
+            for (int i = 0; i < 4; i++) {
+                double a = random.nextDouble() * Math.PI * 2, x = getX() + Math.cos(a) * r, z = getZ() + Math.sin(a) * r;
+                ParticleOptions dirt = ground(x, z);
+                if (dirt != null) puff(dirt, x, y + 0.3, z, Math.cos(a) * 0.12, 0.25, Math.sin(a) * 0.12);
+            }
+        } else if (kind == RING) {
             double now = r * done(0);
             int n = (int) Math.max(8, Math.PI * 2 * now * 1.5);
             for (int i = 0; i < n; i++) {
@@ -258,6 +269,19 @@ public class Field extends Entity {
                 puff(new Mote(c, 1.8F, 8), x, getY() + up * h, z, -Math.sin(a) * 0.2, 0.12, Math.cos(a) * 0.2);
                 if (i % 3 == 0) puff(stuff == SPRAY ? ParticleTypes.BUBBLE_POP : stuff == FIRE ? ParticleTypes.FLAME : ParticleTypes.POOF, x, getY() + up * h, z, -Math.sin(a) * 0.12, 0.1, Math.cos(a) * 0.12);
             }
+        }
+    }
+
+    /** A heap is lumps of earth that turn over one another. */
+    public void draw(float partial, float age, IGoByJake.forlornfossil.body.Pieces.Sink out) {
+        if (kind() != HEAP) return;
+        double r = reach(), up = Math.min(1, Math.min(age / 5, (1 - done(partial)) * 8));
+        Vec3 at = getPosition(partial);
+        for (int i = 0; i < 9; i++) {
+            boolean inner = i > 5;
+            double a = i * 2.4 + age * 0.09, far = r * (inner ? 0.35 : 0.85), high = (inner ? 0.28 : -0.12) + 0.14 * Math.sin(age * 0.8 + i * 2);
+            Vec3 w = new Vec3(Math.cos(a * 1.7), 0.25 * Math.sin(i), Math.sin(a * 1.7)).normalize();
+            out.piece("earth", at.add(Math.cos(a) * far, high * r * up - 0.6 * (1 - up), Math.sin(a) * far), w, IGoByJake.forlornfossil.body.Pieces.square(w, new Vec3(0, 1, 0)), r * 0.85, r * 0.85, 0);
         }
     }
 

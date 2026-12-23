@@ -44,7 +44,7 @@ public class Shot extends Entity {
         FROTH("froth", 0.9F, 0.03, 0.99, Turn.UPRIGHT, 0xDDF6FF, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP),
         REEF("reef", 1.6F, 0.05, 0.995, Turn.TUMBLE, 0x8E987C, SoundEvents.DEEPSLATE_BREAK),
         MOTE("mote", 0.5F, 0.0, 0.99, Turn.UPRIGHT, 0xDDE4FF, SoundEvents.AMETHYST_BLOCK_CHIME),
-        SLAB("slab", 1.0F, 0.055, 0.995, Turn.TUMBLE, 0xC8683C, SoundEvents.DEEPSLATE_BREAK),
+        CLOD("earth", 1.2F, 0.05, 0.995, Turn.TUMBLE, 0x8A6A50, SoundEvents.ROOTED_DIRT_BREAK),
         ACID("acid", 0.6F, 0.05, 0.99, Turn.TUMBLE, 0x9CFF3A, SoundEvents.SLIME_SQUISH),
         FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT);
 
@@ -208,6 +208,9 @@ public class Shot extends Entity {
                     Vec3 o = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(0.9 + getBbWidth());
                     level().addParticle(new Mote(k.colour, 1.5F, 8), true, m.x + o.x, m.y + o.y, m.z + o.z, -o.x * 0.16, -o.y * 0.16, -o.z * 0.16);
                 }
+            } else if (k == Kind.CLOD) {                           // it comes to pieces as it flies
+                Vec3 m = middle();
+                level().addParticle(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState()), true, m.x + (random.nextDouble() - 0.5) * getBbWidth(), m.y, m.z + (random.nextDouble() - 0.5) * getBbWidth(), 0, 0, 0);
             } else if (tickCount % 2 == 0) level().addParticle(trail(), getX(), getY() + getBbHeight() / 2, getZ(), -v.x * 0.1, -v.y * 0.1 + 0.01, -v.z * 0.1);
             return;
         }

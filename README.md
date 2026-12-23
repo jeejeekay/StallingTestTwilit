@@ -9,7 +9,7 @@ A Minecraft **Forge 1.20.1** mod of boss fights in phases, made for a modpack wi
 | Wreckhermit | oceans: a sandbank with wrecks on it | `arena shoals` |
 | Sculk Rat King | under the Moon, in the Sculk Warren | `arena warren` |
 | Selenmoth | the Moon: a spire with a lamp on top | `arena garden` |
-| Vesper | under Mars, in the Bell Cave | `arena bells` |
+| Dire Mole | under Mars, in the Bell Cave | `arena bells` |
 | Radamander | under Venus, in the Glow Pit | `arena pit` |
 | Ferrox and Azur | under Mercury, in the Lode Yard | `arena lodeyard` |
 | Smeltcoil | not in the world yet | `arena smeltcoil` |
@@ -95,8 +95,16 @@ Pale, soft, as big as a house, and helpless before a light. The light is in a cl
 
 She drops the **Moonlit Antenna**.
 
-## Vesper
-A great bat, quite blind. **She goes for what she hears.** Sneak and she forgets you, until she calls; keep low when she does. **The bells** in her cave are louder than you are: ring one and she flies into it head first. Each only works once. She drops the **Dusk Ear**.
+## Dire Mole
+What the underzealots of the Forlorn Hollows pray to: black, hooded, red at every hem, sunk in the ground to its waist, with no face but a mouth and a wreath of arms. Its cave is their shrine.
+- **It feels footsteps.** Its hands go where it last felt you, so sneak or stand still and it digs in the wrong place. Not for long.
+- **Then it smells for you, and keeps the scent.** A thread in a colour of your own runs from you to its nose, the arms stand open, and there is an eye between them. Now it always knows where you are, and does the worst it can: after you under the floor, a barrage of earth, four heaps of which only the last is the mole.
+- **Strike the eye** and the thread breaks. It has to do without its nose for a good while.
+- **The rite.** Underzealots (the real ones, when Alex's Caves is installed) come up in a ring, kneel and call, and something reaches down out of the dark, once for each of them still praying. Kill them all, ring a bell or strike the eye.
+- **The stone bells** daze it while it smells, while it tunnels after you, and during the rite. At any other time a bell is only a noise. A bell that has worked is dull for a while; use another.
+- The bank of earth it pushes at you can be jumped. What it throws stays lying, and you can stand on it.
+
+It drops the **Star Nose**.
 
 ## The Radamander
 A salamander that goes where it likes: over the floor, up the wall, across the ceiling, and down on top of you.

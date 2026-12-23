@@ -27,9 +27,9 @@ BESTIARY = {
     'selenmoth': ('Selenmoth', ('moonlit_antenna', 'Moonlit Antenna', 'Five motes of moonlight find whoever you look at'), [(f'{M}:moth_lamp', (3, 6)), ('minecraft:white_wool', (8, 16)), ('minecraft:amethyst_shard', (8, 16))],
         'garden', 'lamp_garden', 'Lamp Garden', 'There is a lamp at the top of that stair. Light it', air(0x05050C, 0x0B0C1C, 0x4B4E86, 0x0C0B18, 0x8A8AB0, 'white_ash', 0.006, None, 0.0),
         lies('ground', 0, ['?ad_astra:lunar_wastelands'], 28, 118273645), ('Like a Moth', 'Put out the light under the Selenmoth, and then the Selenmoth')),
-    'vesper': ('Vesper', ('dusk_ear', 'Dusk Ear', 'A call that shows everything alive nearby, and slows it'), [(f'{M}:dusk_bell', (2, 4)), ('minecraft:leather', (8, 16)), ('minecraft:amethyst_shard', (6, 12))],
-        'bells', 'bell_cave', 'Bell Cave', 'She cannot see you. Hush', air(0x1C1214, 0x1A1012, 0x4A2A30, 0x100A0C, 0x5A4038, 'ash', 0.004, 'ambient.crimson_forest.loop', 0.6),
-        lies('buried', 46, ['?alexscaves:forlorn_hollows', '?ad_astra:martian_wastelands'], 32, 275190438), ('For Whom the Bell', 'Let Vesper ring her own knell')),
+    'dire_mole': ('Dire Mole', ('star_nose', 'Star Nose', 'The scent of everything alive nearby, and it slows them'), [(f'{M}:dusk_bell', (2, 4)), ('minecraft:rooted_dirt', (16, 32)), ('minecraft:amethyst_shard', (6, 12))],
+        'bells', 'bell_cave', 'Bell Cave', 'It cannot see you', air(0x1C1214, 0x1A1012, 0x4A2A30, 0x100A0C, 0x5A4038, 'ash', 0.004, 'ambient.crimson_forest.loop', 0.6),
+        lies('buried', 46, ['?alexscaves:forlorn_hollows', '?ad_astra:martian_wastelands'], 32, 275190438), ('Follow Your Nose', 'Bring down the Dire Mole')),
     'halflife': ('Radamander', ('half_life', 'Half Life', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
         'pit', 'glow_pit', 'Glow Pit', 'Look up', air(0x1C2A10, 0x182410, 0x4A7A20, 0x10200A, 0x6A9A30, 'warped_spore', 0.01, 'ambient.warped_forest.loop', 0.8),
         lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring down the Radamander, however many of it there are')),
@@ -80,10 +80,10 @@ for n in ('moth_lamp', 'moth_lamp_lit'):
         tilt([6, 2, 14], [10, 18, 18], '#all', [8, 2, 16], 'x', 22.5), tilt([6.5, 16, 19.5], [9.5, 25, 22.5], '#all', [8, 16, 21], 'x', -22.5),
         lump([12, 3, 11], [16, 9, 15], 22.5, '#gem'), lump([0, 3, 1], [3, 8, 4], -22.5, '#gem')]})
 put(f'{A}/blockstates/moth_lamp.json', {'variants': {'lit=false': {'model': T('moth_lamp')}, 'lit=true': {'model': T('moth_lamp_lit')}}})
-put(f'{A}/models/block/dusk_bell.json', {'parent': 'block/block', 'textures': {'particle': T('dusk_bell'), 'all': T('dusk_bell'), 'in': 'minecraft:block/amethyst_block'}, 'elements': [
+for n, clapper in (('dusk_bell', 'minecraft:block/amethyst_block'), ('dusk_bell_dull', 'minecraft:block/deepslate')): put(f'{A}/models/block/{n}.json', {'parent': 'block/block', 'textures': {'particle': T(n), 'all': T(n), 'in': clapper}, 'elements': [
     lump([3, 0, 3], [13, 3, 13]), lump([4, 3, 4], [12, 6, 12]), lump([4, 6, 4], [6, 13, 12]), lump([10, 6, 4], [12, 13, 12]), lump([4, 13, 4], [12, 16, 12]), lump([7, 6, 7], [9, 12, 9], 45, '#in')]})
 put(f'{A}/blockstates/swell.json', {'variants': {'': {'model': T('swell')}}}); put(f'{A}/models/block/swell.json', {'textures': {'particle': 'minecraft:block/water_still'}})
-put(f'{A}/blockstates/dusk_bell.json', {'variants': {'': {'model': T('dusk_bell')}}})
+put(f'{A}/blockstates/dusk_bell.json', {'variants': {'dull=false': {'model': T('dusk_bell')}, 'dull=true': {'model': T('dusk_bell_dull')}}})
 put(f'{A}/models/block/bone_gate.json', {'parent': 'block/cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': T('bone_gate')}})
 put(f'{A}/models/block/bone_gate_open.json', {'parent': 'block/block', 'render_type': 'minecraft:cutout', 'textures': {'particle': T('bone_gate'), 'all': T('bone_gate')},
     'elements': [el([x, 14, 6], [x + 3, 16, 9], {d: f('#all', [1, 0, 4, 2]) for d in ('north', 'south', 'east', 'west', 'down')}) for x in (1, 6, 11)]})

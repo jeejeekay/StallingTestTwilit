@@ -34,6 +34,8 @@ What has been taken out of the mod but not thrown away: the code as it was, its 
 
 **Kilnback** (Mercury), `kilnback/`. A slug with a furnace for a shell. It shot across the room in its shell and left walls behind, till you stood in a maze; five valves in the floor put its vents out. Its tests, arena, data and trophy are in there too. *Bagged:* its attacks never looked like anything, the shell counted as part of it, and it sank into the floor. The maze it builds is the good part.
 
+**Vesper** (Mars), `vesper/`. A blind bat, queen of a cave with six stone bells: she flew at the last sound she had heard, and a bell brought her down head first. *Bagged:* you could sneak on one spot and shoot her, and ringing bells over and over was all there was to it. The dire mole has her cave, her bells and her blindness. Her flight (`Wings`), `listen` (a call that runs along the floor and passes over whoever keeps low) and `drain` are worth keeping.
+
 **The herd** (Forlorn Fossil). Three small triceratops at a time ran out of the walls the fossil had broken. *Bagged:* the fossil itself is the runner now.
 
 ## What went wrong in general
