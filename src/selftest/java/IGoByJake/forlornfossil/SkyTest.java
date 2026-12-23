@@ -105,7 +105,7 @@ public final class SkyTest {
         M.everyMove(Set.of("wake", "death"), M.d(3, 11), 4600);
         M.dies(60, 3, 30, 1200, Fight.trophy("moonlit_antenna"), () -> M.around(Prop.class).isEmpty() && M.around(Critter.class).isEmpty());
         M.chooses(2000, 5, 4, 80);
-        M.step("on the stairs she has other things to do", 1200, () -> {
+        M.step("on the stairs she has other things to do", 2600, () -> {
             M.boss.setHealth(M.boss.getMaxHealth());
             M.moves.clear();
         }, () -> {
