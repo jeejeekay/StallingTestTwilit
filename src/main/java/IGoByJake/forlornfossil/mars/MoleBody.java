@@ -23,6 +23,8 @@ public final class MoleBody {
     public static final double BLADE = 1.9 * SIZE;
     /** Ticks from one throw to the next, digging in a hurry. */
     static final int BEAT = 12;
+    /** And from one answer to its prayers to the next. */
+    static final int TOLL = 34;
 
     /** What the move under way asks of it. Angles in degrees; places as {left, up, forward} in blocks, from where it comes out of the ground, turned with its chest. */
     public static final class Cues {
@@ -268,7 +270,12 @@ public final class MoleBody {
 
     // ------------------------------------------------------------------ drawing
 
-    private static final int CLODS = 14, FEELERS = 12;
+    private static final int CLODS = 9, ARMS = 8;
+
+    /** The eye in the star is out this far: 0 = the arms are closed over it. */
+    public static double open(Frame f) {
+        return Mth.clamp((f.sniff - 0.35) / 0.45, 0, 1);
+    }
 
     public static void place(Frame f, double age, double glow, Pieces.Sink out) {
         out.piece("base", f.base, f.baseUp, Pieces.square(f.baseUp, f.baseWay.scale(-1)), SIZE, SIZE, glow);
@@ -276,17 +283,22 @@ public final class MoleBody {
         out.piece("chest", f.chest, f.chestUp, Pieces.square(f.chestUp, f.chestWay.scale(-1)), SIZE, SIZE, glow);
         out.piece("head", f.head, f.headWay, f.headUp, SIZE, SIZE, glow);
         Vec3 l = f.headUp.cross(f.headWay).normalize();
-        double open = Math.toRadians(34 * f.jaw);
-        Vec3 jaw = f.headWay.scale(Math.cos(open)).subtract(f.headUp.scale(Math.sin(open)));
-        out.piece("jaw", f.head.subtract(f.headUp.scale(0.4 * SIZE)).add(f.headWay.scale(0.02 * SIZE)), jaw, Pieces.square(jaw, f.headUp), SIZE, SIZE, glow);
-        Vec3 nose = f.head.add(f.headWay.scale(0.72 * SIZE)).add(f.headUp.scale(0.02 * SIZE));
-        double pulse = 1 + 0.1 * f.sniff * Math.sin(age * 1.5);
-        out.piece("nose", nose, f.headWay, f.headUp, SIZE * pulse, SIZE * (1 + 0.35 * f.sniff), glow);
-        for (int i = 0; i < FEELERS; i++) {                        // the star: laid flat against its face, spread and trembling when it smells
-            double a = Math.PI * 2 * (i + 0.5) / FEELERS, flat = 1.36 - 0.62 * f.sniff + (0.05 + 0.13 * f.sniff) * Math.sin(age * (0.25 + 0.6 * f.sniff) + i * 1.9);
-            Vec3 ray = l.scale(Math.cos(a)).add(f.headUp.scale(Math.sin(a)));
-            Vec3 way = f.headWay.scale(Math.cos(flat)).add(ray.scale(Math.sin(flat))).normalize();
-            out.piece("feeler", nose.add(ray.scale(0.17 * SIZE)).add(f.headWay.scale(0.06 * SIZE)), way, Pieces.square(way, f.headWay), SIZE, SIZE * ((i % 2 == 0 ? 0.72 : 0.56) + 0.75 * f.sniff), glow + 0.4 * f.sniff);
+        double gape = Math.toRadians(34 * f.jaw);
+        Vec3 jaw = f.headWay.scale(Math.cos(gape)).subtract(f.headUp.scale(Math.sin(gape)));
+        out.piece("jaw", f.head.subtract(f.headUp.scale(0.48 * SIZE)).add(f.headWay.scale(0.02 * SIZE)), jaw, Pieces.square(jaw, f.headUp), SIZE, SIZE, glow);
+        // the star: arms that hang over its mouth and feel about; when it has your scent they stand wide, and there is an eye between them
+        Vec3 nose = f.head.add(f.headWay.scale(0.66 * SIZE)).add(f.headUp.scale(0.06 * SIZE));
+        double wide = f.sniff, open = open(f), blink = Math.sin(age * 0.083) > 0.985 ? 0.15 : 1;
+        out.piece("nose", nose, f.headWay, f.headUp, SIZE, SIZE, glow);
+        if (open > 0.02) out.piece("eye", nose.add(f.headWay.scale((0.02 + 0.16 * open) * SIZE)), f.headWay, Pieces.square(f.headWay, f.headUp), SIZE * (0.5 + 0.7 * open) * (0.9 + 0.1 * blink), SIZE, open * blink * (0.85 + 0.15 * Math.sin(age * 0.4)));
+        for (int i = 0; i < ARMS; i++) {
+            double a = Math.PI * 2 * (i + 0.5) / ARMS, w = age * (0.09 + 0.16 * wide) + i * 2.3, sag = 1 - wide;
+            Vec3 ray = l.scale(Math.cos(a)).add(f.headUp.scale(Math.sin(a))), round = l.scale(-Math.sin(a)).add(f.headUp.scale(Math.cos(a)));
+            Vec3 one = f.headWay.scale(0.42 - 0.12 * wide).add(ray.scale(0.5 + 0.5 * wide)).add(0, -0.85 * sag, 0).add(round.scale(0.22 * Math.sin(w))).normalize();
+            Vec3 two = one.scale(0.55).add(f.headWay.scale(0.25 + 0.6 * wide * Math.sin(w * 0.7 + 1))).add(0, -0.9 * sag, 0).add(round.scale(0.55 * Math.sin(w - 1.1))).normalize();
+            Vec3 at = nose.add(ray.scale(0.27 * SIZE)), joint = at.add(one.scale(0.66 * SIZE));
+            out.piece("feeler", at, one, Pieces.square(one, f.headWay), SIZE, SIZE, glow);
+            out.piece("feeler_tip", joint, two, Pieces.square(two, f.headWay), SIZE, SIZE * (0.8 + 0.25 * wide), glow);
         }
         for (int i = 0; i < 2; i++) {
             Vec3 bend = f.chestWay.scale(-1);
@@ -295,16 +307,16 @@ public final class MoleBody {
             out.piece("hand", f.hand[i], f.point[i], f.back[i], SIZE * 1.12, SIZE * 1.12, glow);
         }
         // the earth it has pushed up round itself; when it is all under, that is all there is to see of it
-        double under = Mth.clamp(1.15 - f.rise, 0, 1), wide = (1.95 - 0.8 * under) * SIZE;
+        double under = Mth.clamp(1.15 - f.rise, 0, 1), far = (1.95 - 0.8 * under) * SIZE;
         Vec3 way = f.baseWay, left = UP.cross(way);
         for (int i = 0; i < CLODS && f.heap > 0.02; i++) {
             boolean inner = i % 3 == 2;
-            double a = i * Math.PI * 2 / CLODS + 0.3 * Math.sin(i * 2.4), r = wide * (inner ? 0.45 : 0.98 + 0.12 * Math.sin(i * 5.1)), stir = Math.min(1, f.going * 4);
+            double a = i * Math.PI * 2 / CLODS + 0.3 * Math.sin(i * 2.4), r = far * (inner ? 0.45 : 0.98 + 0.12 * Math.sin(i * 5.1)), stir = Math.min(1, f.going * 4);
             double high = (inner ? 0.05 + 0.5 * under : -0.2 + 0.1 * Math.sin(i * 3.3) + 0.12 * under) + stir * 0.16 * Math.sin(age * 0.9 + i * 2.2);
             Vec3 at = f.at.add(way.scale(Math.cos(a) * r * (1 + 0.25 * stir))).add(left.scale(Math.sin(a) * r)).add(0, (high * f.heap - 0.5 * (1 - f.heap)) * SIZE, 0);
             double y = i * 1.7 + (stir > 0.05 ? age * 0.12 * (i % 2 == 0 ? 1 : -1) * stir : 0);
             Vec3 w = way.scale(Math.cos(y)).add(left.scale(Math.sin(y))).add(0, 0.25 * Math.sin(i * 1.3), 0).normalize();
-            out.piece(i % 2 == 0 ? "clod_a" : "clod_b", at, w, Pieces.square(w, UP), SIZE, SIZE, 0);
+            out.piece("clod", at, w, Pieces.square(w, UP), SIZE, SIZE, 0);
         }
     }
 
@@ -328,7 +340,7 @@ public final class MoleBody {
      * @param stage 0 winding up, 1 at it, 2 getting over it
      * @param side  1: with the left hand, -1: with the right
      */
-    static void pose(MoleBody b, String move, int stage, double t, double n, boolean asleep, int side, double age) {
+    static void pose(MoleBody b, String move, int stage, double t, double n, boolean asleep, boolean scented, int side, double age) {
         Cues c = b.cues;
         c.rest();
         double p = n <= 1 ? 1 : Mth.clamp(t / n, 0, 1), in = Gait.ease(p * 1.5), out = 1 - Gait.ease(p), k = stage == 0 ? in : stage == 1 ? 1 : out;
@@ -337,12 +349,12 @@ public final class MoleBody {
         c.rise = 1 + 0.018 * Math.sin(age * 0.07);
         c.nod = 2 + 3 * Math.sin(age * 0.09);
         c.turn = 7 * Math.sin(age * 0.043);
-        c.sniff = 0.12 + 0.12 * Math.max(0, Math.sin(age * 0.21)) * Math.max(0, Math.sin(age * 0.034));
+        c.sniff = scented ? 0.86 + 0.1 * Math.sin(age * 0.13) : 0.08 + 0.12 * Math.max(0, Math.sin(age * 0.034));
         if (asleep) {                                              // a heap of earth with a nose in it
             c.rise = 0.36 + 0.02 * Math.sin(age * 0.05);
             c.nod = 58;
             c.turn = 0;
-            c.sniff = 0.2 + 0.2 * Math.sin(age * 0.1);
+            c.sniff = 0.05;
             c.heap = 1.5;
             c.both(v(1.0, 1.2, 0.9), v(0, 0.2, 1), v(0, 1, 0));
             return;
@@ -361,7 +373,7 @@ public final class MoleBody {
                 c.lean = -11 * k;
                 c.nod = 4 + 62 * k + 3 * Math.sin(age * 1.7) * k;
                 c.turn = 26 * Math.sin(age * 0.11) * k;
-                c.sniff = k * (0.75 + 0.25 * Math.abs(Math.sin(age * 0.55)));
+                c.sniff = k * (0.5 + 0.12 * Math.sin(age * 0.55) + (stage == 1 ? 0.38 * p : 0));
                 c.both(v(1.35, 1.9, 1.15 + 0.08 * Math.sin(age * 0.3)), v(0.15, -0.55, 0.8), v(0.3, 0.8, 0.6));
             }
             case "scent" -> {                                      // got you: the head comes round like a whip, and all of it follows
@@ -455,8 +467,30 @@ public final class MoleBody {
                 c.turn = 20 * Math.sin(age * 0.16 + 1) * s;
                 c.tilt = 20 * Math.sin(age * 0.16) * s;
                 c.jaw = 0.55 * s;
-                c.sniff = 0.5 * s;
+                c.sniff = 0;
                 if (stage == 0) c.both(v(0.95, 3.1, 0.9), v(-0.35, 0.75, 0.2), v(0.8, 0.2, 0.7));       // over its ears
+            }
+            case "rite" -> {                                       // drawn up over those who kneel to it, its hands laid together, and it sways
+                c.rise = 1 + 0.3 * k;
+                c.lean = -9 * k + 4 * Math.sin(age * 0.07) * k;
+                c.sway = 9 * Math.sin(age * 0.055) * k;
+                c.nod = 24 * k;
+                c.sniff = Math.max(c.sniff, k);
+                c.jaw = k * (0.35 + 0.3 * Math.abs(Math.sin(age * 0.1)));
+                Vec3 pray = v(0.42, 2.7, 1.75), wide = v(2.3, 4.0, 0.6);
+                double q = stage == 1 ? Math.max(0, Math.sin(t * 2 * Math.PI / TOLL)) : 0;               // and throws them up each time it is answered
+                c.both(pray.lerp(wide, q).add(0, 0, 0.5 * (1 - k)), v(-0.12 + 0.6 * q, 1, 0.15), v(1 - q, 0, -q));
+            }
+            case "recoil" -> {                                     // hit in the eye: up and back, both hands over it, and it cannot get enough air
+                double q = stage == 0 ? in : stage == 1 ? 1 : out;
+                c.snap = stage == 0 ? 2.4 : 1.2;
+                c.rise = 1 + 0.12 * (stage == 0 ? in : 0.5 * out);
+                c.lean = (stage == 0 ? -26 * in : stage == 1 ? -26 + 44 * Gait.ease(p * 1.3) : 18 * out);
+                c.nod = (stage == 0 ? 30 * in : stage == 1 ? 30 - 46 * Gait.ease(p * 1.3) : -16 * out) + 7 * Math.sin(age * 1.3) * q;
+                c.turn = 14 * Math.sin(age * 0.9) * q;
+                c.sniff = 0;
+                c.jaw = q * (0.5 + 0.5 * Math.abs(Math.sin(age * 0.5)));
+                if (stage < 2) c.both(v(0.55, 2.5 + 0.1 * Math.sin(age * 1.7), 1.75), v(-0.75, 0.75, -0.1), v(0.3, 0.1, 1));
             }
             case "death" -> {
                 double s = stage == 0 ? in : 1;

@@ -56,48 +56,23 @@ def selenmoth():
 
 
 def dire_mole():
-    """A mole as big as a cart, upright, sunk to the waist: a barrel in three rounds, no neck, a face as flat as a wall with a
-    star in the middle of it, and hands that are shovels. The three rounds run up its spine; their backs are its back."""
-    m = Model('dire_mole', (512, 512)); r = m.root; F, S, B = 'mole', 'paw', 'spade'
-    def drum(name, w, d, l, cut):                                 # a round: three boxes through each other, so that no corner is square
-        q = r.part(name); q.box(-w/2 + 3, -d/2 + 3, -l, w - 6, d - 6, l + 3, F).box(-w/2 + cut, -d/2, -l + 1, w - cut*2, d, l + 1, F).box(-w/2, -d/2 + cut, -l + 1, w, d - cut*2, l + 1, F); return q
-    q = drum('base', 56, 50, 30, 11); q.box(-14, 23, -29, 28, 3, 30, 'molebelly')
-    q = drum('belly', 53, 46, 23, 10); q.box(-15, 21, -22, 30, 3, 23, 'molebelly')
-    q = drum('chest', 46, 38, 15, 9); q.box(-13, 17, -14, 26, 3, 15, 'molebelly')
-    q.part('ch_hump', (0, -8, -12), (-22, 0, 0)).box(-18, -9, -9, 36, 20, 17, F)      # the muscle it digs with, over its shoulders
-    for s, n in SIDES: q.part(f'ch_pad_{n}', (s*19, 0, -8), (0, s*16, s*6)).box(-8, -11, -9, 16, 22, 17, F)
-    # folds of loose fur over the joins, so that it is a pelt and not a pile of drums
-    for part, w, d, z, n in ((r.kids[2], 46, 38, 1, 'cf'), (r.kids[1], 53, 46, 1, 'bf')):
-        for i in range(10):
-            a = i * 36 + (18 if n == 'bf' else 0); x, y = math.sin(math.radians(a)) * (w/2 - 5), math.cos(math.radians(a)) * (d/2 - 5)
-            if abs(x) < 9 and y > 0: continue
-            part.part(f'{n}{i}', (x, y, z - 8), (0, 0, -a)).part(f'{n}_f{i}', (0, 4, 0), (-9 - i % 3 * 2, 0, 0)).box(-7, -1, 0, 14, 2, 11 + i % 2 * 3, F)
-    # earth and stones caked into its back
-    for i, (x, y, z, a, w, h) in enumerate(((-8, -19, -7, 12, 12, 9), (7, -20, -11, -18, 9, 8), (2, -19, 1, 30, 13, 7))): q.part(f'ch_crust{i}', (x, y, z), (0, a, a / 2)).box(-w/2, -3, -h/2, w, 6, h, 'mars' if i != 1 else 'soil')
-    for i, (x, z, a, w, h) in enumerate(((-11, -13, -14, 13, 10), (9, -7, 20, 10, 11), (-2, -4, 34, 8, 7))): r.kids[1].part(f'bl_crust{i}', (x, -24, z), (0, a, -a / 2)).box(-w/2, -3, -h/2, w, 6, h, 'soil' if i != 1 else 'mars')
-    # the head: broad, low, flat in front; the fur stands round the face like a hood
-    q = r.part('head'); q.box(-18, -10, -8, 36, 18, 20, F).box(-15, -13, -7, 30, 5, 18, F).box(-14, 6, -7, 28, 5, 15, F)
-    q.box(-16, -8, -10, 32, 15, 3, 'moleface').box(-11, -5, -11, 22, 11, 2, 'moleface')
-    for s, n in SIDES:
-        q.part(f'hd_cheek_{n}', (s*17, 0, 1), (0, s*-18, s*8)).box(-4, -8, -8, 8, 17, 16, F)
-        e = q.part(f'hd_eye_{n}', (s*12.5, -4, -10), (0, 0, s*12)); e.box(-2, -1.5, -1, 4, 3, 2, 'dark').box(-1, -1, -1.6, 2, 2, 2, 'blindeye')     # two drops of milk
-        for i in range(3): q.part(f'hd_bristle_{n}{i}', (s*10, 1 + i*1.7, -11), (8 - i*9, s*-62, 0)).box(-.5, -.5, -9 + i, 1, 1, 9 - i, 'ivory')
-    q.box(-10, 5, -10.8, 20, 3, 3, 'dark')
-    for s, n in SIDES: q.box(s*2.2 - 1.8, 5, -12.6, 3.9, 7, 2, 'ivory').box(s*7 - 1, 5, -12, 2, 3, 2, 'ivory')      # the digging teeth, side by side
-    q = r.part('jaw'); q.box(-11, 0, -10, 22, 5, 13, F).box(-9, -.6, -9.4, 18, 1, 10, 'blood')
-    for s, n in SIDES: q.box(s*2 - 1, -4, -10.6, 2, 5, 2, 'ivory').box(s*7 - 1, -2, -10.4, 2, 3, 2, 'ivory')
-    q = r.part('nose'); q.box(-4, -3.5, -3, 8, 7, 6, 'nose').part('ns_turn', rot=(0, 0, 45)).box(-3.5, -3.5, -2.4, 7, 7, 5, 'nose'); q.box(-3, -1.4, -3.6, 2, 3, 2, 'dark').box(1, -1.4, -3.6, 2, 3, 2, 'dark')
-    q = r.part('feeler'); q.box(-1.5, -1, -5, 3, 2, 6, 'nose').box(-1, -.8, -8, 2, 2, 4, 'feeler')
-    q = r.part('upper'); q.box(-7.5, -7.5, -21, 15, 15, 24, F).box(-9.5, -6.5, -14, 19, 13, 15, F)
-    q = r.part('fore'); q.box(-7.5, -7.5, -14, 15, 15, 17, F).box(-9, -6, -10, 18, 12, 10, F).box(-6, -6, -20, 12, 12, 8, S)
-    # a hand: a slab of a palm and four great claws that lie edge over edge like the blade of one shovel, hollow on the inside
-    q = r.part('hand'); q.box(-11, -5, -11, 22, 10, 13, S).box(-8.5, -6.4, -8, 17, 3, 8, S).box(-9, 3.4, -9, 18, 3, 9, 'pawpad')
-    for i, (x, L, w, a, c) in enumerate(((-9.6, 15, 8, 13, 24), (-3.3, 22, 9, 4, 8), (3.3, 20, 9, -4, -8), (9.6, 14, 8, -13, -24))):
-        k = q.part(f'hn_{i}', (x, -1 + (abs(i - 1.5) > 1)*1.6, -9), (-4, a, c)); k.box(-w/2 - .5, -3.4, -4, w + 1, 6, 6, S)
-        k.box(-w/2, -2.6 + i % 2, -L + 3, w, 4, L - 5, B).box(-w/2 + 1, -2.1 + i % 2, -L - 2, w - 2, 3, 5, B).part(f'hn_tip{i}', (0, -.6 + i % 2, -L - 2), (0, 45, 0)).box(-(w - 3)/2/1.2, -1, -(w - 3)/2/1.2, round((w - 3)/1.2), 2, round((w - 3)/1.2), B)
-    q.part('hn_spur', (0, 4, -2), (38, 0, 0)).box(-3, -1, -9, 6, 3, 10, B)
-    r.part('clod_a').box(-8, -5, -7, 16, 10, 14, 'soil').part('ca_turn', (2, -2, 1), (20, 40, 14)).box(-6, -5, -6, 12, 10, 12, 'soil')
-    r.part('clod_b').box(-7, -4, -8, 14, 9, 16, 'soil').part('cb_turn', (-3, -3, -2), (-16, 34, -20)).box(-5, -4, -5, 10, 8, 10, 'mars')
+    """What the underzealots pray to. A black trunk standing out of the ground in three tiers like a robe, red at every hem; a
+    hood, and in the hood nothing but a mouth and a wreath of arms round one eye; and hands that are shovels. 20 boxes: all
+    the rest is painted on (modelkit.cult). Tiers stand on their end: -z is up, -y is its back."""
+    m = Model('dire_mole', (512, 256)); r = m.root; F = 'mole'
+    r.part('base').box(-27, -24, -30, 54, 48, 33, F, 'cult_eyes')
+    r.part('belly').box(-25, -22, -23, 50, 43, 27, F, 'cult_hem7_sign_eyes')
+    q = r.part('chest'); q.box(-22, -18, -16, 44, 34, 21, F, 'cult_hem8_eyes').part('ch_hump', (0, -8, -12), (-22, 0, 0)).box(-19, -9, -10, 38, 22, 20, F, 'cult_eyes')
+    q = r.part('head'); q.box(-15, -9, -10, 30, 17, 20, F).box(-19, -13, -6, 38, 22, 18, F, 'cult_hood')
+    for s, n in SIDES: q.box(s*3 - 2.5, 5, -11, 5, 7, 2, 'goldtooth')
+    r.part('jaw').box(-11, 0, -9, 22, 5, 13, F).box(-8, -2, -8.6, 16, 2, 2, 'goldtooth')
+    r.part('nose').box(-5, -5, -2, 10, 10, 5, 'tentacle')
+    r.part('eye').box(-3.5, -3.5, -2, 7, 7, 3, 'evileye').box(-1, -3, -2.6, 2, 6, 2, 'dark')
+    r.part('feeler').box(-2, -2, -11, 4, 4, 12, 'tentacle'); r.part('feeler_tip').box(-1.5, -1.5, -11, 3, 3, 12, 'tentacle')
+    r.part('upper').box(-8, -8, -21, 16, 16, 25, F); r.part('fore').box(-9, -8, -17, 18, 16, 20, F, 'cult_hood')
+    q = r.part('hand'); q.box(-10, -5, -11, 20, 10, 14, 'paw')
+    for i, (x, L, a, c) in enumerate(((-7, 19, 9, 16), (0, 25, 0, 0), (7, 19, -9, -16))): q.part(f'hn_{i}', (x, -1 + (i != 1)*1.4, -8), (-4, a, c)).box(-4.5, -2.5, -L, 9, 5, L, 'spade')
+    r.part('clod').box(-8, -6, -8, 16, 12, 16, 'soil')
     return m
 
 

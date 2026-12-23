@@ -28,12 +28,17 @@ public final class MarsTest {
         return null;
     }
 
+    private static java.util.List<net.minecraft.world.entity.Mob> flock() {
+        return SelfTest.level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, net.minecraft.world.phys.AABB.ofSize(M.d(0, 0), 60, 40, 60), e -> e.isAlive() && net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(e.getType()).getPath().equals("underzealot"));
+    }
+
     private static boolean fresh(Vec3 prey) {
         M.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
         M.around(Field.class).forEach(net.minecraft.world.entity.Entity::discard);
         M.place(0, 0, 0);
         M.bait(prey);
         M.boss.feels(prey, M.prey);
+        M.boss.setHealth(M.boss.getMaxHealth());
         return true;
     }
 
@@ -77,6 +82,30 @@ public final class MarsTest {
             M.make("smell");
         }, () -> M.boss.doing("scent") && M.boss.marked() == M.prey);
         M.step("and what comes after goes to you", 60, () -> { }, () -> M.boss.move() != null && !M.boss.doing("scent") && !M.boss.doing("smell") && M.boss.prey().distanceTo(M.prey.position()) < 1);
+        M.step("it keeps the scent, wherever you go", 200, () -> M.count = 0, () -> {
+            M.bait(M.d(10 * Math.sin(SelfTest.waited * 0.05), 10 * Math.cos(SelfTest.waited * 0.05)));
+            M.prey.setHealth(M.prey.getMaxHealth());
+            if (M.boss.move() != null) M.boss.endMove();
+            return SelfTest.waited > 150 && M.boss.scented() && !M.boss.lost() && M.boss.body.now.sniff > 0.6 && M.boss.prey().distanceTo(M.prey.position()) < 0.5;
+        });
+        M.step("a blow anywhere else leaves it that", 0, () -> {
+            M.place(0, 0, 0);
+            M.bait(M.round(180, 4));
+        }, () -> {
+            M.blow(12);
+            return M.boss.scented();
+        });
+        M.step("a blow to the eye ends it", 20, () -> { }, () -> {
+            Vec3 n = M.boss.body.now.nose();
+            M.bait(n.add(M.boss.body.now.headWay.scale(1.2)).add(0, -M.prey.getEyeHeight(), 0));
+            M.blow(12);
+            return !M.boss.scented() && M.boss.doing("recoil");
+        });
+        M.step("and it cannot smell for a good while", 60, () -> { }, () -> {
+            M.bait(M.d(0, 12));
+            if (M.boss.move() != null && !M.boss.doing("recoil")) M.boss.endMove();
+            return SelfTest.waited > 50 && M.boss.numb() && !M.boss.doing("smell");
+        });
         M.step("everyone has a colour of their own, always the same", 0, () -> { }, () -> {
             M.prey.setShiftKeyDown(false);
             return Scent.of(M.prey) == Scent.of(M.prey) && Scent.of(M.prey) != Scent.of(M.boss);
@@ -150,12 +179,31 @@ public final class MarsTest {
             M.count = Math.max(M.count, (int) M.around(Field.class).stream().filter(f -> f.kind() == Field.HEAP).count());
             return M.count == 3 && M.during("erupt", 1);
         });
+        M.step("they come up and kneel, and it is answered", 200, () -> {
+            fresh(M.d(0, 14));
+            M.boss.endMove();
+            M.make("rite");
+            M.count = 0;
+        }, () -> {
+            M.count = Math.max(M.count, flock().size());
+            if (M.boss.stageTicks() == 40 && M.during("rite", 1)) SelfTest.check("dire mole: they pray", flock().stream().allMatch(net.minecraft.world.entity.Mob::isNoAi), M.count + " of them");
+            return M.during("rite", 1) && M.boss.stageTicks() > 60 && M.count == 4 && Fight.hurt(M.prey);
+        });
+        M.step("kill them and it is alone with you", 40, () -> flock().forEach(net.minecraft.world.entity.LivingEntity::kill), () -> M.during("stunned", 1) && M.boss.open() && !M.boss.scented());
+        M.step("a bell ends it too, and they are gone", 200, () -> {
+            fresh(M.d(0, 14));
+            M.boss.endMove();
+            M.make("rite");
+        }, () -> {
+            if (M.during("rite", 1) && M.boss.stageTicks() == 30) DuskBellBlock.ring(SelfTest.level, bell(false));
+            return M.during("stunned", 1) && flock().isEmpty();
+        });
         M.step("(back to the start)", 0, () -> {
             M.boss.setHealth(M.boss.getMaxHealth());
             M.boss.setPhase(0);
         }, () -> true);
         M.everyMove(Set.of("wake", "death"), M.d(3, 7), 4600);
-        M.dies(60, 3, 26, 1200, Fight.trophy("star_nose"), () -> M.around(Shot.class).isEmpty() && bell(true) == null);
+        M.dies(60, 3, 26, 1200, Fight.trophy("star_nose"), () -> M.around(Shot.class).isEmpty() && bell(true) == null && flock().isEmpty());
         M.chooses(2600, 9, 8, 80);
         M.settles(() -> bell(true) == null, 2);
     }

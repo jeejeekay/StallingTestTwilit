@@ -22,9 +22,10 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'dusk':  ['#0f0c1b', '#19142d', '#261e40', '#372b59', '#4c3d74', '#665491', '#8874b2'],
     'star':  ['#33217e', '#5239b8', '#7a5fe6', '#a18fff', '#c3c4ff', '#e0ecff', '#ffffff'],
     'rose':  ['#6e1a52', '#a82a74', '#d94c97', '#ff7fb8', '#ffb0d2', '#ffd8e9', '#fff5fa'],
-    'gunmetal': ['#09090c', '#131217', '#1f1e24', '#2e2c33', '#403e46', '#57545c', '#77747b'],
-    'bronzed':  ['#0f0e12', '#1b191f', '#2a282f', '#3d3a42', '#55525a', '#726f76', '#98959a'],   # a lighter steel than gunmetal, no brown in it
-    'ember':    ['#5a0b0d', '#961515', '#d0261c', '#f64c2f', '#ff855a', '#ffc4a0', '#fff1e4'],
+    'gunmetal': ['#0a0c0e', '#13171a', '#1d2327', '#2a333a', '#3a4650', '#50606d', '#71838f'],
+    'bronzed':  ['#12161a', '#1d242a', '#2e3942', '#44535f', '#5d6f7d', '#7f929f', '#a9bac3'],   # the same steel, a step lighter
+    'ember':    ['#4a0a18', '#7e1226', '#ae1c30', '#e03230', '#f2641e', '#ff9c40', '#ffe2ac'],
+    'harbor':   ['#2c363e', '#4a5a66', '#6e808c', '#8ea0aa', '#b0bfc7', '#cfdade', '#f0f5f6'],   # its pale edges
     'wither':   ['#0d0c0f', '#18161a', '#262329', '#37333a', '#4d474c', '#6a6161', '#93877e'],
     'ash':      ['#231f24', '#3b353a', '#585056', '#7a7071', '#9d918c', '#bfb3a7', '#ddd2c2'],
     'fur':      ['#0b0a0f', '#14131a', '#1f1d26', '#2c2934', '#3b3745', '#4e4958', '#676170'],
@@ -85,12 +86,14 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'scarlet':  ['#4a0a10', '#7a141a', '#ac2426', '#d43c34', '#ee6452', '#fb9a84', '#ffd4c6'],
     'azure':    ['#0c1a56', '#14307e', '#2050ae', '#3474d8', '#5c9cf0', '#94c4fb', '#d4eaff'],
     'geode':    ['#0e0b16', '#1a1528', '#29213f', '#3c305a', '#524478', '#6d5d98', '#9384bc'],   # rock gone violet round a crystal
-    'mole':     ['#120e13', '#1e181d', '#2d2429', '#3f3337', '#554646', '#6f5d58', '#91796c'],   # a mole's velvet: blue-black, brown where the light catches it
-    'moleface': ['#1b141b', '#2c222a', '#43353b', '#5e4c4f', '#7a6462', '#977d76', '#b59b90'],   # shorter and paler, round the nose
-    'molebelly': ['#1a151c', '#2a232b', '#3f353c', '#574a4d', '#6f5f5e', '#8a7872', '#a8968c'],
+    'mole':     ['#070607', '#0e0c0d', '#171415', '#221d1e', '#302929', '#423837', '#5c4e4b'],   # black as the robes of those who pray to it
     'paw':      ['#3a1420', '#5e2432', '#873c48', '#ae5a60', '#cc7d7c', '#e2a49c', '#f3cbbd'],   # bare skin
+    'tentacle': ['#4a1526', '#7a2a3c', '#a84a56', '#cf7274', '#e89c94', '#f6c2b6', '#ffe6da'],
     'pawpad':   ['#4a1c2a', '#743240', '#9e5058', '#c47676', '#e0a09a', '#f2c6bc', '#fbe4da'],
     'spade':    ['#2c2630', '#4a424c', '#6c636c', '#91888c', '#b6adab', '#d8d0c8', '#f5f0e6'],   # horn, worn bright at the edge
+    'hem':      ['#3e0604', '#6c0a06', '#9c1108', '#cc1a0a', '#ec3a1e', '#ff7a56', '#ffc4aa'],
+    'evileye':  ['#7a0606', '#b80c08', '#e81c0c', '#ff4a26', '#ff8a5c', '#ffd0b0', '#fff6ea'],
+    'goldtooth': ['#3c260e', '#64441a', '#8e682c', '#b48c44', '#d2ae66', '#e8cd92', '#f8ebc6'],
     'soil':     ['#241812', '#38271d', '#50392a', '#6a4d39', '#85644c', '#a07e63', '#bd9c80'],
     'mars':     ['#2c1712', '#48271d', '#683b2b', '#87523d', '#a56e54', '#c09075', '#dab69c'],
     'blindeye': ['#8a8fa0', '#a9aebc', '#c6cad4', '#dde0e6', '#eef0f3', '#f8f9fa', '#ffffff'],
@@ -101,7 +104,7 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
-EMISSIVE = {'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber'}
+EMISSIVE = {'evileye', 'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber'}
 SHINE = {'diamond': .4, 'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
 
 
@@ -198,6 +201,7 @@ class Model:
                 seed = zlib.crc32(f'{self.name}/{p.name}/{n}/{face}'.encode())
                 if p.first(): import oldpaint; tone = oldpaint.paint_face(w, h, c['mat'], c['style'], face, seed, cracks); rgb = oldpaint.shade(c['mat'], tone)
                 else: tone = paint_face(w, h, c['mat'], c['style'], face, seed, cracks); rgb = shade(c['mat'], tone)
+                if c['style'] and c['style'].startswith('cult'): rgb, lit = cult(rgb, w, h, seed, c['style'][5:].split('_'), face); glow[y:y+h, x:x+w][lit] = np.concatenate([rgb[lit], np.full((lit.sum(), 1), 255)], 1)
                 if c['style'] == 'patched' and min(w, h) >= 4: rgb, lit = patches(rgb, w, h, seed); glow[y:y+h, x:x+w][lit] = np.concatenate([rgb[lit] * .55, np.full((lit.sum(), 1), 255)], 1)
                 img[y:y+h, x:x+w, :3] = rgb; img[y:y+h, x:x+w, 3] = 255
                 if c['mat'] in EMISSIVE:
@@ -289,13 +293,13 @@ def shade(mat, tone):
     return (r[a] * (1 - f) + r[b] * f).astype(np.uint8)
 
 
-PELT = ('mole', 'moleface', 'molebelly')
+PELT = ('mole',)
 FUR = ('fur', 'pelt', 'chalk', 'velvet', 'wool', 'hide', 'filing', 'dustwing')
-SKIN = ('skin', 'paw', 'pawpad', 'nose', 'slug', 'slime', 'membrane', 'hornwood')
-METAL = ('brass', 'iron', 'blued', 'verd', 'gunmetal', 'bronzed', 'foil', 'hull', 'plating', 'ferro', 'azur', 'wither')
+SKIN = ('tentacle', 'skin', 'paw', 'pawpad', 'nose', 'slug', 'slime', 'membrane', 'hornwood')
+METAL = ('harbor', 'brass', 'iron', 'blued', 'verd', 'gunmetal', 'bronzed', 'foil', 'hull', 'plating', 'ferro', 'azur', 'wither')
 ROCK = ('moon', 'dusk', 'geode', 'soil', 'mars', 'guano', 'moonlitrock', 'basalt', 'shellrock', 'cairn', 'obsidian', 'strata', 'cream')
 GEM = ('star', 'diamond', 'ice', 'frost')
-BONE = ('bone', 'old', 'mask', 'ash', 'ivory')
+BONE = ('goldtooth', 'bone', 'old', 'mask', 'ash', 'ivory')
 
 
 def cells(rng, w, h, size):
@@ -407,6 +411,37 @@ def patches(rgb, w, h, seed, mat='toxic'):
     """A fire salamander's coat: ragged bright patches on a dark skin, each with a dark line round it."""
     rng = np.random.default_rng(seed + 1); n = smooth_noise(rng, w, h, 5) + (smooth_noise(rng, w, h, 2) - .5) * .25; on, rim = n > .62, (n > .54) & (n <= .62)
     out = rgb.copy(); out[rim] = out[rim] * .55; out[on] = shade(mat, 1.2 + (n - .62) * 9)[on]; return out, on
+
+
+EYES = 0        # how many of the eyes in its fur are open: none, some, all
+
+
+def cult(rgb, w, h, seed, what, face):
+    """What its worshippers would know it by, painted on a piece that stands on its end (its length runs up): 'hem' = a red
+    border round the low edge, 'hood' = the same round the front, 'sign' = their eye on its breast, 'eyes' = eyes in the fur of its back and sides."""
+    rng = np.random.default_rng(seed + 7); y, x = np.mgrid[0:h, 0:w]; out = rgb.copy(); lit = np.zeros((h, w), bool); red = RAMPS['hem']
+    off = next((int(k[3:]) for k in what if k.startswith('hem') and k[3:]), 0); what = ['hem' if k.startswith('hem') else k for k in what]      # hem7: that far up, where the tier under it begins
+    low = {'top': y - off, 'bottom': h - 1 - y - off, 'minx': x - off, 'maxx': w - 1 - x - off}.get(face); high = {'top': h - 1 - y, 'bottom': y, 'minx': w - 1 - x, 'maxx': x}.get(face)
+    for k, d in (('hem', low), ('hood', high)):
+        if k in what and d is not None: n = smooth_noise(rng, w, h, 3); out[d == 0] = red[3]; out[d == 1] = red[2]; out[(d == 0) & (n > .62)] = red[4]; out[d == 2] = out[d == 2] * .6
+    if 'hood' in what and face == 'front':                       # the rim of the hood, seen from before it
+        e = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)); out[e == 0] = red[3]; out[e == 1] = red[2]
+    if 'sign' in what and face == 'bottom':
+        cx, cy = (w - 1) / 2, h * .46; u, v = (x - cx) / (w * .30), (y - cy) / (h * .24); lens = abs(v) - (1 - u * u); r = np.hypot((x - cx), (y - cy)) / (h * .13)
+        m = (abs(lens) < .3) & (abs(u) < 1.12) | (abs(r - 1) < .34) & (abs(u) < 1) | (r < .3)
+        for i in range(5): a = (i - 2) * .5; m |= (abs((x - cx) - np.tan(a) * (y - cy)) < .8) & (y < cy - h * .3) & (y > cy - h * .43)       # rays over it
+        out[m] = red[2]; out[m & ((x + y) % 5 == 0)] = red[1]
+    if 'eyes' in what and face != 'bottom' and face not in ('front', 'back'):
+        for i in range(max(1, w * h // 210)):
+            ew = int(rng.integers(5, 8)); px, py = int(rng.integers(2, max(3, w - ew - 2))), int(rng.integers(4, max(5, h - 6))); tilt = rng.random() < .5; q = rng.random()
+            shut = q > (0, .5, 1)[EYES]
+            for dx in range(ew):
+                for dy in range(-1, 2):
+                    if abs(dy) > (1 if 0 < dx < ew - 1 else 0) or not (0 <= py + dy < h and px + dx < w): continue
+                    if shut: 
+                        if dy == 0: out[py, px + dx] = red[0]
+                    else: pupil = dx == ew // 2; out[py + dy, px + dx] = (12, 4, 6) if pupil else RAMPS['evileye'][3 if dy == 0 else 2]; lit[py + dy, px + dx] = not pupil
+    return out, lit
 
 
 def eyespot(t, w, h, x, y):

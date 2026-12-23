@@ -23,6 +23,8 @@ final class BestiaryDemo {
         s.act("10_side", 0, "", at.apply(far), far, s.d(-9, 3, 4), s.d(0, 1.8, 4), 14, 7, 5);
         s.act("11_smell", 0, "smell", at.apply(mid8), mid8, s.d(-10, 5, 9), s.d(0, 3, 3), 26, 18, 3);
         s.act("12_scent", 0, "scent", at.apply(mid8), mid8, s.d(-7, 4, 8), s.d(0, 2.4, 3), 4, 5, 4);
+        s.act("12_scented", 0, "", b -> { b.endMove(); IGoByJake.forlornfossil.Fight.start(b, "scent"); }, s.d(0, 0, 7), s.d(-5, 3.5, 6), s.d(0, 2.4, 2), 22, 4, 2);
+        s.act("12_recoil", 0, "recoil", at.apply(mid8), mid8, s.d(-5, 3.5, 7), mid, 8, 8, 3);
         s.act("13_rake", 0, "rake", at.apply(near), near, s.d(-6, 5, 7), s.d(0, 1.5, 2), 10, 5, 5);
         s.act("14_slam", 0, "slam", at.apply(near), near, s.d(-7, 4, 6), s.d(0, 2.2, 2), 14, 7, 5);
         s.act("15_toss", 0, "toss", at.apply(s.d(0, 0, 3.4)), s.d(0, 0, 3.4), s.d(-7, 4, 6), s.d(0, 2.2, 2), 12, 5, 5);
@@ -31,6 +33,8 @@ final class BestiaryDemo {
         s.act("18_bore", 0, "bore", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-10, 5, 10), s.d(0, 1.5, 5), 12, 9, 10);
         s.act("19_barrage", 1, "barrage", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-13, 6, 8), s.d(0, 2, 6), 24, 9, 5);
         s.act("20_warrens", 1, "warrens", b -> { b.endMove(); at.apply(mid8).accept(b); }, mid8, s.d(-13, 9, 15), s.d(0, 0.5, 6), 40, 24, 7);
+        s.act("20_rite", 1, "rite", b -> b.endMove(), s.d(0, 0, 13), s.d(-15, 9, 17), s.d(0, 3, 2), 50, 22, 6);
+        s.act("20_rite_near", 2, "rite", b -> b.endMove(), s.d(0, 0, 13), s.d(-5, 3, 12), s.d(0, 3.5, 0), 60, 20, 3);
         s.act("21_stunned", 0, "stunned", at.apply(mid8), mid8, s.d(-5, 3.5, 6), mid, 30, 14, 3);
         s.then("22_bell", 60, p -> {
             s.boss.endMove();
@@ -56,6 +60,8 @@ final class BestiaryDemo {
         s.act("10_circles", 0, "", up, s.d(0, 0, 13), far, spire, 30, 24, 3);
         s.act("11_swoop", 0, "swoop", up, s.d(-3, 0, 14), s.d(-15, 5, 17), s.d(-4, 2, 11), 16, 7, 5);
         s.act("12_motes", 0, "motes", up, s.d(-2, 0, 15), s.d(-14, 5, 17), s.d(-7, 5, 7), 30, 14, 4);
+        s.act("12_scented", 0, "", b -> { b.endMove(); IGoByJake.forlornfossil.Fight.start(b, "scent"); }, s.d(0, 0, 7), s.d(-5, 3.5, 6), s.d(0, 2.4, 2), 22, 4, 2);
+        s.act("12_recoil", 0, "recoil", at.apply(mid8), mid8, s.d(-5, 3.5, 7), mid, 8, 8, 3);
         s.act("13_rake", 0, "rake", up, stair(s, 5), stair(s, 5).add(4, 4, 7), stair(s, 5), 18, 7, 5);
         s.act("14_gust", 0, "gust", up, stair(s, 8), stair(s, 8).add(5, 4, -6), stair(s, 8), 18, 9, 4);
         s.act("15_gnaw", 1, "gnaw", up, stair(s, 3), stair(s, 5).add(6, 4, 4), stair(s, 5), 22, 10, 4);
