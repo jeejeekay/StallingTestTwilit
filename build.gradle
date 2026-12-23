@@ -69,7 +69,7 @@ def needed = ['maven.modrinth:ad-astra:8EwzHQkx', 'maven.modrinth:botarium:O7D6F
 
 // Alex's Caves and Citadel are only here so that the test runs look like the pack does: without them its blocks fall back to
 // Minecraft's own. They are never copied anywhere.
-def alongside = ['maven.modrinth:alexs-caves:lC8HHXOF', 'maven.modrinth:citadel:lTAAe4sZ']
+def alongside = []
 
 configurations {
     neededJars { transitive = false }
