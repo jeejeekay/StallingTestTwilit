@@ -227,6 +227,12 @@ public final class SelfTest {
         return n;
     }
 
+    private static boolean dived;
+
+    private static void move(PhasedBoss boss, String id) {
+        Fight.start(boss, id);
+    }
+
     private static void smeltcoil() {
         step("smeltcoil: its shelf builds, with it asleep below", 40, () -> {
             int cx = SHELF.getX() >> 4, cz = SHELF.getZ() >> 4;
@@ -250,7 +256,24 @@ public final class SelfTest {
             for (int i = 1; i < SerpentBody.SEGMENTS; i++) worst = Math.max(worst, coil.body.at(i).distanceTo(coil.body.at(i - 1)));
             return waited == 60 || waited >= 59 && worst < SerpentBody.SPACING * 1.5;
         });
-        step("smeltcoil: dive bombs and lies thrashing", 400, () -> { }, () -> sees("thrash"));
+        step("smeltcoil: comes down head first, and through", 500, () -> { }, () -> {
+            if (coil.doing("bomb")) dived = true;
+            if (coil.doing("thrash")) check("smeltcoil: fell on its face for nothing", false, "");
+            return dived && coil.under();
+        });
+        step("smeltcoil: lava throws you out again", 20, () -> stand(shelf(6, -2, 3)), () -> rider.getY() > SHELF.getY() - 0.6 && rider.getHealth() < rider.getMaxHealth());
+        step("smeltcoil: shot in the mouth on the way down, it lies there", 900, () -> { }, () -> {
+            if (coil.doing("stalk") || coil.doing("circle") || coil.doing("rise") || coil.doing("launch") || coil.doing("sink") || coil.doing("sweep") || coil.doing("breach")) {
+                if (!coil.under() || coil.doing("circle")) SelfTest.move(coil, "bomb");
+            }
+            if (coil.doing("bomb") && coil.stage().ordinal() == 1 && !coil.under()) {
+                var a = new net.minecraft.world.entity.projectile.Arrow(level, coil.getX(), coil.getY() + 1, coil.getZ());
+                a.setOwner(rider);
+                coil.invulnerableTime = 0;
+                coil.hurt(level.damageSources().arrow(a, rider), 2);
+            }
+            return sees("thrash");
+        });
         step("smeltcoil: thrashing hurts nobody, and any weapon hurts it", 40, () -> {
             stand(coil.position().add(2, 0, 0));
             worst = coil.getHealth();

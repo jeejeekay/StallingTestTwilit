@@ -20,11 +20,11 @@ final class EarthDemo {
         s.act("12_slam", 0, "slam", null, s.d(6, 0, 7), s.d(-9, 6, -4), s.d(6, 3, 8), 22, 5, 6);
         s.act("13_lash", 0, "lash", null, s.d(0, 0, -7), s.d(-6, 7, 9), s.d(0, 1, -11), 24, 6, 6);
         s.act("14_gape", 0, "gape", null, s.d(2, 0, 3), s.d(-6, 4, -4), s.d(1, 2, 13), 44, 16, 3);
-        s.act("15_jet", 0, "jet", null, s.d(0, 0, 0), s.d(-13, 8, -8), s.d(0, 1, 8), 40, 12, 4);
+        s.act("15_jet", 0, "jet", null, s.d(0, 0, 0), s.d(-11, 7, -7), s.d(0, 1, 7), 26, 5, 9);
         s.act("16_spout", 1, "spout", null, s.d(0, 0, 0), s.d(-15, 8, 6), mid, 48, 14, 3);
         s.act("17_roll", 1, "roll", null, s.d(0, 0, 2), far, mid, 50, 16, 4);
-        s.act("18_dive", 1, "dive", null, s.d(3, 0, 3), far, mid, 30, 26, 5);
-        s.then("18_dive_9", 30, p -> Demo.look(p, s.d(-9, 2, -3), s.d(2, 3, 8)));
+        s.act("18_dive", 1, "dive", null, s.d(3, 3, 3), far, mid, 30, 26, 3);
+        for (int i = 3; i < 9; i++) s.then("18_dive_" + i, 14, p -> Demo.look(p, s.d(-9, 5, -6), s.d(2, 5, 7)));
         s.act("19_drum", 2, "drum", null, s.d(0, 0, 0), s.d(-16, 12, -14), mid, 28, 12, 5);
         s.act("20_breach", 2, "breach", null, s.d(3, 0, 4), far, mid, 40, 10, 6);
         s.act("21_daze", 1, "daze", null, s.d(0, 0, 0), s.d(-8, 4, 0), s.d(1, 1.5, 9), 40, 20, 2);
@@ -36,13 +36,14 @@ final class EarthDemo {
         s.open(s.d(4, 17, 27), s.d(-7, 3, 20), s.d(-6, 4, 8), 5);
         Vec3 mid = s.d(0, 2.2, 0);
         s.act("10_walk", 0, "", null, s.d(0, 0, 8), s.d(-9, 5, 11), mid, 30, 16, 4);
-        s.act("11_pinch", 0, "pinch", null, s.d(0, 0, 4), s.d(-8, 4, 7), s.d(0, 1.6, 2), 14, 5, 6);
+        s.act("11_pinch", 0, "pinch", null, s.d(0, 0, 6), s.d(-9, 5, 8), s.d(0, 1.6, 3), 12, 7, 12);
+        s.act("11_bulwark", 0, "bulwark", null, s.d(0, 0, 7), s.d(-7, 4, 11), s.d(0, 1.6, 2), 26, 12, 7);
         s.act("12_broadside", 0, "broadside", null, s.d(0, 0, 10), s.d(-9, 6, 12), s.d(0, 2, 3), 24, 6, 7);
         s.act("13_mortar", 0, "mortar", null, s.d(0, 0, 11), s.d(-11, 7, 13), s.d(0, 3, 4), 30, 12, 5);
         s.act("14_scuttle", 0, "scuttle", null, s.d(12, 0, 0), s.d(6, 6, 14), s.d(5, 1.5, 0), 22, 6, 5);
         s.act("15_tipped", 0, "tipped", null, s.d(0, 0, 9), s.d(-7, 4, 8), mid, 26, 12, 2);
         s.act("16_burrow", 0, "burrow", null, s.d(0, 0, 9), s.d(-9, 5, 11), s.d(0, 1, 4), 26, 12, 6);
-        s.act("17_froth", 0, "froth", null, s.d(0, 0, 10), s.d(-8, 5, 10), s.d(0, 1.8, 3), 34, 14, 2);
+        s.act("17_froth", 0, "froth", null, s.d(0, 0, 10), s.d(-8, 5, 10), s.d(0, 1.8, 3), 24, 14, 4);
         s.then("18_house_0", 24, p -> {
             s.boss.endMove();
             s.boss.setPhase(1);

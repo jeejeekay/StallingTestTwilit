@@ -46,9 +46,17 @@ public final class FossilTest {
         F.step("a heap of bones, and it stays one while you keep back", 30, () -> F.bait(F.d(0, 16)), () -> SelfTest.waited == 29 && F.boss.asleep() && F.boss.loose(0) > 0.95 && open());
         F.step("comes together when you come close, and the gate falls", 5, () -> F.bait(F.d(2, 7)), () -> F.boss.doing("wake") && !open());
         F.step("stands up", 130, () -> { }, () -> F.boss.move() == null && F.boss.loose(0) < 0.05 && F.boss.gait.now.chest.y > F.centre.getY() + 2.2);
-        F.step("with its face on, blows glance off", 0, () -> F.bait(F.round(180, 5)), () -> {
+        F.step("with its face on, a blow does half and an arrow nothing", 0, () -> F.bait(F.round(180, 5)), () -> {
             F.boss.endMove();
-            return !F.blow(50) && F.boss.getHealth() == F.boss.getMaxHealth();
+            F.blow(20);
+            float left = F.boss.getMaxHealth() - F.boss.getHealth();
+            F.boss.setHealth(F.boss.getMaxHealth());
+            Arrow a = new Arrow(SelfTest.level, F.boss.getX(), F.boss.getY() + 2, F.boss.getZ() - 3);
+            a.setOwner(F.prey);
+            F.boss.invulnerableTime = 0;
+            boolean shot = F.boss.hurt(SelfTest.level.damageSources().arrow(a, F.prey), 10);
+            check("fossil: through its armour", true, left + " of 20, arrow " + shot);
+            return left > 3 && left < 13 && !shot && F.boss.getHealth() == F.boss.getMaxHealth();
         });
         for (int i = 1; i <= 2; i++) {
             int wall = i;
@@ -86,8 +94,8 @@ public final class FossilTest {
             return F.boss.phaseIndex() == 1 && F.during("gallop", 1) && F.boss.pace() > 0.6 && F.boss.position().subtract(F.d(0, 0)).horizontalDistance() > 14 && F.around(IGoByJake.forlornfossil.entity.GroundSpike.class).size() > 20;
         });
         F.step("the middle is no place to stand", 60, () -> F.bait(F.d(0, 4)), () -> Fight.hurt(F.prey));
-        F.step("out by the wall there are none, but there is it", 200, () -> F.bait(F.d(17.5, 0)), () -> {
-            for (var spike : F.around(IGoByJake.forlornfossil.entity.GroundSpike.class)) if (spike.position().subtract(F.d(0, 0)).horizontalDistance() > 15) return false;
+        F.step("out by the wall there are none, but there is it", 200, () -> F.bait(F.d(18.8, 0)), () -> {
+            for (var spike : F.around(IGoByJake.forlornfossil.entity.GroundSpike.class)) if (spike.position().subtract(F.d(0, 0)).horizontalDistance() > 17.6) return false;
             return Fight.hurt(F.prey) && F.boss.distanceTo(F.prey) < 6;
         });
         F.step("struck in the amber on the run, down it goes", 40, () -> { }, () -> {
@@ -129,6 +137,16 @@ public final class FossilTest {
             F.prey.setNoAi(true);
             F.bait(F.d(0, 7));
         }, () -> true);
+        F.step("dives, and comes down as a heap of bones", 200, () -> {
+            F.place(0, -10, 0);
+            F.bait(F.d(0, 8));
+            F.make("dive");
+            F.count = 0;
+        }, () -> {
+            if (F.boss.getY() > F.centre.getY() + 4) F.count = 1;
+            return F.count == 1 && F.boss.getY() < F.centre.getY() + 1 && F.boss.loose(0) > 0.6 && F.around(IGoByJake.forlornfossil.entity.GroundSpike.class).size() > 6;
+        });
+        F.step("and jumps out of it, whole", 300, () -> { }, () -> !F.boss.doing("dive") && F.boss.loose(0) < 0.1);
         F.everyMove(Set.of("wake", "death", "shatter", "gallop"), F.d(3, 7), 3400);
         F.footing(8, 14);
         F.step("the last third: it hurries", 600, () -> { }, () -> {
