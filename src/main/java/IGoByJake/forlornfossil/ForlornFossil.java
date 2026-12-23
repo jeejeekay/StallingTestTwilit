@@ -213,7 +213,7 @@ public final class ForlornFossil {
         MinecraftForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new RatTrades()));
         MinecraftForge.EVENT_BUS.addListener(ForlornFossil::placed);
         MinecraftForge.EVENT_BUS.addListener(Vesper::sound);
-        MinecraftForge.EVENT_BUS.addListener(IGoByJake.forlornfossil.moon.Selenmoth::lands);
+        MinecraftForge.EVENT_BUS.addListener(IGoByJake.forlornfossil.moon.Selenmoth::falls);
         MinecraftForge.EVENT_BUS.addListener(IGoByJake.forlornfossil.earth.Drifting::tick);
     }
 

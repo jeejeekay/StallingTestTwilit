@@ -297,7 +297,7 @@ public abstract class PhasedBoss extends Monster {
      * Takes this much health away whatever armour it has, for blows the fight itself deals (running into a wall). Ends
      * the phase, or starts the death scene, like any other wound.
      */
-    protected final void take(float amount, @Nullable LivingEntity by) {
+    public final void take(float amount, @Nullable LivingEntity by) {
         if (dying) return;
         if (by instanceof Player p) setLastHurtByPlayer(p);
         else if (by != null) setLastHurtByMob(by);

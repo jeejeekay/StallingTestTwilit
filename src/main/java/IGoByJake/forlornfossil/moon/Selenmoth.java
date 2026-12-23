@@ -244,7 +244,7 @@ public class Selenmoth extends Quarry {
     }
 
     /** Coming down hard in her garden costs so much and no more; the ground shows it. */
-    public static void lands(net.minecraftforge.event.entity.living.LivingFallEvent event) {
+    public static void falls(net.minecraftforge.event.entity.living.LivingFallEvent event) {
         LivingEntity e = event.getEntity();
         if (e.level().isClientSide || event.getDistance() < 7 || e instanceof PhasedBoss) return;
         for (Selenmoth m : e.level().getEntitiesOfClass(Selenmoth.class, e.getBoundingBox().inflate(50))) {
