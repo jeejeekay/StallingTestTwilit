@@ -56,7 +56,7 @@ final class BestiaryDemo {
             s.boss.endMove();
             Vec3 at = s.d(-14, 6, -14);
             s.boss.moveTo(at.x, at.y, at.z);
-            Demo.look(p, s.d(-4, 25, 8), s.d(0, 23, 0));
+            Demo.look(p, s.d(6, 24.6, 2), s.d(0, 23.2, 0));
         });
         s.then("18_lit_1", 6, p -> MothLampBlock.light(p.level(), s.boss.lamp(), true));
         s.then("19_lamp_0", 90, p -> {

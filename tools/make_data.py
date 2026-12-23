@@ -49,14 +49,23 @@ READY = [b for b in BESTIARY if os.path.exists(f'{A}/textures/entity/{b}.png')]
 OTHERS = {'bone_gate': 'Bone Gate', 'rat_hoard': "Rat's Hoard", 'moth_lamp': 'Moth Lamp', 'dusk_bell': 'Dusk Bell'}
 ALL = OTHERS
 # a nest of straw and sculk with things stuck in it
-def lump(a, b, r=0, tex='#all'): return {'from': a, 'to': b, **({'rotation': {'origin': [8, 0, 8], 'axis': 'y', 'angle': r}} if r else {}), 'faces': {d: {'texture': tex} for d in SIDES}}
+def fit(a, b, tex):
+    # the piece of the texture each side shows: its own size, never past the edge (past it lies some other block's picture)
+    f = {}
+    for d in SIDES:
+        u, v = {'n': (0, 1), 's': (0, 1), 'e': (2, 1), 'w': (2, 1), 'u': (0, 2), 'd': (0, 2)}[d[0]]
+        w, h = min(16, b[u] - a[u]), min(16, b[v] - a[v])
+        x, y = min(max(0, a[u]), 16 - w), min(max(0, 16 - b[v] if v == 1 else a[v]), 16 - h)
+        f[d] = {'texture': tex, 'uv': [x, y, x + w, y + h]}
+    return f
+def lump(a, b, r=0, tex='#all'): return {'from': a, 'to': b, **({'rotation': {'origin': [8, 0, 8], 'axis': 'y', 'angle': r}} if r else {}), 'faces': fit(a, b, tex)}
 for n in ('rat_hoard', 'rat_hoard_echo'):
     put(f'{A}/models/block/{n}.json', {'parent': 'block/block', 'textures': {'particle': T('rat_hoard'), 'all': T(n), 'gold': 'minecraft:block/raw_gold_block', 'shard': 'minecraft:block/amethyst_block', 'copper': 'minecraft:block/cut_copper'}, 'elements': [
         lump([1, 0, 1], [15, 6, 15]), lump([3, 6, 3], [13, 10, 13], 22.5), lump([5, 10, 5], [11, 13, 11], -22.5),
         lump([12, 3, 2], [15, 8, 5], 0, '#gold'), lump([2, 5, 10], [5, 9, 14], 22.5, '#copper'), lump([7, 9, 11], [9, 16, 13], 45, '#shard'), lump([10, 8, 4], [12, 13, 6], -22.5, '#shard')]})
 put(f'{A}/blockstates/rat_hoard.json', {'variants': {'echo=false': {'model': T('rat_hoard')}, 'echo=true': {'model': T('rat_hoard_echo')}}})
 # a lamp: a globe in a little frame; a bell: a standing stone with a hollow in it
-def tilt(a, b, tex, o, axis, angle): return {'from': a, 'to': b, 'rotation': {'origin': o, 'axis': axis, 'angle': angle}, 'faces': {d: {'texture': tex} for d in SIDES}}
+def tilt(a, b, tex, o, axis, angle): return {'from': a, 'to': b, 'rotation': {'origin': o, 'axis': axis, 'angle': angle}, 'faces': fit(a, b, tex)}
 for n in ('moth_lamp', 'moth_lamp_lit'):
     rock = 'ad_astra:block/moon_stone'
     claw = lambda x, z, ax, s: [tilt([x - 2, -1, z - 2], [x + 2, 12, z + 2], '#all', [x, 0, z], ax, 22.5*s), ]
