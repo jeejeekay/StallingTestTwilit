@@ -42,7 +42,7 @@ public final class SkyTest {
             if (M.boss.move() != null && !M.boss.doing("ambush")) M.boss.endMove();
             return M.boss.drinks() && !M.boss.veiled() && M.boss.position().distanceTo(Vec3.atBottomCenterOf(lamps().get(0))) < 3.5;
         });
-        M.step("put it out under her and she drops", 160, () -> M.count = 0, () -> {
+        M.step("put it out under her and she drops", 300, () -> M.count = 0, () -> {
             M.bait(M.d(0, 0));
             if (M.boss.drinks() && ++M.count == 40) MothLampBlock.light(SelfTest.level, lamps().get(0), false);
             return M.during("daze", 1) && M.boss.open() && M.boss.getY() < M.centre.getY() + 1.5;

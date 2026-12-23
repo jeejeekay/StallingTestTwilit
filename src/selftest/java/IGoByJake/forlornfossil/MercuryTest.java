@@ -77,7 +77,7 @@ public final class MercuryTest {
             if (M.during("parry", 1)) M.blow(8);
             return M.boss.doing("riposte") || Fight.hurt(M.prey);
         });
-        M.step("the hands of the dial go round", 140, () -> {
+        M.step("the hands of the dial go round", 170, () -> {
             M.boss.endMove();
             M.bait(M.d(0, 7));
             M.make("dial");

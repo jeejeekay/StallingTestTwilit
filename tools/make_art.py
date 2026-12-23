@@ -108,8 +108,8 @@ def later_art():
     # trophies and the bottle: a piece of the boss itself, seen small
     import bestiary as B
     from modelkit import Model, Part
-    for name, model, piece, yaw, pitch, zoom, c, turn in (('stilt_drum', 'hoodoo_strider', 'drum_pale', 35, 30, 1.0, (0, 0, -5), 0), ('downlink', 'perigee', 'dish', 40, 20, .5, (0, 0, -6), 0),
-            ('dusk_ear', 'vesper', 'ear_l', 0, 90, .62, (0, 0, -9), 30), ('crown_cap', 'things', 'toadstool', 30, -62, .5, (0, 0, -12), 0), ('half_life', 'things', 'acid', 30, 25, 1.2, (0, 0, 0), 0),
+    for name, model, piece, yaw, pitch, zoom, c, turn in (('stilt_drum', 'hoodoo_strider', 'drum_pale', 35, 30, 1.0, (0, 0, -5), 0), 
+            ('crown_cap', 'things', 'toadstool', 30, -62, .5, (0, 0, -12), 0), ('half_life', 'things', 'acid', 30, 25, 1.2, (0, 0, 0), 0),
             ('twin_poles', 'things', 'lodestone', 30, -66, .34, (0, 0, -20), 0), ('kiln_heart', 'things', 'clinker', 30, 25, .8, (0, 0, 0), 0), 
             ('tide_shell', 'things', 'bubble', 30, 25, .66, (0, 0, 0), 0), ('deck_gun', 'things', 'cannonball', 30, 25, 1.0, (0, 0, 0), 0)):
         best = {'half_life': ('halflife', 'charm'), 'twin_poles': ('ferrox_azur', 'charm'), 'tide_shell': ('driftback', 'charm'), 'deck_gun': ('wreckhermit', 'charm'), 'crown_cap': ('sporestag', 'charm'), 'kiln_heart': ('kilnback', 'charm')}.get(name)
@@ -124,6 +124,10 @@ def later_art():
     item('sunlit_shard', ['................', '...........FG...', '..........EGG...', '.........DFG....', '........CEGF....', '.......CDFG.....', '......BDEGF.....', '.....BCEFG......', '.....CDFGE......', '....BDEGF.......', '....CEFE........', '...BDFD.........', '...CEC..........', '...BB...........', '................', '................'], U)
     item('glacier_tusk', ['.............M..', '............MN..', '............LN..', '...........MN...', '...........LM...', '..........MN....', '.........LNM....', '........LMNL....', '......kLMNL.....', '....klmMLK......', '...jlmmlJ.......', '..jklmlk........', '..iklkj.........', '..hijii.........', '...hh...........', '................'], {**V, **I})
     G = {'g': ('ice', 5), 'h': ('ice', 3), 'i': ('ice', 6), 'w': ('wood', 4), 'v': ('wood', 2)}; S = {str(i): ('storm', i) for i in range(7)}
+    E = {c: ('velvet', i) for i, c in enumerate('abcdefg')}; M = {str(i): ('membrane', i) for i in range(7)}
+    item('dusk_ear', ['................', '............bb..', '..........bbde..', '........bbdee...', '.......bd34de...', '......bd345d....', '.....bd3454d....', '....bd24344b....', '....bd2434dd....', '....bd1323db....', '....bdd12dd.....', '.....bddddb.....', '...bcdfeddb.....', '..bcfgfedb......', '...bbceb........', '.....bb.........'], {**E, **M})
+    F = {c: ('foil', i) for i, c in enumerate('abcdefg')}; H = {c: ('hull', i) for i, c in enumerate('hijklmn')}; C = {str(i): ('signal', i) for i in range(7)}
+    item('downlink', ['................', '..iii...........', '.ilmmi......55..', '.immnmi....565..', '.imlnnmi..j55...', '.ilmllnmij......', '..ilmlljki......', '..iklmkjmni.....', '...ikjkllnmi....', '....ijiilmmi....', '...iki.iiii.....', '..ikji..........', '..jkkfe.........', '.bdeegfb........', '.bcdeedb........', '..bbbbb.........'], {**F, **H, **C})
     item('storm_bottle', ['................', '......wwvv......', '......wwvv......', '.....ghhhhh.....', '......g..h......', '......g45h......', '.....g3554h.....', '....g465443h....', '....g55.5432h...', '...g45...553h...', '...g54.6.453h...', '...g345..543h...', '....g345543h....',
         '.....h2333h.....', '......hhhh......', '................'], {**G, **S})
 

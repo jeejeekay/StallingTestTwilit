@@ -59,6 +59,9 @@ public class Selenmoth extends Quarry {
     @Nullable
     private BlockPos lamp;
     private int drunk, full;
+    /** She gets one blow in on the way to a light, and then it has her. After so long without reaching it she may try something else. */
+    private boolean drawn;
+    private int longing;
     private Vec3 aim = Vec3.ZERO;
 
     public Selenmoth(EntityType<? extends Selenmoth> type, Level level) {
@@ -153,7 +156,8 @@ public class Selenmoth extends Quarry {
         lamps.forEach(p -> MothLampBlock.light(level(), p, false));
         entityData.set(VEILED, false);
         entityData.set(DRINKS, false);
-        full = drunk = 0;
+        full = drunk = longing = 0;
+        drawn = false;
         lamp = null;
     }
 
@@ -183,6 +187,7 @@ public class Selenmoth extends Quarry {
             boolean hers = drunk <= 0, under = drunk > USED && !doing("daze") && position().distanceTo(Vec3.atBottomCenterOf(lamp)) < 6;
             lamp = null;
             drunk = 0;
+            drawn = false;
             entityData.set(DRINKS, false);
             if (!hers && under) startMove(daze);
         }
@@ -205,10 +210,15 @@ public class Selenmoth extends Quarry {
         if (far > (drinks() ? 2.8 : 1.6)) {                          // once she is at it she does not let go for a gust
             wing(to, 0.42, 7, at);
             entityData.set(DRINKS, false);
+            if (++longing > 160) {
+                longing = 0;
+                drawn = false;
+            }
             return;
         }
         hover(to);
         turnTo(at, 7);
+        longing = 0;
         entityData.set(DRINKS, true);
         if (drunk++ % 26 == 5) {
             say(SoundEvents.HONEY_DRINK, 2F, 0.6F);
@@ -218,6 +228,7 @@ public class Selenmoth extends Quarry {
         BlockPos dry = lamp;
         lamp = null;
         drunk = 0;
+        drawn = false;
         full++;
         heal(10);
         showProgress();
@@ -238,6 +249,8 @@ public class Selenmoth extends Quarry {
         int act = phaseIndex();
         boolean dark = lights() == 0;
         if (drinks()) return drunk < 30 || drunk > 90 || random.nextInt(5) > 0 ? null : dust;            // busy
+        if (!dark && drawn) return null;
+        drawn = !dark;
         may(dust, 3);
         may(motes, dark ? 2 : 5);
         may(swoop, dark ? 0 : 6);

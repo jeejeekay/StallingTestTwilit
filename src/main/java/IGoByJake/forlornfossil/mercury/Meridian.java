@@ -600,7 +600,8 @@ public class Meridian extends Quarry {
         public void windup(int t) {
             double far = boss.run(boss.middle(), 0.5, 10);
             if (t == 49 || far < 1.2 && t > 24) {
-                at = boss.random.nextDouble() * 6.28;
+                Vec3 p = prey().subtract(boss.middle());
+                at = Math.atan2(-p.z, p.x) - 0.6 - boss.random.nextDouble() * 0.4;       // over you, and then back over you
                 int hands = 2 + boss.phaseIndex() / 2 * 2;
                 for (int i = 0; i < hands; i++) {
                     double a = i * Math.PI * 2 / hands;
