@@ -670,7 +670,7 @@ public class Wreckhermit extends Quarry {
             to = Mth.clamp(boss.phaseIndex(), 1, 2);
             Vec3 at = boss.middle().add(berth(to));
             if (t % 10 == 0) boss.say(SoundEvents.SPIDER_STEP, 4F, 0.6F);
-            if (boss.run(at, 0.6, 10) < 1.6) boss.nextStage();
+            if (boss.run(at, 0.6, 10) < 2.6) boss.nextStage();
         }
 
         @Override

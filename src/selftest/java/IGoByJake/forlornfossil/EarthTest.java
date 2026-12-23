@@ -93,7 +93,7 @@ public final class EarthTest {
             D.bait(D.d(4, 3));
             D.make("dive");
         }, () -> D.boss.sea() == 4 && SelfTest.level.getFluidState(D.centre.offset(4, 2, 3)).is(net.minecraft.tags.FluidTags.WATER) && D.prey.isInWater());
-        D.step("and comes up again", 320, () -> { }, () -> !D.boss.doing("dive") && D.boss.sea() == DriftIsle.SEA && count(ForlornFossil.SWELL.get()) == 0);
+        D.step("and comes up again", 320, () -> { }, () -> !D.boss.doing("dive") && D.boss.sea() == DriftIsle.SEA && count(ForlornFossil.SWELL.get()) == 0 && count(Blocks.JUNGLE_LOG) == 0);
         D.step("jumps, and so do you", 80, () -> {
             D.boss.endMove();
             D.bait(D.d(4, 3));

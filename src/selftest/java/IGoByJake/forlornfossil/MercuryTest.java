@@ -233,7 +233,7 @@ public final class MercuryTest {
             if (!K.during("bellows", 1)) {                       // embers from before do not count
                 K.prey.clearFire();
                 K.prey.setHealth(K.prey.getMaxHealth());
-            } else SelfTest.check0("kilnback: burnt behind a wall", !(K.during("bellows", 1) && Fight.hurt(K.prey)));
+            } else SelfTest.check0("kilnback: burnt behind a wall", !Fight.hurt(K.prey), K.boss.stageTicks() + " " + K.prey.getHealth() + " " + K.prey.getLastDamageSource() + " at " + K.prey.position().subtract(K.d(0, 0)) + " boss " + K.boss.position().subtract(K.d(0, 0)) + " head " + K.boss.body.now.head.subtract(K.d(0, 0)) + " " + K.around(Field.class).stream().map(f -> f.kind() + "@" + f.position().subtract(K.d(0, 0))).toList());
             return K.during("bellows", 2);
         });
         K.step("but not if there is none", 130, () -> {

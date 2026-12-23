@@ -56,8 +56,8 @@ public final class SelfTest {
     }
 
     /** Only says something when it is wrong. */
-    static void check0(String what, boolean ok) {
-        if (!ok) check(what, false, "");
+    static void check0(String what, boolean ok, String detail) {
+        if (!ok && LINES.stream().noneMatch(l -> l.startsWith("FAIL " + what))) check(what, false, detail);
     }
 
     static void check(String name, boolean ok, String detail) {

@@ -28,9 +28,10 @@ public final class Mess {
         level.setBlock(at, to, 2 | 16);
     }
 
-    public void unquiet(Level level, BlockPos at) {
-        BlockState s = before.remove(at);
-        if (s != null && level.isLoaded(at)) level.setBlock(at, s, 2 | 16);
+    /** What stood there before any of it; null if it was never touched. */
+    @javax.annotation.Nullable
+    public BlockState was(BlockPos at) {
+        return before.get(at);
     }
 
     /** Puts this one block back now. */

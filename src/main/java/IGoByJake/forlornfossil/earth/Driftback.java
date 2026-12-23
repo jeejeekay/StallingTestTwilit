@@ -230,7 +230,10 @@ public class Driftback extends Quarry {
                 BlockState s = level().getBlockState(p);
                 if (up) {
                     if (s.isAir() || s.is(Blocks.LIGHT)) mess.quiet(level(), p, swell);
-                } else if (s.is(ForlornFossil.SWELL.get())) mess.unquiet(level(), p);
+                } else if (s.is(ForlornFossil.SWELL.get())) {                     // open air again, not the trees it once had
+                    BlockState was = mess.was(p);
+                    mess.quiet(level(), p, was != null && was.is(Blocks.LIGHT) ? was : Blocks.AIR.defaultBlockState());
+                }
             }
         }
         sea = to;
