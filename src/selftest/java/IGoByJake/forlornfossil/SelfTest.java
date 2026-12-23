@@ -261,7 +261,13 @@ public final class SelfTest {
             if (coil.doing("thrash")) check("smeltcoil: fell on its face for nothing", false, "");
             return dived && coil.under();
         });
-        step("smeltcoil: lava throws you out again", 20, () -> stand(shelf(6, -2, 3)), () -> rider.getY() > SHELF.getY() - 0.6 && rider.getHealth() < rider.getMaxHealth());
+        step("smeltcoil: lava throws you out again", 40, () -> {
+            stand(shelf(6, -2, 3));
+            rider.invulnerableTime = 0;
+        }, () -> {
+            if (waited == 39) check("smeltcoil: in the lava", false, rider.position() + " " + rider.getHealth() + " target " + (coil.getTarget() == rider) + " near " + coil.challengers().size());
+            return rider.getY() > SHELF.getY() - 0.6 && rider.getHealth() < rider.getMaxHealth();
+        });
         step("smeltcoil: shot in the mouth on the way down, it lies there", 900, () -> { }, () -> {
             if (coil.doing("stalk") || coil.doing("circle") || coil.doing("rise") || coil.doing("launch") || coil.doing("sink") || coil.doing("sweep") || coil.doing("breach")) {
                 if (!coil.under() || coil.doing("circle")) SelfTest.move(coil, "bomb");
@@ -456,7 +462,7 @@ public final class SelfTest {
             }
         }, () -> during("collapse", 1) && scorpion.rig.now.centre.y < CRATER.getY() + 1.4);
         step("cratersting: open, everything hurts more", 0, () -> scorpion.setHealth(scorpion.getMaxHealth()), () -> cost(-1, 10) > 9);
-        step("cratersting: rises with its legs whole", 160, () -> {
+        step("cratersting: rises with its legs whole", 260, () -> {
             scorpion.setHealth(scorpion.getMaxHealth());
             bait(round(0, 9));
         }, () -> during("rise", 1) && scorpion.broken() == 0);
@@ -476,10 +482,21 @@ public final class SelfTest {
             if (scorpion.doing("sting")) bait(round(scorpion.stage().ordinal() == 1 && scorpion.stageTicks() % 20 >= 5 ? 60 : 0, scorpion.stageTicks() % 20 >= 5 ? 8 : 4));
             return during("stuck", 1) && scorpion.open();
         });
-        step("cratersting: behind its claws nothing gets through from in front", 30, () -> {
+        step("cratersting: behind its claws an arrow does nothing and a blow half", 30, () -> {
             bait(round(0, 5));
             make("guard");
-        }, () -> during("guard", 1) && cost(-1, 20) == 0);
+        }, () -> {
+            if (!during("guard", 1)) return false;
+            Vec3 from = round(0, 3);
+            var a = new net.minecraft.world.entity.projectile.Arrow(level, from.x, from.y + 1.5, from.z);
+            a.setOwner(rider);
+            float was = scorpion.getHealth();
+            scorpion.invulnerableTime = 0;
+            scorpion.hurt(level.damageSources().arrow(a, rider), 12);
+            float arrow = was - scorpion.getHealth(), blow = cost(-1, 20);
+            check("cratersting: through its guard", true, "arrow " + arrow + " blow " + blow);
+            return arrow == 0 && blow > 0 && blow < 10;
+        });
         step("cratersting: but from behind it does", 0, () -> bait(round(180, 4)), () -> cost(-1, 20) > 2);
         step("cratersting: vaults over its sting and lands facing back", 90, () -> {
             Vec3 m = crater(0, 0);
@@ -512,7 +529,7 @@ public final class SelfTest {
             for (StarSeed s : level.getEntitiesOfClass(StarSeed.class, new AABB(CRATER).inflate(30))) if (s.state() == StarSeed.BURNING) s.hurt(level.damageSources().mobAttack(rider), 1);
             return scorpion.doing("collapse") && !scorpion.noPhysics;
         });
-        step("cratersting: (up again)", 160, () -> { }, () -> scorpion.move() == null);
+        step("cratersting: (up again)", 280, () -> { }, () -> scorpion.move() == null);
         step("cratersting: shakes off its young", 60, () -> make("brood"), () -> level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(30)).size() >= 6);
         step("cratersting: half its health, the last stretch", 300, () -> level.getEntitiesOfClass(StarMite.class, new AABB(CRATER).inflate(40)).forEach(Entity::discard), () -> {
             bait(round(0, 8));

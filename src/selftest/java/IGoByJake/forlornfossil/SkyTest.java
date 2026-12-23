@@ -91,11 +91,11 @@ public final class SkyTest {
         M.step("an arrow breaks one, and nothing comes out", 40, () -> {
             Prop egg = M.boss.props(Prop.Kind.EGG).get(0);
             M.count = M.boss.props(Prop.Kind.EGG).size();
-            Vec3 from = egg.position().add(4, 0.4, 0);
+            Vec3 out = egg.position().subtract(M.d(0, 0)).multiply(1, 0, 1).normalize(), from = egg.position().add(out.scale(2.2)).add(0, 0.4, 0);
             Arrow a = new Arrow(SelfTest.level, from.x, from.y, from.z);
             a.setOwner(M.prey);
             a.setNoGravity(true);
-            a.setDeltaMovement(-1.6, 0, 0);
+            a.setDeltaMovement(out.scale(-1.6));
             SelfTest.level.addFreshEntity(a);
         }, () -> M.boss.props(Prop.Kind.EGG).size() < M.count && M.around(Critter.class).isEmpty());
         M.step("left alone each hatches one", 420, () -> M.count = M.boss.props(Prop.Kind.EGG).size(), () -> {

@@ -180,7 +180,7 @@ public class Selenmoth extends Quarry {
 
     /** The middle of this step (from 0; between them for halves), on top of it. */
     public Vec3 step(double s) {
-        double a = Math.toRadians(s * 24), r = LampGarden.core(s) + LampGarden.LEDGE * 0.52;
+        double a = Math.toRadians(s * 24), r = LampGarden.core(s) + LampGarden.LEDGE * 0.6;
         return middle().add(Math.sin(a) * r, Math.max(0, s) + 1, Math.cos(a) * r);
     }
 

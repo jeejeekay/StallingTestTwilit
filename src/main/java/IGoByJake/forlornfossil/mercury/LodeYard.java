@@ -75,8 +75,13 @@ public final class LodeYard extends Arena {
         return roll(x, y / 2, z) < 10 ? other("alexscaves:packed_galena", Blocks.TUFF) : other("alexscaves:galena", Blocks.DEEPSLATE);
     }
 
+    /** What a pole is set in: galena with the light of it in the cracks. */
+    private static BlockState edge(int colour) {
+        return colour > 0 ? other("alexscaves:energized_galena_scarlet", Blocks.RED_TERRACOTTA) : other("alexscaves:energized_galena_azure", Blocks.BLUE_TERRACOTTA);
+    }
+
     private static BlockState block(int colour) {
-        return colour > 0 ? other("alexscaves:energized_galena_scarlet", Blocks.RED_CONCRETE) : other("alexscaves:energized_galena_azure", Blocks.BLUE_CONCRETE);
+        return colour > 0 ? Blocks.REDSTONE_BLOCK.defaultBlockState() : Blocks.LAPIS_BLOCK.defaultBlockState();
     }
 
     @Override
@@ -93,11 +98,11 @@ public final class LodeYard extends Arena {
         }
         if (y > top || r > wall && !door) {
             boolean p = plate(a);
-            if (y <= 5 && r < wall + 1.6 && p) return y == 5 ? other("alexscaves:galena_bricks", Blocks.DEEPSLATE_BRICKS) : block(-1);
+            if (y <= 5 && r < wall + 1.6 && p) return y == 5 ? edge(-1) : y == 0 || Math.floorMod((int) Math.round(a * WALL), 5) == 0 ? edge(-1) : y == 2 && Math.floorMod((int) Math.round(a * WALL), 5) == 2 ? Blocks.SEA_LANTERN.defaultBlockState() : block(-1);
             return galena(x, y, z);
         }
         int dx = Math.abs(x), dz = Math.abs(z);
-        if (y < TALL && dx <= 1 && dz <= 1 || y < 2 && dx + dz <= 3 && Math.max(dx, dz) <= 2) return block(1);
-        return lit(x, y, z, 5, 15);
+        if (y < TALL && dx <= 1 && dz <= 1 || y < 2 && dx + dz <= 3 && Math.max(dx, dz) <= 2) return y >= TALL - 1 || dx + dz > 2 || y == 0 ? edge(1) : y == 2 && dx + dz == 1 ? Blocks.SHROOMLIGHT.defaultBlockState() : block(1);
+        return lit(x, y, z, 4, 15);
     }
 }

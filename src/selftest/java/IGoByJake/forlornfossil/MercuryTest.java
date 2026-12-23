@@ -28,7 +28,7 @@ public final class MercuryTest {
         R.builds("lode_yard");
         R.generates("lode_yard");
         R.step("two of them, asleep", 20, () -> { }, () -> twin() != null && twin().asleep() && R.bodies().size() == 1 && R.around(Ram.class).size() == 2);
-        R.step("both wake", 140, () -> R.bait(R.d(2, 7)), () -> !R.boss.asleep() && !twin().asleep() && R.boss.move() == null);
+        R.step("both wake", 140, () -> R.bait(R.d(2, 4)), () -> !R.boss.asleep() && !twin().asleep() && R.boss.move() == null);
         R.step("a butt lands, where the cross was", 80, () -> {
             R.place(8, 0, 0);
             twin().endMove();

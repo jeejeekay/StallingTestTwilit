@@ -47,6 +47,8 @@ public class Fight<T extends PhasedBoss> {
     private Vec3 stood = Vec3.ZERO;
     private float faced;
     private int jumped;
+    /** What it was at when it turned the most in one tick. */
+    public String spun = "";
     private Gait walker;
 
     public Fight(String name, Class<T> kind, Arena arena, int z) {
@@ -252,7 +254,7 @@ public class Fight<T extends PhasedBoss> {
 
     public void footing(double bends, double most) {
         step("it walks: feet that are down never slid, and it bends as it turns", 0, () -> { }, () -> {
-            check(name + ": numbers", true, String.format("slid %.6f, %.0f degrees over %.0f blocks, %d steps, back bent up to %.0f, most in one tick %.1f", slid, turned, travelled, steps, bent, twirl));
+            check(name + ": numbers", true, String.format("slid %.6f, %.0f degrees over %.0f blocks, %d steps, back bent up to %.0f, most in one tick %.1f (%s)", slid, turned, travelled, steps, bent, twirl, spun));
             return slid < 1.0E-6 && bent > bends && twirl < most && steps > 40;
         });
     }
@@ -284,7 +286,10 @@ public class Fight<T extends PhasedBoss> {
             travelled += boss.position().subtract(stood).horizontalDistance();
             double by = Math.abs(Mth.wrapDegrees(boss.getYRot() - faced));
             turned += by;
-            twirl = Math.max(twirl, by);
+            if (by > twirl) {
+                twirl = by;
+                spun = boss.move() == null ? "walking" : boss.move().id + " " + boss.stage() + " " + boss.stageTicks();
+            }
         }
         stood = boss.position();
         faced = boss.getYRot();

@@ -736,14 +736,14 @@ public class Driftback extends Quarry {
             if (t % 5 == 0) cry(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 2F, 1.3F);
             if (t % 9 == 0) cry(SoundEvents.TRIDENT_RIPTIDE_2, 2F, 0.8F);
             if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) {
-                double hot = rests ? 0.45 : 1;
-                for (double d = 0; d < 24; d += 0.8) {             // darts of water, all going one way and fast
+                for (double d = 0; d < 24; d += 0.55) {            // darts of water, all going one way and fast, in a line as hard as a rail
                     Vec3 p = a.add(w.scale(d));
                     if (p.subtract(boss.middle()).horizontalDistance() > ARENA + 1.5) continue;
                     double y = d < 3 ? Mth.lerp(d / 3, mouth.y, boss.floor(p).y + 0.35) : boss.floor(p).y + 0.35;
-                    if (boss.random.nextDouble() < hot) l.sendParticles(new IGoByJake.forlornfossil.entity.Hue(d % 1.6 < 0.8 ? 0xF4FDFF : WATER), p.x, y, p.z, 0, w.x, 0.01, w.z, 1.5);
-                    l.sendParticles(new IGoByJake.forlornfossil.entity.Mote(0xE6FBFF, 2.6F, 3), p.x, y, p.z, 1, 0.1, 0.05, 0.1, 0);
-                    if (d % 1.6 < 0.8) for (int s = -1; s <= 1; s += 2) l.sendParticles(ParticleTypes.CLOUD, p.x + side.x * s * 0.4, y - 0.1, p.z + side.z * s * 0.4, 0, side.x * s + w.x, 0.5, side.z * s + w.z, 0.22);
+                    int k = (int) (d / 0.55);
+                    if (!rests || k % 2 == 0) l.sendParticles(new IGoByJake.forlornfossil.entity.Hue(k % 3 == 0 ? WATER : 0xF4FDFF), p.x, y + (boss.random.nextDouble() - 0.5) * 0.3, p.z, 0, w.x, 0.005, w.z, 2.1);
+                    l.sendParticles(new IGoByJake.forlornfossil.entity.Mote(k % 2 == 0 ? 0xF4FDFF : 0xBFEFFF, 3.2F, 2), p.x, y, p.z, 1, 0.04, 0.03, 0.04, 0);
+                    if (k % 3 == 0) for (int s = -1; s <= 1; s += 2) l.sendParticles(ParticleTypes.SPLASH, p.x + side.x * s * 0.5, y, p.z + side.z * s * 0.5, 2, 0.15, 0.05, 0.15, 0.2);
                 }
             }
             for (LivingEntity e : boss.challengers()) {

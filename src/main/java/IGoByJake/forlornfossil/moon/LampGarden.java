@@ -31,7 +31,7 @@ public final class LampGarden extends Arena {
 
     /** How far the rock reaches at this height: broad at the foot, narrow under the gallery. */
     public static double core(double y) {
-        return 4.4 - 1.7 * Math.pow(Math.max(0, Math.min(1, y / HIGH)), 0.8);
+        return 5 - 1.8 * Math.pow(Math.max(0, Math.min(1, y / HIGH)), 0.8);
     }
 
     /** Which step of a turn lies this way, 0 to 14, counted from the south and round to the east. */
@@ -47,7 +47,11 @@ public final class LampGarden extends Arena {
 
     private static BlockState rock(int x, int y, int z) {
         double seam = Math.abs(wave(x, y * 0.8, z, 4) - 0.25);
-        if (seam < 0.05 && y > 1) return Blocks.AMETHYST_BLOCK.defaultBlockState();
+        if (seam < 0.02 && y > 1) return Blocks.AMETHYST_BLOCK.defaultBlockState();
+        if (x * x + z * z < 64 && y > 0) {                          // a pale seam winds up the crag, twice round: seen from far off it is a lighthouse
+            double turn = Math.atan2(x, z) / (Math.PI * 2) + y / 10.5 + 0.12 * wave(x, y, z, 5);
+            if (turn - Math.floor(turn) < 0.3) return Blocks.CALCITE.defaultBlockState();
+        }
         return roll(x, y, z) < 22 ? other("ad_astra:moon_cobblestone", Blocks.COBBLESTONE) : other("ad_astra:moon_stone", Blocks.STONE);
     }
 
@@ -67,30 +71,30 @@ public final class LampGarden extends Arena {
         }
         if (r > 24.2) {                                            // the rim of the crater
             double rim = 6.5 + 3.5 * wave(x, 0, z, 5) + (r - 24) * 1.2;
-            return y < rim && !(z > 0 && Math.abs(x) < 3 && y < 5) ? rock(x, y, z) : lit(x, y, z, 7, 12);
+            return y < rim && !(z > 0 && Math.abs(x) < 3 && y < 5) ? rock(x, y, z) : lit(x, y, z, 6, 14);
         }
-        if (r > GALLERY + 1.5) return lit(x, y, z, 7, 12);
+        if (r > GALLERY + 1.5) return lit(x, y, z, 6, 14);
         int b = bearing(x, z), half = (int) Math.floor((Math.toDegrees(Math.atan2(x, z)) + 372) % 360 / 12) % 2;
         double in = core(y), edge = in + LEDGE;
         boolean gap = b >= 2 && b <= 5;                            // over the last steps the gallery is open
         if (y == HIGH) {
             if (r <= in + 0.2) return other("ad_astra:chiseled_moon_stone_bricks", Blocks.CHISELED_STONE_BRICKS);
-            return r <= GALLERY && !gap ? laid(x, y, z) : lit(x, y, z, 7, 12);
+            return r <= GALLERY && !gap ? laid(x, y, z) : lit(x, y, z, 6, 14);
         }
         if (y > HIGH) {
             if (x == 0 && z == 0 && y == HIGH + 1) return ForlornFossil.MOTH_LAMP.get().defaultBlockState();
             int up = y - HIGH;                                     // teeth of rock round the edge, leaning out: something to hold on to
-            boolean tooth = !gap && b % 3 == 1 && r > GALLERY - 1.6 + up * 0.35 && r <= GALLERY + 0.1 + up * 0.3;
-            return tooth && up <= 3 ? rock(x, y, z) : lit(x, y, z, 7, 12);
+            boolean tooth = !gap && b % 4 == 1 && r > GALLERY - 1.6 + up * 0.35 && r <= GALLERY + 0.1 + up * 0.3;
+            return tooth && up <= 1 + b % 2 + (b > 8 ? 1 : 0) ? rock(x, y, z) : lit(x, y, z, 6, 14);
         }
         for (int s = b; s < FLIGHT; s += TURN) {
             if (r <= in - 0.3 || r > edge) break;
             if (y == s) return half == 0 ? other("ad_astra:moon_stone_brick_slab", Blocks.STONE_BRICK_SLAB) : laid(x, y, z);       // half a block at a time: nobody has to jump
-            if (y > s && y <= s + 5) return lit(x, y, z, 7, 12);    // head room
+            if (y > s && y <= s + 5) return lit(x, y, z, 6, 14);    // head room
             if (y < s && y >= s - 2 - roll(x, 1, z) % 2 && r <= edge - (s - 1 - y) * 0.8) return rock(x, y, z);      // it hangs out over the drop
         }
         if (!gap && y > HIGH - 4 && r <= in + (y - HIGH + 4) * 0.75) return rock(x, y, z);         // what holds the gallery up
         double rough = in + 0.55 * wave(x * 1.4, y * 0.7, z * 1.4, 4);
-        return r <= rough ? rock(x, y, z) : lit(x, y, z, 7, 12);
+        return r <= rough ? rock(x, y, z) : lit(x, y, z, 6, 14);
     }
 }

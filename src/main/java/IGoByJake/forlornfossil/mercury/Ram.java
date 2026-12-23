@@ -141,7 +141,7 @@ public class Ram extends Paired {
 
     @Override
     protected double wakesAt() {
-        return 9;
+        return 15;
     }
 
     @Override

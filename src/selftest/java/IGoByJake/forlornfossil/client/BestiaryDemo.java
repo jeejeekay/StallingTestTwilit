@@ -52,6 +52,13 @@ final class BestiaryDemo {
         s.act("17_moonfall", 2, "moonfall", up, s.d(0, 0, 13), s.d(-10, 6, 18), s.d(0, 2, 12), 34, 9, 4);
         s.act("18_spiral", 2, "spiral", up, stair(s, 6), far, s.d(0, 7, 0), 26, 12, 5);
         s.act("18_clap", 1, "clap", up, s.d(0, 0, 13), s.d(-12, 6, 18), s.d(-3, 3, 10), 24, 8, 4);
+        s.then("18_lit_0", 20, p -> {
+            s.boss.endMove();
+            Vec3 at = s.d(-14, 6, -14);
+            s.boss.moveTo(at.x, at.y, at.z);
+            Demo.look(p, s.d(-4, 25, 8), s.d(0, 23, 0));
+        });
+        s.then("18_lit_1", 6, p -> MothLampBlock.light(p.level(), s.boss.lamp(), true));
         s.then("19_lamp_0", 90, p -> {
             s.boss.endMove();
             MothLampBlock.light(p.level(), s.boss.lamp(), true);

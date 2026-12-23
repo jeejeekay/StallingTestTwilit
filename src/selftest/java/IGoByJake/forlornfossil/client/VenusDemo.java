@@ -12,13 +12,13 @@ final class VenusDemo {
     static void halflife() {
         Stage<Halflife> s = new Stage<>("newt", VenusTest.H);
         s.open(s.d(0, 10, 20), s.d(-6, 3, 17), s.d(-3, 3, 6), 4);
-        s.act("10_walk", 0, "", null, s.d(0, 0, 8), s.d(-6, 5, 10), s.d(0, 1, 2), 30, 16, 4);
-        s.act("11_spit", 0, "spit", null, s.d(0, 0, 9), s.d(-7, 3, 8), s.d(0, 1, 3), 18, 9, 4);
-        s.act("12_snap", 0, "snap", null, s.d(0, 0, 6), s.d(-7, 3, 6), s.d(0, 1, 2), 12, 5, 6);
-        s.act("12_tongue", 0, "tongue", null, s.d(0, 0, 7), s.d(-7, 3, 6), s.d(0, 1, 3), 19, 3, 4);
-        s.act("13_tail", 0, "tail", null, s.d(3, 0, -2), s.d(-5, 6, 5), s.d(0, 0.8, -1), 14, 4, 4);
-        s.act("14_skitter", 0, "skitter", null, s.d(0, 0, 11), s.d(-9, 6, 12), s.d(0, 1, 9), 22, 7, 7);
-        s.act("16_pulse", 0, "pulse", null, s.d(0, 0, 9), s.d(-8, 6, 11), s.d(0, 1, 0), 26, 8, 3);
+        s.act("10_walk", 0, "", VenusDemo::down, s.d(0, 0, 8), s.d(-6, 5, 10), s.d(0, 1, 2), 30, 16, 4);
+        s.act("11_spit", 0, "spit", VenusDemo::down, s.d(0, 0, 9), s.d(-7, 3, 8), s.d(0, 1, 3), 18, 9, 4);
+        s.act("12_snap", 0, "snap", VenusDemo::down, s.d(0, 0, 6), s.d(-7, 3, 6), s.d(0, 1, 2), 12, 5, 6);
+        s.act("12_tongue", 0, "tongue", VenusDemo::down, s.d(0, 0, 7), s.d(-7, 3, 6), s.d(0, 1, 3), 19, 3, 4);
+        s.act("13_tail", 0, "tail", VenusDemo::down, s.d(3, 0, -2), s.d(-5, 6, 5), s.d(0, 0.8, -1), 14, 4, 4);
+        s.act("14_skitter", 0, "skitter", VenusDemo::down, s.d(0, 0, 11), s.d(-9, 6, 12), s.d(0, 1, 9), 22, 7, 7);
+        s.act("16_pulse", 0, "pulse", VenusDemo::down, s.d(0, 0, 9), s.d(-8, 6, 11), s.d(0, 1, 0), 26, 8, 3);
         s.then("17_up_0", 60, p -> {
             s.boss.endMove();
             s.bait.moveTo(s.d(0, 0, 5));
@@ -31,7 +31,7 @@ final class VenusDemo {
             Demo.look(p, s.d(-10, 5, 12), s.d(0, 6, 4));
         });
         for (int i = 1; i < 8; i++) s.then("18_drop_" + i, 7, p -> { });
-        s.act("19_drum", 0, "skitter", null, s.d(12, 0, 14), s.d(-3, 6, 13), s.d(5, 1, 6), 26, 7, 6);
+        s.act("19_drum", 0, "skitter", VenusDemo::down, s.d(12, 0, 14), s.d(-3, 6, 13), s.d(5, 1, 6), 26, 7, 6);
         s.then("19_spray_a", 60, p -> {
             s.boss.endMove();
             s.bait.moveTo(s.d(0, 0, 5));
@@ -57,6 +57,19 @@ final class VenusDemo {
             Demo.look(p, s.boss.position().add(-4, 3, 4), s.boss.position());
         });
         for (int i = 1; i < 3; i++) s.then("22_death_" + i, 24, p -> { });
+    }
+
+    /** Down with it, wherever it was. */
+    private static void down(Halflife h) {
+        try {
+            var m = Halflife.class.getDeclaredMethod("lets");
+            m.setAccessible(true);
+            m.invoke(h);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        IGoByJake.forlornfossil.Fight.set(Halflife.class, h, "high", false);
+        IGoByJake.forlornfossil.Fight.set(Halflife.class, h, "since", 0);
     }
 
     /** Off the floor with it, now. */
