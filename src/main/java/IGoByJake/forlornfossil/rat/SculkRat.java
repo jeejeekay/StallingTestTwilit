@@ -1,4 +1,4 @@
-package IGoByJake.forlornfossil.cairnfang;
+package IGoByJake.forlornfossil.rat;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -14,7 +14,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -27,20 +26,20 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * One wolf of the hide, shaken off. Dazed at first; then it hunts with the others, circling and taking turns to dart in;
- * and when it has had enough it runs back and climbs onto its old place. Killed, its ember goes to a cairn.
+ * One rat of the hide, shaken off. Dazed at first; then it hunts with the others, circling and taking turns to dart in;
+ * and when it has had enough it runs back and climbs onto its old place. Killed, its echo goes to a hoard.
  */
-public class Cairnling extends Monster {
+public class SculkRat extends Monster {
     public static final int DAZED = 0, CIRCLING = 1, DARTING = 2, RETURNING = 3;
-    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Cairnling.class, EntityDataSerializers.INT);
-    /** How long it stays off before it makes for the beast again. */
+    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(SculkRat.class, EntityDataSerializers.INT);
+    /** How long it stays off before it makes for the King again. */
     private static final int STAYS_OFF = 300;
     @Nullable
-    private Cairnfang boss;
+    private RatKing boss;
     private int seat = -1, since, off;
     private double angle;
 
-    public Cairnling(EntityType<? extends Cairnling> type, Level level) {
+    public SculkRat(EntityType<? extends SculkRat> type, Level level) {
         super(type, level);
         xpReward = 4;
         setMaxUpStep(1.1F);
@@ -48,10 +47,10 @@ public class Cairnling extends Monster {
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 16).add(Attributes.MOVEMENT_SPEED, 0.34).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 48);
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 14).add(Attributes.MOVEMENT_SPEED, 0.34).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 48);
     }
 
-    void belongs(Cairnfang boss, int seat) {
+    void belongs(RatKing boss, int seat) {
         this.boss = boss;
         this.seat = seat;
         setPersistenceRequired();
@@ -61,7 +60,7 @@ public class Cairnling extends Monster {
         return seat;
     }
 
-    public boolean isOf(Cairnfang b) {
+    public boolean isOf(RatKing b) {
         return boss == b;
     }
 
@@ -72,6 +71,12 @@ public class Cairnling extends Monster {
     void state(int s) {
         entityData.set(STATE, s);
         since = 0;
+    }
+
+    /** The fight is over; everyone goes home. */
+    void atPeace() {
+        setTarget(null);
+        state(RETURNING);
     }
 
     void dart() {
@@ -92,11 +97,11 @@ public class Cairnling extends Monster {
         since++;
         off++;
         if (boss == null && seat >= 0 && tickCount % 20 == 1) {               // after a reload: finds its beast again
-            List<Cairnfang> all = level().getEntitiesOfClass(Cairnfang.class, getBoundingBox().inflate(64));
+            List<RatKing> all = level().getEntitiesOfClass(RatKing.class, getBoundingBox().inflate(64));
             if (!all.isEmpty()) boss = all.get(0);
         }
         if (boss != null && boss.isRemoved()) boss = null;
-        LivingEntity prey = boss == null ? getTarget() : boss.dying() ? null : boss.nearest();       // when it falls they lose heart, and go with it
+        LivingEntity prey = boss == null ? getTarget() : boss.dying() || boss.friend() ? null : boss.nearest();       // when he falls they lose heart, and go with him
         switch (state()) {
             case DAZED -> {
                 if (since > 22) state(CIRCLING);
@@ -134,7 +139,7 @@ public class Cairnling extends Monster {
             setDeltaMovement(d.x * 0.5, 0.32, d.z * 0.5);
         }
         if (far < 1.7) {
-            if (doHurtTarget(prey)) prey.addEffect(new MobEffectInstance(MobEffects.WITHER, 40, 0), this);
+            if (doHurtTarget(prey)) prey.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0), this);
             state(CIRCLING);
             Vec3 d = position().subtract(prey.position()).multiply(1, 0, 1).normalize();
             setDeltaMovement(d.x * 0.45, 0.25, d.z * 0.45);
@@ -165,52 +170,44 @@ public class Cairnling extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide && (state() == RETURNING || random.nextInt(6) == 0)) level().addParticle(ParticleTypes.SOUL_FIRE_FLAME, getRandomX(0.4), getY() + 0.6, getRandomZ(0.4), 0, 0.01, 0);
+        if (level().isClientSide && (state() == RETURNING || random.nextInt(6) == 0)) level().addParticle(ParticleTypes.SCULK_CHARGE_POP, getRandomX(0.4), getY() + 0.6, getRandomZ(0.4), 0, 0.02, 0);
         if (level().isClientSide && state() == DAZED && tickCount % 6 == 0) level().addParticle(ParticleTypes.CRIT, getX(), getY() + 1.1, getZ(), Mth.sin(tickCount) * 0.1, 0.02, Mth.cos(tickCount) * 0.1);
     }
 
     @Override
     public boolean canAttack(LivingEntity e) {
-        return !(e instanceof Cairnfang) && !(e instanceof Cairnling) && super.canAttack(e);
+        return !(e instanceof RatKing) && !(e instanceof SculkRat) && super.canAttack(e);
     }
 
     @Override
     protected void pushEntities() {
     }
 
-    @Override
-    public boolean canBeAffected(MobEffectInstance effect) {
-        return effect.getEffect() != MobEffects.WITHER && super.canBeAffected(effect);
-    }
 
     @Override
     public boolean isAlliedTo(Entity e) {
-        return e instanceof Cairnfang || e instanceof Cairnling || super.isAlliedTo(e);
+        return e instanceof RatKing || e instanceof SculkRat || super.isAlliedTo(e);
     }
 
-    @Override
-    public MobType getMobType() {
-        return MobType.UNDEAD;
-    }
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.WOLF_GROWL;
+        return SoundEvents.RABBIT_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.WOLF_HURT;
+        return SoundEvents.RABBIT_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.WITHER_SKELETON_DEATH;
+        return SoundEvents.RABBIT_DEATH;
     }
 
     @Override
     public float getVoicePitch() {
-        return super.getVoicePitch() * 0.75F;
+        return super.getVoicePitch() * 0.6F;
     }
 
     @Override

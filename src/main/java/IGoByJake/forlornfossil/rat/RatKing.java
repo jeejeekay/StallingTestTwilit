@@ -1,16 +1,16 @@
-package IGoByJake.forlornfossil.cairnfang;
+package IGoByJake.forlornfossil.rat;
 
 import IGoByJake.forlornfossil.ForlornFossil;
-import IGoByJake.forlornfossil.block.CairnBlock;
+import IGoByJake.forlornfossil.block.HoardBlock;
+import IGoByJake.forlornfossil.body.Gait;
+import IGoByJake.forlornfossil.boss.BeastBoss;
 import IGoByJake.forlornfossil.boss.BossMove;
+import IGoByJake.forlornfossil.boss.BossPart;
 import IGoByJake.forlornfossil.boss.BossPhase;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -19,10 +19,15 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,13 +35,16 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.trading.Merchant;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.entity.PartEntity;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
@@ -47,61 +55,56 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Cairnfang: a dire wolf of withered bone with two stone swords for teeth, wearing twelve smaller wolves for a hide.
+ * The Sculk Rat King: a rat the size of a horse, crowned by the sculk that has grown through him, with twelve of his
+ * people riding on his back.
  * <p>
- * A blow lands on whoever is nearest on that side. While that place is taken, the wolf there takes it and in the end is
- * shaken off, a real {@link Cairnling}; only where the hide is gone does a blow reach the beast. Each part of the hide is
- * also what lets it do something ({@link Hide}), so stripping it changes how it fights. From the front its fangs turn
- * blows aside. The body is {@link Gait}, the poses {@link Stance}, the moves {@link FangMoves}.
+ * A blow lands on whoever is nearest on that side. While that place is taken, the rat there takes it and in the end is
+ * shaken off, a real {@link SculkRat}; only where the hide is bare does a blow reach the King. Each part of the hide is
+ * also what lets him do something ({@link Hide}). He hears rather than sees: whoever sneaks is where he last heard them.
+ * And he can be bought: a block of cheese ends the fight at once, and he keeps shop from then on.
  */
-public class Cairnfang extends PhasedBoss {
-    private static final EntityDataAccessor<Boolean> ASLEEP = SynchedEntityData.defineId(Cairnfang.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Integer> BOUND = SynchedEntityData.defineId(Cairnfang.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> FANGS = SynchedEntityData.defineId(Cairnfang.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(Cairnfang.class, EntityDataSerializers.VECTOR3);
-    public static final double ARENA = 19.5, WAKES_AT = 9;
-    /** What one wolf can take before it lets go. */
-    public static final float GRIP = 15;
-    public static final int LEFT_FANG = 1, RIGHT_FANG = 2;
+public class RatKing extends BeastBoss implements Merchant {
+    private static final EntityDataAccessor<Integer> BOUND = SynchedEntityData.defineId(RatKing.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> FRIEND = SynchedEntityData.defineId(RatKing.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Vector3f> AIM = SynchedEntityData.defineId(RatKing.class, EntityDataSerializers.VECTOR3);
+    public static final double ARENA = 19.5;
+    /** What one rat can take before it lets go. */
+    public static final float GRIP = 13;
 
-    public final Gait gait = new Gait();
-    private final BeastPart[] parts = {new BeastPart(this, 1.3F, 1.2F), new BeastPart(this, 1.9F, 2.0F), new BeastPart(this, 1.9F, 2.0F)};
     private final float[] grip = new float[Hide.SEATS];
-    /** Cairns with an ember in them, and whose it is. */
-    private final Map<BlockPos, Integer> embers = new LinkedHashMap<>();
-    private final Map<BlockPos, BlockState> changed = new LinkedHashMap<>();
-    private final List<BlockPos> cairns = new ArrayList<>();
-    private BlockPos home;
-    private int alone, pryWait;
-    private Vec3 slide = Vec3.ZERO, dash = Vec3.ZERO;
-    private double pace;
-    private float glance;
-    private boolean ran;
-    /** A move is carrying it through the air: nothing else shifts it. */
-    boolean held;
+    /** Hoards with an echo in them, and whose it is. */
+    private final Map<BlockPos, Integer> echoes = new LinkedHashMap<>();
+    private final List<BlockPos> hoards = new ArrayList<>();
+    private int pryWait;
+    /** Where he last heard someone. */
     @Nullable
-    Vec3 lookAt;
-    /** Damage and blows taken since the move under way began. */
-    float pain;
-    FangMoves moves;
+    private Vec3 heard;
+    /** The cheese he is on his way to. */
+    @Nullable
+    BlockPos cheese;
+    private Vec3 stroll = Vec3.ZERO;
+    private int strollFor;
+    @Nullable
+    private Player customer;
+    @Nullable
+    private MerchantOffers offers;
+    RatMoves moves;
 
-    public Cairnfang(EntityType<? extends Cairnfang> type, Level level) {
-        super(type, level);
-        setId(getId());
+    public RatKing(EntityType<? extends RatKing> type, Level level) {
+        super(type, level, Gait.Build.RAT);
         setMaxUpStep(1.6F);
         xpReward = 400;
         barColour(net.minecraft.world.BossEvent.BossBarColor.BLUE);
         Arrays.fill(grip, GRIP);
-        gait.landing = this::paw;
     }
 
     public static AttributeSupplier.Builder attributes() {
         return PhasedBoss.attributes().add(Attributes.MAX_HEALTH, 340).add(Attributes.ARMOR, 4);
     }
 
-    /** Puts it to sleep here, a heap of fur and stone. */
-    public static Cairnfang lay(ServerLevel level, BlockPos home) {
-        Cairnfang boss = ForlornFossil.CAIRNFANG.get().create(level);
+    /** Puts him to sleep here, in a heap with the others. */
+    public static RatKing lay(ServerLevelAccessor level, BlockPos home) {
+        RatKing boss = ForlornFossil.RAT_KING.get().create(level.getLevel());
         boss.home = home.immutable();
         boss.moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0, 0);
         boss.face(0);
@@ -109,11 +112,23 @@ public class Cairnfang extends PhasedBoss {
         return boss;
     }
 
-    // ------------------------------------------------------------------ what it is made of
+    // ------------------------------------------------------------------ what he is made of
+
+    @Override
+    protected BossPart[] createParts() {
+        return new BossPart[]{new BossPart(this, 1.2F, 1.1F), new BossPart(this, 1.8F, 1.8F), new BossPart(this, 1.9F, 1.9F)};
+    }
+
+    @Override
+    protected void placeParts(BossPart[] parts, Gait.Frame f) {
+        parts[0].middle(f.head.add(f.headWay.scale(0.5)));
+        parts[1].middle(f.chest.add(0, -0.2, 0));
+        parts[2].middle(f.hips.add(0, -0.2, 0));
+    }
 
     @Override
     protected List<BossPhase<?>> createPhases() {
-        moves = new FangMoves(this);
+        moves = new RatMoves(this);
         return List.of(new Stretch("hide", 0.66), new Stretch("pack", 0.33), new Stretch("bare", -1));
     }
 
@@ -122,11 +137,11 @@ public class Cairnfang extends PhasedBoss {
         return moves.all();
     }
 
-    private final class Stretch extends BossPhase<Cairnfang> {
+    private final class Stretch extends BossPhase<RatKing> {
         private final double until;
 
         Stretch(String id, double until) {
-            super(Cairnfang.this, id);
+            super(RatKing.this, id);
             this.until = until;
         }
 
@@ -137,175 +152,52 @@ public class Cairnfang extends PhasedBoss {
 
         @Override
         public void enter() {
-            if (!asleep() && !id.equals("hide")) startMove(moves.shed);
+            if (!asleep() && !friend() && !id.equals("hide")) startMove(moves.shed);
         }
 
         @Override
         public BossMove<?> choose() {
-            return asleep() ? null : moves.next();
+            return asleep() || friend() ? null : moves.next();
         }
 
-        /** Never stands still: goes round its prey at a lope, body along the circle, eyes on them. */
+        /** Never still in a fight: round his prey, body along the circle, ears on them. */
         @Override
         public void idle() {
-            LivingEntity e = nearest();
-            if (asleep() || e == null) return;
-            prowl(e.position(), 8.5, 0.2 + 0.045 * phaseIndex());
-        }
-    }
-
-    void prowl(Vec3 prey, double radius, double speed) {
-        Vec3 out = position().subtract(prey).multiply(1, 0, 1);
-        double far = out.length();
-        out = far < 0.1 ? forward() : out.scale(1 / far);
-        int way = tickCount / 160 % 2 == 0 ? 1 : -1;
-        double a = Math.atan2(out.z, out.x) + way * 0.75, r = Mth.clamp(far + (radius - far) * 0.6, 3, 18);
-        run(inside(prey.add(Math.cos(a) * r, 0, Math.sin(a) * r), 1.5), far > radius * 1.8 ? speed * 1.8 : speed, 7);
-        lookAt = prey;
-    }
-
-    // ------------------------------------------------------------------ ticking
-
-    @Override
-    protected void customServerAiStep() {
-        phase();                                                 // makes its moves, the first time
-        if (home == null) home = blockPosition();
-        if (pryWait > 0) pryWait--;
-        List<LivingEntity> near = challengers();
-        if (asleep()) {
-            showBar(false);
-            for (LivingEntity e : near) if (e.position().distanceToSqr(position()) < WAKES_AT * WAKES_AT) {
-                rouse();
-                break;
+            if (asleep() || dying()) return;
+            if (friend()) {
+                potter();
+                return;
             }
-        } else if (near.isEmpty() && !dying()) {
-            if (++alone > 200) settle();
-        } else alone = 0;
-        if (tickCount % 5 == 0) embers.keySet().removeIf(p -> !burning(p));           // someone put it out: that wolf stays dead
-        ran = held = false;
-        lookAt = null;
-        super.customServerAiStep();
-        if (isRemoved()) return;
-        float want = lookAt == null ? 0 : Mth.clamp(gap(lookAt), -85, 85);
-        glance += Mth.clamp((want - glance) * 0.28F, -11, 11);
-        yHeadRot = getYRot() + glance;
-        if (held) {
-            slide = dash = Vec3.ZERO;
-            return;
+            LivingEntity e = nearest();
+            if (e != null) prowl(prey(), 8, 0.21 + 0.045 * phaseIndex(), 7);
         }
-        if (!ran) {
-            pace *= 0.8;
-            slide = slide.scale(0.8);
-        }
-        Vec3 all = slide.add(dash);
-        dash = dash.scale(0.78);
-        Vec3 out = position().add(all).subtract(middle()).multiply(1, 0, 1);
-        double over = out.length() - ARENA;
-        if (over > 0) all = all.subtract(out.normalize().scale(Math.min(over, all.length())));
-        go(all);
+    }
+
+    // ------------------------------------------------------------------ what the base asks
+
+    @Override
+    protected double arena() {
+        return ARENA;
     }
 
     @Override
-    public void tick() {
-        super.tick();
-        if (isRemoved()) return;
-        BossMove<?> m = move();
-        int n = m == null ? 1 : m.length(stage());
-        Stance.cue(gait, m == null ? "" : m.id, stage().ordinal(), Math.min(stageTicks(), n), n, phaseIndex(), asleep(), fangs(), tickCount);
-        gait.tick(position(), getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), this::ground);
-        Gait.Frame f = gait.now;
-        parts[0].middle(f.head.add(f.headWay.scale(0.45)));
-        parts[1].middle(f.chest.add(0, -0.4, 0));
-        parts[2].middle(f.hips.add(0, -0.4, 0));
-        if (level().isClientSide && !asleep() && random.nextInt(4) == 0) level().addParticle(ParticleTypes.SOUL_FIRE_FLAME, f.back.x + (random.nextDouble() - 0.5) * 0.6, f.back.y - 0.3, f.back.z + (random.nextDouble() - 0.5) * 0.6, 0, 0.02, 0);
+    protected double wakesAt() {
+        return 9;
     }
 
-    double ground(double x, double z, double near) {
-        return ground(level(), x, z, near);
+    @Override
+    protected BossMove<?> waking() {
+        return cheese != null ? moves.sniff : moves.wake;
     }
 
-    static double ground(Level level, double x, double z, double near) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int y = Mth.floor(near + 1.4), low = Mth.floor(near) - 4; y >= low; y--) {
-            BlockState s = level.getBlockState(p.set(Mth.floor(x), y, Mth.floor(z)));
-            if (s.isAir()) continue;
-            VoxelShape shape = s.getCollisionShape(level, p);
-            if (!shape.isEmpty()) return y + shape.max(Direction.Axis.Y);
-        }
-        return near;
+    @Override
+    protected void pose(String move, int stage, double t, double n) {
+        RatPoses.cue(gait, move, stage, t, n, asleep(), friend(), side(), tickCount);
     }
 
-    private void paw(int leg, Vec3 at, double force) {
-        if (!level().isClientSide) return;
-        BlockState s = level().getBlockState(BlockPos.containing(at.x, at.y - 0.3, at.z));
-        if (!s.isAir()) for (int i = 0; i < 1 + (int) (force * 6); i++)
-            level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, s), at.x, at.y + 0.1, at.z, (random.nextDouble() - 0.5) * 0.3, 0.12, (random.nextDouble() - 0.5) * 0.3);
-        level().playLocalSound(at.x, at.y, at.z, SoundEvents.WOLF_STEP, getSoundSource(), 0.5F + (float) force * 0.9F, 0.45F + random.nextFloat() * 0.12F, false);
-    }
-
-    public void rouse() {
-        phase();                                                 // makes its moves, the first time
-        cairns.clear();
-        BlockPos c = BlockPos.containing(middle());
-        int r = (int) ARENA + 3;
-        for (BlockPos p : BlockPos.betweenClosed(c.offset(-r, -1, -r), c.offset(r, 4, r))) if (level().getBlockState(p).is(ForlornFossil.CAIRN.get())) cairns.add(p.immutable());
-        entityData.set(ASLEEP, false);
-        showBar(true);
-        showProgress();
-        startMove(moves.wake);
-    }
-
-    /** Everyone is gone: whole again, the den as it was, asleep. */
-    private void settle() {
-        alone = 0;
-        endMove();
-        kin().forEach(Entity::discard);
-        mend();
-        entityData.set(ASLEEP, true);
-        entityData.set(BOUND, Hide.ALL);
-        entityData.set(FANGS, LEFT_FANG | RIGHT_FANG);
-        Arrays.fill(grip, GRIP);
-        setHealth(getMaxHealth());
-        stopFlying();
-        Vec3 m = middle();
-        moveTo(m.x, m.y, m.z, getYRot(), 0);
-        setPhase(0);
-    }
-
-    // ------------------------------------------------------------------ moving
-
-    /**
-     * Runs toward a point. It gathers speed, cannot turn tightly at a gallop, and when the point is far round to the side
-     * it digs in and slides on the way it was going while the body comes about. Returns how far there is left.
-     */
-    double run(Vec3 to, double speed, double turn) {
-        ran = true;
-        float gap = Math.abs(gap(to));
-        double fast = Math.min(1, pace / 0.65);
-        turnTo(to, (float) (turn * (1 - 0.4 * fast)));
-        pace = Mth.lerp(speed > pace ? 0.1 : 0.16, pace, speed * (gap > 100 ? 0.3 : gap > 50 ? 0.65 : 1));
-        boolean skids = gap > 55 && slide.length() > 0.28;
-        slide = slide.lerp(forward().scale(pace), skids ? 0.1 : 0.3);
-        if (skids && tickCount % 2 == 0) burst(soil(), position().add(0, 0.1, 0), 8, 0.7, 0.1);
-        return to.subtract(position()).horizontalDistance();
-    }
-
-    void dash(Vec3 flat) {
-        dash = flat;
-    }
-
-    double pace() {
-        return pace;
-    }
-
-    void stopFlying() {
-        noPhysics = false;
-        setNoGravity(false);
-    }
-
-    /** How far it still has to turn to face this, in degrees; + is to its right. */
-    public float gap(Vec3 at) {
-        return Mth.wrapDegrees((float) (Mth.atan2(at.z - getZ(), at.x - getX()) * Mth.RAD_TO_DEG) - 90F - getYRot());
+    @Override
+    protected SoundEvent footfall() {
+        return SoundEvents.WOLF_STEP;
     }
 
     @Override
@@ -313,23 +205,72 @@ public class Cairnfang extends PhasedBoss {
         return 5;
     }
 
-    public Vec3 middle() {
-        return home == null ? position() : Vec3.atBottomCenterOf(home);
+    @Override
+    protected boolean peaceful() {
+        return friend();
     }
 
-    Vec3 inside(Vec3 at, double edge) {
-        Vec3 d = at.subtract(middle()).multiply(1, 0, 1);
-        if (d.length() > ARENA - edge) d = d.normalize().scale(ARENA - edge);
-        return new Vec3(middle().x + d.x, middle().y, middle().z + d.z);
+    @Override
+    protected void roused() {
+        findHoards();
+        if (friend()) showBar(false);
+    }
+
+    private void findHoards() {
+        hoards.clear();
+        BlockPos c = BlockPos.containing(middle());
+        int r = (int) ARENA + 3;
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-r, -1, -r), c.offset(r, 4, r))) if (level().getBlockState(p).is(ForlornFossil.RAT_HOARD.get())) hoards.add(p.immutable());
+    }
+
+    @Override
+    protected void settle() {
+        kin().forEach(Entity::discard);
+        for (BlockPos p : new ArrayList<>(echoes.keySet())) dark(p);
+        super.settle();
+    }
+
+    @Override
+    protected void settled() {
+        echoes.clear();
+        entityData.set(BOUND, Hide.ALL);
+        Arrays.fill(grip, GRIP);
+        heard = null;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        if (pryWait > 0) pryWait--;
+        if (tickCount % 5 == 0) echoes.keySet().removeIf(p -> !lit(p));              // someone put it out: that rat stays dead
+        LivingEntity e = asleep() ? null : nearest();
+        if (e != null && (heard == null || !quiet(e))) heard = e.position();
+        if (friend()) showBar(false);
+        super.customServerAiStep();
+    }
+
+    /** Sneaking, and not right under his nose. */
+    private boolean quiet(LivingEntity e) {
+        return e.isDiscrete() && e.distanceTo(this) > 4 && e.hurtTime == 0 && !e.swinging;
+    }
+
+    /** Where he thinks his prey is. */
+    Vec3 prey() {
+        LivingEntity e = nearest();
+        return heard != null ? heard : e == null ? position().add(forward().scale(5)) : e.position();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide || isRemoved() || asleep()) return;
+        Gait.Frame f = gait.now;
+        if (random.nextInt(5) == 0) level().addParticle(ParticleTypes.SCULK_CHARGE_POP, f.back.x + (random.nextDouble() - 0.5), f.back.y + 0.4, f.back.z + (random.nextDouble() - 0.5), 0, 0.03, 0);
+        if (friend() && move() == null && tickCount % 60 == 0) level().addParticle(ParticleTypes.HEART, f.head.x, f.head.y + 1.2, f.head.z, 0, 0.05, 0);
     }
 
     // ------------------------------------------------------------------ state
 
-    public boolean asleep() {
-        return entityData.get(ASLEEP);
-    }
-
-    /** A bit for every wolf still holding on. */
+    /** A bit for every rat still holding on. */
     public int bound() {
         return entityData.get(BOUND);
     }
@@ -342,10 +283,6 @@ public class Cairnfang extends PhasedBoss {
         return (bound() & part) != 0;
     }
 
-    public int fangs() {
-        return entityData.get(FANGS);
-    }
-
     public Vec3 aim() {
         return new Vec3(entityData.get(AIM));
     }
@@ -354,13 +291,148 @@ public class Cairnfang extends PhasedBoss {
         entityData.set(AIM, at.toVector3f());
     }
 
-    public int embers() {
-        return embers.size();
+    public int echoes() {
+        return echoes.size();
     }
 
-    /** Its guard is down: blows shake the hide twice as hard, and hurt half as much again where it is bare. */
+    /** He has had his cheese. */
+    public boolean friend() {
+        return entityData.get(FRIEND);
+    }
+
+    /** His guard is down: blows shake the hide twice as hard, and hurt half as much again where it is bare. */
     public boolean open() {
-        return doing("stagger") || doing("lodged") || doing("crosscut") && stage() == BossMove.Stage.RECOVER;
+        return doing("stagger") || doing("lodged") || (doing("crosscut") || doing("scream")) && stage() == BossMove.Stage.RECOVER;
+    }
+
+    // ------------------------------------------------------------------ cheese
+
+    /** Someone has put cheese down here. Whatever was going on, it is over. */
+    public void offer(BlockPos at) {
+        if (dying() || friend() || Vec3.atCenterOf(at).subtract(middle()).horizontalDistance() > ARENA + 6) return;
+        phase();
+        cheese = at.immutable();
+        entityData.set(FRIEND, true);
+        setHealth(getMaxHealth());
+        setTarget(null);
+        if (asleep()) rouse();
+        else {
+            if (hoards.isEmpty()) findHoards();
+            startMove(moves.sniff);
+        }
+        showBar(false);
+        kin().forEach(SculkRat::atPeace);
+    }
+
+    /** Is the cheese still there? If not, is there more? */
+    boolean cheeseWaits() {
+        if (cheese != null && level().getBlockState(cheese).is(ForlornFossil.RAT_KING_CHEESE)) return true;
+        cheese = null;
+        BlockPos c = blockPosition();
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-10, -2, -10), c.offset(10, 3, 10))) if (level().getBlockState(p).is(ForlornFossil.RAT_KING_CHEESE)) {
+            cheese = p.immutable();
+            return true;
+        }
+        return false;
+    }
+
+    /** The last bite. The hide comes home and the room is put right. */
+    void eaten() {
+        if (cheese != null && level().getBlockState(cheese).is(ForlornFossil.RAT_KING_CHEESE)) level().destroyBlock(cheese, false);
+        cheese = null;
+        for (BlockPos p : new ArrayList<>(echoes.keySet())) dark(p);
+        echoes.clear();
+        mess.restore(level());
+        kin().forEach(Entity::discard);
+        entityData.set(BOUND, Hide.ALL);
+        Arrays.fill(grip, GRIP);
+        setPhase(0);
+        if (!(level() instanceof ServerLevel l)) return;
+        l.sendParticles(ParticleTypes.HEART, getX(), getY() + 2.4, getZ(), 14, 1.2, 0.5, 1.2, 0);
+        for (LivingEntity e : challengers()) if (e instanceof net.minecraft.server.level.ServerPlayer p) ForlornFossil.award(p, "cheese");
+    }
+
+    /** At home and at peace: a few steps, a sit down, a look at whoever is there. */
+    private void potter() {
+        if (tickCount % 40 == 0 && cheeseWaits()) {                                  // there is always room for more
+            startMove(moves.sniff);
+            return;
+        }
+        Player near = level().getNearestPlayer(this, 9);
+        if (near != null) lookAt = near.getEyePosition();
+        if (customer != null) return;
+        if (--strollFor < -120 - random.nextInt(160)) {
+            stroll = inside(middle().add((random.nextDouble() - 0.5) * 14, 0, (random.nextDouble() - 0.5) * 14), 4);
+            strollFor = 140;
+        }
+        if (strollFor > 0 && run(stroll, 0.11, 4) < 1.6) strollFor = 0;
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!friend() || asleep() || move() != null || hand != InteractionHand.MAIN_HAND) return super.mobInteract(player, hand);
+        if (!level().isClientSide && customer == null && !getOffers().isEmpty()) {
+            setTradingPlayer(player);
+            openTradingScreen(player, getDisplayName(), 1);
+            say(SoundEvents.RABBIT_AMBIENT, 2F, 0.4F);
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    @Override
+    public void setTradingPlayer(@Nullable Player player) {
+        customer = player;
+    }
+
+    @Nullable
+    @Override
+    public Player getTradingPlayer() {
+        return customer;
+    }
+
+    @Override
+    public MerchantOffers getOffers() {
+        if (offers == null) offers = RatTrades.offers();
+        return offers;
+    }
+
+    @Override
+    public void overrideOffers(MerchantOffers to) {
+    }
+
+    @Override
+    public void notifyTrade(MerchantOffer offer) {
+        offer.increaseUses();
+        say(SoundEvents.RABBIT_AMBIENT, 2F, 0.5F);
+        if (level() instanceof ServerLevel l) l.sendParticles(ParticleTypes.HAPPY_VILLAGER, gait.now.head.x, gait.now.head.y + 0.6, gait.now.head.z, 6, 0.4, 0.3, 0.4, 0);
+    }
+
+    @Override
+    public void notifyTradeUpdated(ItemStack stack) {
+    }
+
+    @Override
+    public int getVillagerXp() {
+        return 0;
+    }
+
+    @Override
+    public void overrideXp(int xp) {
+    }
+
+    @Override
+    public boolean showProgressBar() {
+        return false;
+    }
+
+    @Override
+    public SoundEvent getNotifyTradeSound() {
+        return SoundEvents.RABBIT_AMBIENT;
+    }
+
+    @Override
+    public boolean isClientSide() {
+        return level().isClientSide;
     }
 
     // ------------------------------------------------------------------ the hide
@@ -369,24 +441,24 @@ public class Cairnfang extends PhasedBoss {
         return gait.ready() && seat >= 0 ? Hide.seat(gait.now, seat).at() : position();
     }
 
-    List<Cairnling> kin() {
-        return level().getEntitiesOfClass(Cairnling.class, AABB.ofSize(middle(), 90, 40, 90), k -> k.isAlive() && k.isOf(this));
+    List<SculkRat> kin() {
+        return level().getEntitiesOfClass(SculkRat.class, AABB.ofSize(middle(), 90, 40, 90), k -> k.isAlive() && k.isOf(this));
     }
 
-    /** Whether a loose wolf may climb back on now. */
+    /** Whether a loose rat may climb back on now. */
     boolean takesBack() {
-        return !asleep() && !dying() && !open() && !(doing("scatter") && stage() != BossMove.Stage.RECOVER) && !doing("shed") && !doing("leap") && !doing("charge");
+        return friend() || !asleep() && !dying() && !open() && !(doing("scatter") && stage() != BossMove.Stage.RECOVER) && !doing("shed") && !doing("leap") && !doing("charge");
     }
 
-    void take(Cairnling k) {
+    void take(SculkRat k) {
         if ((bound() >> k.seat() & 1) == 1) {
             k.discard();
             return;
         }
         entityData.set(BOUND, bound() | 1 << k.seat());
         grip[k.seat()] = GRIP * Mth.clamp(k.getHealth() / k.getMaxHealth(), 0.4F, 1);
-        soul(k.position().add(0, 0.6, 0), 8, 0.3, 0.6);
-        say(SoundEvents.WOLF_SHAKE, 1.2F, 0.7F);
+        echo(k.position().add(0, 0.5, 0), 8, 0.3, 0.6);
+        say(SoundEvents.RABBIT_JUMP, 1.4F, 0.6F);
         k.discard();
     }
 
@@ -396,18 +468,18 @@ public class Cairnfang extends PhasedBoss {
         entityData.set(BOUND, bound() & ~(1 << seat));
         grip[seat] = GRIP;
         Hide.Seat s = Hide.seat(gait.now, seat);
-        Cairnling k = ForlornFossil.CAIRNLING.get().create(server);
+        SculkRat k = ForlornFossil.SCULK_RAT.get().create(server);
         k.belongs(this, seat);
         Vec3 at = s.at().add(s.out().scale(0.5));
         k.moveTo(at.x, Math.max(at.y - 0.4, getY() + 0.1), at.z, (float) Gait.yawOf(s.way()), 0);
         k.setDeltaMovement(s.out().x * force, 0.28 + 0.1 * force, s.out().z * force);
         server.addFreshEntity(k);
-        burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACK_WOOL.defaultBlockState()), at, 16, 0.3, 0.1);
-        soul(at, 6, 0.4, 0.5);
-        say(SoundEvents.WOLF_WHINE, 1.4F, 0.6F);
+        burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()), at, 16, 0.3, 0.1);
+        echo(at, 6, 0.4, 0.5);
+        say(SoundEvents.RABBIT_HURT, 1.6F, 0.7F);
     }
 
-    /** The wolves still on, nearest this point first. */
+    /** The rats still on, nearest this point first. */
     private List<Integer> nearestTo(Vec3 from) {
         List<Integer> all = new ArrayList<>();
         for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 1) all.add(i);
@@ -420,72 +492,72 @@ public class Cairnfang extends PhasedBoss {
         for (int i = 0; i < Math.min(count, all.size()); i++) loosen(all.get(i), force);
     }
 
-    /** The place on its body a blow from here would land. */
+    /** The place on his body a blow from here would land. */
     public int seatFacing(Vec3 from) {
         int best = 0;
         for (int i = 1; i < Hide.SEATS; i++) if (seatAt(i).distanceToSqr(from) < seatAt(best).distanceToSqr(from)) best = i;
         return best;
     }
 
-    /** One of its wolves was killed: the ember goes to the nearest cairn that has none. */
-    void lost(Cairnling k) {
+    /** One of his rats was killed: its echo goes to the nearest hoard that has none. */
+    void lost(SculkRat k) {
+        if (friend() || k.seat() < 0) return;
         BlockPos best = null;
-        for (BlockPos p : cairns) {
-            BlockState s = level().getBlockState(p);
-            if (!s.is(ForlornFossil.CAIRN.get()) || embers.containsKey(p)) continue;
+        for (BlockPos p : hoards) {
+            if (!level().getBlockState(p).is(ForlornFossil.RAT_HOARD.get()) || echoes.containsKey(p)) continue;
             if (best == null || p.distToCenterSqr(k.position()) < best.distToCenterSqr(k.position())) best = p;
         }
-        if (best == null || k.seat() < 0) return;
-        embers.put(best, k.seat());
-        level().setBlockAndUpdate(best, level().getBlockState(best).setValue(CairnBlock.EMBER, true));
-        Vec3 from = k.position().add(0, 0.6, 0), way = Vec3.atCenterOf(best).subtract(from);
-        for (int i = 0; i < 14; i++) burst(ParticleTypes.SOUL_FIRE_FLAME, from.add(way.scale(i / 13.0)).add(0, Math.sin(i / 13.0 * Math.PI) * 1.5, 0), 2, 0.05, 0.01);
-        level().playSound(null, best, SoundEvents.SOUL_ESCAPE, getSoundSource(), 2.5F, 0.6F);
+        if (best == null) return;
+        echoes.put(best, k.seat());
+        level().setBlockAndUpdate(best, level().getBlockState(best).setValue(HoardBlock.ECHO, true));
+        Vec3 from = k.position().add(0, 0.5, 0), way = Vec3.atCenterOf(best).subtract(from);
+        for (int i = 0; i < 14; i++) burst(ParticleTypes.SCULK_SOUL, from.add(way.scale(i / 13.0)).add(0, Math.sin(i / 13.0 * Math.PI) * 1.5, 0), 2, 0.05, 0.01);
+        level().playSound(null, best, SoundEvents.SCULK_CATALYST_BLOOM, getSoundSource(), 3F, 0.7F);
     }
 
-    private boolean burning(BlockPos p) {
+    private boolean lit(BlockPos p) {
         BlockState s = level().getBlockState(p);
-        return s.is(ForlornFossil.CAIRN.get()) && s.getValue(CairnBlock.EMBER);
+        return s.is(ForlornFossil.RAT_HOARD.get()) && s.getValue(HoardBlock.ECHO);
     }
 
-    /** Calls every ember's wolf up out of its cairn. */
+    /** Calls every echo's rat up out of its hoard. */
     int raise() {
         int n = 0;
-        for (Map.Entry<BlockPos, Integer> e : new ArrayList<>(embers.entrySet())) {
-            if (!burning(e.getKey()) || !(level() instanceof ServerLevel server)) continue;
-            Cairnling k = ForlornFossil.CAIRNLING.get().create(server);
+        for (Map.Entry<BlockPos, Integer> e : new ArrayList<>(echoes.entrySet())) {
+            if (!lit(e.getKey()) || !(level() instanceof ServerLevel server)) continue;
+            SculkRat k = ForlornFossil.SCULK_RAT.get().create(server);
             k.belongs(this, e.getValue());
             Vec3 in = middle().subtract(Vec3.atCenterOf(e.getKey())).multiply(1, 0, 1).normalize();
             Vec3 at = Vec3.atBottomCenterOf(e.getKey()).add(in.scale(2.2));
             k.moveTo(at.x, ground(at.x, at.z, getY()), at.z, (float) Gait.yawOf(in), 0);
             server.addFreshEntity(k);
             burst(soil(), at, 30, 0.5, 0.15);
-            soul(at.add(0, 0.5, 0), 12, 0.4, 1);
+            echo(at.add(0, 0.5, 0), 12, 0.4, 1);
             dark(e.getKey());
             n++;
         }
         return n;
     }
 
-    /** Puts a cairn's ember out from its own side. */
+    /** Takes the echo out of a hoard. */
     void dark(BlockPos p) {
-        embers.remove(p);
-        if (burning(p)) level().setBlockAndUpdate(p, level().getBlockState(p).setValue(CairnBlock.EMBER, false));
+        echoes.remove(p);
+        if (lit(p)) level().setBlockAndUpdate(p, level().getBlockState(p).setValue(HoardBlock.ECHO, false));
     }
 
     @Nullable
-    BlockPos nearestEmber() {
+    BlockPos nearestEcho() {
         BlockPos best = null;
-        for (BlockPos p : embers.keySet()) if (burning(p) && (best == null || p.distToCenterSqr(position()) < best.distToCenterSqr(position()))) best = p;
+        for (BlockPos p : echoes.keySet()) if (lit(p) && (best == null || p.distToCenterSqr(position()) < best.distToCenterSqr(position()))) best = p;
         return best;
     }
 
-    /** Eats what is in this cairn: up to this many bare places are covered again. */
+    /** Eats what is in this hoard: up to this many bare places are covered again. */
     void feast(BlockPos p, int count) {
         dark(p);
         for (int i = 0; i < Hide.SEATS && count > 0; i++) {
             int seat = i;
-            if ((bound() >> i & 1) == 1 || kin().stream().anyMatch(k -> k.seat() == seat) || embers.containsValue(i)) continue;
+            if ((bound() >> i & 1) == 1 || kin().stream().anyMatch(k -> k.seat() == seat) || echoes.containsValue(i)) continue;
             entityData.set(BOUND, bound() | 1 << i);
             grip[i] = GRIP;
             count--;
@@ -494,77 +566,45 @@ public class Cairnfang extends PhasedBoss {
         showProgress();
     }
 
-    /** The standing cairn it would run into, if any. */
+    /** The standing hoard he would run into, if any. */
     @Nullable
-    BlockPos cairnAhead(double reach) {
+    BlockPos hoardAhead(double reach) {
         Vec3 nose = gait.now.head.add(forward().scale(0.6));
-        for (BlockPos p : cairns) if (level().getBlockState(p).is(ForlornFossil.CAIRN.get()) && Vec3.atCenterOf(p).subtract(nose).horizontalDistance() < reach && Math.abs(gap(Vec3.atCenterOf(p))) < 60) return p;
+        for (BlockPos p : hoards) if (level().getBlockState(p).is(ForlornFossil.RAT_HOARD.get()) && Vec3.atCenterOf(p).subtract(nose).horizontalDistance() < reach && Math.abs(gap(Vec3.atCenterOf(p))) < 60) return p;
         return null;
     }
 
-    /** Comes down on whatever cairn is under it. */
+    /** Comes down on whatever hoard is under him. */
     void crush() {
-        for (BlockPos p : new ArrayList<>(cairns)) if (level().getBlockState(p).is(ForlornFossil.CAIRN.get()) && Vec3.atCenterOf(p).subtract(position()).horizontalDistance() < 2.7) smash(p);
+        for (BlockPos p : new ArrayList<>(hoards)) if (level().getBlockState(p).is(ForlornFossil.RAT_HOARD.get()) && Vec3.atCenterOf(p).subtract(position()).horizontalDistance() < 2.7) smash(p);
     }
 
-    /** Runs a cairn down: stones everywhere, and whatever burned in it is gone. */
-    void smash(BlockPos cairn) {
-        embers.remove(cairn);
-        for (BlockPos p : BlockPos.betweenClosed(cairn.offset(-2, -2, -2), cairn.offset(2, 2, 2))) {
-            BlockState s = level().getBlockState(p);
-            if (p.getY() < middle().y || !s.is(ForlornFossil.CAIRNFANG_BREAKS)) continue;
-            changed.putIfAbsent(p.immutable(), s.is(ForlornFossil.CAIRN.get()) ? s.setValue(CairnBlock.EMBER, false) : s);
-            level().setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+    /** Runs a hoard down: rubbish everywhere, and whatever echoed in it is gone. */
+    void smash(BlockPos hoard) {
+        dark(hoard);
+        for (BlockPos p : BlockPos.betweenClosed(hoard.offset(-2, -2, -2), hoard.offset(2, 2, 2))) {
+            if (p.getY() >= middle().y && level().getBlockState(p).is(ForlornFossil.RAT_KING_BREAKS)) mess.set(level(), p.immutable(), Blocks.AIR.defaultBlockState());
         }
-        burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLESTONE.defaultBlockState()), Vec3.atCenterOf(cairn), 140, 1.1, 0.35);
+        burst(new BlockParticleOption(ParticleTypes.BLOCK, ForlornFossil.RAT_HOARD.get().defaultBlockState()), Vec3.atCenterOf(hoard), 140, 1.1, 0.35);
         say(SoundEvents.GENERIC_EXPLODE, 1.6F, 0.8F);
-        say(SoundEvents.DEEPSLATE_BREAK, 3F, 0.5F);
+        say(SoundEvents.SCULK_BLOCK_BREAK, 3F, 0.5F);
         shake(true);
     }
 
-    private void mend() {
-        for (BlockPos p : new ArrayList<>(embers.keySet())) dark(p);
-        embers.clear();
-        changed.forEach((p, s) -> {
-            if (level().isLoaded(p)) level().setBlockAndUpdate(p, s);
-        });
-        changed.clear();
-    }
-
-    // ------------------------------------------------------------------ fangs
-
-    /** Lets go of one fang (it is in the air now), and says from where. */
-    Vec3 dropFang(int bit) {
-        entityData.set(FANGS, fangs() & ~bit);
-        return gait.now.head.add(gait.now.headWay.scale(0.8));
-    }
-
-    void fangBack(int bit) {
-        if (!asleep()) entityData.set(FANGS, fangs() | bit);
-    }
-
-    void fangBroken(int bit) {
-        burst(ParticleTypes.CRIT, gait.now.head, 30, 0.6, 0.3);
-        loosenNear(gait.now.head, 2, 0.5);
-        if (!dying()) startMove(moves.stagger);
-    }
-
-    /** A blow from here meets stone: the fangs cover what is in front of its face, each its own side. */
-    boolean parries(Vec3 from) {
-        if (fangs() == 0 || open() || doing("howl") || doing("shed") || doing("wake") || doing("gnaw") || doing("hurl")) return false;
-        float side = Mth.wrapDegrees(gap(from) - glance);
-        if (Math.abs(side) > 42) return false;
-        return fangs() == 3 || Math.abs(side) < 8 || (fangs() == RIGHT_FANG) == side > 0;
-    }
-
     // ------------------------------------------------------------------ being hurt
+
+    /** A blow from here meets his teeth: they cover what is in front of his face. */
+    boolean parries(Vec3 from) {
+        if (open() || doing("shriek") || doing("scream") || doing("shed") || doing("wake") || doing("gnaw")) return false;
+        return Math.abs(Mth.wrapDegrees(gap(from) - glance())) < 40;
+    }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
         if (level().isClientSide) return false;
-        if (dying()) return super.hurt(source, amount);                               // only its own end gets through
-        if (source.getEntity() instanceof Cairnling || source.getEntity() == this) return false;
+        if (dying()) return super.hurt(source, amount);                               // only his own end gets through
+        if (friend() || source.getEntity() instanceof SculkRat || source.getEntity() == this) return false;
         if (asleep()) {
             if (source.getEntity() != null) rouse();
             return false;
@@ -572,11 +612,12 @@ public class Cairnfang extends PhasedBoss {
         if (doing("shed")) return false;                                              // nobody skips a third of it
         Entity by = source.getDirectEntity();
         Vec3 from = by instanceof Projectile ? by.position() : source.getSourcePosition();
+        if (source.getEntity() instanceof LivingEntity l) heard = l.position();       // that was plain enough
         if (from == null) return wounded(source, amount);
         if (!(by instanceof Projectile)) from = from.add(0, 1.2, 0);
         if (parries(from)) {
-            say(SoundEvents.ANVIL_LAND, 1F, 1.4F);
-            burst(ParticleTypes.CRIT, gait.now.head.add(gait.now.headWay.scale(0.9)), 8, 0.3, 0.3);
+            say(SoundEvents.ANVIL_LAND, 1F, 1.5F);
+            burst(ParticleTypes.CRIT, gait.now.head.add(gait.now.headWay.scale(1.2)), 8, 0.3, 0.3);
             return false;
         }
         int seat = seatFacing(from);
@@ -588,8 +629,8 @@ public class Cairnfang extends PhasedBoss {
         for (int i : nearestTo(from)) {                                               // what one cannot hold goes on to the next
             float had = grip[i];
             grip[i] -= left;
-            say(SoundEvents.WOLF_HURT, 1.2F, 0.55F);
-            burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACK_WOOL.defaultBlockState()), seatAt(i), 8, 0.25, 0.05);
+            say(SoundEvents.RABBIT_HURT, 1.2F, 0.8F);
+            burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()), seatAt(i), 8, 0.25, 0.05);
             if (grip[i] > 0) break;
             loosen(i, 0.45);
             left = (left - had) * 0.6F;
@@ -601,22 +642,9 @@ public class Cairnfang extends PhasedBoss {
     private boolean wounded(DamageSource source, float amount) {
         if (!super.hurt(source, amount)) return false;
         pain += amount;
-        say(SoundEvents.WITHER_SKELETON_HURT, 1.6F, 0.6F);
-        soul(gait.now.back, 5, 0.3, 0.5);
+        say(SoundEvents.WARDEN_HURT, 1.6F, 1.4F);
+        echo(gait.now.back, 5, 0.3, 0.5);
         return true;
-    }
-
-
-    @Override
-    protected boolean sheltered() {
-        return asleep();
-    }
-
-    @Override
-    public boolean touches(AABB box) {
-        if (super.touches(box)) return true;
-        for (BeastPart p : parts) if (p.getBoundingBox().intersects(box)) return true;
-        return false;
     }
 
     @Override
@@ -626,114 +654,62 @@ public class Cairnfang extends PhasedBoss {
     }
 
     void end() {
-        for (Cairnling k : kin()) k.kill();
-        mend();
+        for (SculkRat k : kin()) k.kill();
+        for (BlockPos p : new ArrayList<>(echoes.keySet())) dark(p);
+        mess.restore(level());
         finish();
-    }
-
-    @Override
-    public List<LivingEntity> challengers() {
-        Vec3 c = middle();
-        List<LivingEntity> all = new ArrayList<>();
-        for (Player p : level().players()) if (p.isAlive() && !p.isSpectator() && p.position().distanceToSqr(c) < (ARENA + 14) * (ARENA + 14)) all.add(p);
-        LivingEntity target = getTarget();
-        if (target != null && target.isAlive() && !target.isRemoved() && !all.contains(target)) all.add(target);
-        return all;
     }
 
     // ------------------------------------------------------------------ effects
 
-    ParticleOptions soil() {
-        return new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SOUL_SOIL.defaultBlockState());
+    /** Darts of echo light in a ring; lift is how much of it goes up. */
+    void echo(Vec3 at, int count, double speed, double lift) {
+        darts(ForlornFossil.SOUL_STREAK.get(), at, count, speed, lift);
     }
 
-    /** Darts of soul fire in a ring; lift is how much of it goes up. */
-    void soul(Vec3 at, int count, double speed, double lift) {
-        if (!(level() instanceof ServerLevel l)) return;
-        for (int i = 0; i < count; i++) {
-            double a = Math.PI * 2 * (i + random.nextDouble() * 0.7) / count;
-            l.sendParticles(ForlornFossil.SOUL_STREAK.get(), at.x, at.y, at.z, 0, Math.cos(a), lift * (0.3 + random.nextDouble()), Math.sin(a), speed * (0.7 + random.nextDouble() * 0.6));
-        }
-    }
-
-    void howl(float pitch) {
-        say(SoundEvents.WOLF_HOWL, 4F, 0.5F * pitch);
-        say(SoundEvents.WITHER_AMBIENT, 2F, 0.5F * pitch);
+    /** Everyone near goes half blind with it. */
+    void shriek(float pitch, double reach) {
+        say(SoundEvents.SCULK_SHRIEKER_SHRIEK, 4F, 0.7F * pitch);
+        say(SoundEvents.WARDEN_ROAR, 1.6F, 1.6F * pitch);
         shake(true);
+        for (LivingEntity e : challengers()) if (e.distanceTo(this) < reach) e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 120, 0, false, false), this);
     }
 
     // ------------------------------------------------------------------ entity plumbing
 
     @Override
-    public boolean isMultipartEntity() {
-        return true;
-    }
-
-    @Override
-    public PartEntity<?>[] getParts() {
-        return parts;
-    }
-
-    @Override
-    public void setId(int id) {
-        super.setId(id);
-        if (parts != null) for (int i = 0; i < parts.length; i++) if (parts[i] != null) parts[i].setId(id + i + 1);
-    }
-
-    @Override
-    public boolean isInWall() {
-        return false;
-    }
-
-    @Override
-    public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(6);
-    }
-
-    @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(ASLEEP, true);
         entityData.define(BOUND, Hide.ALL);
-        entityData.define(FANGS, LEFT_FANG | RIGHT_FANG);
+        entityData.define(FRIEND, false);
         entityData.define(AIM, new Vector3f());
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        if (home != null) tag.put("Home", NbtUtils.writeBlockPos(home));
-        tag.putBoolean("Asleep", asleep());
         tag.putInt("Bound", bound());
-        ListTag lit = new ListTag(), was = new ListTag();
-        embers.forEach((p, seat) -> {
+        tag.putBoolean("Friend", friend());
+        ListTag lit = new ListTag(), all = new ListTag();
+        echoes.forEach((p, seat) -> {
             CompoundTag t = new CompoundTag();
             t.putLong("P", p.asLong());
             t.putInt("Seat", seat);
             lit.add(t);
         });
-        changed.forEach((p, s) -> {
-            CompoundTag t = new CompoundTag();
-            t.putLong("P", p.asLong());
-            t.put("S", NbtUtils.writeBlockState(s));
-            was.add(t);
-        });
-        tag.put("Embers", lit);
-        tag.put("Changed", was);
-        ListTag stones = new ListTag();
-        cairns.forEach(p -> stones.add(NbtUtils.writeBlockPos(p)));
-        tag.put("Cairns", stones);
+        tag.put("Echoes", lit);
+        hoards.forEach(p -> all.add(NbtUtils.writeBlockPos(p)));
+        tag.put("Hoards", all);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("Home")) home = NbtUtils.readBlockPos(tag.getCompound("Home"));
-        entityData.set(ASLEEP, !tag.contains("Asleep") || tag.getBoolean("Asleep"));
         if (tag.contains("Bound")) entityData.set(BOUND, tag.getInt("Bound"));
-        for (Tag t : tag.getList("Embers", Tag.TAG_COMPOUND)) embers.put(BlockPos.of(((CompoundTag) t).getLong("P")), ((CompoundTag) t).getInt("Seat"));
-        for (Tag t : tag.getList("Changed", Tag.TAG_COMPOUND)) changed.put(BlockPos.of(((CompoundTag) t).getLong("P")), NbtUtils.readBlockState(level().holderLookup(Registries.BLOCK), ((CompoundTag) t).getCompound("S")));
-        for (Tag t : tag.getList("Cairns", Tag.TAG_COMPOUND)) cairns.add(NbtUtils.readBlockPos((CompoundTag) t));
-        stopFlying();
+        entityData.set(FRIEND, tag.getBoolean("Friend"));
+        echoes.clear();
+        hoards.clear();
+        for (Tag t : tag.getList("Echoes", Tag.TAG_COMPOUND)) echoes.put(BlockPos.of(((CompoundTag) t).getLong("P")), ((CompoundTag) t).getInt("Seat"));
+        for (Tag t : tag.getList("Hoards", Tag.TAG_COMPOUND)) hoards.add(NbtUtils.readBlockPos((CompoundTag) t));
     }
 }

@@ -1,14 +1,16 @@
-package IGoByJake.forlornfossil.cairnfang;
+package IGoByJake.forlornfossil.rat;
+
+import IGoByJake.forlornfossil.body.Gait;
 
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Where the twelve wolves of its hide hold on, and what each part of the hide is good for. While a part has anyone left
- * in it the beast can do what that part does; when it is stripped the beast has to fight another way.
+ * Where the twelve rats of his hide hold on, and what each part of the hide is good for. While a part has anyone left
+ * in it he can do what that part does; when it is stripped he has to fight another way.
  */
 public final class Hide {
     public static final int SEATS = 12, ALL = (1 << SEATS) - 1;
-    /** Shoulders: the battering charge. Ribs: snapping at whoever stands beside it. Haunches: the long leap. Mane: the howl. */
+    /** Shoulders: the battering charge. Ribs: snapping at whoever stands beside it. Haunches: the long leap. Mane: the shriek. */
     public static final int MANE = bits(0, 3), SHOULDERS = bits(1, 2), LEFT = bits(4, 7), RIGHT = bits(5, 8), HAUNCHES = bits(9, 10, 11);
 
     /** part of the body (0 neck, 1 chest, 2 back, 3 hips), left, up, forward, degrees turned out from the spine */
@@ -17,7 +19,7 @@ public final class Hide {
             {1, 0.6, -0.28, -0.75, 10}, {1, -0.6, -0.28, -0.75, -10}, {2, 0, 0.55, -0.2, 0}, {2, 0.55, -0.12, -0.45, -8},
             {2, -0.55, -0.12, -0.45, 8}, {3, 0.55, 0.05, -0.1, 14}, {3, -0.55, 0.05, -0.1, -14}, {3, 0, 0.5, -0.25, 0}};
 
-    /** One seat at one moment: where, the way the wolf's nose points, and which way is out from the beast. */
+    /** One seat at one moment: where, the way the rat's nose points, and which way is out from him. */
     public record Seat(Vec3 at, Vec3 way, Vec3 out) {
     }
 
