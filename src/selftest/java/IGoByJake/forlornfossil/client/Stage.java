@@ -25,6 +25,8 @@ public class Stage<T extends PhasedBoss> {
     private final Class<T> kind;
     public T boss;
     public IronGolem bait;
+    /** Leaves what stands in the room standing between acts. */
+    public boolean keeps;
 
     public Stage(String tag, Fight<T> fight) {
         this.tag = tag;
@@ -71,7 +73,7 @@ public class Stage<T extends PhasedBoss> {
     public void act(String name, int phase, String move, Consumer<T> dress, Vec3 prey, Vec3 from, Vec3 to, int first, int apart, int count) {
         Demo.shot(tag + "_" + name + "_0", first, p -> {
             boss.endMove();
-            p.serverLevel().getEntitiesOfClass(Entity.class, box(), e -> e != boss && e != bait && !(e instanceof LairBoss) && ForgeRegistries.ENTITY_TYPES.getKey(e.getType()).getNamespace().equals(ForlornFossil.MODID)).forEach(Entity::discard);
+            p.serverLevel().getEntitiesOfClass(Entity.class, box(), e -> e != boss && e != bait && !(e instanceof LairBoss) && !(keeps && e instanceof IGoByJake.forlornfossil.entity.Prop) && ForgeRegistries.ENTITY_TYPES.getKey(e.getType()).getNamespace().equals(ForlornFossil.MODID)).forEach(Entity::discard);
             if (phase >= 0 && boss.phaseIndex() != phase) boss.setPhase(phase);
             boss.endMove();
             Vec3 m = d(0, 0, 0);

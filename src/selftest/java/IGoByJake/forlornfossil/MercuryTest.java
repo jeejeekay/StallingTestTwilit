@@ -189,7 +189,7 @@ public final class MercuryTest {
         R.dies(60, 3, 30, 1200, Fight.trophy("twin_poles"), () -> R.around(Ram.class).isEmpty() && R.around(Prop.class).isEmpty());
         R.chooses(2400, 6, 8, 80);
         R.settles(() -> R.boss.red() && twin() != null && twin().asleep());
-        R.footing(8, 14);
+        R.footing(8, 16);
     }
 
     // ------------------------------------------------------------------ the snail
@@ -207,7 +207,7 @@ public final class MercuryTest {
             for (int x = -22; x <= 22; x++) for (int z = -22; z <= 22; z++) if (SelfTest.level.getBlockState(K.centre.offset(x, 2, z)).is(Blocks.BASALT) || SelfTest.level.getBlockState(K.centre.offset(x, 2, z)).is(Blocks.SMOOTH_BASALT)) n++;
             return n > 5;
         });
-        K.step("the shell is hard, the head is not", 0, () -> K.bait(K.round(90, 3)), () -> {
+        K.step("the shell is hard", 0, () -> K.bait(K.round(150, 3)), () -> {
             K.was = K.boss.getHealth();
             K.blow(10);
             return K.was - K.boss.getHealth() < 3;

@@ -65,6 +65,7 @@ public class Critter extends Monster {
     private LairBoss boss;
     /** It has changed sides and fights its own boss. */
     private boolean turned;
+    private boolean meek;
     private int wait = 20, life = Integer.MAX_VALUE;
 
     public Critter(EntityType<? extends Critter> type, Level level) {
@@ -109,6 +110,13 @@ public class Critter extends Monster {
         return this;
     }
 
+    /** It wants nothing but to be with the big one. */
+    public Critter meek() {
+        meek = true;
+        setTarget(null);
+        return this;
+    }
+
     public boolean friendly() {
         return turned;
     }
@@ -131,6 +139,11 @@ public class Critter extends Monster {
         if (boss == null && entityData.get(BOSS) >= 0 || boss != null && (boss.isRemoved() || boss.asleep() || boss.dying()) || tickCount > life) {
             Harm.burst(level(), new Hue(kind().colour), position().add(0, 0.4, 0), 8, 0.3, 0.1);
             discard();
+            return;
+        }
+        if (meek && boss != null) {
+            if (distanceTo(boss) > 3.5 && tickCount % 5 == 0) getNavigation().moveTo(boss.getX(), boss.getY(), boss.getZ(), 1.15);
+            getLookControl().setLookAt(boss, 30, 30);
             return;
         }
         LivingEntity e = turned ? boss : boss instanceof IGoByJake.forlornfossil.boss.Quarry q ? q.mark() : boss != null ? boss.nearest() : level().getNearestPlayer(this, 24);

@@ -56,6 +56,6 @@ public final class LodeYard extends Arena {
             double b = Math.PI * 2 * (i + 0.5) / 10, dx = x - Math.cos(b) * (22 - y * 0.35), dz = z - Math.sin(b) * (22 - y * 0.35);
             if (Math.hypot(dx, dz) < 1.3 - y * 0.1 && y < 4 + i % 3 * 2 && !door) return pole(x);
         }
-        return lit(x, y, z, 6, 10);
+        return lit(x, y, z, 5, 13);
     }
 }

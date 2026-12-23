@@ -158,7 +158,11 @@ public class Sporestag extends Quarry {
         at = floor(inside(at, 1.5));
         double room = big ? 2.6 : 1.9;
         List<Prop> all = toadstools();
-        for (Prop p : all) if (p.position().distanceTo(at) < room) return;
+        for (Prop p : all) if (p.position().distanceTo(at) < room) {
+            if (!big || p.kind() == Prop.Kind.BIG_TOADSTOOL) return;
+            p.discard();                                            // a big one shoulders the small ones aside
+        }
+        all.removeIf(net.minecraft.world.entity.Entity::isRemoved);
         if (all.size() >= MOST) all.stream().filter(p -> p.kind() == Prop.Kind.TOADSTOOL).findFirst().ifPresent(p -> p.crumble(null));
         Prop.put(this, big ? Prop.Kind.BIG_TOADSTOOL : Prop.Kind.TOADSTOOL, at, random.nextInt(360)).lives(ticks);
         say(SoundEvents.FUNGUS_PLACE, 1.2F, 0.6F);

@@ -85,6 +85,7 @@ public class Fight<T extends PhasedBoss> {
             SelfTest.level.addFreshEntity(prey);
         }
         prey.removeAllEffects();
+        prey.clearFire();
         prey.setHealth(prey.getMaxHealth());
         prey.invulnerableTime = prey.hurtTime = 0;
         prey.setDeltaMovement(Vec3.ZERO);

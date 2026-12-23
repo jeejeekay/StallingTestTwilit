@@ -61,7 +61,7 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'plating':  ['#1a1c26', '#333744', '#565c6a', '#828998', '#b0b7c2', '#d8dde4', '#fafcff'],   # mirror platinum
     'sun':      ['#a85a08', '#dc8a14', '#ffb830', '#ffd860', '#ffec9a', '#fff8d0', '#ffffff'],
     'ferro':    ['#1c080c', '#360f16', '#58191f', '#80262a', '#a63a3a', '#c86258', '#e6a08f'],
-    'filing':   ['#101116', '#1d1f27', '#2d303b', '#414552', '#5a5f6d', '#7a808d', '#a5abb5'],   # a fleece of iron filings
+    'filing':   ['#16171d', '#272a33', '#3a3e4a', '#525765', '#6e7482', '#9096a2', '#bbc0c8'],   # a fleece of iron filings
     'azur':     ['#080e26', '#0f1c42', '#183066', '#24488c', '#3c68b0', '#6694d0', '#a4c6ec'],
     'poleN':    ['#8a1010', '#c42020', '#f83c34', '#ff6c58', '#ff9c88', '#ffcfc2', '#fff4f0'],
     'poleS':    ['#0c3aa0', '#1a5ad8', '#3484ff', '#66a8ff', '#9ccaff', '#cde4ff', '#f4faff'],

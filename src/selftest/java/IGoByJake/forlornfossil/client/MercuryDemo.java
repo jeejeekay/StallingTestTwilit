@@ -15,6 +15,7 @@ final class MercuryDemo {
 
     static void meridian() {
         Stage<Meridian> s = new Stage<>("mantis", MercuryTest.M);
+        s.keeps = true;
         s.open(s.d(0, 17, 25), s.d(-4, 3, 18), s.d(-4, 3, 7), 5);
         Vec3 mid = s.d(0, 2.6, 0);
         s.act("10_walk", 0, "", null, s.d(0, 0, 7), s.d(-7, 4, 9), mid, 30, 16, 4);
@@ -33,6 +34,7 @@ final class MercuryDemo {
 
     static void rams() {
         Stage<Ram> s = new Stage<>("rams", MercuryTest.R);
+        s.keeps = true;
         s.open(s.d(0, 11, 20), s.d(-6, 3, 17), s.d(1, 4, 9), 5);
         java.util.function.Consumer<Ram> apart = b -> {
             if (b.other() == null) return;
@@ -69,6 +71,7 @@ final class MercuryDemo {
 
     static void kilnback() {
         Stage<Kilnback> s = new Stage<>("kiln", MercuryTest.K);
+        s.keeps = true;
         s.open(s.d(0, 17, 26), s.d(-6, 3, 19), s.d(-5, 4, 9), 5);
         Vec3 mid = s.d(0, 2, 0);
         s.act("10_crawl", 0, "", null, s.d(0, 0, 14), s.d(-11, 9, 13), s.d(0, 1, 3), 40, 34, 6);

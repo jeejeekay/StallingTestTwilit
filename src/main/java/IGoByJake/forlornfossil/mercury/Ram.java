@@ -577,7 +577,7 @@ public class Ram extends Paired {
                 boss.say(SoundEvents.BEACON_POWER_SELECT, 4F, 0.9F + leg * 0.15F);
             }
             if (q < line) {
-                boss.turnTo(to, 24);
+                boss.turnTo(to, 15);
                 return;
             }
             if (q == line) boss.say(SoundEvents.TRIDENT_RIPTIDE_2, 4F, 0.7F);

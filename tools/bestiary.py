@@ -352,7 +352,47 @@ def kilnback():
     return m
 
 
-ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry', sporestag: 'SporestagGeometry', halflife: 'HalflifeGeometry', meridian: 'MeridianGeometry', ferrox_azur: 'FerroxAzurGeometry', kilnback: 'KilnbackGeometry'}
+
+def tuskfall():
+    """A mammoth, and the glacier it has been carrying since before there were people to be frozen into it."""
+    m = Model('tuskfall', (1024, 512)); r = m.root; W = 'wool'
+    q = r.part('chest'); eight(q, 'ch', 22, -20, 38, W, 1.12); q.part('ch_hump', (0, -17, -3), (0, 0, 45)).box(-13, -13, -14, 26, 26, 28, W); q.part('ch_breast', (0, 12, -13), (22, 0, 0)).box(-12, -9, -9, 24, 22, 18, W)
+    q = r.part('hips'); eight(q, 'hp', 20, -19, 36, W, 1.08); q.part('hp_top', (0, -13, 0), (0, 0, 45)).box(-10, -10, -14, 20, 20, 28, W)
+    q = r.part('spine'); eight(q, 'sp', 20, -9, 18, W, 1.1); q.part('sp_top', (0, -14, 0), (0, 0, 45)).box(-10, -10, -8, 20, 20, 16, W)
+    q = r.part('neck'); q.box(-13, -13, -22, 26, 28, 24, W).part('nk_o', rot=(0, 0, 45)).box(-13, -13, -20, 26, 26, 21, W)
+    # a high head: brow, cheeks, small eyes, the roots of the tusks
+    q = r.part('head'); q.box(-11, -10, -12, 22, 22, 24, W).part('hd_o', (0, -1, 0), (0, 0, 45)).box(-10.5, -10.5, -10, 21, 21, 20, W); q.part('hd_face', (0, 2, -11), (-14, 0, 0)).box(-7, -8, -7, 14, 18, 9, W)
+    for s, n in SIDES: q.part(f'hd_root{n}', (s*7, 8, -9), (20, s*6, 0)).box(-4, -4, -8, 8, 8, 12, W); q.box(9.4 if s > 0 else -11.4, -3, -9, 2, 3, 4, 'frost').box(8.6 if s > 0 else -11.6, -5.4, -10, 3, 2, 6, W)
+    q = r.part('dome'); q.part('dm_a', (0, -10, 0), (-10, 0, 0)).box(-9, -9, -9, 18, 11, 17, W).part('dm_b', (0, -8, 0), (0, 45, 0)).box(-6.5, -5, -6.5, 13, 7, 13, W); q.part('dm_fringe', (0, -8, -11), (14, 0, 0)).box(-7, -2, -3, 14, 10, 4, W)
+    r.part('jaw').box(-5, -2, -13, 10, 6, 16, W).part('jw_b', (0, 3, -8), (10, 0, 0)).box(-4, 0, -4, 8, 9, 7, W)
+    q = r.part('ear'); q.box(-1, -1, -13, 12, 2, 14, W).box(0, -.6, -16, 9, 1, 4, W)
+    for s, n in SIDES:
+        for nm, k in (('tusk', 7), ('stub', 3)):
+            q = r.part(f'{nm}_{n}'); q = q.part(f'{nm}0{n}', rot=(34, s*-14, 0))
+            for i in range(k):
+                w = [6, 6, 5.4, 5, 4.4, 3.6, 2.6][i]; L = [12, 12, 12, 11, 10, 9, 8][i]; q.box(-w/2, -w/2, -L, round(w), round(w), L + 2, 'ivory')
+                if i in (2, 4): q.box(-w/2 - .6, -w/2 - .6, -L + 2, round(w) + 1, round(w) + 1, 4, 'ice')
+                if i < k - 1: q = q.part(f'{nm}{i+1}{n}', (0, 0, -L + 1), (-19 - i*1.6, s*[-9, -6, 4, 14, 18, 16][i], 0))
+            if nm == 'stub': q.part(f'stub_c{n}', (0, 0, -12), (0, 45, 0)).box(-2.5, -2, -2.5, 5, 4, 5, 'ice')
+    r.part('trunk').box(-4, -4, -9, 8, 8, 10, W).part('tr_o', (0, 0, -4), (0, 0, 45)).box(-4, -4, -2, 8, 8, 4, W); q = r.part('trunk_tip'); q.box(-3.5, -3.5, -9, 7, 7, 10, W).box(-1.5, -3.5, -12, 3, 3, 4, W).box(-1.5, 1.5, -11, 3, 2, 3, W)
+    q = r.part('skirt'); q.box(-9, -1, -17, 18, 3, 18, W).box(-7, -1.6, -23, 5, 2, 7, W).box(0, -.8, -25, 6, 2, 9, W)
+    limb(r, 'arm', 2.05, 17, 12, W); limb(r, 'forearm', 1.95, 13, 11, W); limb(r, 'thigh', 1.95, 19, 12, W); limb(r, 'shin', 1.75, 13, 10, W); limb(r, 'hock', .75, 10, 10, W)
+    for nm, h in (('hoof', 9), ('hind_hoof', 3)):
+        q = r.part(nm); q.box(-7, -5, -7, 14, 5, 13, W).box(-5.5, -h - 3, -5, 11, h, 10, W)
+        for i in range(3): q.box(-6 + i*4.4, -3, -9, 3, 3, 3, 'ivory')
+    r.part('tail').box(-3, -3, -11, 6, 6, 12, W); r.part('tail_tip').box(-2, -2, -11, 4, 4, 12, W).box(-3, -3, -16, 6, 6, 7, W)
+    # the glacier, in lumps that stand up out of its back: length = height
+    for i, (w, h) in enumerate(((22, 26), (17, 32), (19, 20))):
+        q = r.part(f'glacier{i}'); q.box(-w/2, -w/2, -h, w, w, h + 6, 'ice').part(f'gc_a{i}', (0, 0, -h + 5), (14, 10, 38)).box(-w*.36, -w*.36, -9, round(w*.72), round(w*.72), 14, 'ice').part(f'gc_b{i}', (0, 0, -8), (8, -14, 20)).box(-w*.2, -w*.2, -8, round(w*.4), round(w*.4), 12, 'frost')
+        q.part(f'gc_c{i}', (w*.42, 2, -4), (-6, 34, 16)).box(-5, -5, -12, 10, 10, 14, 'ice'); q.part(f'gc_d{i}', (-w*.4, -4, -3), (12, -40, -10)).box(-4, -4, -14, 8, 8, 16, 'ice')
+        if i == 0: q.box(-4, -w/2 - .6, -20, 8, 2, 12, 'plank')     # somebody's sledge
+    r.part('frostbite').box(-9, -2, -8, 18, 4, 16, 'frost')
+    q = r.part('charm'); q = q.part('cm0', (-6, 7, 0), (0, 0, 0))
+    q.box(-3, -8, -3, 6, 10, 6, 'ice').part('cm1', (0, -7, 0), (0, 0, 22)).box(-2.5, -8, -2.5, 5, 9, 5, 'ivory').part('cm2', (0, -7, 0), (0, 0, 24)).box(-2, -7, -2, 4, 8, 4, 'ivory').part('cm3', (0, -6, 0), (0, 0, 22)).box(-1, -6, -1, 2, 7, 2, 'ivory')
+    return m
+
+
+ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry', sporestag: 'SporestagGeometry', halflife: 'HalflifeGeometry', meridian: 'MeridianGeometry', ferrox_azur: 'FerroxAzurGeometry', kilnback: 'KilnbackGeometry', tuskfall: 'TuskfallGeometry'}
 DARK = (selenmoth,)      # these also come in the dark
 SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 

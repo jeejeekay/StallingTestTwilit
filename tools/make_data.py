@@ -54,6 +54,9 @@ BESTIARY = {
     'kilnback': ('Kilnback', ('kiln_heart', 'Kiln Heart', 'Throws a fan of slag that goes on burning'), [('minecraft:basalt', (32, 64)), ('minecraft:magma_cream', (8, 16)), ('minecraft:blaze_powder', (8, 16))],
         'slagworks', 'slag_works', 'Slag Works', 'Five valves in the floor. Lead it over them', air(0x2A1008, 0x24120C, 0x6A3A2A, 0x1A0A06, 0x8A5A3A, 'ash', 0.03, 'ambient.basalt_deltas.loop', 2.0),
         lies('ground', 0, ['?ad_astra:mercury_deltas', '?quicreate:mercury_shattered_rift'], 32, 206637184), ('Put a Lid on It', 'Quench the Kilnback three times')),
+    'tuskfall': ('Tuskfall', ('glacier_tusk', 'Glacier Tusk', 'Two rows of ice, straight ahead'), [('minecraft:blue_ice', (12, 24)), ('minecraft:bone', (16, 32)), ('minecraft:leather', (12, 24))],
+        'pass', 'frozen_pass', 'Frozen Pass', 'Look at who is in the ice before you break it', air(0x9AC4E0, 0xBFD8E8, 0x3A6A9A, 0x1A2A4A, 0x9ABAC8, 'snowflake', 0.02, None, -0.5),
+        lies('ground', 0, ['?ad_astra:glacio_ice_peaks', '?ad_astra:glacio_snowy_barrens'], 32, 390051726), ('Ice Breaker', 'Take the glacier off Tuskfall')),
 }
 READY = [b for b in BESTIARY if os.path.exists(f'{A}/textures/entity/{b}.png')]
 
@@ -92,7 +95,7 @@ for b, name in ALL.items():
 ITEMS = {'mask_fragment': ('Mask Fragment', 'generated', None), 'weld_lens': ('Weld Lens', 'generated', None), 'lodestar_sting': ('Lodestar Sting', 'generated', None),
          'herd_horn': ('Herd Horn', 'generated', 'Blow it: three of the herd run where you look'), 'echo_tooth': ('Echo Tooth', 'handheld', 'Use it on the ground: a row of sculk spurs')}
 ITEMS['storm_bottle'] = ('Bottled Gale', 'generated', 'Throw it. It is a long way from calm')
-ITEMS.update({'glacier_tusk': ('Glacier Tusk', 'generated', ''), 'tide_shell': ('Tide Shell', 'generated', ''), 'deck_gun': ('Deck Gun', 'generated', '')})
+ITEMS.update({'tide_shell': ('Tide Shell', 'generated', ''), 'deck_gun': ('Deck Gun', 'generated', '')})
 ITEMS.update({BESTIARY[b][1][0]: (BESTIARY[b][1][1], 'generated', BESTIARY[b][1][2]) for b in BESTIARY})
 for i, (name, how, tip) in ITEMS.items():
     put(f'{A}/models/item/{i}.json', {'parent': f'item/{how}', 'textures': {'layer0': f'{M}:item/{i}'}}); ENGLISH[f'item.{M}.{i}'] = name
