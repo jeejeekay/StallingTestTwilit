@@ -9,7 +9,7 @@ A Minecraft **Forge 1.20.1** mod of boss fights in phases, made for a modpack wi
 | Wreckhermit | oceans: a sandbank with wrecks on it | `arena shoals` |
 | Sculk Rat King | under the Moon, in the Sculk Warren | `arena warren` |
 | Selenmoth | the Moon: a spire with a lamp on top | `arena garden` |
-| Vesper | under Mars, in the Bell Cave | `arena bells` |
+| Dire Mole | under Mars, in the Bell Cave | `arena bells` |
 | Radamander | under Venus, in the Glow Pit | `arena pit` |
 | Ferrox and Azur | under Mercury, in the Lode Yard | `arena lodeyard` |
 | Smeltcoil | not in the world yet | `arena smeltcoil` |
@@ -95,8 +95,14 @@ Pale, soft, as big as a house, and helpless before a light. The light is in a cl
 
 She drops the **Moonlit Antenna**.
 
-## Vesper
-A great bat, quite blind. **She goes for what she hears.** Sneak and she forgets you, until she calls; keep low when she does. **The bells** in her cave are louder than you are: ring one and she flies into it head first. Each only works once. She drops the **Dusk Ear**.
+## Dire Mole
+A mole as big as a cart, standing in the ground to its waist. It is blind.
+- **It feels footsteps.** Its hands go where it last felt you, so sneak or stand still and it digs in the wrong place. Not for long.
+- **Then it smells for you.** Up goes its nose, and what you smell of runs to it through the air, in a colour of your own. When it has you its head whips round, and what follows is the worst it has: after you under the floor, a barrage of earth, or four heaps of which only the last is the mole.
+- **The stone bells** undo it from the first sniff until that blow lands, also while it tunnels: ring one and it comes up dazed. At any other time a bell is only a noise. A bell that has worked is dull for a while; use another.
+- The bank of earth it pushes at you can be jumped. What it throws stays lying, and you can stand on it. If it comes up under nobody, its whole belly is out.
+
+It drops the **Star Nose**.
 
 ## The Radamander
 A salamander that goes where it likes: over the floor, up the wall, across the ceiling, and down on top of you.

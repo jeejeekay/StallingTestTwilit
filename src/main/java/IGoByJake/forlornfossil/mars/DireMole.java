@@ -513,7 +513,7 @@ public class DireMole extends Quarry {
                 if (mid.subtract(boss.middle()).horizontalDistance() > ARENA + 1.5) continue;
                 for (double q = -1.5; q <= 1.5; q += 0.75) {
                     Vec3 p = mid.add(l.scale(q));
-                    boss.lump(BlockPos.containing(p.x, boss.middle().y + 0.1, p.z), 7);
+                    boss.lump(BlockPos.containing(p.x, boss.middle().y + 0.1, p.z), 13);
                 }
                 boss.spray(mid.add(0, 0.8, 0), 9, 0.9, 0.12);
                 for (LivingEntity e : boss.challengers()) {

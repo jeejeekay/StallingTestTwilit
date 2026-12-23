@@ -85,7 +85,7 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'scarlet':  ['#4a0a10', '#7a141a', '#ac2426', '#d43c34', '#ee6452', '#fb9a84', '#ffd4c6'],
     'azure':    ['#0c1a56', '#14307e', '#2050ae', '#3474d8', '#5c9cf0', '#94c4fb', '#d4eaff'],
     'geode':    ['#0e0b16', '#1a1528', '#29213f', '#3c305a', '#524478', '#6d5d98', '#9384bc'],   # rock gone violet round a crystal
-    'mole':     ['#0f0d14', '#19161f', '#26212c', '#362f3b', '#494049', '#5f535a', '#7c6d70'],   # a mole's velvet: blue-black, brown where the light catches it
+    'mole':     ['#120e13', '#1e181d', '#2d2429', '#3f3337', '#554646', '#6f5d58', '#91796c'],   # a mole's velvet: blue-black, brown where the light catches it
     'moleface': ['#1b141b', '#2c222a', '#43353b', '#5e4c4f', '#7a6462', '#977d76', '#b59b90'],   # shorter and paler, round the nose
     'molebelly': ['#1a151c', '#2a232b', '#3f353c', '#574a4d', '#6f5f5e', '#8a7872', '#a8968c'],
     'paw':      ['#3a1420', '#5e2432', '#873c48', '#ae5a60', '#cc7d7c', '#e2a49c', '#f3cbbd'],   # bare skin
@@ -323,12 +323,16 @@ def paint_face(w, h, mat, style, face, seed, cracks):
             along = side or h >= w; q, k = (y, x // 2) if along else (x, y // 2); n = k.max() + 1; off = rng.integers(0, 7, n)[k]; L = 6 + rng.integers(0, 3, n)[k]
             at = (q + off) % L; lock = (q + off) // L; t += (rng.random(4096)[(lock * 131 + k * 17) % 4096] - .5) * 1.5
             tip = (x if along else y) % 2; t += np.where(at == L - 1, -1.0, 0) + np.where((at == L - 2) & (tip == 1), -.6, 0) + np.where(at == 0, .45, 0)
-    elif mat in PELT:                                            # velvet: no strands, only the way it lies; long soft strokes, a sheen where it bulges, a ragged dark hem
-        lv = side or h >= w; a, q, n = (x, y, h) if lv else (y, x, w); sway = np.round(np.sin(q * .35 + a * .8 + seed % 9) * .9).astype(int); s = smooth_noise(rng, max(w, h) + 4, max(w, h) + 4, 3)
-        t += (s[(q // 6) % len(s), (a + sway) % len(s)] - .5) * 1.15
+    elif mat in PELT:                                            # a deep soft pelt: rows of tufts that lie one over the next, each a point with a lit edge and a shadow under it, never in line
+        lv = side or h >= w; a, q, n = (x, y, h) if lv else (y, x, w); s = smooth_noise(rng, max(w, h) + 4, max(w, h) + 4, 5); t = t * .8 + .55
+        if min(w, h) >= 5:
+            W, L = 7, 9; col = (a + (q // L % 2) * 4 + seed % 7) // W; at = (a + (q // L % 2) * 4 + seed % 7) % W; shift = rng.integers(0, 5, 64)[col % 64]; row, r = (q + shift) // L, (q + shift) % L
+            t += (rng.random(4096)[(row * 61 + col * 17) % 4096] - .5) * .6; point = L - 1 - abs(at - W // 2)            # where the tuft ends, in this column
+            t += np.where(r == point, .5, 0) + np.where(r == point + 1, -.75, 0) + np.where(r > point + 1, -.35, 0)
         if big:
-            m = abs((x + .5) / w - .5) * 2; t += .75 * (1 - m ** 2) - .45
-            if side: hem = (rng.random(w) * 3).astype(int); t[(h - 1 - y) < hem[x]] -= .9
+            m = abs((x + .5) / w - .5) * 2; t += .8 * (1 - m ** 2) - .5
+            if side: hem = (rng.random(w // 2 + 1) * 4).astype(int); t[(h - 1 - y) < hem[x // 2]] -= .8
+        t += (s[np.minimum(q, len(s) - 1), np.minimum(a, len(s) - 1)] - .5) * 1.0
     elif mat == 'spade':                                         # horn: dark at the root, brighter toward the point, one worn bright edge, a groove down the middle
         lv = h >= w; n = h if lv else w; q = (y if lv else x) / max(1, n - 1); front = 1 - q if lv else q
         t = 2.0 + 2.6 * (1 - q if face in ('top', 'bottom') else .6) + (smooth_noise(rng, w, h, 5) - .5) * .8
