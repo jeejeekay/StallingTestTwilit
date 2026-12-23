@@ -4,6 +4,8 @@ import IGoByJake.forlornfossil.entity.Critter;
 import IGoByJake.forlornfossil.entity.Field;
 import IGoByJake.forlornfossil.entity.Prop;
 import IGoByJake.forlornfossil.entity.Shot;
+import IGoByJake.forlornfossil.entity.Ray;
+import IGoByJake.forlornfossil.venus.Halflife;
 import IGoByJake.forlornfossil.venus.Sporestag;
 import IGoByJake.forlornfossil.venus.StagBody;
 import IGoByJake.forlornfossil.world.Arenas;
@@ -13,6 +15,8 @@ import java.util.Set;
 /** Build-only: the bosses of Venus. */
 public final class VenusTest {
     public static final Fight<Sporestag> S = new Fight<>("sporestag", Sporestag.class, Arenas.GLADE, 4008);
+
+    public static final Fight<Halflife> H = new Fight<>("halflife", Halflife.class, Arenas.PIT, 4408);
 
     private VenusTest() {
     }
@@ -96,5 +100,96 @@ public final class VenusTest {
         S.chooses(2000, 6, 8, 80);
         S.settles(() -> S.boss.caps() == 3 && S.around(Prop.class).isEmpty());
         S.footing(14, 20);
+    }
+
+    private static Halflife mate() {
+        return (Halflife) H.boss.other();
+    }
+
+    /** Beats on this one half until it runs out. */
+    private static void fell(Halflife h) {
+        for (int i = 0; i < 12 && !h.doing("puddle"); i++) {
+            h.invulnerableTime = 0;
+            h.hurt(SelfTest.level.damageSources().mobAttack(H.prey), 8);
+        }
+    }
+
+    static void halflife() {
+        H.gait = () -> H.boss.body;
+        H.builds("glow_pit");
+        H.generates("glow_pit");
+        H.step("wakes, in one piece", 140, () -> H.bait(H.d(2, 6)), () -> !H.boss.asleep() && H.boss.move() == null && H.boss.other() == null);
+        H.step("its rush ends in the wall, on its back", 200, () -> {
+            H.bait(H.d(0, 17));
+            H.make("skitter");
+        }, () -> {
+            if (SelfTest.waited > 40) H.bait(H.d(0, 19.8));
+            return H.during("belly", 1) && H.boss.open();
+        });
+        H.step("the tongue brings you in", 60, () -> {
+            H.place(0, 0, 0);
+            H.bait(H.d(0, 7));
+            H.make("tongue");
+        }, () -> H.prey.getDeltaMovement().z < -0.2);
+        H.step("acid stays where it lands", 100, () -> {
+            H.place(0, 0, 0);
+            H.bait(H.d(0, 9));
+            H.make("spit");
+        }, () -> H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL) && Fight.hurt(H.prey));
+        H.step("hurt enough it splits", 120, () -> H.boss.setPhase(1), () -> H.boss.half() && mate() != null && mate().half() && !mate().leads() && H.boss.move() == null && H.bodies().size() == 1);
+        H.step("one half down is not enough", 0, () -> { }, () -> {
+            H.was = H.boss.getHealth();
+            fell(mate());
+            return mate().down() && !H.boss.down() && H.was - H.boss.getHealth() < 14;
+        });
+        H.step("the other comes and puts it back together", 420, () -> H.bait(H.d(0, 15)), () -> {
+            H.prey.setPos(H.d(0, 15));
+            return !mate().doing("puddle") || mate().doing("puddle") && mate().stage().ordinal() == 2;
+        });
+        H.step("unless it is hurt at it", 200, () -> {
+            H.boss.endMove();
+            mate().endMove();
+            fell(mate());
+        }, () -> {
+            if (H.during("tend", 1)) {
+                H.blow(12);
+                H.blow(12);
+                return !H.boss.doing("tend") && mate().down();
+            }
+            return false;
+        });
+        H.step("both at once counts", 0, () -> { }, () -> {
+            H.was = H.boss.getHealth();
+            fell(H.boss);
+            return H.boss.down() && H.was - H.boss.getHealth() > 30 && H.boss.phaseIndex() == 1;
+        });
+        H.step("they come back up", 160, () -> { }, () -> !H.boss.doing("puddle") && !mate().doing("puddle"));
+        H.step("tied together they go round the room", 120, () -> {
+            H.boss.endMove();
+            mate().endMove();
+            H.bait(H.d(0, 2));
+            H.make("bond");
+        }, () -> mate().doing("bond") && H.around(Ray.class).size() == 1 && Fight.hurt(H.prey) && H.boss.distanceTo(mate()) > 18);
+        H.step("twice, and it is one again", 60, () -> {
+            H.boss.endMove();
+            mate().endMove();
+            fell(mate());
+            fell(H.boss);
+        }, () -> H.boss.phaseIndex() == 2 && !H.boss.half() && mate() == null && H.around(Halflife.class).size() == 1);
+        H.step("cut now, it sheds small ones", 40, () -> {
+            H.boss.endMove();
+            for (int i = 0; i < 3; i++) H.blow(14);
+        }, () -> !H.around(Critter.class).isEmpty());
+        H.step("lets go of everything, but for one place", 260, () -> {
+            H.around(Critter.class).forEach(net.minecraft.world.entity.Entity::discard);
+            H.boss.endMove();
+            H.bait(H.d(0, 9));
+            H.make("meltdown");
+        }, () -> Fight.hurt(H.prey) && H.prey.getHealth() < H.prey.getMaxHealth() - 12);
+        H.everyMove(Set.of("wake", "death", "parts", "bond", "tend", "puddle"), H.d(3, 7), 4200);
+        H.dies(60, 3, 26, 900, Fight.trophy("half_life"), () -> H.around(Halflife.class).isEmpty());
+        H.chooses(2400, 7, 8, 80);
+        H.settles(() -> !H.boss.half() && H.around(Halflife.class).size() == 1);
+        H.footing(12, 24);
     }
 }
