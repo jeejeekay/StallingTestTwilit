@@ -1,0 +1,488 @@
+package IGoByJake.forlornfossil.boss;
+
+import IGoByJake.forlornfossil.body.Pieces;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.entity.PartEntity;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A boss with a lair: a home it sleeps in and goes back to, a room it may break and that is put right again, extra boxes
+ * to be hit in, and running or flying with weight. It wakes when someone comes close and settles again when everyone has
+ * gone. Whatever body it has is simulated on both sides every tick, in {@link #live}.
+ */
+public abstract class LairBoss extends PhasedBoss {
+    private static final EntityDataAccessor<Boolean> ASLEEP = SynchedEntityData.defineId(LairBoss.class, EntityDataSerializers.BOOLEAN);
+    /** Which way round a move goes: 1 or -1. */
+    private static final EntityDataAccessor<Integer> SIDE = SynchedEntityData.defineId(LairBoss.class, EntityDataSerializers.INT);
+
+    protected final Mess mess = new Mess();
+    private final BossPart[] parts;
+    protected BlockPos home;
+    private int alone;
+    private Vec3 slide = Vec3.ZERO, dash = Vec3.ZERO, wind = Vec3.ZERO;
+    private boolean aloft;
+    private double pace;
+    private float glance;
+    private boolean ran;
+    /** A move is carrying it: nothing else shifts it this tick. */
+    public boolean held;
+    /** Where its head should turn this tick. */
+    @Nullable
+    public Vec3 lookAt;
+    /** The box a blow has just landed on, while it is being dealt with; null = the middle one. */
+    @Nullable
+    BossPart struck;
+    /** Damage taken since the move under way began. */
+    public float pain;
+
+    protected LairBoss(EntityType<? extends LairBoss> type, Level level) {
+        super(type, level);
+        parts = createParts();
+        setId(getId());
+    }
+
+    // ------------------------------------------------------------------ what each one says for itself
+
+    /** Its extra boxes; {@link #placeParts} puts them where they belong every tick. */
+    protected abstract BossPart[] createParts();
+
+    protected abstract void placeParts(BossPart[] parts);
+
+    /** One tick of its body, in the pose for the move under way: which move ("" for none), which stage, how far into it, how long that is. */
+    protected abstract void live(String move, int stage, double t, double n);
+
+    /** How far from home it goes, and how close someone has to come to wake it. */
+    protected abstract double arena();
+
+    protected abstract double wakesAt();
+
+    protected abstract BossMove<?> waking();
+
+    /** The sound of one foot. */
+    protected SoundEvent footfall() {
+        return net.minecraft.sounds.SoundEvents.RAVAGER_STEP;
+    }
+
+    /** How big its feet are, against a horse-sized animal's. */
+    protected double heavy() {
+        return 1;
+    }
+
+    /** It has just woken; it has just gone back to sleep and is whole again. */
+    protected void roused() {
+    }
+
+    protected void settled() {
+    }
+
+    /** True while it is at peace: awake, but not in a fight. */
+    protected boolean peaceful() {
+        return false;
+    }
+
+    /** Where every piece of its model goes now, in the world. Only for bosses drawn by LairRenderer. */
+    public void draw(float partial, float age, Pieces.Sink out) {
+    }
+
+    /** Someone has struck something it threw. True if that did more than break it. */
+    public boolean returned(IGoByJake.forlornfossil.entity.Shot shot, LivingEntity by) {
+        return false;
+    }
+
+    /** A thing of its own in the room was broken or used ({@link IGoByJake.forlornfossil.entity.Prop}). */
+    public void broken(IGoByJake.forlornfossil.entity.Prop prop, @Nullable LivingEntity by) {
+    }
+
+    /** Someone has struck or used a thing of its own. True if that is all there is to it: it does not wear. */
+    public boolean touched(IGoByJake.forlornfossil.entity.Prop prop, LivingEntity by) {
+        return false;
+    }
+
+    /** One of the small ones that came with it has died; one that has changed sides has bitten it. */
+    public void lost(IGoByJake.forlornfossil.entity.Critter c) {
+    }
+
+    public void bitten(IGoByJake.forlornfossil.entity.Critter by, float amount) {
+        take(amount, null);
+    }
+
+    /** Which of its textures it wears: "" or an ending of the file name, such as "_cracked". */
+    public String skin() {
+        return "";
+    }
+
+    /** Which of its boxes ({@link #createParts}) the blow being dealt with landed on; -1 = the middle one. */
+    protected final int struck() {
+        for (int i = 0; i < parts.length; i++) if (parts[i] == struck) return i;
+        return -1;
+    }
+
+    /** Its boxes, for whoever wants to be carried by one or stand on it. */
+    public final BossPart[] boxes() {
+        return parts;
+    }
+
+    // ------------------------------------------------------------------ ticking
+
+    @Override
+    protected void customServerAiStep() {
+        phase();                                                 // makes its moves, the first time
+        if (home == null) home = blockPosition();
+        List<LivingEntity> near = challengers();
+        if (peaceful()) alone = 0;
+        else if (asleep()) {
+            showBar(false);
+            for (LivingEntity e : near) if (e.position().distanceToSqr(position()) < wakesAt() * wakesAt()) {
+                rouse();
+                break;
+            }
+        } else if (near.isEmpty() && !dying()) {
+            if (++alone > 200) settle();
+        } else alone = 0;
+        ran = held = false;
+        lookAt = null;
+        super.customServerAiStep();
+        if (isRemoved()) return;
+        float want = lookAt == null ? 0 : Mth.clamp(gap(lookAt), -85, 85);
+        glance += Mth.clamp((want - glance) * 0.28F, -11, 11);
+        yHeadRot = getYRot() + glance;
+        if (held) {
+            slide = dash = Vec3.ZERO;
+            return;
+        }
+        if (!ran) {
+            pace *= 0.8;
+            slide = slide.scale(0.8);
+        }
+        if (aloft) {
+            glide();
+            return;
+        }
+        Vec3 all = slide.add(dash);
+        dash = dash.scale(0.78);
+        Vec3 out = position().add(all).subtract(middle()).multiply(1, 0, 1);
+        double over = out.length() - arena();
+        if (over > 0) all = all.subtract(out.normalize().scale(Math.min(over, all.length())));
+        go(all);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (isRemoved()) return;
+        BossMove<?> m = move();
+        int n = m == null ? 1 : m.length(stage());
+        live(m == null ? "" : m.id, stage().ordinal(), Math.min(stageTicks(), n), n);
+        placeParts(parts);
+    }
+
+    public double ground(double x, double z, double near) {
+        return ground(level(), x, z, near);
+    }
+
+    /** The top of what can be stood on here, looking from a little above to a few blocks below. */
+    public static double ground(Level level, double x, double z, double near) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = Mth.floor(near + 1.4), low = Mth.floor(near) - 4; y >= low; y--) {
+            BlockState s = level.getBlockState(p.set(Mth.floor(x), y, Mth.floor(z)));
+            if (s.isAir()) continue;
+            VoxelShape shape = s.getCollisionShape(level, p);
+            if (!shape.isEmpty()) return y + shape.max(Direction.Axis.Y);
+        }
+        return near;
+    }
+
+    /** A foot has come down here: dust and a thud. */
+    protected final void foot(int leg, Vec3 at, double force) {
+        if (!level().isClientSide) return;
+        BlockState s = level().getBlockState(BlockPos.containing(at.x, at.y - 0.3, at.z));
+        double heavy = heavy();
+        if (!s.isAir()) for (int i = 0; i < 1 + (int) (force * 6 * heavy); i++)
+            level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, s), at.x, at.y + 0.1, at.z, (random.nextDouble() - 0.5) * 0.3 * heavy, 0.12, (random.nextDouble() - 0.5) * 0.3 * heavy);
+        level().playLocalSound(at.x, at.y, at.z, footfall(), getSoundSource(), (0.5F + (float) force * 0.9F) * (float) heavy, (0.62F + random.nextFloat() * 0.12F) / (float) Math.sqrt(heavy) * 0.8F, false);
+    }
+
+    public void rouse() {
+        phase();                                                 // makes its moves, the first time
+        entityData.set(ASLEEP, false);
+        showBar(true);
+        showProgress();
+        roused();
+        startMove(waking());
+    }
+
+    /** Everyone is gone: whole again, the room as it was, asleep at home. */
+    protected void settle() {
+        alone = 0;
+        endMove();
+        stopFlying();
+        mess.restore(level());
+        setHealth(getMaxHealth());
+        settled();
+        entityData.set(ASLEEP, true);
+        Vec3 m = middle();
+        moveTo(m.x, m.y, m.z, getYRot(), 0);
+        setPhase(0);
+    }
+
+    // ------------------------------------------------------------------ moving
+
+    /**
+     * Runs toward a point. It gathers speed, cannot turn tightly at a gallop, and when the point is far round to the side
+     * it digs in and slides on the way it was going while the body comes about. Returns how far there is left.
+     */
+    public double run(Vec3 to, double speed, double turn) {
+        ran = true;
+        float gap = Math.abs(gap(to));
+        double fast = Math.min(1, pace / 0.65);
+        turnTo(to, (float) (turn * (1 - 0.4 * fast)));
+        pace = Mth.lerp(speed > pace ? 0.1 : 0.16, pace, speed * (gap > 100 ? 0.3 : gap > 50 ? 0.65 : 1));
+        boolean skids = gap > 55 && slide.length() > 0.28;
+        slide = slide.lerp(forward().scale(pace), skids ? 0.1 : 0.3);
+        if (skids && tickCount % 2 == 0) burst(soil(), position().add(0, 0.1, 0), 8, 0.7, 0.1);
+        return to.subtract(position()).horizontalDistance();
+    }
+
+    /** Round this point at a distance, body along the circle, eyes on the middle; the other way round now and then. */
+    public void prowl(Vec3 prey, double radius, double speed, double turn) {
+        Vec3 out = position().subtract(prey).multiply(1, 0, 1);
+        double far = out.length();
+        out = far < 0.1 ? forward() : out.scale(1 / far);
+        int way = tickCount / 160 % 2 == 0 ? 1 : -1;
+        double a = Math.atan2(out.z, out.x) + way * 0.75, r = Mth.clamp(far + (radius - far) * 0.6, 3, 18);
+        run(inside(prey.add(Math.cos(a) * r, 0, Math.sin(a) * r), 1.5), far > radius * 1.8 ? speed * 1.8 : speed, turn);
+        lookAt = prey;
+    }
+
+    /** Off the ground, or back on it. In the air it goes only where {@link #fly} takes it and keeps the way it has. */
+    public void aloft(boolean up) {
+        aloft = up;
+        noPhysics = up;
+        setNoGravity(up);
+        if (!up) wind = Vec3.ZERO;
+        else slide = dash = Vec3.ZERO;
+    }
+
+    public boolean aloft() {
+        return aloft;
+    }
+
+    /** The way it has in the air. */
+    public Vec3 wind() {
+        return wind;
+    }
+
+    public void wind(Vec3 to) {
+        wind = to;
+    }
+
+    /**
+     * Flies toward a point. It keeps the way it has and bends it round, no tighter than turn (degrees a tick), so it comes
+     * round in a curve and overshoots like something with mass. Returns how far there is left.
+     */
+    public double fly(Vec3 to, double speed, double turn) {
+        ran = true;
+        Vec3 want = to.subtract(position());
+        double far = want.length(), now = wind.length();
+        if (far < 0.05) return far;
+        want = want.scale(1 / far);
+        double pace = Mth.lerp(0.09, now, Math.min(speed, 0.1 + far * 0.2));
+        if (now < 0.03) wind = want.scale(pace);
+        else {
+            Vec3 way = wind.scale(1 / now);
+            double off = Math.acos(Mth.clamp(way.dot(want), -1, 1)), most = Math.toRadians(turn * (1 + 0.8 * Math.max(0, 0.4 - now)));
+            if (off > most) {
+                Vec3 side = want.subtract(way.scale(want.dot(way)));
+                side = side.lengthSqr() < 1.0E-5 ? new Vec3(-way.z, 0, way.x) : side.normalize();
+                want = way.scale(Math.cos(most)).add(side.scale(Math.sin(most)));
+            }
+            wind = want.normalize().scale(pace);
+        }
+        return far;
+    }
+
+    /** Stays about here in the air, drifting. */
+    public void hover(Vec3 at) {
+        ran = true;
+        wind = wind.scale(0.86).add(at.subtract(position()).scale(0.022));
+        if (wind.length() > 0.5) wind = wind.scale(0.5 / wind.length());
+    }
+
+    private void glide() {
+        if (!ran) wind = wind.scale(0.94);
+        Vec3 out = position().add(wind).subtract(middle()).multiply(1, 0, 1);
+        double over = out.length() - arena();
+        if (over > 0) wind = wind.subtract(out.normalize().scale(Math.min(over, 0.5)));
+        if (getY() + wind.y < middle().y + 0.2) wind = new Vec3(wind.x, Math.max(wind.y, middle().y + 0.2 - getY()), wind.z);
+        setPos(position().add(wind));
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    public void dash(Vec3 flat) {
+        dash = flat;
+    }
+
+    public double pace() {
+        return pace;
+    }
+
+    public void stopFlying() {
+        aloft(false);
+    }
+
+    /** How far it still has to turn to face this, in degrees; + is to its right. */
+    public float gap(Vec3 at) {
+        return Mth.wrapDegrees((float) (Mth.atan2(at.z - getZ(), at.x - getX()) * Mth.RAD_TO_DEG) - 90F - getYRot());
+    }
+
+    /** How far its head is turned from its body. */
+    protected float glance() {
+        return glance;
+    }
+
+    public Vec3 middle() {
+        return home == null ? position() : Vec3.atBottomCenterOf(home);
+    }
+
+    public Vec3 inside(Vec3 at, double edge) {
+        Vec3 d = at.subtract(middle()).multiply(1, 0, 1);
+        if (d.length() > arena() - edge) d = d.normalize().scale(arena() - edge);
+        return new Vec3(middle().x + d.x, middle().y, middle().z + d.z);
+    }
+
+    // ------------------------------------------------------------------ state
+
+    public boolean asleep() {
+        return entityData.get(ASLEEP);
+    }
+
+    protected final void asleep(boolean on) {
+        entityData.set(ASLEEP, on);
+    }
+
+    /** False for the lesser of two bodies ({@link Paired}). */
+    public boolean leads() {
+        return true;
+    }
+
+    public int side() {
+        return entityData.get(SIDE);
+    }
+
+    public void side(int side) {
+        entityData.set(SIDE, side);
+    }
+
+    @Override
+    protected boolean sheltered() {
+        return asleep();
+    }
+
+    @Override
+    public boolean touches(AABB box) {
+        if (super.touches(box)) return true;
+        for (BossPart p : parts) if (p.getBoundingBox().intersects(box)) return true;
+        return false;
+    }
+
+    @Override
+    public List<LivingEntity> challengers() {
+        Vec3 c = middle();
+        List<LivingEntity> all = new ArrayList<>();
+        for (Player p : level().players()) if (p.isAlive() && !p.isSpectator() && p.position().distanceToSqr(c) < (arena() + 14) * (arena() + 14)) all.add(p);
+        LivingEntity target = getTarget();
+        if (target != null && target.isAlive() && !target.isRemoved() && !all.contains(target)) all.add(target);
+        return all;
+    }
+
+    /** What flies up from under its feet. */
+    public ParticleOptions soil() {
+        BlockState s = level().getBlockState(BlockPos.containing(getX(), getY() - 0.3, getZ()));
+        return new BlockParticleOption(ParticleTypes.BLOCK, s.isAir() ? net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState() : s);
+    }
+
+    /** Darts of light in a ring; lift is how much of it goes up. */
+    public void darts(ParticleOptions kind, Vec3 at, int count, double speed, double lift) {
+        if (!(level() instanceof ServerLevel l)) return;
+        for (int i = 0; i < count; i++) {
+            double a = Math.PI * 2 * (i + random.nextDouble() * 0.7) / count;
+            l.sendParticles(kind, at.x, at.y, at.z, 0, Math.cos(a), lift * (0.3 + random.nextDouble()), Math.sin(a), speed * (0.7 + random.nextDouble() * 0.6));
+        }
+    }
+
+    // ------------------------------------------------------------------ entity plumbing
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public PartEntity<?>[] getParts() {
+        return parts;
+    }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (parts != null) for (int i = 0; i < parts.length; i++) if (parts[i] != null) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public boolean isInWall() {
+        return false;
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(7);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(ASLEEP, true);
+        entityData.define(SIDE, 1);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (home != null) tag.put("Home", NbtUtils.writeBlockPos(home));
+        tag.putBoolean("Asleep", asleep());
+        tag.put("Changed", mess.save());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Home")) home = NbtUtils.readBlockPos(tag.getCompound("Home"));
+        entityData.set(ASLEEP, !tag.contains("Asleep") || tag.getBoolean("Asleep"));
+        mess.load(level(), tag.getList("Changed", Tag.TAG_COMPOUND));
+        stopFlying();
+    }
+}

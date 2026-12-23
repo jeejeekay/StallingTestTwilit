@@ -22,6 +22,24 @@ public final class Mess {
         level.setBlockAndUpdate(at, to);
     }
 
+    /** The same, and nothing next to it hears of it. */
+    public void quiet(Level level, BlockPos at, BlockState to) {
+        before.putIfAbsent(at.immutable(), level.getBlockState(at));
+        level.setBlock(at, to, 2 | 16);
+    }
+
+    /** What stood there before any of it; null if it was never touched. */
+    @javax.annotation.Nullable
+    public BlockState was(BlockPos at) {
+        return before.get(at);
+    }
+
+    /** Puts this one block back now. */
+    public void undo(Level level, BlockPos at) {
+        BlockState s = before.remove(at);
+        if (s != null && level.isLoaded(at)) level.setBlockAndUpdate(at, s);
+    }
+
     public void restore(Level level) {
         before.forEach((p, s) -> {
             if (level.isLoaded(p)) level.setBlockAndUpdate(p, s);

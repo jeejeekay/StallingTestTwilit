@@ -55,6 +55,11 @@ public final class SelfTest {
     private record Step(String name, Runnable start, BooleanSupplier until, int most) {
     }
 
+    /** Only says something when it is wrong. */
+    static void check0(String what, boolean ok, String detail) {
+        if (!ok && LINES.stream().noneMatch(l -> l.startsWith("FAIL " + what))) check(what, false, detail);
+    }
+
     static void check(String name, boolean ok, String detail) {
         LINES.add((ok ? "PASS " : "FAIL ") + name + (detail.isEmpty() ? "" : "  (" + detail + ")"));
         System.out.println("[selftest] " + LINES.get(LINES.size() - 1));
@@ -78,8 +83,22 @@ public final class SelfTest {
                 all.put("cratersting", SelfTest::cratersting);
                 all.put("rat", RatKingTest::steps);
                 all.put("fossil", FossilTest::steps);
+                all.put("strider", MarsTest::strider);
+                all.put("gustwright", MarsTest::gustwright);
+                all.put("vesper", MarsTest::vesper);
+                all.put("selenmoth", SkyTest::selenmoth);
+                all.put("perigee", SkyTest::perigee);
+                all.put("sporestag", VenusTest::sporestag);
+                all.put("halflife", VenusTest::halflife);
+                all.put("meridian", MercuryTest::meridian);
+                all.put("rams", MercuryTest::rams);
+                all.put("kilnback", MercuryTest::kilnback);
+                all.put("tuskfall", GlacioTest::tuskfall);
+                all.put("driftback", EarthTest::driftback);
+                all.put("wreckhermit", EarthTest::wreckhermit);
+                all.put("worlds", SelfTest::worlds);
                 still();
-                if (all.containsKey(only)) all.get(only).run();
+                if (all.keySet().containsAll(List.of(only.split("_")))) for (String one : only.split("_")) all.get(one).run();
                 else all.values().forEach(Runnable::run);
             }
             Step s = STEPS.get(step);
@@ -134,24 +153,52 @@ public final class SelfTest {
     // ------------------------------------------------------------------ the checks
 
     private static void still() {
-        check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 5, "");
+        check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 6, "");
         check("advancements load", level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("win")) != null && level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("cheese")) != null, "");
         check("Ad Astra is here", net.minecraftforge.fml.ModList.get().isLoaded("ad_astra"), "");
         placed("boneyard", 600, IGoByJake.forlornfossil.fossil.FossilBoss.class);
         placed("sculk_warren", 900, IGoByJake.forlornfossil.rat.RatKing.class);
     }
 
+    /** Every new place, on the planet it belongs to; and that each has somewhere to be at all. */
+    static void worlds() {
+        STEPS.add(new Step("the planets put them together", () -> {
+            var all = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            for (var e : all.entrySet()) if (e.getKey().location().getNamespace().equals(ForlornFossil.MODID))
+                check("somewhere for " + e.getKey().location().getPath(), e.getValue().biomes().size() > 0, e.getValue().biomes().stream().map(b -> b.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList().toString());
+            placed("moon", "lamp_garden", 1400, IGoByJake.forlornfossil.moon.Selenmoth.class);
+            placed("earth_orbit", "low_orbit", 600, IGoByJake.forlornfossil.orbit.Perigee.class);
+            placed("mars", "stilt_canyon", 600, IGoByJake.forlornfossil.mars.HoodooStrider.class);
+            placed("mars", "weaver_ground", 1000, IGoByJake.forlornfossil.mars.Gustwright.class);
+            placed("mars", "bell_cave", 1400, IGoByJake.forlornfossil.mars.Vesper.class);
+            placed("venus", "crown_glade", 600, IGoByJake.forlornfossil.venus.Sporestag.class);
+            placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Halflife.class);
+            placed("mercury", "dial_floor", 600, IGoByJake.forlornfossil.mercury.Meridian.class);
+            placed("mercury", "lode_yard", 1000, IGoByJake.forlornfossil.mercury.Ram.class);
+            placed("mercury", "slag_works", 1400, IGoByJake.forlornfossil.mercury.Kilnback.class);
+            placed("glacio", "frozen_pass", 600, IGoByJake.forlornfossil.glacio.Tuskfall.class);
+        }, () -> true, 0));
+    }
+
     /** Lets the real Moon put a structure together, chunk by chunk, and looks for its boss. (The test's own world is flat.) */
     static void placed(String structure, int x, Class<? extends PhasedBoss> kind) {
-        ServerLevel moon = level.getServer().getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, new net.minecraft.resources.ResourceLocation("ad_astra", "moon")));
+        placed("moon", structure, x, kind);
+    }
+
+    static void placed(String world, String structure, int x, Class<? extends PhasedBoss> kind) {
+        ServerLevel moon = level.getServer().getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, new net.minecraft.resources.ResourceLocation("ad_astra", world)));
+        if (moon == null) {
+            check("there is a world called " + world, false, "" + level.getServer().levelKeys());
+            return;
+        }
         for (int cx = (x >> 4) - 4; cx <= (x >> 4) + 4; cx++) for (int cz = -4; cz <= 9; cz++) {
             moon.setChunkForced(cx, cz, true);
             moon.getChunk(cx, cz);
         }
         level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withLevel(moon), "place structure forlornfossil:" + structure + " " + x + " 80 8");
-        List<? extends PhasedBoss> all = moon.getEntitiesOfClass(kind, new AABB(new BlockPos(x, 60, 8)).inflate(60, 200, 60));
+        List<? extends PhasedBoss> all = moon.getEntitiesOfClass(kind, new AABB(new BlockPos(x, 60, 8)).inflate(60, 260, 60));
         String where = all.stream().map(b -> b.position() + " under " + moon.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, b.getBlockX(), b.getBlockZ())).toList().toString();
-        check("the Moon puts together a " + structure + ", with one boss in it", all.size() == 1, where);
+        check(world + " puts together a " + structure + ", with one boss in it", all.size() == 1, where);
         all.forEach(Entity::discard);
         for (int cx = (x >> 4) - 4; cx <= (x >> 4) + 4; cx++) for (int cz = -4; cz <= 9; cz++) moon.setChunkForced(cx, cz, false);
     }

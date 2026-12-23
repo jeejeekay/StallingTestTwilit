@@ -35,11 +35,56 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'skin':     ['#2f1f29', '#4b3039', '#6b454b', '#8c6060', '#ab7f79', '#c79f94', '#dfc2b2'],
     'amber':    ['#7a2c0a', '#a8480f', '#d9701a', '#f79a35', '#ffbf5a', '#ffdf96', '#fff6da'],
     'soul':     ['#0c4650', '#127079', '#1da2a2', '#41cec3', '#86ead9', '#c6f8eb', '#f2fffb'],
+    'strata':   ['#3a1a18', '#5e2a20', '#86402a', '#ad5a35', '#cb7645', '#e2975f', '#f3bd88'],   # canyon rock, red
+    'cream':    ['#4a3026', '#745040', '#a07a5c', '#c69f78', '#dfc096', '#f0dab4', '#fbeed3'],   # its pale bands
+    'quill':    ['#14161f', '#252a38', '#3b4356', '#566178', '#76829a', '#9ba6ba', '#c6cdd8'],   # a heron's slate
+    'chalk':    ['#3a3a4c', '#5d5e74', '#85879c', '#adb0c0', '#ced1da', '#e6e8ec', '#fafbfa'],   # pale down
+    'dustwing': ['#232338', '#3a3a5a', '#59597f', '#7d7da3', '#a3a4c4', '#c8cae0', '#eceef8'],
+    'moonlit':  ['#4356a0', '#6078c8', '#83a0ea', '#abc6fb', '#d0e2ff', '#eaf3ff', '#ffffff'],
+    'foil':     ['#3b2408', '#6b4310', '#a06a1a', '#d2962e', '#f0bd4e', '#fbdd86', '#fff4cc'],   # gold foil
+    'hull':     ['#15171d', '#272b34', '#3e444f', '#5b626e', '#7f8791', '#a9b0b7', '#d6dadd'],   # white-grey spacecraft skin
+    'cell':     ['#050a24', '#0a1440', '#10205e', '#183080', '#2446a6', '#3c66cc', '#86a8f0'],   # solar cells
+    'signal':   ['#0a2a7a', '#1848b8', '#2f70f0', '#5e9cff', '#96c2ff', '#cbe2ff', '#ffffff'],
+    'straw':    ['#33200f', '#573a1b', '#825a2a', '#ad8240', '#cfa65e', '#e6c786', '#f7e4b6'],
+    'storm':    ['#7a3a10', '#b0601c', '#e08c34', '#f6b45c', '#ffd48c', '#ffeabf', '#fffaf0'],
+    'velvet':   ['#1a1116', '#2f1f29', '#4a313d', '#694953', '#886066', '#a87f7e', '#c9a59c'],
+    'membrane': ['#1c0b14', '#36121f', '#571e2e', '#7c2f3f', '#a14a54', '#c26e70', '#de9b94'],
+    'blood':    ['#4a0a1c', '#7e1230', '#b8264a', '#e4506c', '#f98a98', '#ffc0c4', '#fff0ee'],
+    'moss':     ['#141c10', '#24331a', '#3a4f25', '#557035', '#75924a', '#9cb56a', '#c8d89a'],
+    'cap':      ['#4a1410', '#7a2416', '#ae3c1e', '#da5c2c', '#f28444', '#fdb273', '#ffdfb4'],
+    'gill':     ['#8a3c0c', '#c4600f', '#f08a20', '#ffb03a', '#ffcf6e', '#ffe7a8', '#fffbe6'],
+    'hide':     ['#1e1612', '#34261e', '#50392b', '#70513b', '#92704f', '#b4936c', '#d6ba92'],
+    'hornwood': ['#1a100c', '#2e1c14', '#472d1e', '#64422b', '#83593a', '#a5764e', '#c89a6c'],   # antler and hoof
+    'slime':    ['#0a100d', '#14201a', '#21332a', '#32493a', '#48624c', '#658062', '#8fa87e'],
+    'toxic':    ['#2c7a08', '#4ea80e', '#7ad61c', '#9cff3a', '#c2ff78', '#e2ffb4', '#fbfff0'],
+    'obsidian': ['#07060b', '#100e18', '#1c1927', '#2a2738', '#3d394d', '#5a5568', '#8a8596'],   # black glass
+    'plating':  ['#1a1c26', '#333744', '#565c6a', '#828998', '#b0b7c2', '#d8dde4', '#fafcff'],   # mirror platinum
+    'sun':      ['#a85a08', '#dc8a14', '#ffb830', '#ffd860', '#ffec9a', '#fff8d0', '#ffffff'],
+    'ferro':    ['#1c080c', '#360f16', '#58191f', '#80262a', '#a63a3a', '#c86258', '#e6a08f'],
+    'filing':   ['#16171d', '#272a33', '#3a3e4a', '#525765', '#6e7482', '#9096a2', '#bbc0c8'],   # a fleece of iron filings
+    'azur':     ['#080e26', '#0f1c42', '#183066', '#24488c', '#3c68b0', '#6694d0', '#a4c6ec'],
+    'poleN':    ['#8a1010', '#c42020', '#f83c34', '#ff6c58', '#ff9c88', '#ffcfc2', '#fff4f0'],
+    'poleS':    ['#0c3aa0', '#1a5ad8', '#3484ff', '#66a8ff', '#9ccaff', '#cde4ff', '#f4faff'],
+    'basalt':   ['#0c0b0f', '#19181e', '#2a282f', '#3d3a42', '#545058', '#706b71', '#948d90'],
+    'slug':     ['#2a1210', '#4a201a', '#703428', '#985040', '#bb7460', '#d69e88', '#eecab6'],
+    'forge':    ['#8a1e04', '#c43c08', '#f46a14', '#ff9634', '#ffc060', '#ffe29c', '#fffbe8'],
+    'shellrock':['#1c211c', '#323a30', '#4d5746', '#6c7760', '#8e987c', '#b2b99c', '#d8dcc0'],
+    'turtle':   ['#101f1a', '#1c362c', '#2d5342', '#44755a', '#669876', '#92ba96', '#c4dcc0'],
+    'sand':     ['#5a4630', '#806644', '#a68a5e', '#c6ab7a', '#dfc898', '#efdfb8', '#fbf4dc'],
+    'grass':    ['#16290f', '#264418', '#3a6422', '#54862f', '#74a843', '#9cc864', '#cbe594'],
+    'chitin':   ['#2c0d0c', '#521a14', '#80301e', '#ad4c2a', '#d06f3e', '#e89c66', '#f8cda0'],
+    'plank':    ['#1a120e', '#2e2019', '#473226', '#634836', '#806149', '#9f7f62', '#c0a284'],
+    'sail':     ['#4a4238', '#6e6454', '#938873', '#b6ab93', '#d3c9b0', '#e8e0ca', '#f9f4e4'],
+    'lantern':  ['#0e5a48', '#1a8a6a', '#30b88c', '#58e0b0', '#96f4d0', '#ccfce8', '#f6fffb'],
+    'wool':     ['#1c100e', '#321e18', '#4c3024', '#6a4632', '#8a6044', '#a9805e', '#c9a582'],
+    'ivory':    ['#4c3f34', '#776653', '#a28f74', '#c6b495', '#dfd1b2', '#f0e6cd', '#fcf8ea'],
+    'ice':      ['#2a5a80', '#4480a8', '#68a6c8', '#92c8e0', '#bae2f0', '#dcf3fa', '#fafeff'],
+    'frost':    ['#5a9cc8', '#80bce0', '#a6d6f0', '#c8e9f9', '#e0f5fd', '#f2fbff', '#ffffff'],
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
-EMISSIVE = {'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber'}
-SHINE = {'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
+EMISSIVE = {'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber'}
+SHINE = {'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
 
 
 class Part:
@@ -135,7 +180,7 @@ class Model:
         def rec(p, M):
             if p.name in hide: return
             r = [math.radians(a + b) for a, b in zip(p.rot, pose.get(p.name, (0, 0, 0)))]
-            T = np.eye(4); T[:3, 3] = p.at; T[:3, :3] = rz(r[2]) @ ry(r[1]) @ rx(r[0]); M = M @ T
+            T = np.eye(4); T[:3, 3] = p.at; T[:3, :3] = rz(r[2]) @ ry(r[1]) @ rx(r[0]) @ np.diag(getattr(p, 'scale', (1, 1, 1))); M = M @ T
             for c in p.cubes:
                 x0, y0, z0 = c['o']; w, h, d = c['s']; x1, y1, z1 = x0 + w, y0 + h, z0 + d; F = self.faces(c)
                 V = lambda *a: (M @ np.array([*a, 1.0]))[:3]
@@ -196,14 +241,42 @@ def paint_face(w, h, mat, style, face, seed, cracks):
             cx, cy, cr = rng.integers(1, w - 1), rng.integers(1, h - 1), .6 + rng.random() * min(2.0, min(w, h) / 6)
             d = np.hypot(x - cx, y - cy); t[d <= cr] -= 1.5; t[(d > cr) & (d <= cr + 1) & (y >= cy)] += .9
         if min(w, h) >= 5: t[edge == 0] -= .9; t[(edge == 1) & (y <= 1)] += 1.1
+    elif mat in ('strata', 'cream', 'shellrock', 'basalt'):          # laid down in bands along its length
+        b = (y if h >= w else x) if face not in ('front', 'back') else y; g = rng.random(80)
+        t = base - .2 + (g[(b // 2) % 80] - .5) * 2.6 + (rng.random((h, w)) - .5) * .9 + (smooth_noise(rng, w, h, 4) - .5) * 1.2
+        if min(w, h) >= 4: t[edge == 0] -= .8; t[(edge == 1) & (y <= 1)] += .9
+    elif mat in ('quill', 'dustwing', 'chalk', 'straw', 'wool'):       # barbs off a shaft, or combed strands
+        a, b = (x, y) if h >= w else (y, x); mid = (w if h >= w else h) // 2
+        t = base - .5 + (rng.random(97)[(b + abs(a - mid) + seed) % 97] - .5) * 2.4 + (rng.random((h, w)) - .5) * .7
+        if min(w, h) >= 5 and mat != 'wool': t[a == mid] += 1.3
+        t += ((b % 9) < 2) * -.8
+    elif mat in ('foil', 'hull', 'plating', 'cell', 'ferro', 'azur'):    # panels: bright edges, seams, a few rivets
+        t = base + .1 + (smooth_noise(rng, w, h, 3) - .5) * (2.4 if mat == 'foil' else .9)
+        if min(w, h) >= 3: t[edge == 0] += 1.1; t[(y == h - 1)] -= 1.6
+        if mat == 'cell': t = 2.4 + (rng.random((h, w)) - .5) * .8; t[(x % 4 == 0) | (y % 4 == 0)] = 4.6; t[edge == 0] = 5.6
+        elif min(w, h) >= 7: k = rng.integers(3, min(w, h) - 2); t[y == k] -= 1.5; t[(y == min(k + 1, h - 1))] += .8
+        if mat == 'plating': t += np.where((x + y * .6) % 11 < 2.2, 1.5, 0)
+    elif mat in ('chitin', 'slug', 'slime', 'turtle', 'cap', 'membrane', 'velvet', 'hide'):   # skin: blotches, paler above
+        t = base - .2 + (smooth_noise(rng, w, h, 4) - .5) * 2.8 + (rng.random((h, w)) - .5) * .6
+        if mat in ('cap', 'slime', 'turtle') and min(w, h) >= 6:
+            for _ in range(max(1, w * h // 60)):
+                px, py, pr = rng.integers(0, w), rng.integers(0, h), .7 + rng.random() * 1.2; t[np.hypot(x - px, y - py) <= pr] += 2.1 if mat != 'turtle' else -1.4
+        if mat == 'membrane': t += ((x if w >= h else y) % 6 == 0) * 1.6
+        if mat == 'chitin' and min(w, h) >= 4: t[edge == 0] -= .8; t[(edge == 1) & (y <= 1)] += 1.6
+    elif mat in ('ice', 'ivory'):
+        t = base + (smooth_noise(rng, w, h, 4) - .5) * 2.0; a = rng.random() * 3
+        if mat == 'ice': t += np.where(np.abs(np.sin((x * math.cos(a) + y * math.sin(a)) * .7)) < .16, 1.7, 0)
+        if min(w, h) >= 4: t[edge == 0] += .9 if mat == 'ice' else -.7
+    elif mat in ('plank', 'sail'):
+        t += (((y if w >= h else x) % 4) == 0) * -1.7 + (rng.random((h, w)) - .5) * .7
     elif mat == 'star':                                           # cut crystal: slanting facets, bright edges
         a = rng.random() * 1.2 + .4; band = np.floor((x * math.cos(a) + y * math.sin(a)) / max(2.0, min(w, h) / 2.2)).astype(int)
         t = 2.6 + (rng.random(64)[band % 64] - .5) * 2.6 + (1 - y / max(h - 1, 1)) * 1.1
         if min(w, h) >= 3: t[edge == 0] += 1.5
-    elif mat in ('fur', 'pelt'):                                          # rough coat: broken strands, darker at the roots
+    elif mat in ('fur', 'pelt', 'filing'):                                          # rough coat: broken strands, darker at the roots
         a = x if h >= w else y; b = y if h >= w else x
         t = base - 1.0 + (rng.random((max(w, h) + 1, 7))[a, (b // 3) % 7] - .5) * 3.0 + (rng.random((h, w)) - .5) * .8 - (b % 3 == 2) * .7
-    elif mat == 'cairn':                                          # knapped stone: flat scars with a bright lip
+    elif mat in ('cairn', 'obsidian'):                                          # knapped stone: flat scars with a bright lip
         cell = rng.integers(0, 5, (h // 4 + 2, w // 4 + 2)); sk = (x + (y // 3)) // 4, (y + (x // 5)) // 4
         t = base - .4 + (cell[sk[1] % cell.shape[0], sk[0] % cell.shape[1]] - 2) * .75 + (rng.random((h, w)) - .5) * .6
         t[((x + y // 3) % 4 == 0)] += .55

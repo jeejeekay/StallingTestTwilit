@@ -2,7 +2,7 @@ package IGoByJake.forlornfossil.entity;
 
 import IGoByJake.forlornfossil.ForlornFossil;
 import IGoByJake.forlornfossil.body.Gait;
-import IGoByJake.forlornfossil.boss.BeastBoss;
+import IGoByJake.forlornfossil.boss.LairBoss;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -25,8 +25,8 @@ import javax.annotation.Nullable;
 
 /** Something sharp breaking out of the ground, leaning the way it was sent, and sinking again. */
 public class GroundSpike extends Entity {
-    /** What it is made of: a spur of sculk, or a rib. */
-    public static final int SCULK = 0, RIB = 1;
+    /** What it is made of: a spur of sculk, a rib, a blade of ice. */
+    public static final int SCULK = 0, RIB = 1, FROST = 2;
     private static final EntityDataAccessor<Integer> WAIT = SynchedEntityData.defineId(GroundSpike.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(GroundSpike.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(GroundSpike.class, EntityDataSerializers.INT);
@@ -47,7 +47,7 @@ public class GroundSpike extends Entity {
         s.entityData.set(WAIT, wait);
         s.entityData.set(SIZE, size);
         s.entityData.set(KIND, kind);
-        s.moveTo(at.x, BeastBoss.ground(owner.level(), at.x, at.z, owner.getY()), at.z, (float) Gait.yawOf(way), 0);
+        s.moveTo(at.x, LairBoss.ground(owner.level(), at.x, at.z, owner.getY()), at.z, (float) Gait.yawOf(way), 0);
         owner.level().addFreshEntity(s);
     }
 
@@ -78,10 +78,11 @@ public class GroundSpike extends Entity {
         if (t == 1) {
             if (level() instanceof ServerLevel l && kind() == SCULK) l.sendParticles(ForlornFossil.SOUL_STREAK.get(), getX(), getY() + 0.2, getZ(), 0, (random.nextDouble() - 0.5) * 0.4, 1, (random.nextDouble() - 0.5) * 0.4, 0.35);
             if (kind() == SCULK) playSound(SoundEvents.SCULK_CATALYST_BLOOM, 1.6F, 0.6F + random.nextFloat() * 0.3F);
+            else if (kind() == FROST) playSound(SoundEvents.GLASS_BREAK, 1.2F, 0.6F + random.nextFloat() * 0.3F);
             else playSound(SoundEvents.BONE_BLOCK_BREAK, 1.3F, 0.55F + random.nextFloat() * 0.3F);
             AABB box = getBoundingBox().inflate(0.15);
             Vec3 push = way.scale(0.35).add(0, 0.6, 0);
-            if (owner instanceof BeastBoss boss) {
+            if (owner instanceof LairBoss boss) {
                 if (boss.isAlive()) for (LivingEntity e : boss.challengers()) if (e.getBoundingBox().intersects(box)) boss.strike(e, 7, push);
             } else if (owner instanceof Player player) for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, box, e -> foe(player, e))) {
                 if (e.hurt(damageSources().playerAttack(player), 7)) e.push(push.x, push.y * 0.7, push.z);

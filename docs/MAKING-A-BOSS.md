@@ -1,76 +1,65 @@
-# Making another phased boss
+# Making another boss
 
-The package `boss` knows nothing about the fossil. A boss is a list of **phases**; a phase has **moves** and **zones**.
+Most of a new boss is its moves. Everything round them is shared.
+
+## The short way
+1. **A body.** Pick one and give it a build (sizes and weights): `Gait` (four legs; `Beast` hangs the pieces on it), `Strider` (any number of legs, plus arms), `Wings` (fliers), `Crawler` (one long foot). For something odd, write a small simulation like `TurtleBody` or `MammothBody.trunk`. Plain maths only: it runs on both sides, and outside the game.
+2. **A pose for each move**, in `<Name>Body.pose(...)`: it only fills the body's *cues* (how high, where the head or a hand should be). The body gets there in its own time.
+3. **A model of loose pieces** in `tools/bestiary.py`: each built round its own joint, length along -z, back toward -y. Then `python3 tools/make_models.py`.
+4. **The boss**, a class that extends `Quarry`. Each move is a `LairMove` field; making one is enough for it to be known.
+5. **Its arena**, a class that extends `Arena`: one function that says which block belongs at x, y, z. The same function serves the command, the tests and the world.
+6. **One line in `BESTIARY`** in `tools/make_data.py`: names, trophy, drops, biome, where it generates, advancement. Then `python3 tools/make_data.py` and `tools/make_art.py`.
+7. **Tests** with `Fight` (builds, every move ends, it can be killed, it goes home) and **pictures** with `Stage`.
+
+`venus/Sporestag` is a good one to copy.
+
+```java
+private final LairMove<MyBoss> slam = new LairMove<>(this, "slam", 20, 6, 16, 12) {      // windup, active, recover, rest
+    @Override public void windup(int t) { boss.turnTo(prey(), 6); }
+    @Override public void active(int t) {
+        if (t != 2) return;
+        hit(near(boss.position(), 3, -1), 10, 1, 0.4);
+        boss.quake(boss.position(), 9, 5);
+    }
+};
+```
 
 | Class | What it is |
 |---|---|
-| `PhasedBoss` | The entity: runs phases and moves, tells clients, boss bar, saving, "weapons glance off" |
-| `BossPhase` | Its own rules: moves, `idle()` between them, `zones()` that can be rammed now, `rammed()` deciding hit or clang, `hitsNeeded` |
-| `BossMove` | Wind-up, active, recovery (ticks). `weight()` 0 = not now. The model animates from the same three stages |
-| `RamZone` | A box in front of / above the boss |
+| `PhasedBoss` | Moves, acts, boss bar, telling the clients, dying |
+| `LairBoss` | Asleep at home until someone comes; running, prowling, flying; putting the room back (`mess`) |
+| `Quarry` | Picks moves by weight (`may`, `pick`), takes blows through one method (`suffers`), clears up after itself |
+| `Paired` | Two bodies, one life |
+| `Act` | A third of the fight: until which share of health, what to choose from, what it does in between, how it opens |
+| `BossPart` | A box on it; `struck()` says which one was hit |
 
-## The pattern
-1. **Teach:** one safe tell, one opening. (The mask can only be reached while it charges.)
-2. **Turn it round:** the same tool, a new rule. (The boss takes the rails.)
-3. **Test:** take something away. (Sight, for both of you.)
+## What it can use
+| | |
+|---|---|
+| `Shot` | anything thrown: `.waits .homes .bounces .pierces .lands(...)`; `Shot.lob` aims an arc |
+| `Field` | on the ground: `ring` (jump it), `mark` (get out of it), `pool` (don't stand in it), `column` |
+| `Ray` | a line that warns first and then burns |
+| `Prop` | a solid thing of its own in the room: struck (`broken`), used (`touched`), sprung off |
+| `Critter` | small fry; `.turned()` ones are on your side |
+| `GroundSpike` | things coming up out of the ground |
 
-Give every move a wind-up of 12 ticks or more with its own sound and pose, and every opening a sound.
+## The pattern of a fight
+1. **Teach** one idea that is only this boss's: a crown you must bounce to, light you can turn round, two halves that must go down together.
+2. **Turn it round**: the same idea, a new rule.
+3. **Take something away.**
+
+- One idea per boss. If two bosses would be beaten the same way, change one.
+- **An opening for what it does wrong**: a missed bite, a charge into a wall. And one for what the player does right.
+- Wind up for 12 ticks or more, with a sound and a pose of its own. Show where it will land before it does.
+- Every act opens with something not seen before.
 
 ## Weight (a rule for every boss)
-Big creatures look wrong in Minecraft when the whole body swivels at once. A boss may turn fast, but it has to *move* to do it.
+Nothing swivels round on the spot.
 
-- Turn with `turnTo(point, topSpeed)` every tick, never by setting the yaw. It gathers speed, brakes before the mark and follows through. `turnWeight()` = ticks to full speed; raise it for heavier bosses. `face()` is only for placing.
-- Walk with `stride(speed)`: eases the pace and slows it down in a tight turn.
-- In the model, spread the turn over the body: the head's yaw (already ahead) over head, neck and chest; lean from `turnRate`; feet stepping from `turnedInAll`; tails and other trailing parts from `yawAgo`, each piece a little later than the one before. `FossilModel.turn` is the example.
-- Swings (tails, arms) coil first, then travel outward from the hips, piece by piece. Never spin the root part to make a swing.
+- Turn with `turnTo(point, topSpeed)` every tick, never by setting the yaw. It gathers speed, brakes before the mark and follows through. `turnWeight()` is how many ticks it takes to get going: 4 for a newt, 11 for a mammoth.
+- Feet that are down stay down; the body goes on without them until they have to step. The front leads, the back is towed, tails and trunks come last.
+- Swings coil first, then travel outward.
+- The self-test measures it: how far a planted foot slid (nothing), how far the back bent, the most it turned in one tick.
 
-## Steps
-1. Extend `PhasedBoss`: `createPhases()`, `createScripted()` (waking, staggering, dying: moves the fight starts itself), `challengers()`, `beaten()` (play a death move, then `finish()`).
-2. One `BossPhase` per phase; `add(new SomeMove())` in its constructor.
-3. Start scripted moves with `startMove`. A hit that isn't the last usually starts a stagger; the last one calls the next phase's `enter()`.
-4. In the model: `switch (boss.move().id)`, then `stage()` and `stageProgress(partial)`. `FossilModel.hold` gives the usual ease in, hold, ease out.
-5. Register the entity with `PhasedBoss.attributes()`.
-
-```java
-final class Slam extends BossMove<MyBoss> {
-    Slam(MyBoss boss) { super(boss, "slam", 20, 6, 16); }
-    @Override public int weight() { return boss.nearest() != null ? 4 : 0; }
-    @Override public void windup(int t) { boss.turnTo(boss.nearest().position(), 6); }
-    @Override public void active(int t) { if (t == 0) boss.shake(true); }
-}
-```
-
-## Two kinds of boss
-- **Beaten by hits** (the fossil): `hitsNeeded`, zones and `rammed()`. Weapons glance off.
-- **Ordinary health** (the Smeltcoil): override `woundable()` to true, give each phase an `until()` (the share of health that ends it), and `sheltered()` for when it is out of reach. A killing blow calls `beaten()`, which plays the death move and then `finish()`.
-
-A fight that follows a pattern overrides `BossPhase.choose()` and names the next move from `lastMove()` (see `SmeltMoves.after`) instead of using weights.
-
-## Many legs
-`cratersting/Rig` is a body that is walked, not animated. It is a small simulation that runs on both sides every tick, and it is plain maths (it only uses `Vec3` and `Mth`), so it can be run and filmed outside the game.
-
-- **Feet hold still.** A foot that is down never moves. It steps when its place has got too far from under the body, to where it will be needed halfway through its next stand. Neighbours never lift together, so the alternating fours of a real scorpion come out by themselves, as do short quick steps on the inside of a turn and long ones outside.
-- **Legs make the turn.** `Rig.drive()` says how hard the feet that are down can push. `Cratersting.bear(point, speed)` multiplies its turning by it, which gives the heave, step, heave, and turns round `Rig.pivot(way)`, a foot on the inside, so the middle travels. Never call `turnTo` alone for a legged boss.
-- **Weight follows.** The body hangs between its feet, sags on a broken leg and dips on each landing; the front leads, the abdomen lags, claws and tail tip are weights on springs.
-- **Moves only give cues** (`Poses` fills `Cues`): how high to stand, where a claw or the sting should be, which way the legs should wind up. Both sides run it, so the claw you see is the claw that hits.
-- **Big swings need something to hold on to.** The waltz goes round a planted claw, the vault round a planted sting (`held`, `swung`).
-- `Pieces` puts the model on the joints; the model is loose pieces, each built round its own joint.
-
-For another many-legged boss: copy `Rig`, change the hip and rest places and the bone lengths at the top.
-
-## Long bodies
-`SerpentBody` is a chain that goes exactly where the head went, so it follows it through its own hole, and can knot up for a thrash. `Smeltcoil.swim(point, speed, turn, weave)` steers the head with weight: it can only turn so tightly. `SerpentPart` makes each segment hittable.
-
-## Four legs and a spine
-`cairnfang/Gait` does for a running animal what `Rig` does for a crawling one. The shoulders lead and the hips are **towed** behind them, so the back bends through every turn; it leans into the turn, more the faster it goes; paws that are down stay down; slow it walks, faster it trots, flat out it bounds. `Cairnfang.run(point, speed, turn)` gathers speed, turns less tightly the faster it is, and digs in and slides when the point is far round to the side. `Stance` turns the move under way into cues, `Bones` puts the model on the joints. All plain maths.
-
-## Armour that is alive
-`Hide` is a list of seats on the body. Each has a bit in a synced number: set = someone sits there. A blow goes to the seat nearest the attacker; the entity (`Cairnling`) only exists while it is off. `Hide.MANE`, `SHOULDERS`... are groups of seats, and `FangMoves.next()` asks `has(group)` before offering a move, so what is stripped changes the fight without any extra states.
-
-## A different key item
-Hits come in through `PhasedBoss.rammedBy(GearTopEntity, rider)`. For another tool, add a method like it that checks `phase().zones()` and calls `hitBy`.
-
-`ArenaControl` (gates, lamps, wall rails) only looks for blocks near the boss's home, so it works in any room.
-
-## Testing
-`src/selftest` plays the whole fight on a real server at every GitHub build (only commits with `[build]` in the message are built; `[build] [only cratersting]` or `[only cairnfang]` tests just that boss), and `client/Demo` photographs each pose. Both are left out of the jar. Results: the branch `ci-out/main`.
+## Many legs, by hand
+`cratersting/Rig` came before `Strider` and has more to it: legs that can be broken, and turning that depends on how hard the feet can push. Copy it when that is what the fight is about.

@@ -1,0 +1,25 @@
+{
+  "parent": "forlornfossil:root",
+  "display": {
+    "icon": {
+      "item": "forlornfossil:kiln_heart"
+    },
+    "title": {
+      "translate": "advancements.forlornfossil.kilnback.title"
+    },
+    "description": {
+      "translate": "advancements.forlornfossil.kilnback.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "forlornfossil:kilnback"
+        }
+      }
+    }
+  }
+}

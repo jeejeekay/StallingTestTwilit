@@ -1,0 +1,24 @@
+{
+  "has_precipitation": false,
+  "temperature": 1.2,
+  "downfall": 0.0,
+  "effects": {
+    "sky_color": 14262892,
+    "fog_color": 13671014,
+    "water_color": 9067068,
+    "water_fog_color": 3809300,
+    "foliage_color": 11569744,
+    "grass_color": 11569744,
+    "particle": {
+      "options": {
+        "type": "minecraft:white_ash"
+      },
+      "probability": 0.012
+    },
+    "ambient_sound": "minecraft:ambient.basalt_deltas.loop"
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

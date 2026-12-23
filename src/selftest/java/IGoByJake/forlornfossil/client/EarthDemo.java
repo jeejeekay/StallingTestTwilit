@@ -1,0 +1,70 @@
+package IGoByJake.forlornfossil.client;
+
+import IGoByJake.forlornfossil.EarthTest;
+import IGoByJake.forlornfossil.earth.Driftback;
+import IGoByJake.forlornfossil.earth.Wreckhermit;
+import net.minecraft.world.phys.Vec3;
+
+/** Build-only: the bosses of the Earth's seas, for the camera. */
+final class EarthDemo {
+    private EarthDemo() {
+    }
+
+    static void driftback() {
+        Stage<Driftback> s = new Stage<>("turtle", EarthTest.D);
+        s.open(s.d(16, 14, 24), s.d(-20, 7, 22), s.d(-13, 6, 11), 8);
+        Vec3 far = s.d(-22, 13, 20), mid = s.d(0, 2, 3);
+        s.then("04_whole_0", 40, p -> Demo.look(p, s.d(22, 26, 30), s.d(0, 0, 0)));
+        s.act("10_idle", 0, "", null, s.d(3, 0, 5), s.d(-14, 7, 4), s.d(2, 3, 14), 40, 24, 3);
+        s.act("11_snap", 0, "snap", null, s.d(1, 0, 4), s.d(-12, 5, 0), s.d(1, 2.5, 7), 20, 5, 7);
+        s.act("12_slam", 0, "slam", null, s.d(6, 0, 7), s.d(-9, 6, -4), s.d(6, 3, 8), 22, 5, 6);
+        s.act("13_lash", 0, "lash", null, s.d(0, 0, -7), s.d(-6, 7, 9), s.d(0, 1, -11), 24, 6, 6);
+        s.act("14_gape", 0, "gape", null, s.d(2, 0, 3), s.d(-6, 4, -4), s.d(1, 2, 13), 44, 16, 3);
+        s.act("15_jet", 0, "jet", null, s.d(0, 0, 0), s.d(-13, 8, -8), s.d(0, 1, 8), 40, 12, 4);
+        s.act("16_spout", 1, "spout", null, s.d(0, 0, 0), s.d(-15, 8, 6), mid, 48, 14, 3);
+        s.act("17_roll", 1, "roll", null, s.d(0, 0, 2), far, mid, 50, 16, 4);
+        s.act("18_dive", 1, "dive", null, s.d(3, 0, 3), far, mid, 30, 26, 5);
+        s.then("18_dive_9", 30, p -> Demo.look(p, s.d(-9, 2, -3), s.d(2, 3, 8)));
+        s.act("19_drum", 2, "drum", null, s.d(0, 0, 0), s.d(-16, 12, -14), mid, 28, 12, 5);
+        s.act("20_breach", 2, "breach", null, s.d(3, 0, 4), far, mid, 40, 10, 6);
+        s.act("21_daze", 1, "daze", null, s.d(0, 0, 0), s.d(-8, 4, 0), s.d(1, 1.5, 9), 40, 20, 2);
+        s.act("22_death", 2, "death", null, s.d(0, 0, 0), s.d(-11, 7, 0), s.d(1, 2, 9), 34, 24, 4);
+    }
+
+    static void wreckhermit() {
+        Stage<Wreckhermit> s = new Stage<>("crab", EarthTest.W);
+        s.open(s.d(4, 17, 27), s.d(-7, 3, 20), s.d(-6, 4, 8), 5);
+        Vec3 mid = s.d(0, 2.2, 0);
+        s.act("10_walk", 0, "", null, s.d(0, 0, 8), s.d(-9, 5, 11), mid, 30, 16, 4);
+        s.act("11_pinch", 0, "pinch", null, s.d(0, 0, 4), s.d(-8, 4, 7), s.d(0, 1.6, 2), 14, 5, 6);
+        s.act("12_broadside", 0, "broadside", null, s.d(0, 0, 10), s.d(-9, 6, 12), s.d(0, 2, 3), 24, 6, 7);
+        s.act("13_mortar", 0, "mortar", null, s.d(0, 0, 11), s.d(-11, 7, 13), s.d(0, 3, 4), 30, 12, 5);
+        s.act("14_scuttle", 0, "scuttle", null, s.d(12, 0, 0), s.d(6, 6, 14), s.d(5, 1.5, 0), 22, 6, 5);
+        s.act("15_tipped", 0, "tipped", null, s.d(0, 0, 9), s.d(-7, 4, 8), mid, 26, 12, 2);
+        s.act("16_burrow", 0, "burrow", null, s.d(0, 0, 9), s.d(-9, 5, 11), s.d(0, 1, 4), 26, 12, 6);
+        s.act("17_froth", 0, "froth", null, s.d(0, 0, 10), s.d(-8, 5, 10), s.d(0, 1.8, 3), 34, 14, 2);
+        s.then("18_house_0", 24, p -> {
+            s.boss.endMove();
+            s.boss.setPhase(1);
+            Demo.look(p, s.d(2, 8, 15), s.d(-6, 1, 3));
+        });
+        for (int i = 1; i < 6; i++) s.then("18_house_" + i, 18, p -> { });
+        s.act("19_harpoon", -1, "harpoon", null, s.d(0, 0, 12), s.d(-9, 5, 11), s.d(0, 2.4, 5), 20, 4, 7);
+        s.act("20_anchor", -1, "anchor", null, s.d(0, 0, 9), s.d(-11, 8, 12), s.d(0, 1.6, 0), 40, 12, 5);
+        s.then("21_house2_0", 150, p -> {
+            s.boss.endMove();
+            s.boss.setPhase(2);
+            Demo.look(p, s.d(6, 8, 9), s.d(-8, 1, -8));
+        });
+        s.act("22_lamp", -1, "lamp", null, s.d(6, 0, 8), s.d(-9, 11, 16), s.d(0, 2, 0), 46, 22, 4);
+        s.act("23_horn", -1, "horn", null, s.d(0, 0, 8), s.d(-9, 6, 11), mid, 24, 8, 3);
+        s.then("24_naked_0", 24, p -> {
+            s.boss.endMove();
+            s.boss.setPhase(3);
+            Demo.look(p, s.d(-7, 5, 9), s.d(0, 1, 0));
+        });
+        s.act("25_frenzy", -1, "frenzy", null, s.d(0, 0, 6), s.d(-8, 4, 8), s.d(0, 1.2, 3), 18, 7, 5);
+        s.act("26_boomerang", -1, "boomerang", null, s.d(0, 0, 11), s.d(-9, 5, 10), s.d(0, 1.4, 4), 24, 8, 5);
+        s.act("27_death", -1, "death", null, s.d(0, 0, 9), s.d(-6, 4, 7), s.d(0, 0.8, 0), 40, 26, 3);
+    }
+}

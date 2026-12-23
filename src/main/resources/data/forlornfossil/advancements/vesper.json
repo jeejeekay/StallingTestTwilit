@@ -1,0 +1,25 @@
+{
+  "parent": "forlornfossil:root",
+  "display": {
+    "icon": {
+      "item": "forlornfossil:dusk_ear"
+    },
+    "title": {
+      "translate": "advancements.forlornfossil.vesper.title"
+    },
+    "description": {
+      "translate": "advancements.forlornfossil.vesper.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "forlornfossil:vesper"
+        }
+      }
+    }
+  }
+}
