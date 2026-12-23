@@ -83,6 +83,7 @@ public final class SelfTest {
                 all.put("vesper", MarsTest::vesper);
                 all.put("selenmoth", SkyTest::selenmoth);
                 all.put("perigee", SkyTest::perigee);
+                all.put("sporestag", VenusTest::sporestag);
                 still();
                 if (all.keySet().containsAll(List.of(only.split("_")))) for (String one : only.split("_")) all.get(one).run();
                 else all.values().forEach(Runnable::run);

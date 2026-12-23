@@ -31,6 +31,18 @@ public final class Gait {
                 0.62, 0.5, 0.52, 0.46, 0.55, 0.26, 6, 2.6, 0.9, 1, 1, 60, 0.42, 0.4);
         public static final Build TRICERATOPS = new Build(1.6, 3.3, 2.75, 1.45, 1.4, 1.55, 1.35, 1.0, 5, 0.86,
                 0.98, 0.86, 0.8, 0.3, 0.62, 0.42, 8.5, 4.2, 0.8, 0.55, 0.6, 44, 0.12, 0.75);
+        /** Long legs, long neck, all spring. */
+        public static final Build STAG = new Build(1.15, 2.5, 3.1, 1.5, 1.45, 1.3, 1.35, 1.9, 2, 0.45,
+                0.5, 0.48, 0.5, 0.42, 0.95, 0.36, 8, 3.4, 1.15, 0.9, 0.7, 50, 0.06, 0.9);
+        /** Belly on the ground, legs out sideways, the tail as long as the rest. */
+        public static final Build NEWT = new Build(1.2, 2.9, 0.95, 0.75, 0.72, 0.8, 0.75, 0.75, 9, 0.52,
+                1.35, 0.62, 0.66, 0.05, 0.22, 0.18, 6, 2.8, 0.7, 0.35, 0.3, 72, 0.02, 0.5);
+        /** Shoulders and a neck to hit things with. */
+        public static final Build RAM = new Build(1.05, 2.1, 2.05, 1.05, 1.0, 1.0, 0.95, 0.95, 2, 0.3,
+                0.6, 0.52, 0.5, 0.32, 0.62, 0.32, 6.5, 2.8, 1, 0.8, 0.7, 48, 0.12, 0.6);
+        /** A hill that walks: high in the shoulder, slow to start and slower to stop. */
+        public static final Build MAMMOTH = new Build(1.9, 3.6, 4.1, 2.05, 1.95, 1.95, 1.75, 1.35, 3, 0.7,
+                1.25, 1.1, 1.0, 0.2, 0.75, 0.6, 10.5, 5.2, 0.75, 0.4, 0.4, 36, 0.05, 1.5);
 
         double step() {
             return stand / 2.05;

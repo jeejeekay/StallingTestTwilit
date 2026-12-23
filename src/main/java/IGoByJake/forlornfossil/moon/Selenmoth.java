@@ -180,7 +180,7 @@ public class Selenmoth extends Quarry {
         super.customServerAiStep();
         if (asleep() || dying() || isRemoved()) return;
         if (lamp != null && !lit(lamp)) {                          // it went out, and not by her
-            boolean hers = drunk <= 0, under = drunk > USED && move() == null;
+            boolean hers = drunk <= 0, under = drunk > USED && !doing("daze") && position().distanceTo(Vec3.atBottomCenterOf(lamp)) < 6;
             lamp = null;
             drunk = 0;
             entityData.set(DRINKS, false);
@@ -202,7 +202,7 @@ public class Selenmoth extends Quarry {
         }
         Vec3 at = Vec3.atBottomCenterOf(lamp), to = at.add(middle().subtract(at).multiply(1, 0, 1).normalize().scale(1.5)).add(0, 0.15, 0);
         double far = to.subtract(position()).length();
-        if (far > 1.6) {
+        if (far > (drinks() ? 2.8 : 1.6)) {                          // once she is at it she does not let go for a gust
             wing(to, 0.42, 7, at);
             entityData.set(DRINKS, false);
             return;
@@ -237,7 +237,7 @@ public class Selenmoth extends Quarry {
     private BossMove<?> choose() {
         int act = phaseIndex();
         boolean dark = lights() == 0;
-        if (drinks()) return drunk > 90 || random.nextInt(3) > 0 ? null : dust;            // busy
+        if (drinks()) return drunk < 30 || drunk > 90 || random.nextInt(5) > 0 ? null : dust;            // busy
         may(dust, 3);
         may(motes, dark ? 2 : 5);
         may(swoop, dark ? 0 : 6);

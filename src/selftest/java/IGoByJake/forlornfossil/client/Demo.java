@@ -61,6 +61,7 @@ public final class Demo {
                 all.put("vesper", BestiaryDemo::vesper);
                 all.put("selenmoth", BestiaryDemo::selenmoth);
                 all.put("perigee", BestiaryDemo::perigee);
+                all.put("sporestag", VenusDemo::sporestag);
                 if (all.keySet().containsAll(List.of(only.split("_")))) for (String one : only.split("_")) all.get(one).run();
                 else all.values().forEach(Runnable::run);
                 at = 0;

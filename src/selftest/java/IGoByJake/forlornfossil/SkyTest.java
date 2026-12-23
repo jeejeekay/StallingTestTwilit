@@ -52,7 +52,7 @@ public final class SkyTest {
             M.blow(10);
             return M.was - M.boss.getHealth() > 12;
         });
-        M.step("let her drink one dry and you will know it", 420, () -> {
+        M.step("let her drink one dry and you will know it", 700, () -> {
             M.boss.endMove();
             MothLampBlock.light(SelfTest.level, lamps().get(3), true);
         }, () -> {

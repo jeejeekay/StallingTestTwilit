@@ -26,6 +26,7 @@ import IGoByJake.forlornfossil.moon.Selenmoth;
 import IGoByJake.forlornfossil.orbit.Perigee;
 import IGoByJake.forlornfossil.mars.Gustwright;
 import IGoByJake.forlornfossil.mars.Vesper;
+import IGoByJake.forlornfossil.venus.Sporestag;
 import IGoByJake.forlornfossil.rat.EchoToothItem;
 import IGoByJake.forlornfossil.rat.RatKing;
 import IGoByJake.forlornfossil.rat.RatTrades;
@@ -157,6 +158,7 @@ public final class ForlornFossil {
     public static final RegistryObject<EntityType<Perigee>> PERIGEE = boss("perigee", Perigee::new, 2.0F, 1.8F);
     public static final RegistryObject<EntityType<Gustwright>> GUSTWRIGHT = boss("gustwright", Gustwright::new, 1.8F, 1.8F);
     public static final RegistryObject<EntityType<Vesper>> VESPER = boss("vesper", Vesper::new, 2.0F, 1.8F);
+    public static final RegistryObject<EntityType<Sporestag>> SPORESTAG = boss("sporestag", Sporestag::new, 2.4F, 3.8F);
     public static final RegistryObject<EntityType<HoodooStrider>> HOODOO_STRIDER = boss("hoodoo_strider", HoodooStrider::new, 2.2F, 2.4F);
 
     public static final RegistryObject<EntityType<Cratersting>> CRATERSTING = ENTITIES.register("cratersting", () ->
@@ -197,6 +199,7 @@ public final class ForlornFossil {
     public static final RegistryObject<Item> PERIGEE_EGG = egg("perigee", PERIGEE, 0xD2962E, 0x10205E);
     public static final RegistryObject<Item> GUSTWRIGHT_EGG = egg("gustwright", GUSTWRIGHT, 0xCFA65E, 0x3B4356);
     public static final RegistryObject<Item> VESPER_EGG = egg("vesper", VESPER, 0x2C1C26, 0xB8264A);
+    public static final RegistryObject<Item> SPORESTAG_EGG = egg("sporestag", SPORESTAG, 0x5A4232, 0xDA5C2C);
     public static final RegistryObject<Item> HOODOO_STRIDER_EGG = egg("hoodoo_strider", HOODOO_STRIDER, 0xAD5A35, 0xF0DAB4);
     public static final RegistryObject<Item> CRATERSTING_EGG = ITEMS.register("cratersting_spawn_egg", () -> new ForgeSpawnEggItem(CRATERSTING, 0x5B5A69, 0xA18FFF, new Item.Properties()));
     public static final RegistryObject<Item> STAR_MITE_EGG = ITEMS.register("star_mite_spawn_egg", () -> new ForgeSpawnEggItem(STAR_MITE, 0x8B8A95, 0xD94C97, new Item.Properties()));
@@ -233,6 +236,7 @@ public final class ForlornFossil {
         event.put(PERIGEE.get(), Perigee.attributes().build());
         event.put(GUSTWRIGHT.get(), Gustwright.attributes().build());
         event.put(VESPER.get(), Vesper.attributes().build());
+        event.put(SPORESTAG.get(), Sporestag.attributes().build());
         event.put(HOODOO_STRIDER.get(), HoodooStrider.attributes().build());
         event.put(CRITTER.get(), Critter.attributes().build());
         event.put(SCULK_RAT.get(), SculkRat.attributes().build());

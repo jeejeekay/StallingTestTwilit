@@ -100,6 +100,44 @@ public abstract class Quarry extends LairBoss {
         wing(new Vec3(round.x + Math.cos(a) * radius, round.y + high + Math.sin(tickCount * 0.06) * 0.5, round.z + Math.sin(a) * radius), speed, turn, eyes);
     }
 
+    /** Carries it along an arc, for a leap: call every tick with p from 0 to 1, and {@link #lands} when it is over or broken off. */
+    public final void arc(Vec3 from, Vec3 to, double p, double high) {
+        held = true;
+        setNoGravity(true);
+        Vec3 at = from.lerp(to, p);
+        setPos(at.x, Mth.lerp(p, from.y, middle().y) + high * 4 * p * (1 - p), at.z);
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    public final void lands() {
+        setNoGravity(false);
+    }
+
+    /** Its own things do not stand in its way. */
+    @Override
+    public boolean canCollideWith(Entity e) {
+        return !(e instanceof Prop) && super.canCollideWith(e);
+    }
+
+    /** The ground trembles: a ring runs out from here. */
+    public final void quake(Vec3 at, double reach, float damage) {
+        IGoByJake.forlornfossil.entity.Field.ring(this, at, reach, (int) (reach * 2.2), glow, damage);
+        burst(soil(), at, 50, 0.9, 0.3);
+        say(SoundEvents.GENERIC_EXPLODE, 1.6F, 0.7F);
+        shake(false);
+    }
+
+    /** The spot on the floor under this one. */
+    public final Vec3 floor(Vec3 at) {
+        return new Vec3(at.x, ground(at.x, at.z, middle().y + 0.5), at.z);
+    }
+
+    /** Somewhere in the arena, this far or less from its middle. */
+    public final Vec3 anywhere(double within) {
+        double a = random.nextDouble() * Math.PI * 2, r = within * Math.sqrt(random.nextDouble());
+        return floor(middle().add(Math.cos(a) * r, 0, Math.sin(a) * r));
+    }
+
     // ------------------------------------------------------------------ being hurt
 
     /**

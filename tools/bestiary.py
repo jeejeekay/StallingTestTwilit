@@ -199,5 +199,46 @@ def perigee():
     return m
 
 
-ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry'}
+
+def limb(r, name, long, w1, w2, mat, over=1, style=None):
+    """A bone with some muscle at the top: w1 wide there, w2 at the end."""
+    n = round(long*16); q = r.part(name); q.box(-w2/2, -w2/2, -n - over, w2, w2, n + over*2, mat)
+    if w1 > w2: k = round(n*.62); q.part(name + '_m', (0, 0, -1), (0, 0, 0)).box(-w1/2, -w1/2, -k, w1, w1, k + 2, mat); q.part(name + '_r', rot=(0, 0, 45)).box(-w1*.42, -w1*.42, -k + 1, w1*.84, w1*.84, k, mat)
+    return q
+
+
+def sporestag():
+    m = Model('sporestag', (512, 256)); r = m.root
+    q = r.part('chest'); eight(q, 'ch', 14, -14, 25, 'hide', 1.18); q.part('ch_keel', (0, 9, -9), (24, 0, 0)).box(-6, -5, -7, 12, 12, 16, 'hide'); q.box(-7, -16, -9, 14, 3, 18, 'moss').part('ch_shelf', (8, -9, 2), (0, 0, 38)).box(-1, -2, -5, 9, 2, 10, 'cap')
+    q.part('ch_shelf2', (-8, -11, -4), (0, 180, 34)).box(-1, -2, -4, 7, 2, 8, 'cap')
+    q = r.part('hips'); eight(q, 'hp', 11.5, -12, 23, 'hide', 1.05); q.box(-6, -14, -8, 12, 3, 14, 'moss').part('hp_shelf', (-7, -8, 5), (0, 180, 42)).box(-1, -2, -4, 8, 2, 8, 'cap')
+    q = r.part('spine'); q.part('sp_o', rot=(0, 0, 45)).box(-6.5, -6.5, -5, 13, 13, 10, 'hide'); q.box(-8, -8, -4.5, 16, 14, 9, 'hide').box(-5, -11, -4, 10, 4, 8, 'moss')
+    q = r.part('neck'); q.box(-5, -6, -10, 10, 12, 11, 'hide').part('nk_o', rot=(0, 0, 45)).box(-5, -5, -9, 10, 10, 9, 'hide'); q.box(-3, -8, -9, 6, 3, 8, 'moss')
+    r.part('beard').box(-2.5, -.5, -14, 5, 1, 15, 'moss').box(-1.5, -.5, -18, 3, 1, 5, 'moss')
+    q = r.part('head'); q.box(-5, -5, -8, 10, 10, 13, 'hide').part('hd_o', (0, -.5, -1), (0, 0, 45)).box(-4.6, -4.6, -6, 9, 9, 10, 'hide'); q.part('hd_nose', (0, -.5, -7), (7, 0, 0)).box(-3.5, -3.5, -12, 7, 7, 13, 'hide').box(-3, -3.9, -13.4, 6, 4, 2, 'dark')
+    for s, n in SIDES: q.box(4 if s > 0 else -6, -3, -7, 2, 3, 3, 'gill'); q.part(f'hd_brow{n}', (s*4.4, -4, -5), (0, 0, s*22)).box(-1.5, -1.5, -4, 3, 2, 8, 'ivory')
+    q = r.part('jaw'); q.box(-3, -.5, -17, 6, 3, 18, 'hide').part('jw_b', (0, 2.4, -12), (18, 0, 0)).box(-1.5, 0, -2, 3, 6, 3, 'moss')
+    r.part('ear').box(-2.5, -.5, -11, 5, 2, 12, 'hide').box(-1.5, -.9, -9, 3, 1, 7, 'gill')
+    for s, n in SIDES:
+        # out and up, each length turned a little further in, tines forward
+        q = r.part(f'antler_{n}'); a = q.part(f'an_a{n}', (0, 0, 0), (22, 0, s*48)); a.box(-2.5, -17, -2.5, 5, 19, 5, 'hornwood'); a.part(f'an_t1{n}', (0, -7, -1), (72, 0, s*-10)).box(-1.5, -12, -1.5, 3, 13, 3, 'hornwood').part(f'an_t1b{n}', (0, -11, 0), (-34, 0, 0)).box(-1, -7, -1, 2, 8, 2, 'ivory')
+        b = a.part(f'an_b{n}', (0, -16, 0), (-14, 0, s*-20)); b.box(-2, -18, -2, 4, 20, 4, 'hornwood'); b.part(f'an_t2{n}', (0, -5, 0), (60, 0, s*18)).box(-1.5, -12, -1.5, 3, 13, 3, 'hornwood').part(f'an_t2b{n}', (0, -11, 0), (-36, 0, 0)).box(-1, -8, -1, 2, 9, 2, 'ivory')
+        c = b.part(f'an_c{n}', (0, -17, 0), (-12, 0, s*-26)); c.box(-1.5, -16, -1.5, 3, 18, 3, 'hornwood'); c.part(f'an_t3{n}', (0, -4, 0), (48, 0, s*30)).box(-1, -12, -1, 2, 13, 2, 'hornwood'); c.part(f'an_t4{n}', (0, -10, 0), (-30, 0, s*34)).box(-1, -11, -1, 2, 12, 2, 'hornwood'); c.part(f'an_t5{n}', (0, -15, 0), (10, 0, s*-14)).box(-.7, -8, -.7, 1, 9, 1, 'ivory')
+        b.part(f'an_sh{n}', (s*1, -12, 1), (0, s*90, s*20)).box(-5, -1, -8, 10, 2, 9, 'cap').box(-4, .6, -7, 8, 1, 7, 'gill')
+    q = r.part('crown'); q.box(-5, -5, -10, 10, 10, 12, 'chalk').box(-17, -17, -17, 34, 34, 8, 'cap').box(-13, -13, -22, 26, 26, 6, 'cap').box(-7, -7, -25, 14, 14, 4, 'cap').box(-15, -15, -9.6, 30, 30, 1, 'gill')
+    q.part('cr_skirt', (0, 0, -4), (0, 0, 45)).box(-7, -7, -1, 14, 14, 2, 'gill')
+    for i, (x, y) in enumerate(((-9, 6), (8, -8), (3, 9), (-6, -10))): q.box(x - 2, y - 2, -22.8 if abs(x) < 9 and abs(y) < 9 else -17.8, 4, 4, 2, 'chalk')
+    q = r.part('crowncap'); q.box(-2, -2, -6, 4, 4, 8, 'chalk').box(-9, -9, -10, 18, 18, 5, 'cap').box(-6, -6, -13, 12, 12, 4, 'cap').box(-7, -7, -5.4, 14, 14, 1, 'gill')
+    limb(r, 'arm', 1.5, 9, 6, 'hide'); limb(r, 'forearm', 1.45, 5, 4, 'hide').part('fa_moss', (0, 0, -4), (0, 0, 0)).box(-3, 1, -9, 6, 2, 9, 'moss'); limb(r, 'thigh', 1.3, 12, 7, 'hide'); limb(r, 'shin', 1.35, 6, 4, 'hide'); limb(r, 'hock', .95, 4, 4, 'hide')
+    for nm, h in (('hoof', 7), ('hind_hoof', 3)): q = r.part(nm); q.box(-3, -4, -5, 6, 4, 8, 'hornwood').box(-2, -h - 1, -2, 4, h, 4, 'hide'); q.part(nm + '_c', (0, -4, 3), (-30, 0, 0)).box(-1, -1, 0, 2, 2, 4, 'hornwood')
+    r.part('tail').box(-3, -2, -7, 6, 4, 9, 'hide').box(-3, 1, -8, 6, 3, 9, 'chalk'); r.part('tail_tip').box(-2, -1.5, -8, 4, 4, 9, 'chalk')
+    # what it leaves behind
+    q = r.part('charm'); q.box(-3, -3, -8, 6, 6, 10, 'chalk').box(-12, -12, -14, 24, 24, 7, 'cap').box(-8, -8, -18, 16, 16, 5, 'cap').box(-10, -10, -7.4, 20, 20, 1, 'gill').box(-3, -7, -18.8, 4, 4, 2, 'chalk').box(3, 2, -18.8, 3, 3, 2, 'chalk')
+    return m
+
+
+ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry', sporestag: 'SporestagGeometry'}
 DARK = (selenmoth,)      # these also come in the dark
+
+# the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture
+CHARMS = {'sporestag': (30, -62, .5, (0, 0, -9), 0)}

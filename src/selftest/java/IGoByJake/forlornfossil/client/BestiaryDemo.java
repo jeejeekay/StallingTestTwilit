@@ -47,7 +47,10 @@ final class BestiaryDemo {
         });
         for (int i = 1; i < 4; i++) s.then("12_spears_" + i, 7, p -> { });
         s.act("13_wall", 1, "wall", b -> b.aloft(true), s.d(0, 0, 9), s.d(-15, 12, 12), s.d(0, 1, 0), 30, 14, 4);
-        s.act("14_nest", 1, "nest", b -> b.aloft(true), s.d(0, 0, 9), s.d(-4, 4, 9), s.d(0, 5, 0), 40, 12, 2);
+        s.act("14_nest", 1, "nest", b -> {
+            b.aloft(true);
+            IGoByJake.forlornfossil.entity.Prop.put(b, IGoByJake.forlornfossil.entity.Prop.Kind.KNOT, s.d(-5, 1, 2), 0).state(Gustwright.NESTS);
+        }, s.d(0, 0, 9), s.d(-6, 5, 12), s.d(0, 5, 0), 46, 12, 3);
         s.act("15_needle", 0, "needle", b -> b.aloft(true), s.d(0, 0, 6), s.d(-10, 4, 8), s.d(0, 4, 5), 18, 6, 4);
         s.act("16_stuck", 0, "stuck", b -> b.aloft(true), s.d(0, 0, 6), s.d(-5, 3, 5), s.d(0, 1.5, 0), 14, 8, 2);
         s.act("17_cyclone", 2, "cyclone", b -> b.aloft(true), s.d(0, 0, 13), s.d(-8, 9, 17), s.d(0, 4, 0), 50, 20, 3);

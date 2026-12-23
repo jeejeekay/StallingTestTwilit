@@ -47,13 +47,14 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'signal':   ['#0a2a7a', '#1848b8', '#2f70f0', '#5e9cff', '#96c2ff', '#cbe2ff', '#ffffff'],
     'straw':    ['#33200f', '#573a1b', '#825a2a', '#ad8240', '#cfa65e', '#e6c786', '#f7e4b6'],
     'storm':    ['#7a3a10', '#b0601c', '#e08c34', '#f6b45c', '#ffd48c', '#ffeabf', '#fffaf0'],
-    'velvet':   ['#0e0a10', '#1b1219', '#2c1c26', '#422a35', '#5c3c47', '#7a545c', '#9e767a'],
+    'velvet':   ['#1a1116', '#2f1f29', '#4a313d', '#694953', '#886066', '#a87f7e', '#c9a59c'],
     'membrane': ['#1c0b14', '#36121f', '#571e2e', '#7c2f3f', '#a14a54', '#c26e70', '#de9b94'],
     'blood':    ['#4a0a1c', '#7e1230', '#b8264a', '#e4506c', '#f98a98', '#ffc0c4', '#fff0ee'],
     'moss':     ['#141c10', '#24331a', '#3a4f25', '#557035', '#75924a', '#9cb56a', '#c8d89a'],
     'cap':      ['#4a1410', '#7a2416', '#ae3c1e', '#da5c2c', '#f28444', '#fdb273', '#ffdfb4'],
     'gill':     ['#8a3c0c', '#c4600f', '#f08a20', '#ffb03a', '#ffcf6e', '#ffe7a8', '#fffbe6'],
     'hide':     ['#1e1612', '#34261e', '#50392b', '#70513b', '#92704f', '#b4936c', '#d6ba92'],
+    'hornwood': ['#1a100c', '#2e1c14', '#472d1e', '#64422b', '#83593a', '#a5764e', '#c89a6c'],   # antler and hoof
     'slime':    ['#0c1a0a', '#17310f', '#285016', '#40761f', '#62a02d', '#90c84a', '#c8ec86'],
     'toxic':    ['#2c7a08', '#4ea80e', '#7ad61c', '#9cff3a', '#c2ff78', '#e2ffb4', '#fbfff0'],
     'plating':  ['#1a1c26', '#333744', '#565c6a', '#828998', '#b0b7c2', '#d8dde4', '#fafcff'],   # mirror platinum

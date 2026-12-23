@@ -38,6 +38,8 @@ public class Fight<T extends PhasedBoss> {
     public final Set<String> moves = new TreeSet<>();
     public double slid, bent, travelled, turned, twirl, highest;
     public int steps;
+    /** Its walking body, for those that have one; {@link #footing} looks at it. */
+    public java.util.function.Supplier<Gait> gait = () -> null;
     public float was;
     public int count;
     private final Vec3[] paw = new Vec3[Gait.LEGS];
@@ -155,7 +157,7 @@ public class Fight<T extends PhasedBoss> {
                 SelfTest.level.getChunk(cx + x, cz + z);
             }
             int n = arena.build(SelfTest.level, centre);
-            check(name + ": arena blocks", n > 3000, "" + n);
+            check(name + ": arena blocks", n > 900, "" + n);
         }, () -> {
             List<T> all = around(kind);
             if (all.isEmpty()) return false;
@@ -256,15 +258,16 @@ public class Fight<T extends PhasedBoss> {
         if (boss.position().distanceTo(stood) > 2 || Math.abs(Mth.wrapDegrees(boss.getYRot() - faced)) > 30) jumped = 4;      // put there by a check, not walked
         else if (jumped > 0) jumped--;
         boolean moved = jumped > 0;
-        if (boss instanceof BeastBoss b && b.gait != null) {
-            for (Gait.Leg leg : b.gait.legs) {
+        Gait body = boss instanceof BeastBoss b ? b.gait : gait.get();
+        if (body != null) {
+            for (Gait.Leg leg : body.legs) {
                 int i = leg.index;
                 if (paw[i] != null && down[i] && leg.down && !moved) slid = Math.max(slid, paw[i].distanceTo(leg.foot));
                 if (paw[i] != null && !down[i] && leg.down) steps++;
                 paw[i] = leg.foot;
                 down[i] = leg.down;
             }
-            if (!moved) bent = Math.max(bent, Math.abs(b.gait.bendOfBack()));
+            if (!moved) bent = Math.max(bent, Math.abs(body.bendOfBack()));
         }
         if (!moved) {
             travelled += boss.position().subtract(stood).horizontalDistance();

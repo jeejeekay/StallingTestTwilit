@@ -218,13 +218,6 @@ public class HoodooStrider extends Quarry {
         startMove(topple);
     }
 
-    private void quake(Vec3 at, double reach, float damage) {
-        Field.ring(this, at, reach, (int) (reach * 2.2), glow, damage);
-        burst(soil(), at, 50, 0.9, 0.3);
-        say(SoundEvents.GENERIC_EXPLODE, 1.6F, 0.7F);
-        shake(false);
-    }
-
     private final LairMove<HoodooStrider> wake = new LairMove<>(this, "wake", 40, 44, 34, 20) {
         @Override
         public void windup(int t) {
