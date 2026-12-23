@@ -1,0 +1,36 @@
+107:[20:43:33] [main/ERROR] [minecraft/DedicatedServerProperties]: No key layers in MapLike[{}]
+140:[selftest] PASS recipes load
+141:[selftest] PASS advancements load
+142:[selftest] PASS Ad Astra is here
+144:[20:43:48] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:boneyard" at 600, 80, 8
+145:[selftest] PASS moon puts together a boneyard, with one boss in it  ([(600.5, 58.0, 8.5) under 111])
+148:[20:43:57] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:sculk_warren" at 900, 80, 8
+149:[selftest] PASS moon puts together a sculk_warren, with one boss in it  ([(904.5, -14.0, 8.5) under 16])
+150:[selftest] PASS rams: arena blocks  (25156)
+151:[selftest] PASS rams: its arena builds, with it asleep in there  (6 ticks)
+152:[selftest] PASS rams: the world knows its structure  (0 ticks)
+153:[selftest] PASS rams: two of them, asleep  (0 ticks)
+154:[selftest] PASS rams: both wake  (76 ticks)
+155:[selftest] PASS rams: a butt lands, where the cross was  (22 ticks)
+156:[selftest] PASS rams: a blow to either is a blow to both  (0 ticks)
+157:[selftest] PASS rams: they run together over nothing  (64 ticks)
+158:[selftest] PASS rams: and lie there  (6 ticks)
+159:[selftest] PASS rams: a red spire, blue plates, and rock between  (0 ticks)
+160:[selftest] PASS rams: the red one goes round until you are in its line  (55 ticks)
+161:[selftest] PASS rams: and goes straight through you  (32 ticks)
+162:[selftest] PASS rams: if you are gone it sticks to the plate  (45 ticks)
+163:[selftest] PASS rams: the blue one sticks to the spire  (36 ticks)
+164:[selftest] PASS rams: but the wall throws it back  (63 ticks)
+165:[selftest] PASS rams: nobody sits on top of the spire  (46 ticks)
+166:[selftest] PASS rams: Azur takes a spire for a perch  (37 ticks)
+167:[selftest] PASS rams: the poles change places  (35 ticks)
+168:[selftest] PASS rams: horns locked, round they go  (15 ticks)
+169:[selftest] PASS rams: every move runs to its end  (982 ticks)
+170:[selftest] PASS rams: it can be killed  (72 ticks)
+171:[selftest] PASS rams: it ends, leaves its prize, and its room is put right  (104 ticks)
+172:[selftest] PASS rams: chooses for itself, all through the fight  (2400 ticks)
+173:[selftest] PASS rams: chosen  (charge circuit clash dash hop perch pincer stunned turn volley wake whirl; 5229 degrees over 479 blocks, back bent up to 47, most in one tick 19.5)
+174:[selftest] PASS rams: its own choices  (0 ticks)
+175:[selftest] PASS rams: left alone, it goes home, heals and sleeps  (201 ticks)
+176:[selftest] PASS rams: numbers  (slid 0.000000, 5771 degrees over 530 blocks, 1206 steps, back bent up to 47, most in one tick 19.5 (whirl ACTIVE 91))
+177:[selftest] PASS rams: it walks: feet that are down never slid, and it bends as it turns  (0 ticks)

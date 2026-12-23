@@ -1,0 +1,96 @@
+exit code 0
+===== errors
+===== warnings (first 40)
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/world/Arena.java:128: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/client/Warning.java:36: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/entity/Pack.java:15: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/entity/Pack.java:16: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/entity/Pack.java:20: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/rat/RatTrades.java:54: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/rat/RatTrades.java:55: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/ForlornFossil.java:201: warning: [removal] get() in FMLJavaModLoadingContext has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/ForlornFossil.java:250: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/selftest/java/IGoByJake/forlornfossil/SelfTest.java:175: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/selftest/java/IGoByJake/forlornfossil/client/RatKingDemo.java:41: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/selftest/java/IGoByJake/forlornfossil/RatKingTest.java:282: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+===== last 80 lines
+[1m*** Started working on [4minject[0m[0m
+ [1m[92m♻[0m Used cache of [4minject[0m in 0.00s
+[1m*** Started working on [4mpatch[0m[0m
+ [1m[92m♻[0m Used cache of [4mpatch[0m in 0.00s
+[1m*** Started working on [4mapplyNeoforgePatches[0m[0m
+ [1m[92m♻[0m Used cache of [4mapplyNeoforgePatches[0m in 0.00s
+[1m*** Started working on [4mtransformSources[0m[0m
+ [1m[92m♻[0m Used cache of [4mtransformSources[0m in 0.00s
+[1m*** Started working on [4mremapSrgSourcesToOfficial[0m[0m
+ [1m[92m♻[0m Used cache of [4mremapSrgSourcesToOfficial[0m in 0.00s
+[1m*** Started working on [4mrecompile[0m[0m
+ [1m[92m♻[0m Used cache of [4mrecompile[0m in 0.00s
+[1m*** Started working on [4msourcesAndCompiledWithNeoForge[0m[0m
+ [1m[92m♻[0m Used cache of [4msourcesAndCompiledWithNeoForge[0m in 0.00s
+Total runtime: 1.78s
+
+
+> Task :compileJava
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/world/Arena.java:128: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        ResourceLocation key = new ResourceLocation(id);
+                               ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/client/Warning.java:36: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return LOOKS.computeIfAbsent(style + "_" + px, n -> RenderType.textPolygonOffset(new ResourceLocation(ForlornFossil.MODID, "textures/entity/warning/" + n + ".png")));
+                                                                                         ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/entity/Pack.java:15: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        ParticleType<?> t = ForgeRegistries.PARTICLE_TYPES.getValue(new ResourceLocation(id));
+                                                                    ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/entity/Pack.java:16: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        return ForgeRegistries.PARTICLE_TYPES.containsKey(new ResourceLocation(id)) && t instanceof ParticleOptions p ? p : or;
+                                                          ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/entity/Pack.java:20: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        ResourceLocation key = new ResourceLocation(id);
+                               ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/rat/RatTrades.java:54: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        ResourceLocation id = new ResourceLocation(GsonHelper.getAsString(o, "item"));
+                              ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/rat/RatTrades.java:55: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        if (!ForgeRegistries.ITEMS.containsKey(id) && o.has("else")) id = new ResourceLocation(GsonHelper.getAsString(o, "else"));
+                                                                          ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/ForlornFossil.java:201: warning: [removal] get() in FMLJavaModLoadingContext has been deprecated and marked for removal
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+                                                ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/main/java/IGoByJake/forlornfossil/ForlornFossil.java:250: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(MODID, path);
+               ^
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+9 warnings
+
+> Task :processResources
+> Task :classes
+> Task :jarJar NO-SOURCE
+> Task :jar
+> Task :reobfJar
+> Task :assemble
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :build
+
+> Task :compileSelftestJava
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/selftest/java/IGoByJake/forlornfossil/SelfTest.java:175: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        ServerLevel moon = level.getServer().getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, new net.minecraft.resources.ResourceLocation("ad_astra", world)));
+                                                                                                                                                     ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/selftest/java/IGoByJake/forlornfossil/client/RatKingDemo.java:41: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            p.level().setBlockAndUpdate(at, net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("ad_astra", "cheese_block")).defaultBlockState());
+                                                                                                          ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/src/selftest/java/IGoByJake/forlornfossil/RatKingTest.java:282: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        var id = new net.minecraft.resources.ResourceLocation("ad_astra", "cheese_block");
+                 ^
+3 warnings
+
+> Task :processSelftestResources NO-SOURCE
+> Task :selftestClasses
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798058568559.json
+
+BUILD SUCCESSFUL in 24s
+6 actionable tasks: 6 executed
