@@ -197,7 +197,7 @@ public class RatKing extends BeastBoss implements Merchant {
 
     @Override
     protected SoundEvent footfall() {
-        return SoundEvents.WOLF_STEP;
+        return SoundEvents.WARDEN_STEP;
     }
 
     @Override

@@ -1,24 +1,36 @@
-package IGoByJake.forlornfossil.cairnfang;
+package IGoByJake.forlornfossil.rat;
+
+import IGoByJake.forlornfossil.body.Gait;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** Turns the move under way into what the {@link Gait} should do with the body. The same on both sides. */
-public final class Stance {
+public final class RatPoses {
     /** Ticks into a rake at which each cut lands. */
     public static final int CUT_ONE = 5, CUT_TWO = 15;
     /** One dash of the crossing cuts. */
     public static final int DASH = 20;
 
-    private Stance() {
+    private RatPoses() {
     }
 
-    public static void cue(Gait gait, String move, int stage, double t, double n, int phase, boolean asleep, int fangs, double age) {
+    public static void cue(Gait gait, String move, int stage, double t, double n, boolean asleep, boolean friend, int side, double age) {
         Gait.Cues c = gait.cues;
         c.rest();
         double p = Mth.clamp(t / Math.max(1, n), 0, 1), in = stage == 0 ? Gait.ease(p) : stage == 1 ? 1 : 1 - Gait.ease(p);
         if (asleep) {
             lie(c, 1, age);
+            return;
+        }
+        if (friend && move.isEmpty()) {                          // sat back on his haunches, whiskers going
+            c.fore = 1.06 + 0.015 * Math.sin(age * 0.1);
+            c.hind = 0.72;
+            c.head = new Vec3(Math.sin(age * 0.03) * 0.12, 0.35, 0.8);
+            c.nod = 4 + 5 * Math.sin(age * 0.05);
+            c.tilt = 9 * Math.sin(age * 0.021);
+            c.jaw = 0.05;
+            c.lash = Math.sin(age * 0.04) * 0.8;
             return;
         }
         // prowling: head low, shoulders rolling
@@ -28,9 +40,9 @@ public final class Stance {
         switch (move) {
             case "wake" -> {
                 if (stage == 0) lie(c, 1 - Gait.ease(p), age);
-                else howl(c, stage == 1 ? 1 : 1 - Gait.ease(p), age);
+                else shriek(c, stage == 1 ? 1 : 1 - Gait.ease(p), age);
             }
-            case "howl", "shed" -> howl(c, in, age);
+            case "shriek", "shed" -> shriek(c, in, age);
             case "leap" -> {
                 if (stage == 0) {
                     crouch(c, in);
@@ -98,13 +110,44 @@ public final class Stance {
                     c.fore = 0.78;
                 }
             }
-            case "hurl" -> {
-                double turn = stage == 0 ? 88 * in : stage == 1 ? 88 - 160 * Gait.ease(p) : -72 * in;
-                c.glance = turn;
-                c.tilt = turn * 0.4;
-                c.head = new Vec3(turn / 88 * 0.4, 0.35, 0.95);
-                c.jaw = 0.9 * in;
-                c.snap = stage == 1 ? 2.4 : 1.1;
+            case "scream" -> {
+                if (stage == 0) {                                  // fills himself up with it
+                    c.head = new Vec3(0, 0.35 * in, 0.75);
+                    c.nod = 18 * in;
+                    c.fore = 1 + 0.14 * in;
+                    c.hind = 1 - 0.14 * in;
+                    c.tilt = Math.sin(age * 2.4) * 4 * in;
+                    c.jaw = 0.2 * in;
+                } else if (stage == 1) {
+                    c.head = new Vec3(0, 0, 1.2);
+                    c.jaw = 1.1;
+                    c.fore = 0.9;
+                    c.snap = 2.4;
+                } else pant(c, in, age);
+            }
+            case "lash" -> {
+                double a = stage == 0 ? -40 * in : stage == 1 ? -40 + 90 * Gait.ease(t / 8) : 50 * in;
+                c.swing = a * side;
+                c.lash = (stage == 0 ? -3 * in : stage == 1 ? 6 : 1.5 * in) * side;
+                c.glance = -a * side * 0.8;
+                c.snap = 1.7;
+            }
+            case "sniff" -> {
+                double nose = stage == 0 ? Gait.ease(t / 12) : 0.25;
+                c.fore = stage == 0 ? 1 + 0.3 * Gait.ease((t - 6) / 12) * (1 - Gait.ease((t - 34) / 10)) : 1;
+                c.head = new Vec3(0, 0.45 * nose, 0.95);
+                c.nod = (24 + 9 * Math.sin(age * 1.1)) * nose;
+                c.tilt = 12 * Math.sin(age * 0.12) * nose;
+                c.jaw = 0.04;
+                c.lash = Math.sin(age * 0.06);
+            }
+            case "eat" -> {
+                c.fore = 1 - 0.18 * in;
+                c.hind = 1 - 0.3 * in;
+                c.head = new Vec3(Math.sin(age * 0.2) * 0.06, (-0.6 + 0.16 * Math.abs(Math.sin(age * 0.5))) * in, 1.0);
+                c.nod = -34 * in;
+                c.jaw = stage == 1 ? 0.15 + 0.35 * Math.abs(Math.sin(age * 0.5)) : 0.05;
+                c.lash = Math.sin(age * 0.15) * 1.5 * in;
             }
             case "crosscut" -> {
                 double k = t % DASH;
@@ -133,7 +176,7 @@ public final class Stance {
             case "snapside" -> c.lash = Math.sin(age) * 1.5;
             case "death" -> {
                 double d = stage == 0 ? 0 : stage == 1 ? Gait.ease(p) : 1;
-                if (stage == 0) howl(c, 0.7 * in, age);
+                if (stage == 0) shriek(c, 0.7 * in, age);
                 c.fore = 1 - 0.76 * d;
                 c.hind = 1 - 0.8 * Math.min(1, d * 1.5);
                 if (stage > 0) {
@@ -145,7 +188,6 @@ public final class Stance {
             default -> {
             }
         }
-        if (fangs != 3 && phase >= 1) c.tilt += fangs == 1 ? 9 : -9;              // carries its head to the heavy side
     }
 
     private static double rake(double t) {
@@ -166,7 +208,7 @@ public final class Stance {
         c.lash = 1.6 * in;
     }
 
-    private static void howl(Gait.Cues c, double in, double age) {
+    private static void shriek(Gait.Cues c, double in, double age) {
         c.head = new Vec3(0, 0.2 + 0.75 * in, 1 - 0.3 * in);
         c.nod = 58 * in;
         c.jaw = (0.75 + 0.1 * Math.sin(age * 1.7)) * in;
