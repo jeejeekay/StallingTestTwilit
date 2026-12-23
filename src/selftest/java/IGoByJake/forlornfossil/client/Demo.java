@@ -57,7 +57,11 @@ public final class Demo {
                 all.put("rat", RatKingDemo::script);
                 all.put("fossil", FossilDemo::script);
                 all.put("strider", BestiaryDemo::strider);
-                if (all.containsKey(only)) all.get(only).run();
+                all.put("gustwright", BestiaryDemo::gustwright);
+                all.put("vesper", BestiaryDemo::vesper);
+                all.put("selenmoth", BestiaryDemo::selenmoth);
+                all.put("perigee", BestiaryDemo::perigee);
+                if (all.keySet().containsAll(List.of(only.split("_")))) for (String one : only.split("_")) all.get(one).run();
                 else all.values().forEach(Runnable::run);
                 at = 0;
                 ticks = 0;

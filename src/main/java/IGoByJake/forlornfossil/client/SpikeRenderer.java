@@ -14,13 +14,13 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Whatever breaks out of the ground, one model for each kind. */
 public class SpikeRenderer extends EntityRenderer<GroundSpike> {
-    private static final ResourceLocation[] SKIN = {LooseRenderer.texture("sculk_spur"), LooseRenderer.texture("rib_spike")};
-    private static final ResourceLocation[] GLOW = {LooseRenderer.texture("sculk_spur_glow"), null};
+    private static final ResourceLocation[] SKIN = {LooseRenderer.texture("sculk_spur"), LooseRenderer.texture("rib_spike"), LooseRenderer.texture("frost_spike")};
+    private static final ResourceLocation[] GLOW = {LooseRenderer.texture("sculk_spur_glow"), null, LooseRenderer.texture("frost_spike_glow")};
     private final ModelPart[] root;
 
     public SpikeRenderer(EntityRendererProvider.Context context) {
         super(context);
-        root = new ModelPart[]{context.bakeLayer(ClientSetup.SCULK_SPUR), context.bakeLayer(ClientSetup.RIB_SPIKE)};
+        root = new ModelPart[]{context.bakeLayer(ClientSetup.SCULK_SPUR), context.bakeLayer(ClientSetup.RIB_SPIKE), context.bakeLayer(ClientSetup.FROST_SPIKE)};
     }
 
     @Override

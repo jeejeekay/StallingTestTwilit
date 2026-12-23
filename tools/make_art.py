@@ -99,6 +99,35 @@ def warren_art():
         '...hkeli........', '..ijhkji........', '.hij...ki.......', '.ih......i......', '..h.............'], {**S, **E, **P})
 
 
+def later_art():
+    # the globe of a moth lamp, out and lit
+    r = np.hypot(X - 7.5, Y - 7.5); n = wrap_noise(91, 4)
+    save('block', 'moth_lamp', 'moon', np.clip(4.6 - r * .28 + n * 1.2 - 1.2, 0, 6)); save('block', 'moth_lamp_lit', 'moonlit', np.clip(6.4 - r * .34 + n * .6, 0, 6))
+    t = 2.6 + (wrap_noise(92, 4) - .5) * 2.2 + (np.random.default_rng(93).random((16, 16)) - .5) * .8; ring = np.abs((r * 1.1) % 3 - 1.5) < .4; t[ring] -= 1.2
+    save('block', 'dusk_bell', 'velvet', t + 1.2)
+    # trophies and the bottle: a piece of the boss itself, seen small
+    import bestiary as B
+    from modelkit import Model, Part
+    for name, model, piece, yaw, pitch, zoom, c, turn in (('stilt_drum', 'hoodoo_strider', 'drum_pale', 35, 30, 1.0, (0, 0, -5), 0), ('downlink', 'perigee', 'dish', 40, 20, .5, (0, 0, -6), 0),
+            ('dusk_ear', 'vesper', 'ear_l', 0, 90, .62, (0, 0, -9), 30), ('crown_cap', 'things', 'toadstool', 30, -62, .5, (0, 0, -12), 0), ('half_life', 'things', 'acid', 30, 25, 1.2, (0, 0, 0), 0),
+            ('twin_poles', 'things', 'lodestone', 30, -66, .34, (0, 0, -20), 0), ('kiln_heart', 'things', 'clinker', 30, 25, .8, (0, 0, 0), 0), 
+            ('tide_shell', 'things', 'bubble', 30, 25, .66, (0, 0, 0), 0), ('deck_gun', 'things', 'cannonball', 30, 25, 1.0, (0, 0, 0), 0)):
+        best = {'half_life': ('halflife', 'gland'), 'twin_poles': ('ram', 'charm'), 'tide_shell': ('driftback', 'charm'), 'deck_gun': ('wreckhermit', 'gun'), 'crown_cap': ('sporestag', 'charm'), 'kiln_heart': ('kilnback', 'charm')}.get(name)
+        if best and hasattr(B, best[0]): model, piece, yaw, pitch, zoom, c, turn = *best, *B.CHARMS[best[0]]
+        m = getattr(B, model)(); m.pack(); tex, _ = m.paint(); keep = [p for p in m.root.kids if p.name == piece]; m.root.kids = keep; keep[0].rot = (0, turn, 0) if pitch > 60 else keep[0].rot
+        k = (255, 0, 255); im = np.asarray(m.render(tex, yaw, pitch, zoom, (16, 16), center=c, bg=k)).astype(int); a = ~((im == k).all(2))
+        rgb = np.where(a[..., None], np.clip(im * 1.08, 0, 255), 0); edge = a & ~(np.roll(a, 1, 0) & np.roll(a, -1, 0) & np.roll(a, 1, 1) & np.roll(a, -1, 1)); rgb[edge] = rgb[edge] * .62
+        Image.fromarray(np.dstack([rgb, a * 255]).astype(np.uint8)).save(f'{A}/item/{name}.png')
+    D = {str(i): ('dustwing', i) for i in range(7)}; N = {c: ('moonlit', i) for i, c in enumerate('abcdefg')}; V = {c: ('ivory', i) for i, c in enumerate('hijklmn')}; W = {c: ('straw', i) for i, c in enumerate('opqrstu')}; U = {c: ('sun', i) for i, c in enumerate('ABCDEFG')}; I = {c: ('ice', i) for i, c in enumerate('HIJKLMN')}; O = {c: ('storm', i) for i, c in enumerate('PQRSTUV')}
+    item('moonlit_antenna', ['..........4.6...', '........4.56....', '......4.5.65.4..', '.....5.5.65.4...', '....4.5.65.5.4..', '...4.5.65.5.4...', '....5.65.5.4....', '...4.65.5.4.....', '....65.5.4......', '...65.4.3.......', '...6.3..........', '..56............', '.bdc............', '.dgfb...........', '.bfdb...........', '..bb............'], {**D, **N})
+    item('weavers_needle', ['..............n.', '.............nm.', '............nl..', '...........nl...', '..........nl....', '.........nl.....', '........nl......', '.......ml.......', '......mlR.......', '.....mkTSQ......', '....sjSUTR......', '...tsrRTS.......', '..tsrqpQ........', '..srqp..........', '...qp...........', '................'], {**V, **W, **O})
+    item('sunlit_shard', ['................', '...........FG...', '..........EGG...', '.........DFG....', '........CEGF....', '.......CDFG.....', '......BDEGF.....', '.....BCEFG......', '.....CDFGE......', '....BDEGF.......', '....CEFE........', '...BDFD.........', '...CEC..........', '...BB...........', '................', '................'], U)
+    item('glacier_tusk', ['.............M..', '............MN..', '............LN..', '...........MN...', '...........LM...', '..........MN....', '.........LNM....', '........LMNL....', '......kLMNL.....', '....klmMLK......', '...jlmmlJ.......', '..jklmlk........', '..iklkj.........', '..hijii.........', '...hh...........', '................'], {**V, **I})
+    G = {'g': ('ice', 5), 'h': ('ice', 3), 'i': ('ice', 6), 'w': ('wood', 4), 'v': ('wood', 2)}; S = {str(i): ('storm', i) for i in range(7)}
+    item('storm_bottle', ['................', '......wwvv......', '......wwvv......', '.....ghhhhh.....', '......g..h......', '......g45h......', '.....g3554h.....', '....g465443h....', '....g55.5432h...', '...g45...553h...', '...g54.6.453h...', '...g345..543h...', '....g345543h....',
+        '.....h2333h.....', '......hhhh......', '................'], {**G, **S})
+
+
 def horn_art():
     n = wrap_noise(81, 4) * .6 + wrap_noise(82, 8) * .8; t = 1.2 + n * 3.6; t += (np.random.default_rng(83).random((16, 16)) - .5) * .7
     for x, y in ((4, 11), (11, 4), (12, 12)): t[y, x] = 6; t[y, (x + 1) % 16] = 5.4; t[(y + 1) % 16, x] = .8
@@ -132,7 +161,7 @@ def items():
 
 
 if __name__ == '__main__':
-    blocks(); items(); smelt_art(); crater_art(); warren_art(); horn_art()
+    blocks(); items(); smelt_art(); crater_art(); warren_art(); horn_art(); later_art()
     import glob
     fs = sorted(glob.glob(f'{A}/block/*.png')) + sorted(glob.glob(f'{A}/item/*.png'))
     s = Image.new('RGB', (8 * 136, ((len(fs) + 7) // 8) * 136), (70, 70, 80))

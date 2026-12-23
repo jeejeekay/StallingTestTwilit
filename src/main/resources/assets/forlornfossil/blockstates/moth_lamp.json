@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "forlornfossil:block/moth_lamp"
+    },
+    "lit=true": {
+      "model": "forlornfossil:block/moth_lamp_lit"
+    }
+  }
+}

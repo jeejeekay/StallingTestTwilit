@@ -22,7 +22,7 @@ public final class ClientSetup {
     private static final Map<ModelLayerLocation, Supplier<LayerDefinition>> LAYERS = new LinkedHashMap<>();
     static final ModelLayerLocation THINGS = layer("things", ThingsGeometry::create);
     static final ModelLayerLocation FOSSIL = layer("forlorn_fossil", FossilGeometry::create), FACE_PIECE = layer("face_piece", FacePieceGeometry::create),
-            HERD_BEAST = layer("herd_beast", HerdBeastGeometry::create), RIB_SPIKE = layer("rib_spike", RibSpikeGeometry::create);
+            HERD_BEAST = layer("herd_beast", HerdBeastGeometry::create), RIB_SPIKE = layer("rib_spike", RibSpikeGeometry::create), FROST_SPIKE = layer("frost_spike", FrostSpikeGeometry::create);
     static final ModelLayerLocation RAT_KING = layer("rat_king", RatKingGeometry::create), SCULK_RAT = layer("sculk_rat", SculkRatGeometry::create), SCULK_SPUR = layer("sculk_spur", SculkSpurGeometry::create);
     static final ModelLayerLocation SMELT_HEAD = layer("smeltcoil_head", SmeltHeadGeometry::create), SMELT_SEGMENT = layer("smeltcoil_segment", SmeltSegmentGeometry::create), SMELT_TAIL = layer("smeltcoil_tail", SmeltTailGeometry::create);
     static final ModelLayerLocation CRATERSTING = layer("cratersting", CraterstingGeometry::create), STAR_SPIKE = layer("star_spike", StarSpikeGeometry::create),
@@ -39,6 +39,10 @@ public final class ClientSetup {
     }
 
     static {
+        lair("selenmoth", ForlornFossil.SELENMOTH, SelenmothGeometry::create, 2.4);
+        lair("perigee", ForlornFossil.PERIGEE, PerigeeGeometry::create, 2.4);
+        lair("gustwright", ForlornFossil.GUSTWRIGHT, GustwrightGeometry::create, 2.0);
+        lair("vesper", ForlornFossil.VESPER, VesperGeometry::create, 2.4);
         lair("hoodoo_strider", ForlornFossil.HOODOO_STRIDER, HoodooStriderGeometry::create, 2);
     }
 

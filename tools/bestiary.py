@@ -11,6 +11,13 @@ def eight(part, name, r, z, d, mat, sq=1.0):
     part.box(-w/2, -h/2, z, w, h, d, mat).part(name, rot=(0, 0, 45)).box(-w/2, -w/2, z + .15, w, w, d, mat)
 
 
+def frost_spike():
+    """A blade of ice out of the ground. The ground is y = 24."""
+    m = Model('frost_spike', (64, 64)); b = m.root.part('blade', (0, 24, 0), (-12, 0, 0)); b.box(-3, -13, -3, 6, 15, 6, 'ice').part('fs_mid', (0, -12, 0), (6, 45, 0)).box(-2, -10, -2, 4, 11, 4, 'ice').part('fs_tip', (0, -9, 0)).box(-1, -7, -1, 2, 8, 2, 'frost')
+    for i, (x, a, h) in enumerate(((-4, -24, 10), (4, 28, 8), (0, 10, 6))): b.part(f'fs_s{i}', (x, 0, 1), (8, i*40, a)).box(-1.5, -h, -1.5, 3, h + 2, 3, 'ice')
+    return m
+
+
 def hoodoo_strider():
     m = Model('hoodoo_strider', (512, 256)); r = m.root
     q = r.part('trunk'); q.box(-11, -9, -20, 22, 18, 40, 'quill'); q.part('tk_round', (0, 0, 0), (0, 0, 45)).box(-10, -10, -18, 20, 20, 35, 'quill'); q.part('tk_keel', (0, 6, -10), (26, 0, 0)).box(-7, -4, -12, 14, 12, 20, 'quill')
@@ -192,5 +199,5 @@ def perigee():
     return m
 
 
-ALL = {things: 'ThingsGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry'}
+ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry'}
 DARK = (selenmoth,)      # these also come in the dark

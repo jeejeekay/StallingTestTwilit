@@ -79,8 +79,12 @@ public final class SelfTest {
                 all.put("rat", RatKingTest::steps);
                 all.put("fossil", FossilTest::steps);
                 all.put("strider", MarsTest::strider);
+                all.put("gustwright", MarsTest::gustwright);
+                all.put("vesper", MarsTest::vesper);
+                all.put("selenmoth", SkyTest::selenmoth);
+                all.put("perigee", SkyTest::perigee);
                 still();
-                if (all.containsKey(only)) all.get(only).run();
+                if (all.keySet().containsAll(List.of(only.split("_")))) for (String one : only.split("_")) all.get(one).run();
                 else all.values().forEach(Runnable::run);
             }
             Step s = STEPS.get(step);
@@ -135,7 +139,7 @@ public final class SelfTest {
     // ------------------------------------------------------------------ the checks
 
     private static void still() {
-        check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 5, "");
+        check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 6, "");
         check("advancements load", level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("win")) != null && level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("cheese")) != null, "");
         check("Ad Astra is here", net.minecraftforge.fml.ModList.get().isLoaded("ad_astra"), "");
         placed("boneyard", 600, IGoByJake.forlornfossil.fossil.FossilBoss.class);

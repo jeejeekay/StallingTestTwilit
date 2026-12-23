@@ -214,12 +214,20 @@ public class Fight<T extends PhasedBoss> {
         });
     }
 
+    public static Item trophy(String name) {
+        return ForlornFossil.TROPHIES.get(name).get();
+    }
+
     public void settles(BooleanSupplier also) {
+        settles(also, 1.5);
+    }
+
+    public void settles(BooleanSupplier also, double near) {
         step("left alone, it goes home, heals and sleeps", 460, () -> {
             prey.discard();
             prey = null;
             boss.setTarget(null);
-        }, () -> boss instanceof LairBoss b && b.asleep() && boss.getHealth() == boss.getMaxHealth() && boss.phaseIndex() == 0 && boss.position().distanceTo(d(0, 0)) < 1.5 && also.getAsBoolean());
+        }, () -> boss instanceof LairBoss b && b.asleep() && boss.getHealth() == boss.getMaxHealth() && boss.phaseIndex() == 0 && boss.position().distanceTo(d(0, 0)) < near && also.getAsBoolean());
     }
 
     /** Beats on it from a side that counts until it is done for, and waits for it to go. */

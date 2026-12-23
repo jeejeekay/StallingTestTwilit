@@ -25,8 +25,8 @@ import javax.annotation.Nullable;
 
 /** Something sharp breaking out of the ground, leaning the way it was sent, and sinking again. */
 public class GroundSpike extends Entity {
-    /** What it is made of: a spur of sculk, or a rib. */
-    public static final int SCULK = 0, RIB = 1;
+    /** What it is made of: a spur of sculk, a rib, a blade of ice. */
+    public static final int SCULK = 0, RIB = 1, FROST = 2;
     private static final EntityDataAccessor<Integer> WAIT = SynchedEntityData.defineId(GroundSpike.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(GroundSpike.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(GroundSpike.class, EntityDataSerializers.INT);
@@ -78,6 +78,7 @@ public class GroundSpike extends Entity {
         if (t == 1) {
             if (level() instanceof ServerLevel l && kind() == SCULK) l.sendParticles(ForlornFossil.SOUL_STREAK.get(), getX(), getY() + 0.2, getZ(), 0, (random.nextDouble() - 0.5) * 0.4, 1, (random.nextDouble() - 0.5) * 0.4, 0.35);
             if (kind() == SCULK) playSound(SoundEvents.SCULK_CATALYST_BLOOM, 1.6F, 0.6F + random.nextFloat() * 0.3F);
+            else if (kind() == FROST) playSound(SoundEvents.GLASS_BREAK, 1.2F, 0.6F + random.nextFloat() * 0.3F);
             else playSound(SoundEvents.BONE_BLOCK_BREAK, 1.3F, 0.55F + random.nextFloat() * 0.3F);
             AABB box = getBoundingBox().inflate(0.15);
             Vec3 push = way.scale(0.35).add(0, 0.6, 0);
