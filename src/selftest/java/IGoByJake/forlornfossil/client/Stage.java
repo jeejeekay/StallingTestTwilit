@@ -42,6 +42,7 @@ public class Stage<T extends PhasedBoss> {
         Demo.shot(tag + "_00_place", 130, p -> {
             p.setGameMode(GameType.SPECTATOR);
             p.serverLevel().setDayTime(6000);
+            p.serverLevel().getEntitiesOfClass(IronGolem.class, box()).forEach(Entity::discard);
             arena.build(p.serverLevel(), centre);
             Demo.look(p, above, d(0, 1.5, 0));
         });

@@ -1,32 +1,56 @@
 # Forlorn Fossil
 
-A Minecraft **Forge 1.20.1** mod with four bosses so far. Ride the **Gear Top** along brass rails and take apart the **Forlorn Fossil**, a three-phase boss that is beaten by hitting the right place at the right speed, not by wearing down a health bar. No other mods needed.
+A Minecraft **Forge 1.20.1** mod of boss fights in phases, made for a modpack with **Ad Astra** (which it needs, with Ad Astra's own libraries). Every boss has ordinary health and can be hurt with any weapon, once you have found out when and where.
 
-## The Gear Top
-A cog you stand on. Use it to get on, sneak to get off (the item comes back).
+| Boss | Lives | Try it |
+|---|---|---|
+| Forlorn Fossil | under the Overworld, in the Boneyard | `/forlornfossil arena boneyard` |
+| Sculk Rat King | under the Moon, in the Sculk Warren | `/forlornfossil arena warren` |
+| Smeltcoil | not in the world yet | `/forlornfossil arena smeltcoil` |
+| Cratersting | not in the world yet | `/forlornfossil arena cratersting` |
 
-| | |
+`/locate structure forlornfossil:boneyard` and `forlornfossil:sculk_warren` find them. `/forlornfossil phase 2` skips ahead.
+
+## The Forlorn Fossil
+The last of a herd of great horned beasts, held together by a string of amber in its throat. Asleep it is a heap of bones in the middle of a round hall, with the rest of the herd lying in the walls.
+
+**With its face on, nothing gets through.** Its frill and beak cover it, and blows glance off its bones. The way in is its open mouth:
+
+- When it **bites**, **bellows** or **draws breath**, the amber shows. Hit the amber with an arrow or a well-timed swing and it chokes, bolts blind, and runs face first into a wall. The wall breaks, and so does a third of its face. Lying there it can also be worn down a little.
+- If you miss: the bite takes you, the bellow turns into a charge, the breath drags you in and blows you out again.
+- It **flips** you off its horns, high up, and waits underneath with its mouth open. On the way down you have one good shot at the amber.
+- Behind it, it kicks and lashes.
+
+**After the third wall its face comes off** in five great shards that stand round the hall. Now it is bare bone, quicker and angrier. Blows hurt it, half as much again at the amber, which hangs in the open; enough there and its legs go.
+
+- It rears and comes down with a ring of ribs, gores three times in a row, runs along the wall, and calls **the herd out of the holes it has broken**. The shards of its face stop them, so stand behind one.
+- It knows that too, and tears shards out of the ground to throw at you.
+- **In the last fifth** it lets itself fall apart, slides under you as loose bones and comes together again.
+
+If everyone leaves, the hall mends and it goes back to being a heap. It drops the **Herd Horn** (blow it, and three of the herd run where you look), mask fragments and amber.
+
+## The Sculk Rat King
+A rat the size of a horse, crowned with sculk, with twelve of his people riding on his back. He hears you better than he sees you: **sneak, and he goes for the last place he heard you.**
+
+**His people are his armour.** A blow lands on the rat nearest you, and after a few it is shaken off and becomes a real enemy. Only where his back is bare does a blow reach him. From the front his teeth turn everything aside.
+
+**They are also what he can do.** Strip a part and that is gone:
+
+| Riders on his | Let him |
 |---|---|
-| Move | steer where you look |
-| Jump | dash (about once a second) |
-| Run into a gear rail | the teeth lock and it carries you along: round corners, up and down ramps |
-| On a rail | push along it to speed up, against it to brake and turn round; look up or down where a ramp forks off |
-| Jump on a rail | leap off, towards where you look; rail speed carries over |
+| neck | shriek dead rats back up |
+| shoulders | charge |
+| ribs | bite whoever stands beside him |
+| haunches | leap |
 
-It hurts what it hits by how fast it is going (about 8 at cruising speed, 28 in a dash). The brass gauge over the hotbar has a mark: past it you crack bone, and small bone creatures shatter outright.
+- **Dead rats leave an echo in a hoard.** Hit or touch the hoard to still it, or the rat comes back.
+- **Openings:** get him to charge into a hoard (his teeth stick), meet a rake with a raised shield, or outlast his four crossing dashes.
+- **From two thirds health** they can all let go at once and hunt as a pack, and he eats echoes to grow his hide again. Hurt him to stop it.
+- **In the last third** he screams in one straight line that goes through shields. A hoard stops it, once.
 
-**Gear Rail** blocks work on all four sides, anywhere. Rails join along walls, round inside and outside corners, and one block up or down.
+**Or put down a block of cheese.** The fight is over that moment. He strolls over, eats it, and from then on he is your friend, his people climb back on, and he keeps shop: diamonds for echo shards, ice shards, desh and other things from the Moon. (What he sells is in `data/forlornfossil/rat_king_trades/moon.json`; what counts as cheese is the block tag `forlornfossil:rat_king_cheese`.)
 
-## The fight
-Find the Hollow Gearworks underground (`/locate structure forlornfossil:hollow_gearworks`), use a **Winding Key** on the altar, and the gate shuts.
-
-1. **The Mask.** Its broad face is out of reach until it lowers it to charge. Meet the charge head-on, past the mark on the gauge. A charge into a wall or pillar leaves it dazed, face down: also a chance. Three cracks.
-2. **The Bone Wheel.** It curls up and rides *your* rail. The rim crushes; the burning hub, from the side, is open. Three topples.
-3. **The Blind Heart.** The lamps go out. Faceless, it only hears: gears on a rail are loud, sneaking is silent. It leaps at noise; when it leaps at the wall its claws stick and its heart is open. A thrown **Clatter Gear** makes noise for you. Three hits.
-
-If everyone dies or leaves, it goes back to sleep and gives the key back.
-
-It drops the **Hollow Heart** (held in the off hand, the Gear Top is 20% faster) and Mask Fragments (no use yet).
+Beaten instead, he drops the **Echo Tooth**, a sword that raises a row of sculk spurs when used on the ground.
 
 ## The Smeltcoil
 A foundry machine of dark gunmetal and red heat grown into a snake, asleep in the lava under a crust of basalt. Walk out over the middle and it wakes. It has ordinary health: any weapon hurts it, when it can be reached. `/forlornfossil arena smeltcoil` builds its flat test arena, the Cinder Shelf (its own biome included). It does not generate in the world yet.
@@ -54,42 +78,3 @@ A scorpion grown out of moon rock and star crystal, asleep in the dust of its cr
 - **In the last third** its star never quite shuts, and it waltzes: one claw planted, its whole weight swung round it, then the other claw, right across the crater. Jump the tail, or hit the planted claw hard enough to bring it down.
 
 If everyone leaves, it goes home, heals and sleeps. It drops the Lodestar Sting (no use yet).
-
-## Cairnfang
-A dire wolf of withered bone with two stone swords for teeth. What looks like its fur is twelve smaller wolves holding on. `/forlornfossil arena cairnfang` builds its den, the Cairn Den (own biome included); it does not generate in the world yet. Walk up to the heap in the middle and it wakes. Any weapon works.
-
-**Its hide is its armour.** A blow lands on the wolf nearest you, and after a few it lets go and becomes a real enemy, a Cairnling. Only where the hide is gone does a blow reach the beast. From the front its swords turn everything aside.
-
-**Its hide is also what it can do.** Strip a part and that is gone:
-
-| Part | Lets it |
-|---|---|
-| Mane | howl killed wolves back up |
-| Shoulders | charge |
-| Ribs | bite whoever stands beside it |
-| Haunches | leap |
-
-With less on, it moves faster and fights with stone instead.
-
-- **Killed wolves leave an ember in a cairn.** Hit or touch the cairn to put it out, or the wolf comes back. Loose wolves climb back on when they can.
-- **Openings:** get it to charge into a cairn (its swords stick), meet a rake with a raised shield, or outlast its four crossing cuts. Then blows from any side count, and shake wolves off twice as fast.
-- **From two thirds health** the whole hide can let go at once and hunt as a pack, and it eats embers to grow its hide again. Hurt it or snuff the cairn to stop that.
-- **In the last third** it throws one of its swords. Break it while it stands in the ground and that sword is gone, and that side of its face is open.
-
-If everyone leaves, it heals, the cairns are stacked again and it goes back to sleep. It drops the **Stone Fang**, a heavy sword that raises a row of stone teeth when used, and cairns.
-
-## Changing things without code
-- Minions: the entity tag `forlornfossil:fossil_minions` (one is picked at random). The Shardling is a stand-in; put another mod's mob in the tag to use it instead.
-- More rails: the block tag `forlornfossil:gear_rails`.
-- What the Smeltcoil can drill through: the block tag `forlornfossil:smeltcoil_breaks`.
-- What falls apart when Cairnfang runs a cairn down: the block tag `forlornfossil:cairnfang_breaks`.
-- Where the fossil's hall generates: the biome tag `forlornfossil:has_structure/hollow_gearworks`, and `worldgen/structure_set/hollow_gearworks.json` for how often.
-
-## Commands (operators)
-`/forlornfossil arena` builds the hall around you, `/forlornfossil arena smeltcoil` the Cinder Shelf, `/forlornfossil arena cairnfang` the Cairn Den, `/forlornfossil arena cratersting` the Still Crater, `/forlornfossil wake` wakes the boss here, `/forlornfossil phase 1-3` jumps to a phase.
-
-## For making more bosses
-See [docs/MAKING-A-BOSS.md](docs/MAKING-A-BOSS.md).
-
-## Models and textures
-Everything is drawn by the scripts in `tools/` (Python with Pillow and numpy): `make_models.py` (geometry, texture, Java model and a preview picture from one description), `make_art.py` (blocks, items), `make_data.py` (JSON). Rerunning a script overwrites its textures, so hand edits belong after the last run.

@@ -81,7 +81,7 @@ final class BoneyardPlan extends Arena {
             if (y == 14 - (roll(x, 1, z) % 2) && d < 3 && d > 2.2 && roll(x, 3, z) < 40) return ForlornFossil.AMBER.get().defaultBlockState();
         }
         if (y == 0 && r > RADIUS - 2.2 && roll(x, y, z) < 38 && !(z > 0 && Math.abs(x) < 5)) return roll(x, 5, z) < 45 ? bone(roll(x, 9, z) < 50 ? Direction.Axis.X : Direction.Axis.Z) : ForlornFossil.BONE_DUST.get().defaultBlockState();
-        return lit(x, y, z, 7, 10);
+        return lit(x, y, z, 7, 12);
     }
 
     /** One of the herd, seen from the front: brow horns, frill, two eyes. dx in degrees along the wall. */
