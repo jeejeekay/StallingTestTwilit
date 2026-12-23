@@ -1,0 +1,468 @@
+package IGoByJake.forlornfossil.fossil;
+
+import IGoByJake.forlornfossil.ForlornFossil;
+import IGoByJake.forlornfossil.block.BoneGateBlock;
+import IGoByJake.forlornfossil.body.Gait;
+import IGoByJake.forlornfossil.boss.BeastBoss;
+import IGoByJake.forlornfossil.boss.BossMove;
+import IGoByJake.forlornfossil.boss.BossPart;
+import IGoByJake.forlornfossil.boss.BossPhase;
+import IGoByJake.forlornfossil.boss.PhasedBoss;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The Forlorn Fossil: the last of a herd of great horned beasts, held together by a string of amber in its gullet.
+ * <p>
+ * While it has its face nothing gets through from outside. The way in is its open mouth: strike the amber and it chokes,
+ * bolts blind and breaks its face on the first wall it meets. Three walls, and the face comes off. Then it is bare bone,
+ * quicker and angrier; the amber hangs out in the open, and it calls the herd out of the walls it has broken.
+ * The body is {@link Gait}, the poses {@link FossilPoses}, the moves {@link FossilMoves}.
+ */
+public class FossilBoss extends BeastBoss {
+    private static final EntityDataAccessor<Integer> CRACKS = SynchedEntityData.defineId(FossilBoss.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> FACE = SynchedEntityData.defineId(FossilBoss.class, EntityDataSerializers.BOOLEAN);
+    public static final double ARENA = 19.6;
+    public static final int WALLS = 3;
+    /** Share of its health that each wall costs it, and what is left when the face has gone. */
+    private static final float WALL_COST = 0.15F, BARE = 0.55F;
+    /** This much damage to the hanging amber, and its legs go. */
+    private static final float DROPS_AT = 55;
+
+    /** Where it has gone through the wall. The herd comes out of these. */
+    final List<BlockPos> breaches = new ArrayList<>();
+    /** Whom it has just thrown into the air. */
+    @Nullable
+    LivingEntity tossed;
+    private float amber;
+    FossilMoves moves;
+
+    public FossilBoss(EntityType<? extends FossilBoss> type, Level level) {
+        super(type, level, Gait.Build.TRICERATOPS);
+        setMaxUpStep(1.6F);
+        xpReward = 500;
+        barColour(net.minecraft.world.BossEvent.BossBarColor.YELLOW);
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return PhasedBoss.attributes().add(Attributes.MAX_HEALTH, 460).add(Attributes.ARMOR, 6);
+    }
+
+    /** Leaves it here, a heap of bones. */
+    public static FossilBoss lay(ServerLevelAccessor level, BlockPos home) {
+        FossilBoss boss = ForlornFossil.FORLORN_FOSSIL.get().create(level.getLevel());
+        boss.home = home.immutable();
+        boss.moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0, 0);
+        boss.face(0);
+        level.addFreshEntity(boss);
+        return boss;
+    }
+
+    // ------------------------------------------------------------------ what it is made of
+
+    @Override
+    protected BossPart[] createParts() {
+        return new BossPart[]{new BossPart(this, 1.7F, 1.6F), new BossPart(this, 2.6F, 2.4F), new BossPart(this, 2.6F, 2.6F), new BossPart(this, 2.6F, 2.6F)};
+    }
+
+    @Override
+    protected void placeParts(BossPart[] parts, Gait.Frame f) {
+        parts[0].middle(f.head.add(f.headWay.scale(1.1)));
+        parts[1].middle(f.head.add(f.headWay.scale(hasFace() ? 0.9 : 0.1)).add(f.headUp.scale(hasFace() ? 1.1 : 0.2)));
+        parts[2].middle(f.chest.add(0, -0.7, 0));
+        parts[3].middle(f.hips.add(0, -0.8, 0));
+    }
+
+    @Override
+    protected List<BossPhase<?>> createPhases() {
+        moves = new FossilMoves(this);
+        return List.of(new Act("face", -1), new Act("herd", 0.22), new Act("forlorn", -1));
+    }
+
+    @Override
+    protected List<BossMove<?>> createScripted() {
+        return moves.all();
+    }
+
+    private final class Act extends BossPhase<FossilBoss> {
+        private final double until;
+
+        Act(String id, double until) {
+            super(FossilBoss.this, id);
+            this.until = until;
+        }
+
+        @Override
+        public double until() {
+            return until;
+        }
+
+        @Override
+        public void enter() {
+            if (asleep() || id.equals("face")) return;
+            if (hasFace()) loseFace();
+            if (getHealth() > getMaxHealth() * BARE) setHealth(getMaxHealth() * BARE);
+            if (id.equals("forlorn")) startMove(moves.stampede);
+        }
+
+        @Override
+        public BossMove<?> choose() {
+            return asleep() ? null : moves.next();
+        }
+
+        /** Never stands about: goes round its prey, slow and heavy with its face on, at a trot without it. */
+        @Override
+        public void idle() {
+            LivingEntity e = nearest();
+            if (asleep() || dying() || e == null) return;
+            prowl(e.position(), hasFace() ? 8 : 9.5, hasFace() ? 0.15 : 0.27, hasFace() ? 3.6 : 5);
+        }
+    }
+
+    // ------------------------------------------------------------------ what the base asks
+
+    @Override
+    protected double arena() {
+        return ARENA;
+    }
+
+    @Override
+    protected double wakesAt() {
+        return 9;
+    }
+
+    @Override
+    protected BossMove<?> waking() {
+        return moves.wake;
+    }
+
+    @Override
+    protected void pose(String move, int stage, double t, double n) {
+        FossilPoses.cue(gait, move, stage, t, n, hasFace() ? 0 : 1, asleep(), side(), tickCount);
+    }
+
+    @Override
+    protected SoundEvent footfall() {
+        return SoundEvents.RAVAGER_STEP;
+    }
+
+    @Override
+    protected int turnWeight() {
+        return hasFace() ? 8 : 6;
+    }
+
+    @Override
+    protected void roused() {
+        gate(false);
+    }
+
+    @Override
+    protected void settled() {
+        gate(true);
+        breaches.clear();
+        entityData.set(CRACKS, 0);
+        entityData.set(FACE, true);
+        amber = 0;
+        tossed = null;
+    }
+
+    /** Bones are where they are; the gates have to be found. */
+    private void gate(boolean open) {
+        BlockPos c = BlockPos.containing(middle());
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-32, -2, -32), c.offset(32, 6, 32))) {
+            BlockState s = level().getBlockState(p);
+            if (s.is(ForlornFossil.BONE_GATE.get()) && s.getValue(BoneGateBlock.OPEN) != open) level().setBlockAndUpdate(p, s.setValue(BoneGateBlock.OPEN, open));
+        }
+        say(open ? SoundEvents.CHAIN_BREAK : SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, 3F, 0.5F);
+    }
+
+    // ------------------------------------------------------------------ state
+
+    public boolean hasFace() {
+        return entityData.get(FACE);
+    }
+
+    public int cracks() {
+        return entityData.get(CRACKS);
+    }
+
+    /** How far apart its bones are, for drawing and for what can touch it. */
+    public double loose(float partial) {
+        BossMove<?> m = move();
+        int n = m == null ? 1 : Math.max(1, m.length(stage()));
+        return FossilPoses.loose(m == null ? "" : m.id, stage().ordinal(), Mth.clamp((stageTicks() + partial) / n, 0, 1), asleep());
+    }
+
+    public Vec3 throat() {
+        return FossilBones.throat(gait.now, hasFace(), tickCount);
+    }
+
+    /** Its mouth is wide open and the amber shows. */
+    public boolean gapes() {
+        if (!hasFace() || asleep() || gait.now.jaw < 0.5) return false;
+        return doing("bite") && stage() != BossMove.Stage.RECOVER || doing("bellow") || doing("catch") || doing("breath") && stage() == BossMove.Stage.WINDUP;
+    }
+
+    /** It is down: blows from any side count. */
+    public boolean open() {
+        return doing("crash") && stage() != BossMove.Stage.WINDUP || doing("stagger") || (doing("quake") || doing("wallrun")) && stage() == BossMove.Stage.RECOVER;
+    }
+
+    // ------------------------------------------------------------------ walls
+
+    /** Something solid right in front of its face, at the height of its shoulders? Where, if so. */
+    @Nullable
+    Vec3 wallAhead(double reach) {
+        for (double d = 1.6; d <= reach; d += 0.5) for (int side = -1; side <= 1; side++) {
+            Vec3 p = gait.now.chest.add(forward().scale(1.2 + d)).add(new Vec3(forward().z, 0, -forward().x).scale(side * 0.9));
+            p = new Vec3(p.x, getY() + 1.5, p.z);
+            BlockPos at = BlockPos.containing(p);
+            if (!level().getBlockState(at).getCollisionShape(level(), at).isEmpty()) return p;
+        }
+        return null;
+    }
+
+    /** Goes face first through whatever this is and leaves a hole, with old bones showing in the back of it. */
+    void breach(Vec3 at) {
+        BlockPos c = BlockPos.containing(at.add(forward().scale(1.2)));
+        double r = 3.1;
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-5, -2, -5), c.offset(5, 5, 5))) {
+            BlockState s = level().getBlockState(p);
+            if (p.getY() < Mth.floor(middle().y) || !s.is(ForlornFossil.FOSSIL_BREAKS)) continue;
+            double d = Math.sqrt(p.distSqr(c)) + ((p.hashCode() & 7) - 3.5) * 0.09;
+            if (d < r) mess.set(level(), p.immutable(), Blocks.AIR.defaultBlockState());
+            else if (d < r + 1.1 && random.nextInt(3) == 0) mess.set(level(), p.immutable(), Blocks.BONE_BLOCK.defaultBlockState());
+        }
+        breaches.add(new BlockPos(c.getX(), Mth.floor(middle().y), c.getZ()));
+        burst(new BlockParticleOption(ParticleTypes.BLOCK, ForlornFossil.HOLLOWSTONE_BRICKS.get().defaultBlockState()), at, 220, 1.7, 0.4);
+        burst(ParticleTypes.CAMPFIRE_COSY_SMOKE, at, 30, 1.3, 0.05);
+        say(SoundEvents.GENERIC_EXPLODE, 3F, 0.55F);
+        say(SoundEvents.DEEPSLATE_BREAK, 4F, 0.5F);
+        shake(true);
+    }
+
+    /** One more wall. */
+    void crack() {
+        entityData.set(CRACKS, Math.min(WALLS, cracks() + 1));
+        take(Math.max(0, getHealth() - getMaxHealth() * (1 - WALL_COST * cracks())), nearest());
+        say(SoundEvents.BONE_BLOCK_BREAK, 4F, 0.4F);
+        say(SoundEvents.SHIELD_BREAK, 3F, 0.5F);
+        burst(ParticleTypes.CRIT, gait.now.head.add(gait.now.headWay), 60, 1.1, 0.5);
+        darts(ForlornFossil.STREAK.get(), gait.now.head, 26, 0.9, 0.7);
+    }
+
+    /** The face comes off in five pieces that stand round the room. */
+    void loseFace() {
+        entityData.set(FACE, false);
+        entityData.set(CRACKS, WALLS);
+        Vec3 from = gait.ready() ? gait.now.head.add(0, 0.6, 0) : position().add(0, 3, 0);
+        double turn = random.nextDouble() * 360;
+        for (int i = 0; i < FacePiece.KINDS; i++) {
+            Vec3 to = middle().add(Gait.forward(turn + i * 72 + random.nextInt(24)).scale(9 + random.nextInt(4)));
+            FacePiece.fly(this, i, from, to);
+        }
+        burst(bone(), from, 260, 1.6, 0.5);
+        darts(ForlornFossil.STREAK.get(), from, 60, 1.4, 0.8);
+        say(SoundEvents.SHIELD_BREAK, 4F, 0.4F);
+        say(SoundEvents.GENERIC_EXPLODE, 2F, 0.9F);
+        shake(true);
+    }
+
+    List<FacePiece> pieces() {
+        return level().getEntitiesOfClass(FacePiece.class, AABB.ofSize(middle(), 70, 30, 70), p -> p.isAlive() && p.isOf(this));
+    }
+
+    // ------------------------------------------------------------------ being hurt
+
+    /** Does this blow meet the string of amber? Arrows by the line they fly, a player's weapon by where they look. */
+    boolean atThroat(DamageSource source) {
+        Vec3 t = throat(), w = hasFace() ? gait.now.headWay : gait.now.foreWay;
+        Entity direct = source.getDirectEntity();
+        if (direct instanceof Projectile) {
+            Vec3 v = direct.getDeltaMovement();
+            if (v.lengthSqr() < 0.01) return direct.position().distanceTo(t) < 1.3;
+            return v.normalize().dot(w) < 0.25 && off(direct.position().subtract(v), direct.position().add(v.normalize().scale(4)), t) < 0.95;
+        }
+        if (!(source.getEntity() instanceof LivingEntity by) || direct != by) return false;
+        Vec3 eye = by.getEyePosition();
+        double far = eye.distanceTo(t);
+        if (far > 5.5 || far > 1.2 && eye.subtract(t).normalize().dot(w) < 0.05) return false;
+        return !(by instanceof Player) ? far < 4.5 : off(eye, eye.add(by.getViewVector(1).scale(far + 1)), t) < 1.05;
+    }
+
+    /** How far this point is from the line between two others. */
+    private static double off(Vec3 a, Vec3 b, Vec3 p) {
+        Vec3 d = b.subtract(a);
+        double t = Mth.clamp(p.subtract(a).dot(d) / Math.max(1.0E-6, d.lengthSqr()), 0, 1);
+        return a.add(d.scale(t)).distanceTo(p);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
+        if (level().isClientSide) return false;
+        if (dying()) return super.hurt(source, amount);                               // only its own end gets through
+        if (source.getEntity() == this || source.getDirectEntity() instanceof HerdBeast) return false;
+        if (asleep()) {
+            if (source.getEntity() != null) rouse();
+            return false;
+        }
+        if (loose(0) > 0.4 || doing("wake") || doing("shatter")) return false;
+        boolean struck = atThroat(source);
+        if (hasFace()) {
+            if (struck && gapes()) {
+                choke(source.getEntity() instanceof LivingEntity l ? l : null);
+                return true;
+            }
+            if (doing("crash") && open()) {                                           // down with its face in the wall: this wears it, a little
+                chip(amount * 0.5F, source.getEntity() instanceof LivingEntity l ? l : null);
+                return true;
+            }
+            if (source.getEntity() != null) {
+                say(SoundEvents.SHIELD_BLOCK, 0.9F, 0.55F);
+                burst(ParticleTypes.CRIT, source.getSourcePosition() == null ? gait.now.chest : source.getSourcePosition().lerp(gait.now.chest, 0.6), 5, 0.2, 0.2);
+            }
+            return false;
+        }
+        float much = amount * (struck ? 1.6F : 0.75F) * (open() ? 1.3F : 1);
+        if (!super.hurt(source, much)) return false;
+        pain += much;
+        say(SoundEvents.SKELETON_HORSE_HURT, 1.6F, 0.5F);
+        if (!struck) return true;
+        say(SoundEvents.AMETHYST_BLOCK_HIT, 2F, 0.7F);
+        darts(ForlornFossil.STREAK.get(), throat(), 10, 0.5, 0.6);
+        amber += much;
+        if (amber > DROPS_AT && !dying() && !doing("stagger") && !doing("stampede")) {
+            amber = 0;
+            startMove(moves.stagger);
+        }
+        return true;
+    }
+
+    private void chip(float amount, @Nullable LivingEntity by) {
+        float least = getMaxHealth() * (BARE + 0.02F);
+        take(Mth.clamp(getHealth() - least, 0, amount), by);
+        say(SoundEvents.BONE_BLOCK_HIT, 2F, 0.6F);
+        burst(bone(), gait.now.chest, 14, 0.8, 0.1);
+    }
+
+    /** Something in its gullet: it lets go of whatever it was doing, and bolts. */
+    private void choke(@Nullable LivingEntity by) {
+        say(SoundEvents.AMETHYST_BLOCK_BREAK, 4F, 0.6F);
+        say(SoundEvents.RAVAGER_STUNNED, 4F, 0.6F);
+        darts(ForlornFossil.STREAK.get(), throat(), 40, 1, 0.8);
+        burst(ParticleTypes.FLASH, throat(), 1, 0, 0);
+        chip(8, by);
+        if (tossed != null && !tossed.isRemoved()) {                                  // the one in the air is let down easy
+            Vec3 d = tossed.position().subtract(throat()).multiply(1, 0, 1);
+            d = d.lengthSqr() < 0.01 ? forward() : d.normalize();
+            tossed.fallDistance = 0;
+            tossed.setDeltaMovement(d.x * 0.55, 0.5, d.z * 0.55);
+            tossed.hurtMarked = true;
+        }
+        startMove(moves.flinch);
+    }
+
+    @Override
+    protected void beaten() {
+        stopFlying();
+        startMove(moves.death);
+    }
+
+    void end() {
+        pieces().forEach(FacePiece::crumble);
+        mess.restore(level());
+        gate(true);
+        finish();
+    }
+
+    // ------------------------------------------------------------------ effects
+
+    static ParticleOptions bone() {
+        return new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState());
+    }
+
+    void roar(float pitch) {
+        say(SoundEvents.RAVAGER_ROAR, 4F, 0.5F * pitch);
+        say(SoundEvents.WITHER_SKELETON_AMBIENT, 3F, 0.4F * pitch);
+        shake(true);
+    }
+
+    /** While it draws breath, everyone it faces is dragged toward it; each player's own game does that for them. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (isRemoved() || !doing("breath") || stage() != BossMove.Stage.WINDUP || stageTicks() < 8) return;
+        Vec3 mouth = gait.now.head.add(gait.now.headWay);
+        for (LivingEntity e : level().isClientSide ? level().players() : challengers()) {
+            if (level().isClientSide ? !((Player) e).isLocalPlayer() : e instanceof Player) continue;
+            Vec3 d = mouth.subtract(e.position().add(0, 1, 0));
+            double far = d.length();
+            if (e.isSpectator() || far > 15 || far < 2 || d.scale(-1 / far).dot(forward()) < 0.45) continue;
+            e.setDeltaMovement(e.getDeltaMovement().add(d.multiply(1, 0, 1).normalize().scale(e.onGround() ? 0.075 : 0.03)));
+        }
+        if (level().isClientSide) for (int i = 0; i < 4; i++) {
+            Vec3 from = mouth.add(forward().yRot((random.nextFloat() - 0.5F) * 1.5F).scale(5 + random.nextDouble() * 8)).add(0, random.nextDouble() * 2 - 1.8, 0), v = mouth.subtract(from).scale(0.09);
+            level().addParticle(ParticleTypes.CLOUD, from.x, from.y, from.z, v.x, v.y, v.z);
+        }
+    }
+
+    // ------------------------------------------------------------------ entity plumbing
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(CRACKS, 0);
+        entityData.define(FACE, true);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Cracks", cracks());
+        tag.putBoolean("Face", hasFace());
+        ListTag all = new ListTag();
+        breaches.forEach(p -> all.add(NbtUtils.writeBlockPos(p)));
+        tag.put("Breaches", all);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        entityData.set(CRACKS, tag.getInt("Cracks"));
+        entityData.set(FACE, !tag.contains("Face") || tag.getBoolean("Face"));
+        breaches.clear();
+        for (Tag t : tag.getList("Breaches", Tag.TAG_COMPOUND)) breaches.add(NbtUtils.readBlockPos((CompoundTag) t));
+    }
+}
