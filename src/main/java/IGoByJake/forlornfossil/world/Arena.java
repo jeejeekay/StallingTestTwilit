@@ -66,6 +66,16 @@ public abstract class Arena {
         return set;
     }
 
+    /** For places that lie in the sea, put somewhere by command: a bowl of stone to keep the sea in, up to this height. */
+    protected final void basin(ServerLevel level, BlockPos centre, int sea) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -out - 1; x <= out + 1; x++) for (int z = -out - 1; z <= out + 1; z++) {
+            double r = Math.sqrt(x * x + z * z);
+            if (r > out + 1) continue;
+            for (int y = deep - 1; y <= sea; y++) if ((y == deep - 1 || r > out - 0.5) && level.getBlockState(p.setWithOffset(centre, x, y, z)).isAir()) level.setBlock(p, Blocks.SANDSTONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
     /** The part of it that lies in this box; the boss with the part that holds the middle. */
     void place(WorldGenLevel level, BlockPos centre, int tunnel, BoundingBox box) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();

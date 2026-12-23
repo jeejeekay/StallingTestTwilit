@@ -10,6 +10,8 @@ import IGoByJake.forlornfossil.mercury.DialFloor;
 import IGoByJake.forlornfossil.mercury.LodeYard;
 import IGoByJake.forlornfossil.mercury.SlagWorks;
 import IGoByJake.forlornfossil.glacio.FrozenPass;
+import IGoByJake.forlornfossil.earth.DriftIsle;
+import IGoByJake.forlornfossil.earth.Shoals;
 import IGoByJake.forlornfossil.mars.StiltCanyon;
 
 import java.util.Collections;
@@ -30,6 +32,8 @@ public final class Arenas {
     public static final Arena LODEYARD = add(new LodeYard());
     public static final Arena SLAGWORKS = add(new SlagWorks());
     public static final Arena PASS = add(new FrozenPass());
+    public static final Arena ISLE = add(new DriftIsle());
+    public static final Arena SHOALS = add(new Shoals());
     public static final Arena CANYON = add(new StiltCanyon());
 
     private Arenas() {

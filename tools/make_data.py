@@ -57,6 +57,12 @@ BESTIARY = {
     'tuskfall': ('Tuskfall', ('glacier_tusk', 'Glacier Tusk', 'Two rows of ice, straight ahead'), [('minecraft:blue_ice', (12, 24)), ('minecraft:bone', (16, 32)), ('minecraft:leather', (12, 24))],
         'pass', 'frozen_pass', 'Frozen Pass', 'Look at who is in the ice before you break it', air(0x9AC4E0, 0xBFD8E8, 0x3A6A9A, 0x1A2A4A, 0x9ABAC8, 'snowflake', 0.02, None, -0.5),
         lies('ground', 0, ['?ad_astra:glacio_ice_peaks', '?ad_astra:glacio_snowy_barrens'], 32, 390051726), ('Ice Breaker', 'Take the glacier off Tuskfall')),
+    'driftback': ('Driftback', ('tide_shell', 'Tide Shell', 'Pushes everything back, like a wave going out'), [('minecraft:scute', (8, 16)), ('minecraft:prismarine_crystals', (12, 24)), ('minecraft:nautilus_shell', (3, 6))],
+        'isle', 'drift_isle', 'Drift Isle', 'What a nice little island', air(0x78B8F0, 0xB8DCF0, 0x2A7AB0, 0x0A2A4A, 0x5FA03A, None, 0, None, 0.7),
+        lies('ground', -2, ['minecraft:ocean', 'minecraft:deep_ocean', 'minecraft:lukewarm_ocean', 'minecraft:deep_lukewarm_ocean', 'minecraft:warm_ocean'], 40, 577120394), ('No Man Is', 'Take the island out from under the Driftback')),
+    'wreckhermit': ('Wreckhermit', ('deck_gun', 'Deck Gun', 'One cannonball, wherever you are looking'), [('minecraft:gunpowder', (12, 24)), ('minecraft:chain', (6, 12)), ('minecraft:nautilus_shell', (3, 6))],
+        'shoals', 'wreck_shoals', 'Wreck Shoals', 'Not all of these ships are empty', air(0x8AA8B8, 0xA8BCC4, 0x3A6A80, 0x0E2A38, 0x8A9A5A, None, 0, None, 0.5),
+        lies('ground', -1, ['minecraft:ocean', 'minecraft:cold_ocean', 'minecraft:deep_cold_ocean', 'minecraft:beach', 'minecraft:stony_shore'], 36, 128840557), ('Out of House and Home', 'Leave the Wreckhermit nothing to wear')),
 }
 READY = [b for b in BESTIARY if os.path.exists(f'{A}/textures/entity/{b}.png')]
 
@@ -83,6 +89,7 @@ for n in ('moth_lamp', 'moth_lamp_lit'):
 put(f'{A}/blockstates/moth_lamp.json', {'variants': {'lit=false': {'model': T('moth_lamp')}, 'lit=true': {'model': T('moth_lamp_lit')}}})
 put(f'{A}/models/block/dusk_bell.json', {'parent': 'block/block', 'textures': {'particle': T('dusk_bell'), 'all': T('dusk_bell'), 'in': 'minecraft:block/amethyst_block'}, 'elements': [
     lump([3, 0, 3], [13, 3, 13]), lump([4, 3, 4], [12, 6, 12]), lump([4, 6, 4], [6, 13, 12]), lump([10, 6, 4], [12, 13, 12]), lump([4, 13, 4], [12, 16, 12]), lump([7, 6, 7], [9, 12, 9], 45, '#in')]})
+put(f'{A}/blockstates/swell.json', {'variants': {'': {'model': T('swell')}}}); put(f'{A}/models/block/swell.json', {'textures': {'particle': 'minecraft:block/water_still'}})
 put(f'{A}/blockstates/dusk_bell.json', {'variants': {'': {'model': T('dusk_bell')}}})
 put(f'{A}/models/block/bone_gate.json', {'parent': 'block/cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': T('bone_gate')}})
 put(f'{A}/models/block/bone_gate_open.json', {'parent': 'block/block', 'render_type': 'minecraft:cutout', 'textures': {'particle': T('bone_gate'), 'all': T('bone_gate')},
@@ -95,7 +102,7 @@ for b, name in ALL.items():
 ITEMS = {'mask_fragment': ('Mask Fragment', 'generated', None), 'weld_lens': ('Weld Lens', 'generated', None), 'lodestar_sting': ('Lodestar Sting', 'generated', None),
          'herd_horn': ('Herd Horn', 'generated', 'Blow it: three of the herd run where you look'), 'echo_tooth': ('Echo Tooth', 'handheld', 'Use it on the ground: a row of sculk spurs')}
 ITEMS['storm_bottle'] = ('Bottled Gale', 'generated', 'Throw it. It is a long way from calm')
-ITEMS.update({'tide_shell': ('Tide Shell', 'generated', ''), 'deck_gun': ('Deck Gun', 'generated', '')})
+ITEMS.update({})
 ITEMS.update({BESTIARY[b][1][0]: (BESTIARY[b][1][1], 'generated', BESTIARY[b][1][2]) for b in BESTIARY})
 for i, (name, how, tip) in ITEMS.items():
     put(f'{A}/models/item/{i}.json', {'parent': f'item/{how}', 'textures': {'layer0': f'{M}:item/{i}'}}); ENGLISH[f'item.{M}.{i}'] = name

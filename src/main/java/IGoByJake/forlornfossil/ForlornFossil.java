@@ -32,6 +32,8 @@ import IGoByJake.forlornfossil.mercury.Meridian;
 import IGoByJake.forlornfossil.mercury.Ram;
 import IGoByJake.forlornfossil.mercury.Kilnback;
 import IGoByJake.forlornfossil.glacio.Tuskfall;
+import IGoByJake.forlornfossil.earth.Driftback;
+import IGoByJake.forlornfossil.earth.Wreckhermit;
 import IGoByJake.forlornfossil.rat.EchoToothItem;
 import IGoByJake.forlornfossil.rat.RatKing;
 import IGoByJake.forlornfossil.rat.RatTrades;
@@ -125,6 +127,8 @@ public final class ForlornFossil {
             .mapColor(MapColor.COLOR_PURPLE).strength(1.5F, 3.0F).sound(SoundType.AMETHYST).lightLevel(s -> 11).requiresCorrectToolForDrops().isValidSpawn((s, l, p, t) -> false)));
 
     /** What the Selenmoth cannot leave alone, and what Vesper cannot. */
+    /** Sea that does not run; only ever there while the Driftback is under. */
+    public static final RegistryObject<Block> SWELL = BLOCKS.register("swell", () -> new IGoByJake.forlornfossil.block.SwellBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.WATER).replaceable().noCollission().strength(100).noLootTable().noOcclusion()));
     public static final RegistryObject<Block> MOTH_LAMP = block("moth_lamp", () -> new MothLampBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.QUARTZ).strength(2.0F, 6.0F).sound(SoundType.LANTERN).lightLevel(s -> s.getValue(MothLampBlock.LIT) ? 15 : 0).noOcclusion().isValidSpawn((s, l, p, t) -> false)));
     public static final RegistryObject<Block> DUSK_BELL = block("dusk_bell", () -> new DuskBellBlock(BlockBehaviour.Properties.of()
@@ -169,6 +173,8 @@ public final class ForlornFossil {
     public static final RegistryObject<EntityType<Ram>> FERROX_AZUR = boss("ferrox_azur", Ram::new, 2.0F, 2.6F);
     public static final RegistryObject<EntityType<Kilnback>> KILNBACK = boss("kilnback", Kilnback::new, 2.6F, 3.4F);
     public static final RegistryObject<EntityType<Tuskfall>> TUSKFALL = boss("tuskfall", Tuskfall::new, 3.2F, 4.6F);
+    public static final RegistryObject<EntityType<Driftback>> DRIFTBACK = boss("driftback", Driftback::new, 1.0F, 1.0F);
+    public static final RegistryObject<EntityType<Wreckhermit>> WRECKHERMIT = boss("wreckhermit", Wreckhermit::new, 2.8F, 2.6F);
     public static final RegistryObject<EntityType<HoodooStrider>> HOODOO_STRIDER = boss("hoodoo_strider", HoodooStrider::new, 2.2F, 2.4F);
 
     public static final RegistryObject<EntityType<Cratersting>> CRATERSTING = ENTITIES.register("cratersting", () ->
@@ -215,6 +221,8 @@ public final class ForlornFossil {
     public static final RegistryObject<Item> FERROX_AZUR_EGG = egg("ferrox_azur", FERROX_AZUR, 0x6E2026, 0x1C387A);
     public static final RegistryObject<Item> KILNBACK_EGG = egg("kilnback", KILNBACK, 0x2A282F, 0xF46A14);
     public static final RegistryObject<Item> TUSKFALL_EGG = egg("tuskfall", TUSKFALL, 0x4C3024, 0xBAE2F0);
+    public static final RegistryObject<Item> DRIFTBACK_EGG = egg("driftback", DRIFTBACK, 0x2D5342, 0xB2B99C);
+    public static final RegistryObject<Item> WRECKHERMIT_EGG = egg("wreckhermit", WRECKHERMIT, 0x473226, 0xD06F3E);
     public static final RegistryObject<Item> HOODOO_STRIDER_EGG = egg("hoodoo_strider", HOODOO_STRIDER, 0xAD5A35, 0xF0DAB4);
     public static final RegistryObject<Item> CRATERSTING_EGG = ITEMS.register("cratersting_spawn_egg", () -> new ForgeSpawnEggItem(CRATERSTING, 0x5B5A69, 0xA18FFF, new Item.Properties()));
     public static final RegistryObject<Item> STAR_MITE_EGG = ITEMS.register("star_mite_spawn_egg", () -> new ForgeSpawnEggItem(STAR_MITE, 0x8B8A95, 0xD94C97, new Item.Properties()));
@@ -257,6 +265,8 @@ public final class ForlornFossil {
         event.put(FERROX_AZUR.get(), Ram.attributes().build());
         event.put(KILNBACK.get(), Kilnback.attributes().build());
         event.put(TUSKFALL.get(), Tuskfall.attributes().build());
+        event.put(DRIFTBACK.get(), Driftback.attributes().build());
+        event.put(WRECKHERMIT.get(), Wreckhermit.attributes().build());
         event.put(HOODOO_STRIDER.get(), HoodooStrider.attributes().build());
         event.put(CRITTER.get(), Critter.attributes().build());
         event.put(SCULK_RAT.get(), SculkRat.attributes().build());

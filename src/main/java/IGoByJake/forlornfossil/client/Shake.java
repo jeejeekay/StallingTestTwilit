@@ -12,6 +12,8 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = ForlornFossil.MODID, value = Dist.CLIENT)
 public final class Shake {
     private static float amount, before;
+    /** What the ground under the player is tipped by, in degrees; it goes back by itself when nobody says so any more. */
+    private static float lean, leanO, want;
 
     private Shake() {
     }
@@ -20,9 +22,18 @@ public final class Shake {
         amount = Math.min(1.5F, amount + much);
     }
 
+    /** The deck somebody may be standing on, and how far it is tipped. */
+    public static void aboard(net.minecraft.world.phys.Vec3 middle, double radius, double degrees) {
+        net.minecraft.client.player.LocalPlayer p = Minecraft.getInstance().player;
+        if (p != null && p.position().subtract(middle).horizontalDistance() < radius && Math.abs(p.getY() - middle.y) < 12) want = (float) degrees;
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        leanO = lean;
+        lean += (want - lean) * 0.12F;
+        want *= 0.9F;
         before = amount;
         amount *= 0.86F;
         if (amount < 0.01F) amount = 0;
@@ -31,6 +42,12 @@ public final class Shake {
     @SubscribeEvent
     public static void camera(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && Math.abs(lean) + Math.abs(leanO) > 0.02F) {
+            double a = Math.toRadians(mc.player.getYRot());        // side on it is roll, looking along the slope it is pitch
+            float tip = (leanO + (lean - leanO) * (float) event.getPartialTick()) * mc.options.screenEffectScale().get().floatValue();
+            event.setRoll(event.getRoll() + tip * (float) Math.cos(a));
+            event.setPitch(event.getPitch() + tip * 0.5F * (float) Math.sin(a));
+        }
         if (amount <= 0 && before <= 0 || mc.player == null) return;
         float a = (before + (amount - before) * (float) event.getPartialTick()) * mc.options.screenEffectScale().get().floatValue();
         double t = mc.player.tickCount + event.getPartialTick();

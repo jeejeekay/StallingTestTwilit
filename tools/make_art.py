@@ -112,7 +112,7 @@ def later_art():
             ('dusk_ear', 'vesper', 'ear_l', 0, 90, .62, (0, 0, -9), 30), ('crown_cap', 'things', 'toadstool', 30, -62, .5, (0, 0, -12), 0), ('half_life', 'things', 'acid', 30, 25, 1.2, (0, 0, 0), 0),
             ('twin_poles', 'things', 'lodestone', 30, -66, .34, (0, 0, -20), 0), ('kiln_heart', 'things', 'clinker', 30, 25, .8, (0, 0, 0), 0), 
             ('tide_shell', 'things', 'bubble', 30, 25, .66, (0, 0, 0), 0), ('deck_gun', 'things', 'cannonball', 30, 25, 1.0, (0, 0, 0), 0)):
-        best = {'half_life': ('halflife', 'charm'), 'twin_poles': ('ferrox_azur', 'charm'), 'tide_shell': ('driftback', 'charm'), 'deck_gun': ('wreckhermit', 'gun'), 'crown_cap': ('sporestag', 'charm'), 'kiln_heart': ('kilnback', 'charm')}.get(name)
+        best = {'half_life': ('halflife', 'charm'), 'twin_poles': ('ferrox_azur', 'charm'), 'tide_shell': ('driftback', 'charm'), 'deck_gun': ('wreckhermit', 'charm'), 'crown_cap': ('sporestag', 'charm'), 'kiln_heart': ('kilnback', 'charm')}.get(name)
         if best and hasattr(B, best[0]): model, piece, yaw, pitch, zoom, c, turn = *best, *B.CHARMS[best[0]]
         m = getattr(B, model)(); m.pack(); tex, _ = m.paint(); keep = [p for p in m.root.kids if p.name == piece]; m.root.kids = keep; keep[0].rot = (0, turn, 0) if pitch > 60 else keep[0].rot
         k = (255, 0, 255); im = np.asarray(m.render(tex, yaw, pitch, zoom, (16, 16), center=c, bg=k)).astype(int); a = ~((im == k).all(2))

@@ -72,7 +72,9 @@ def things():
     q = r.part('knot')
     for i in range(3): q.part(f'kt_{i}', rot=(i*60, i*50, i*40)).box(-10, -2, -10, 20, 4, 20, 'straw')
     q.box(-4, -4, -4, 8, 8, 8, 'storm')
-    q = r.part('iceblock'); q.box(-13, -13, -38, 26, 26, 38, 'ice').part('ib_o', (0, 0, -30), (12, 0, 24)).box(-9, -9, -14, 18, 18, 16, 'ice')
+    q = r.part('iceblock'); q.box(-13, -13, -6, 26, 26, 6, 'ice').box(-13, -13, -40, 26, 26, 8, 'ice').part('ib_o', (0, 0, -38), (12, 0, 24)).box(-8, -8, -8, 16, 16, 10, 'ice')      # open at the sides, so that one sees who is in it
+    for x, y, w in ((-13, -13, 6), (8, -13, 5), (-13, 8, 5), (7, 7, 6)): q.box(x, y, -33, w, w, 28, 'ice')
+    q.box(-3, -12, -14, 5, 3, 9, 'frost').box(-12, -2, -31, 3, 5, 10, 'frost').box(9, 0, -16, 3, 4, 11, 'frost')
     q = r.part('stilt')
     for i, (w, mat) in enumerate(((22, 'strata'), (19, 'cream'), (21, 'strata'), (17, 'strata'))): q.part(f'st_{i}', (0, 0, -i*9), (0, 0, i*31)).box(-w/2, -w/2, -9, w, w, 9, mat)
     q = r.part('cocoon'); q.box(-8, -8, -26, 16, 16, 24, 'chalk').part('co_o', (0, 0, -14), (0, 0, 45)).box(-8, -8, -14, 16, 16, 27, 'chalk'); q.box(-3, -9, -18, 6, 1, 8, 'moonlit')
@@ -429,9 +431,64 @@ def driftback():
     return m
 
 
-ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry', sporestag: 'SporestagGeometry', halflife: 'HalflifeGeometry', meridian: 'MeridianGeometry', ferrox_azur: 'FerroxAzurGeometry', kilnback: 'KilnbackGeometry', tuskfall: 'TuskfallGeometry', driftback: 'DriftbackGeometry'}
+
+def ribs(q, name, n, z0, dz, w, h, mat='plank'):
+    """The frame of a hull, sticking out where the planks have gone."""
+    for i in range(n):
+        for s, k in SIDES: q.part(f'{name}{i}{k}', (s*w, h, z0 + i*dz), (0, 0, s*-16)).box(-1, -13, -1, 2, 14, 2, mat)
+
+
+def wreckhermit():
+    m = Model('wreckhermit', (1024, 512)); r = m.root; C, P = 'chitin', 'plank'
+    q = r.part('carapace'); q.box(-20, -7, -19, 40, 12, 24, C).box(-16, -10, -16, 32, 5, 20, C).part('cp_f', (0, -2, -17), (0, 45, 0)).box(-11, -5, -11, 22, 10, 22, C); q.box(-13, 4, -17, 26, 3, 24, C); q.box(-14, -6, 4, 28, 11, 12, C)
+    for i, (x, z) in enumerate(((-14, -14), (-6, -20), (6, -20), (14, -14))): q.part(f'cp_s{i}', (x, -8, z), (-24, x*1.6, 0)).box(-2, -5, -2, 4, 6, 4, C)
+    for i, (x, y, z) in enumerate(((-15, -10.6, -6), (9, -11.6, -9), (2, -11.6, -2))): q.box(x, y, z, 5, 2, 5, 'chalk')      # barnacles
+    q = r.part('coil'); eight(q, 'cl', 10, -12, 13, 'slug'); q = r.part('coil_tip'); eight(q, 'ct', 8, -9, 10, 'slug'); q.part('ct_h', (0, 0, -8), (0, 45, 0)).box(-4, -4, -4, 8, 8, 8, 'slug')
+    q = r.part('face'); q.box(-8, -5, -6, 16, 10, 9, C).part('fc_p', (0, -4, -5), (18, 0, 0)).box(-5, -2, -7, 10, 4, 9, C)
+    r.part('stalk').box(-1.5, -1.5, -12, 3, 3, 13, C).box(-3, -3, -17, 6, 6, 6, 'lantern'); r.part('feeler').box(-.5, -.5, -26, 1, 1, 27, C); r.part('palp').box(-1.5, -1.5, -8, 3, 3, 9, C).box(-1, -1, -11, 2, 2, 4, 'ivory')
+    limb(r, 'femur', 1.7, 8, 6, C).part('fe_s', (0, -3, -14), (-30, 0, 0)).box(-1, -5, -1, 2, 6, 2, C); q = r.part('tibia'); q.box(-2.5, -2.5, -22, 5, 5, 23, C).box(-1.5, -1.5, -32, 3, 3, 11, 'ivory')
+    q = limb(r, 'arm', 1.5, 9, 7, C); limb(r, 'wrist', 1.4, 10, 8, C).part('wr_s', (0, -5, -12), (-24, 0, 0)).box(-2, -6, -2, 4, 7, 4, C)
+    # the crusher and the cutter
+    q = r.part('claw_l'); q.box(-10, -8, -16, 20, 16, 20, C).part('cw_o', (0, 0, -6), (0, 0, 45)).box(-8.6, -8.6, -8, 17, 17, 15, C); q.box(1, -6, -34, 9, 12, 20, C).box(0, -4, -32, 2, 8, 16, 'ivory').part('cw_t', (5, 0, -33), (0, 28, 0)).box(-3, -4, -9, 6, 8, 11, 'ivory')
+    q = r.part('finger_l'); q.box(-5, -5, -20, 8, 10, 22, C).box(2, -3, -18, 2, 6, 14, 'ivory').part('fn_t', (-1, 0, -19), (0, -30, 0)).box(-3, -3, -9, 5, 6, 11, 'ivory')
+    q = r.part('claw_r'); q.box(-6, -5, -14, 12, 11, 17, C).box(-7, -4, -32, 6, 8, 19, C).box(-2, -2, -30, 2, 4, 15, 'ivory').part('cr_t', (-4, 0, -31), (0, -20, 0)).box(-2, -2, -9, 4, 5, 10, 'ivory')
+    q = r.part('finger_r'); q.box(-2, -4, -18, 5, 7, 20, C).box(-3, -2, -17, 2, 4, 13, 'ivory').part('fr_t', (1, 0, -17), (0, 22, 0)).box(-2, -2, -8, 4, 4, 9, 'ivory')
+    # ---- the wrecks. Each opens toward the front and down, where the crab comes out
+    q = r.part('galleon')
+    for s, n in SIDES:
+        q.part(f'gl_s{n}', (s*17, 0, 0), (0, 0, s*-13)).box(-2, -22, -18, 4, 34, 50, P).box(-3, -24, -18, 6, 4, 50, 'wood').box(-2.8, -7, -18, 5.6, 3, 50, 'wood')
+        for i in range(4): q.part(f'gl_p{n}{i}', (s*18.6, -11, -10 + i*11), (0, 0, s*-13)).box(-3, -3.5, -3.5, 5, 7, 7, 'dark').part(f'gl_c{n}{i}', (0, 0, 0), (0, s*-90, 0)).box(-2.5, -2.5, -11, 5, 5, 14, 'iron').box(-3, -3, -12, 6, 6, 3, 'iron')
+    q.box(-15, 9, -10, 30, 4, 40, P).part('gl_k', (0, 12, 10), (0, 0, 45)).box(-7, -7, -18, 14, 14, 40, P)
+    q.box(-15, -13, -6, 30, 3, 38, P).box(-16, -22, 28, 32, 34, 4, P).box(-13, -30, 28, 26, 9, 4, 'wood')
+    for i, x in enumerate((-8, 0, 8)): q.box(x - 2.5, -17, 31.4, 5, 7, 1, 'lantern')
+    ribs(q, 'gl_r', 3, -26, 5, 15, 4, 'wood')
+    q = r.part('galleon_rig'); q.part('gr_m', (0, -12, 6), (-7, 0, 9)).box(-3, -46, -3, 6, 48, 6, 'wood').part('gr_y', (0, -36, 0), (0, 0, -12)).box(-24, -1.5, -1.5, 48, 3, 3, 'wood').box(-21, 1, -.5, 17, 20, 1, 'sail').box(-1, 1, -.5, 14, 13, 1, 'sail').box(15, 1, -.5, 6, 24, 1, 'sail')
+    q.part('gr_s', (0, -20, 30), (-22, 0, 0)).box(-3, -5, -3, 6, 7, 6, 'iron').box(-2, -4, 2.6, 4, 5, 1, 'lantern'); q.part('gr_b', (10, -14, 24), (0, 24, 0)).box(-4, -8, -4, 8, 8, 8, 'wood'); q.part('gr_b2', (-9, -14, 20), (0, -14, 0)).box(-3.5, -7, -3.5, 7, 7, 7, 'wood')
+    q = r.part('whaler')
+    for s, n in SIDES: q.part(f'wh_s{n}', (s*14, 0, 0), (0, 0, s*-24)).box(-2, -15, -20, 4, 27, 54, 'sail').box(-3, -17, -20, 6, 4, 54, P).box(-2.6, 4, -20, 5, 3, 54, P)
+    q.box(-11, 8, -14, 22, 4, 44, P).box(-12, -9, -8, 24, 3, 40, P); q.part('wh_st', (0, 0, 33), (24, 0, 0)).box(-13, -19, -2, 26, 30, 5, 'sail'); q.part('wh_k', (0, 11, 6), (0, 0, 45)).box(-5, -5, -22, 10, 10, 48, P)
+    ribs(q, 'wh_r', 3, -28, 5, 13, 3, P)
+    for i in range(3): q.box(-9, -11, 0 + i*9, 18, 2, 3, 'wood')
+    q = r.part('whaler_rig'); q.box(-3, -21, -20, 6, 13, 6, 'iron').part('wr_g', (0, -23, -17), (6, 0, 0)).box(-3, -3, -10, 6, 6, 20, 'iron').box(-1, -1, -22, 2, 2, 14, 'wood').box(-2.5, -.5, -25, 5, 1, 4, 'iron')
+    q.part('wr_w', (0, -13, 8), (0, 0, 90)).box(-6, -8, -6, 12, 16, 12, 'wood').box(-5, -10, -5, 10, 2, 10, 'iron').box(-5, 8, -5, 10, 2, 10, 'iron'); q.part('wr_t', (0, -9, 24), (-9, 0, 0)).box(-7, -16, -5, 14, 17, 10, 'iron').box(-5, -18, -3, 10, 3, 6, 'forge')      # the try-pots, still hot
+    q = r.part('lightship')
+    for s, n in SIDES: q.part(f'ls_s{n}', (s*15, 0, 0), (0, 0, s*-10)).box(-2, -18, -18, 4, 30, 50, 'ferro').box(-3, -20, -18, 6, 3, 50, 'iron').box(-2.7, -5, -18, 5, 7, 50, 'chalk')
+    q.box(-13, 9, -10, 26, 4, 40, 'ferro').box(-13, -10, -6, 26, 3, 36, 'iron').box(-14, -19, 28, 28, 31, 4, 'ferro').part('ls_k', (0, 12, 8), (0, 0, 45)).box(-6, -6, -18, 12, 12, 40, 'ferro')
+    ribs(q, 'ls_r', 3, -26, 5, 14, 4, 'iron')
+    q = r.part('lightship_rig'); q.box(-7, -28, 3, 14, 19, 14, 'chalk').box(-8, -30, 2, 16, 3, 16, 'iron').part('lr_t', (0, -30, 10)).box(-5, -10, -5, 10, 11, 10, 'ferro').box(-8, -12, -8, 16, 2, 16, 'iron').box(-5, -23, -5, 10, 11, 10, 'lantern').box(-7, -26, -7, 14, 3, 14, 'iron').part('lr_c', (0, -26, 0), (0, 45, 0)).box(-4, -5, -4, 8, 5, 8, 'ferro')
+    for i, (x, z) in enumerate(((-6, 4), (5, 4), (-6, 15), (5, 15))): q.box(x, -53, z, 1, 12, 1, 'iron')
+    q.part('lr_h', (-9, -13, -2), (0, -20, 0)).box(-3, -3, -9, 6, 6, 12, 'brass').box(-5, -5, -12, 10, 10, 3, 'brass')
+    r.part('link').box(-1.5, -.5, -5, 3, 1, 6, 'iron').box(-.5, -1.5, -8, 1, 3, 6, 'iron')
+    q = r.part('anchor'); q.box(-2, -2, -16, 4, 4, 30, 'iron').box(-9, -2, 8, 18, 4, 3, 'wood'); q.part('an_ring', (0, 0, 15), (0, 45, 0)).box(-3, -1, -3, 6, 2, 6, 'iron')
+    for s, n in SIDES: q.part(f'an_{n}', (s*1, 0, -15), (0, s*48, 0)).box(-1.5, -2, -2, 3, 4, 17, 'iron').box(-4, -2.5, 11, 8, 5, 5, 'iron')
+    q = r.part('charm'); q.box(-3, -3, -12, 6, 6, 18, 'iron').box(-4, -4, -14, 8, 8, 4, 'iron').box(-3.6, -3.6, 0, 7, 7, 3, 'iron').box(-1, -1, 6, 2, 2, 3, 'iron')
+    for s, n in SIDES: q.box(3 if s > 0 else -5, 0, -6, 2, 7, 10, 'wood').part(f'gn_{n}', (s*5, 6, 2), (0, 0, 0)).box(-1, -3, -3, 2, 6, 6, 'wood').part(f'gn2_{n}', (0, 0, 0), (45, 0, 0)).box(-1, -3, -3, 2, 6, 6, 'wood')
+    return m
+
+
+ALL = {things: 'ThingsGeometry', frost_spike: 'FrostSpikeGeometry', hoodoo_strider: 'HoodooStriderGeometry', selenmoth: 'SelenmothGeometry', vesper: 'VesperGeometry', gustwright: 'GustwrightGeometry', perigee: 'PerigeeGeometry', sporestag: 'SporestagGeometry', halflife: 'HalflifeGeometry', meridian: 'MeridianGeometry', ferrox_azur: 'FerroxAzurGeometry', kilnback: 'KilnbackGeometry', tuskfall: 'TuskfallGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry'}
 DARK = (selenmoth,)      # these also come in the dark
 SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture
-CHARMS = {'driftback': (24, -62, .62, (0, 0, -4), 0), 'kilnback': (35, 24, .8, (0, 0, 0), 0), 'ferrox_azur': (0, 4, .66, (0, -6, 0), 0), 'halflife': (35, 24, .82, (0, 0, 0), 0), 'sporestag': (30, -62, .5, (0, 0, -9), 0)}
+CHARMS = {'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'kilnback': (35, 24, .8, (0, 0, 0), 0), 'ferrox_azur': (0, 4, .66, (0, -6, 0), 0), 'halflife': (35, 24, .82, (0, 0, 0), 0), 'sporestag': (30, -62, .5, (0, 0, -9), 0)}

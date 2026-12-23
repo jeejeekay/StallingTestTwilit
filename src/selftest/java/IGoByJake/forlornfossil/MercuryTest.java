@@ -230,7 +230,10 @@ public final class MercuryTest {
             for (int x = -3; x <= 3; x++) for (int y = 0; y < 5; y++) SelfTest.level.setBlockAndUpdate(K.centre.offset(x, y, 3), Blocks.OBSIDIAN.defaultBlockState());
             K.make("bellows");
         }, () -> {
-            if (SelfTest.waited > 5) SelfTest.check0("kilnback: burnt behind a wall", !(K.during("bellows", 1) && Fight.hurt(K.prey)));
+            if (!K.during("bellows", 1)) {                       // embers from before do not count
+                K.prey.clearFire();
+                K.prey.setHealth(K.prey.getMaxHealth());
+            } else SelfTest.check0("kilnback: burnt behind a wall", !(K.during("bellows", 1) && Fight.hurt(K.prey)));
             return K.during("bellows", 2);
         });
         K.step("but not if there is none", 130, () -> {
