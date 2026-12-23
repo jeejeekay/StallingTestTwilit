@@ -226,7 +226,7 @@ public final class MercuryTest {
         });
         K.step("breathes out, and a wall is in the way of it", 130, () -> {
             K.place(0, -4, 0);
-            for (BlockPos p : BlockPos.betweenClosed(K.centre.offset(-3, 0, -4), K.centre.offset(3, 4, 8))) SelfTest.level.removeBlock(p, false);     // its own walls from before
+            for (net.minecraft.core.BlockPos p : net.minecraft.core.BlockPos.betweenClosed(K.centre.offset(-3, 0, -4), K.centre.offset(3, 4, 8))) SelfTest.level.removeBlock(p, false);     // its own walls from before
             K.bait(K.d(0, 5));
             for (int x = -3; x <= 3; x++) for (int y = 0; y < 5; y++) SelfTest.level.setBlockAndUpdate(K.centre.offset(x, y, 3), Blocks.OBSIDIAN.defaultBlockState());
             K.make("bellows");
