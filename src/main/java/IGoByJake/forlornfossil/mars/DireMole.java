@@ -78,7 +78,7 @@ public class DireMole extends Quarry {
     // ------------------------------------------------------------------ what it knows
 
     /** Every step and blow the game itself tells of comes to it through the ground. */
-    public static void feels(VanillaGameEvent event) {
+    public static void trodden(VanillaGameEvent event) {
         if (event.getLevel().isClientSide) return;
         Entity by = event.getCause();
         if (by == null || by.isSpectator() || by instanceof Quarry || by instanceof Critter) return;
