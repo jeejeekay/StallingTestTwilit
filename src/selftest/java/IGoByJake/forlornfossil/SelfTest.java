@@ -78,6 +78,7 @@ public final class SelfTest {
                 all.put("cratersting", SelfTest::cratersting);
                 all.put("rat", RatKingTest::steps);
                 all.put("fossil", FossilTest::steps);
+                all.put("strider", MarsTest::strider);
                 still();
                 if (all.containsKey(only)) all.get(only).run();
                 else all.values().forEach(Runnable::run);

@@ -56,6 +56,7 @@ public final class Demo {
                 all.put("cratersting", Demo::cratersting);
                 all.put("rat", RatKingDemo::script);
                 all.put("fossil", FossilDemo::script);
+                all.put("strider", BestiaryDemo::strider);
                 if (all.containsKey(only)) all.get(only).run();
                 else all.values().forEach(Runnable::run);
                 at = 0;

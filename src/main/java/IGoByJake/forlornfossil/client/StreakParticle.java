@@ -52,11 +52,11 @@ public class StreakParticle extends TextureSheetParticle {
             b = 1;
         }
         if (hue < 0) {                                             // any colour: white, then itself, then half as bright
-            int c = -hue;
+            int own = -hue;
             float w = Mth.clamp(1 - age * 2.6F, 0, 1), dim = 1 - 0.45F * age;
-            r = Mth.lerp(w, (c >> 16 & 255) / 255F * dim, 1);
-            g = Mth.lerp(w, (c >> 8 & 255) / 255F * dim, 1);
-            b = Mth.lerp(w, (c & 255) / 255F * dim, 1);
+            r = Mth.lerp(w, (own >> 16 & 255) / 255F * dim, 1);
+            g = Mth.lerp(w, (own >> 8 & 255) / 255F * dim, 1);
+            b = Mth.lerp(w, (own & 255) / 255F * dim, 1);
         }
         if (hue == 2) {                                            // soul fire: white, then teal, then deep blue-green
             r = Mth.clamp(0.9F - age * 1.6F, 0.08F, 1);
