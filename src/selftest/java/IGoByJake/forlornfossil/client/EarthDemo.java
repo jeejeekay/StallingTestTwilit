@@ -41,6 +41,7 @@ final class EarthDemo {
         s.act("12_broadside", 0, "broadside", null, s.d(0, 0, 10), s.d(-9, 6, 12), s.d(0, 2, 3), 24, 6, 7);
         s.act("13_mortar", 0, "mortar", null, s.d(0, 0, 11), s.d(-11, 7, 13), s.d(0, 3, 4), 30, 12, 5);
         s.act("14_scuttle", 0, "scuttle", null, s.d(12, 0, 0), s.d(6, 6, 14), s.d(5, 1.5, 0), 22, 6, 5);
+        s.act("15_flick", 0, "flick", null, s.d(0, 0, 4), s.d(-7, 4, 8), mid, 5, 3, 3);
         s.act("15_tipped", 0, "tipped", null, s.d(0, 0, 9), s.d(-7, 4, 8), mid, 26, 12, 2);
         s.act("16_burrow", 0, "burrow", null, s.d(0, 0, 9), s.d(-9, 5, 11), s.d(0, 1, 4), 26, 12, 6);
         s.act("17_froth", 0, "froth", null, s.d(0, 0, 10), s.d(-8, 5, 10), s.d(0, 1.8, 3), 24, 14, 4);
@@ -65,7 +66,7 @@ final class EarthDemo {
             Demo.look(p, s.d(-7, 5, 9), s.d(0, 1, 0));
         });
         s.act("25_frenzy", -1, "frenzy", null, s.d(0, 0, 6), s.d(-8, 4, 8), s.d(0, 1.2, 3), 18, 7, 5);
-        s.act("26_boomerang", -1, "boomerang", null, s.d(0, 0, 11), s.d(-9, 5, 10), s.d(0, 1.4, 4), 24, 8, 5);
+        s.act("26_boomerang", -1, "boomerang", null, s.d(0, 0, 11), s.d(-9, 7, 10), s.d(0, 1.4, 6), 28, 7, 7);
         s.act("27_death", -1, "death", null, s.d(0, 0, 9), s.d(-6, 4, 7), s.d(0, 0.8, 0), 40, 26, 3);
     }
 

@@ -518,7 +518,7 @@ public class Halflife extends Paired {
 
     private Vec3 soon(double ticks) {
         LivingEntity e = nearest();
-        return inside(e == null ? prey() : e.position().add(e.getDeltaMovement().multiply(ticks, 0, ticks)), 1);
+        return inside(e == null ? prey() : ahead(e, ticks), 1);
     }
 
     private final LairMove<Halflife> wake = new LairMove<>(this, "wake", 26, 28, 14, 10) {

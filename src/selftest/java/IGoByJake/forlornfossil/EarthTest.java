@@ -195,12 +195,22 @@ public final class EarthTest {
             W.count = Math.max(W.count, (int) W.around(Shot.class).stream().filter(s -> s.kind() == Shot.Kind.CANNONBALL).count());
             return W.count >= 4 && Fight.hurt(W.prey);
         });
-        W.step("runs sideways, and falls over at the end of the sand", 160, () -> {
+        W.step("runs sideways into a shield, and over it goes", 160, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
-            W.bait(W.d(19, 0));
+            W.bait(W.d(10, 0));
             W.make("scuttle");
-        }, () -> W.boss.doing("tipped") && W.boss.open());
+        }, () -> {
+            SelfTest.shield(W.prey, W.boss.position());
+            return W.boss.doing("tipped") && W.boss.open();
+        });
+        W.step("flicks away whoever stands at it, and it does not hurt", 40, () -> {
+            W.prey.stopUsingItem();
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(0, 4));
+            W.make("flick");
+        }, () -> W.during("flick", 1) && W.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(W.prey));
         W.step("each claw lands where its crosses were", 90, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
@@ -213,15 +223,6 @@ public final class EarthTest {
             W.bait(W.d(0, 7));
             W.make("bulwark");
         }, () -> W.during("bulwark", 1) && W.boss.stageTicks() > 4 && at(W, 1, 10) == 0);
-        W.step("misses with everything, and is stuck", 130, () -> {
-            W.boss.endMove();
-            W.place(0, 0, 0);
-            W.bait(W.d(0, 4));
-            W.make("pinch");
-        }, () -> {
-            if (W.during("pinch", 1)) W.prey.setPos(W.d(0, 4, 6));
-            return W.boss.doing("lodged") && W.boss.open();
-        });
         W.step("comes up under you", 160, () -> {
             W.boss.endMove();
             W.place(0, -8, 0);
@@ -254,6 +255,17 @@ public final class EarthTest {
             W.bait(W.d(0, 7));
             W.make("lamp");
         }, () -> W.around(Ray.class).size() == 4 && Fight.hurt(W.prey));
+        W.step("and goes on until the lantern is shot out", 400, () -> { }, () -> {
+            if (SelfTest.waited < 300) return false;
+            if (SelfTest.waited == 300) SelfTest.check("wreckhermit: the lamp is still going", W.during("lamp", 1), "");
+            Vec3 l = CrabBody.lantern(W.boss.body.now), from = l.add(6, 0, 0);
+            var a = new net.minecraft.world.entity.projectile.Arrow(SelfTest.level, from.x, from.y, from.z);
+            a.setOwner(W.prey);
+            a.setNoGravity(true);
+            a.setDeltaMovement(-1.8, 0, 0);
+            SelfTest.level.addFreshEntity(a);
+            return W.boss.stage().ordinal() == 2 || !W.boss.doing("lamp");
+        });
         W.step("and then nothing", 80, () -> {
             W.boss.endMove();
             W.boss.setPhase(3);

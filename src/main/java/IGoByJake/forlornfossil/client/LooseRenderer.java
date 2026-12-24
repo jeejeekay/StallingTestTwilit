@@ -98,7 +98,7 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
             VertexConsumer out = buffers.getBuffer(glowing ? RenderType.eyes(glow(e)) : look(e, getTextureLocation(e)));
             for (Placed p : all) draw(p, pose, out, lit, overlay, glowing);
         }
-        built.forEach((name, where) -> where.forEach(m -> blocks(name, m, pose, buffers, lit, overlay)));
+        built.forEach((name, where) -> where.forEach(m -> blocks(name, m, pose, buffers, lit, OverlayTexture.NO_OVERLAY)));          // wood does not flash red
         more(e, origin, partial, age, pose, buffers, lit);
     }
 

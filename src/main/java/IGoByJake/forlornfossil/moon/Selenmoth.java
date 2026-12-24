@@ -701,7 +701,7 @@ public class Selenmoth extends Quarry {
             LivingEntity e = boss.nearest();
             if (e == null) return;
             int on = boss.climber();                               // one for you, one for where you might go
-            Vec3 at = t / every % 2 == 0 ? e.position().add(e.getDeltaMovement().multiply(6, 0, 6)) : on >= 0 && on < LampGarden.FLIGHT ? boss.step(Mth.clamp(on + (t / every % 4 == 1 ? 2 : -2), 0, LampGarden.FLIGHT - 1)) : e.position().add(new Vec3(5 + boss.random.nextInt(3), 0, 0).yRot(boss.random.nextFloat() * 6.28F));
+            Vec3 at = t / every % 2 == 0 ? ahead(8) : on >= 0 && on < LampGarden.FLIGHT ? boss.step(Mth.clamp(on + (t / every % 4 == 1 ? 2 : -2), 0, LampGarden.FLIGHT - 1)) : e.position().add(new Vec3(5 + boss.random.nextInt(3), 0, 0).yRot(boss.random.nextFloat() * 6.28F));
             Vec3 floor = new Vec3(at.x, boss.ground(at.x, at.z, e.getY()), at.z);
             Field.mark(boss, floor, 1.9, 24, glow, 9).ends(() -> {
                 Ray.cast(boss, () -> new Vec3[]{floor.add(0, 16, 0), floor}, 1.6, 0, 6, glow, 0).through();

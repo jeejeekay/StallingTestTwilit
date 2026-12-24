@@ -727,7 +727,7 @@ final class FossilMoves {
             }
             for (LivingEntity e : boss.challengers()) {            // and one for each of them, in there or in a hole in the wall
                 double r = e.position().subtract(boss.middle()).horizontalDistance();
-                if (r < INNER + 0.6 || r > 21.2) spike(e.position().add(e.getDeltaMovement().multiply(8, 0, 8)), 1.5F);
+                if (r < INNER + 0.6 || r > 21.2) spike(boss.ahead(e, 16), 1.5F);
             }
         }
 
