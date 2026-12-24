@@ -89,7 +89,7 @@ public final class EarthTest {
             if (Fight.hurt(D.prey)) D.count = 1;
             return D.count == 1 && D.boss.up() > 8;
         });
-        D.step("and it all comes down again", 160, () -> { }, () -> {
+        D.step("and it all comes down again", 460, () -> { }, () -> {
             D.prey.setPos(D.d(0, 8, 0));
             if (D.boss.doing("ranks")) return false;
             if (D.boss.move() != null) D.boss.endMove();

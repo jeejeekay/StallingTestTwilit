@@ -292,6 +292,7 @@ public class Radamander extends Paired {
             boolean above = to.y > m.y + GlowPit.ROOF - 0.6;
             double a = Math.atan2(out.z, out.x), across = Mth.wrapDegrees(Math.toDegrees(a - round)) * Math.PI / 180 * GlowPit.WALL, rise = (above ? GlowPit.ROOF + 1 : to.y - m.y) - up;
             Vec3 side = new Vec3(-Math.sin(round), 0, Math.cos(round));
+            if (above) across = Mth.clamp(across, -4, 4);           // up first: the rest of the way it goes along the ceiling
             d = side.scale(across).add(0, rise, 0);
             if (d.length() < 0.8) return true;
             Vec3 step = step(d, speed);
