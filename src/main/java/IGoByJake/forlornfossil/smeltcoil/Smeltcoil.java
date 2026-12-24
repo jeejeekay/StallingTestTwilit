@@ -465,9 +465,9 @@ public class Smeltcoil extends PhasedBoss {
         for (LivingEntity e : challengers()) if (e.position().distanceTo(at) < 3.4) strike(e, 6, outward(e.position().subtract(at)).scale(0.9).add(0, 0.4, 0));
         choked = true;
         spot = inside(position());
-        startMove(moves.thrash);
         invulnerableTime = 0;
         super.hurt(damageSources().generic(), getMaxHealth() * 0.05F);
+        if (!dying() && !isRemoved()) startMove(moves.thrash);
     }
 
     static ParticleOptions stone() {
