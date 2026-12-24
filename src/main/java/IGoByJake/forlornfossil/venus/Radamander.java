@@ -468,7 +468,7 @@ public class Radamander extends Paired {
         leads("snap", "tail");
         leads("tongue", "snap", "skitter");
         leads("spit", "skitter", "pulse");
-        return List.of(new Act<>(this, "whole", loose() ? -1 : 0.67, this::choose, this::slink, () -> { }), new Act<>(this, "halves", 0.34, this::choose, this::slink, () -> {
+        return List.of(new Act<>(this, "whole", loose() ? -1 : 0.8, this::choose, this::slink, () -> { }), new Act<>(this, "halves", 0.5, this::choose, this::slink, () -> {
             if (!second()) startMove(split);
         }), new Act<>(this, "brood", -1, this::choose, this::slink, () -> shed = 0));
     }

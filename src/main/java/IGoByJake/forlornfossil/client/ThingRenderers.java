@@ -12,7 +12,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 /** Everything a boss throws, plants, spawns or sets alight. The solid ones share one model of loose pieces ("things"). */
 public final class ThingRenderers {
@@ -69,7 +71,7 @@ public final class ThingRenderers {
         }
     }
 
-    /** Particles, all of it: see {@link Ray}. */
+    /** See {@link Beams}. While it only shows where it will be it is particles ({@link Ray}). */
     public static class Rays extends EntityRenderer<Ray> {
         public Rays(EntityRendererProvider.Context context) {
             super(context);
@@ -82,6 +84,11 @@ public final class ThingRenderers {
 
         @Override
         public void render(Ray e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            if (!e.hot()) return;
+            Vec3 from = e.getPosition(partial), to = e.endO.lerp(e.endN, partial).subtract(from);
+            double wide = e.width() * Mth.clamp((e.warmth(partial) - 1) * e.warns() / 3 + 0.3, 0, 1) * Mth.clamp(e.left(partial) / 3, 0, 1);
+            if (e.jet()) Beams.jet(pose, buffers, Vec3.ZERO, to, wide * 1.5, e.colour(), e.tickCount + partial);
+            else Beams.rope(pose, buffers, Vec3.ZERO, to, wide, e.colour(), e.second(), e.tickCount + partial, Mth.clamp(1 - e.left(partial) / 14, 0, 1));
         }
     }
 }

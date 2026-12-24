@@ -383,7 +383,7 @@ public class DireMole extends Quarry {
         leads("maelstrom", "clap", "wisps");
         leads("wisps", "bore");
         leads("slam", "rake", "clap");
-        return List.of(new Act<>(this, "topsoil", 0.8, this::choose, this::range, () -> { }), new Act<>(this, "clay", 0.5, this::choose, this::range, () -> startMove(rite)),
+        return List.of(new Act<>(this, "topsoil", 0.8, this::choose, this::range, () -> { }), new Act<>(this, "clay", 0.55, this::choose, this::range, () -> startMove(rite)),
                 new Act<>(this, "bedrock", -1, this::choose, this::range, () -> startMove(rite)));
     }
 

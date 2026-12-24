@@ -445,7 +445,7 @@ public class Driftback extends Quarry {
         leads("snap", "slam", "clap");
         leads("roll", "slam", "clap");
         leads("flood", "drum", "slam");
-        return List.of(new Act<>(this, "adrift", 0.8, this::choose, () -> { }, () -> { }), new Act<>(this, "under way", 0.5, this::choose, () -> { }, () -> after = cannon),
+        return List.of(new Act<>(this, "adrift", 0.8, this::choose, () -> { }, () -> { }), new Act<>(this, "under way", 0.55, this::choose, () -> { }, () -> after = cannon),
                 new Act<>(this, "overboard", -1, this::choose, () -> { }, () -> after = flippers() > 1 ? drum : flood));
     }
 

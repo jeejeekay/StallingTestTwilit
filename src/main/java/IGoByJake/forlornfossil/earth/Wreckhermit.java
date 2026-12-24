@@ -256,8 +256,8 @@ public class Wreckhermit extends Quarry {
         leads("froth", "scuttle", "harpoon");
         leads("broadside", "mortar", "burrow");
         leads("crush", "boomerang", "scuttle");
-        return List.of(new Act<>(this, "man-of-war", 0.8, this::choose, this::sidle, () -> { }), new Act<>(this, "whaler", 0.55, this::choose, this::sidle, () -> stove(house)),
-                new Act<>(this, "lightship", 0.3, this::choose, this::sidle, () -> stove(house)), new Act<>(this, "nothing", -1, this::choose, this::sidle, () -> stove(roar)));
+        return List.of(new Act<>(this, "man-of-war", 0.8, this::choose, this::sidle, () -> { }), new Act<>(this, "whaler", 0.6, this::choose, this::sidle, () -> stove(house)),
+                new Act<>(this, "lightship", 0.42, this::choose, this::sidle, () -> stove(house)), new Act<>(this, "nothing", -1, this::choose, this::sidle, () -> stove(roar)));
     }
 
     /** That hull is done for. */

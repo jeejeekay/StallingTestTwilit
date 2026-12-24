@@ -412,7 +412,7 @@ public class Moonshear extends Quarry {
         leads("blades", "snip", "erupt");
         leads("moonfall", "gate", "erupt");
         leads("prism", "snip", "gate");
-        return List.of(new Act<>(this, "calm", 0.67, this::choose, () -> { }, () -> { }), new Act<>(this, "stirred", 0.34, this::choose, () -> { }, () -> { }), new Act<>(this, "wild", -1, this::choose, () -> { }, () -> { }));
+        return List.of(new Act<>(this, "calm", 0.8, this::choose, () -> { }, () -> { }), new Act<>(this, "stirred", 0.55, this::choose, () -> { }, () -> { }), new Act<>(this, "wild", -1, this::choose, () -> { }, () -> { }));
     }
 
     private int act() {

@@ -394,10 +394,13 @@ public abstract class PhasedBoss extends Monster {
         return level().clip(new net.minecraft.world.level.ClipContext(a, b, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
-    /** Throws this one so that they come down there: reckons with the air, and with how much the planet pulls. */
+    /** Throws reckon with how hard the planet pulls. Off while the fights are tried out in the Overworld. */
+    public static final boolean PLANETS = false;
+
+    /** Throws this one so that they come down there: reckons with the air. */
     public final void sends(LivingEntity who, Vec3 to, double up) {
         Vec3 d = to.subtract(who.position()).multiply(1, 0, 1);
-        double pull = 0.08 * IGoByJake.forlornfossil.entity.Pack.gravity(who), y = 0, v = up, slows = 1, goes = 0;
+        double pull = 0.08 * (PLANETS ? IGoByJake.forlornfossil.entity.Pack.gravity(who) : 1), y = 0, v = up, slows = 1, goes = 0;
         for (int t = 0; t < 70 && (y > 0 || t == 0); t++) {
             y += v;
             v = (v - pull) * 0.98;

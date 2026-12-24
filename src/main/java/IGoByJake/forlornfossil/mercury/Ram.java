@@ -333,7 +333,7 @@ public class Ram extends Paired {
         leads("noose", "storm", "roll");
         leads("hop", "hammer", "butt");
         leads("volley", "dash", "perch");
-        return List.of(new Act<>(this, "apart", 0.8, this::choose, this::circle, () -> { }), new Act<>(this, "together", 0.5, this::choose, this::circle, () -> both(true)),
+        return List.of(new Act<>(this, "apart", 0.8, this::choose, this::circle, () -> { }), new Act<>(this, "together", 0.55, this::choose, this::circle, () -> both(true)),
                 new Act<>(this, "reversal", -1, this::choose, this::circle, () -> both(false)));
     }
 

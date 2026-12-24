@@ -44,7 +44,7 @@ def particle_art():
     os.makedirs(f'{A}/particle', exist_ok=True)
     rows = ['........', '....####', '..++####', '--++####', '--++####', '..++####', '....####', '........']
     Image.fromarray(np.array([[(0, 0, 0, 0) if c == '.' else (*[{'-': 120, '+': 190, '#': 255}[c]] * 3, 255) for c in r] for r in rows], np.uint8)).save(f'{A}/particle/streak.png')
-    looks()
+    looks(); white()
     # dizzy: the star that goes round a stunned head
     dizzy()
     # mote: a plain square
@@ -67,6 +67,10 @@ def looks():
     """Mote.look: eight by eight, three flat shades, tinted in code."""
     for n, d in LOOKS.items():
         Image.fromarray(np.array([[(0, 0, 0, 0) if c == '.' else (*[{'#': 118, 'o': 196, 'w': 255}[c]] * 3, 255) for c in r] for r in d.split('|')], np.uint8)).save(f'{A}/particle/{n}.png')
+
+
+def white():
+    Image.new('RGBA', (8, 8), (255, 255, 255, 255)).save(f'{A}/entity/white.png')
 
 
 def dizzy(kind='chubby'):

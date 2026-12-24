@@ -103,7 +103,7 @@ public class Smeltcoil extends PhasedBoss {
     @Override
     protected List<BossPhase<?>> createPhases() {
         moves = new SmeltMoves(this);
-        return List.of(new Stretch("hunt", 0.8), new Stretch("overheat", 0.5), new Stretch("meltdown", -1));
+        return List.of(new Stretch("hunt", 0.8), new Stretch("overheat", 0.55), new Stretch("meltdown", -1));
     }
 
     @Override
@@ -222,7 +222,7 @@ public class Smeltcoil extends PhasedBoss {
     public void tick() {
         super.tick();
         Vec3 c = centre();
-        if (level().isClientSide && beam() != NO_BEAM) {
+        if (level().isClientSide && beam() == AIMING) {
             sparks(beamStart(), beamEnd(), !firesNow());
         }
         if (doing("thrash") && stage() != BossMove.Stage.RECOVER) body.coil(c, c, floorHere(), tickCount, stage() == BossMove.Stage.ACTIVE ? 1 : 0.4);
