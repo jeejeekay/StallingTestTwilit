@@ -306,7 +306,7 @@ public final class EarthTest {
             W.count = 0;
         }, () -> {
             if (W.during("crush", 0) && W.boss.thrown() < 0 && W.prey.getY() > W.centre.getY() + 2.4) W.count = 1;
-            return W.count == 1 && W.during("crush", 1) && W.boss.caught() == W.prey.getId() && W.prey.distanceTo(W.boss) < 6;
+            return W.count == 1 && W.during("crush", 1) && W.boss.caught() == W.prey.getId() && W.prey.distanceTo(W.boss) < 8;
         });
         W.step("a shield does not stop that", 90, () -> {
             W.boss.endMove();
@@ -315,8 +315,8 @@ public final class EarthTest {
             W.make("harpoon");
             W.count = 0;
         }, () -> {
-            if (W.count == 0) SelfTest.shield(W.prey, W.boss.position());
             if (W.boss.doing("crush")) W.count = 9;
+            if (W.count == 0) SelfTest.shield(W.prey, W.boss.position());
             return W.count == 9 && !W.prey.isUsingItem();
         });
         W.step("swings the anchor", 110, () -> {

@@ -30,6 +30,9 @@ public final class MarsTest {
         M.bait(prey);
         M.boss.feels(prey, M.prey);
         M.boss.setHealth(M.boss.getMaxHealth());
+        if (M.boss.phaseIndex() != 0) M.boss.setPhase(0);
+        Fight.set(DireMole.class, M.boss, "marked", null);           // it has nobody's scent any more
+        M.boss.endMove();
         return true;
     }
 
@@ -82,10 +85,9 @@ public final class MarsTest {
         });
         M.step("the eye has gone up into the middle of the room", 60, () -> { }, () -> M.boss.eye().distanceTo(M.d(0, 0).add(0, 5.8, 0)) < 0.6);
         M.step("something swims out of the storm, goes for you and blinds you for a second", 400, () -> M.bait(M.d(0, 12)), () -> {
-            M.bait(M.d(0, 12));
-            M.prey.setHealth(M.prey.getMaxHealth());
-            if (M.boss.move() != null) M.boss.endMove();
             var blind = M.prey.getEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
+            M.bait(M.d(0, 12));
+            if (M.boss.move() != null) M.boss.endMove();
             return blind != null && blind.getDuration() <= 20;
         });
         M.step("a blow anywhere else leaves it that", 0, () -> {
