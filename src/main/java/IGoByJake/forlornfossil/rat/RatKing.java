@@ -58,8 +58,8 @@ import java.util.Map;
  * people riding on his back.
  * <p>
  * His people are his armour. A blow lands on whoever is nearest on that side: while a rat sits there it takes most of it,
- * and is knocked off, a real {@link SculkRat}; where the hide is bare it glows, and a blow there hurts him in full. Dazed,
- * stars go round his head and he can be hurt anywhere, twice over. Each part of the hide is also what lets him do
+ * and is knocked off, a real {@link SculkRat}; where the hide is bare it glows, and a blow there hurts him in full. He is
+ * never stunned. Each part of the hide is also what lets him do
  * something ({@link Hide}). He hears rather than sees: whoever sneaks is where he last heard them.
  * And he can be bought: a block of cheese ends the fight at once, and he keeps shop from then on.
  */
@@ -266,11 +266,10 @@ public class RatKing extends BeastBoss implements Merchant {
         Gait.Frame f = gait.now;
         if (!level().isClientSide) {
             if (friend() || dying()) return;
-            barColour(open() ? net.minecraft.world.BossEvent.BossBarColor.YELLOW : net.minecraft.world.BossEvent.BossBarColor.BLUE);
             return;
         }
         if (!friend() && !dying()) {
-            if (!open()) for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 0 && (tickCount + i * 5) % 6 == 0) {                     // bare: here is where it hurts
+            for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 0 && (tickCount + i * 5) % 6 == 0) {                     // bare: here is where it hurts
                 Hide.Seat seat = Hide.seat(f, i);
                 Vec3 at = seat.at().add(seat.out().scale(0.35));
                 level().addParticle(new Mote(0x29DFEB, 2, 12), at.x + (random.nextDouble() - 0.5) * 0.4, at.y + (random.nextDouble() - 0.5) * 0.4, at.z + (random.nextDouble() - 0.5) * 0.4, seat.out().x * 0.05, 0.02 + seat.out().y * 0.05, seat.out().z * 0.05);
@@ -312,16 +311,31 @@ public class RatKing extends BeastBoss implements Merchant {
         return entityData.get(FRIEND);
     }
 
-    /** His guard is down: blows shake the hide twice as hard, and hurt half as much again where it is bare. */
-    /** Seeing stars: hit him anywhere. */
     @Override
     @Nullable
-    public Vec3 dizzy() {
-        return open() && !friend() && !dying() ? gait.now.head.add(0, 1.3, 0) : null;
+    protected BossMove<?> makesRoom() {
+        return asleep() || friend() ? null : moves.cuff;
     }
 
-    public boolean open() {
-        return doing("stagger") || doing("lodged") || (doing("crosscut") || doing("scream")) && stage() == BossMove.Stage.RECOVER;
+    /** Where whoever he is after will be, as far as he can hear: if they sneak, where he last heard them. */
+    Vec3 preyAhead(double ticks) {
+        LivingEntity e = nearest();
+        return e == null || quiet(e) ? prey() : inside(ahead(e, ticks), 0.5);
+    }
+
+    /** Throws one of the rats on his back at this place. */
+    void fling(Vec3 at) {
+        List<Integer> all = nearestTo(at);
+        if (all.isEmpty()) return;
+        int seat = all.get(0);
+        loosen(seat, 0.5);
+        for (SculkRat k : kin()) {
+            if (k.seat() != seat) continue;
+            Vec3 d = at.subtract(k.position()).multiply(1, 0, 1).scale(1 / 8.1);
+            k.setDeltaMovement(d.length() > 1.8 ? d.normalize().scale(1.8) : d);
+            k.setDeltaMovement(k.getDeltaMovement().add(0, 0.5, 0));
+            k.thrown();
+        }
     }
 
     // ------------------------------------------------------------------ cheese
@@ -466,7 +480,7 @@ public class RatKing extends BeastBoss implements Merchant {
 
     /** Whether a loose rat may climb back on now. */
     boolean takesBack() {
-        return friend() || !asleep() && !dying() && !open() && !(doing("scatter") && stage() != BossMove.Stage.RECOVER) && !doing("shed") && !doing("leap") && !doing("charge");
+        return friend() || !asleep() && !dying() && !(doing("scatter") && stage() != BossMove.Stage.RECOVER) && !doing("shed") && !doing("leap") && !doing("charge") && !doing("hurl");
     }
 
     void take(SculkRat k) {
@@ -635,7 +649,6 @@ public class RatKing extends BeastBoss implements Merchant {
             turnsAside(source, gait.now.head.add(gait.now.headWay.scale(1.2)));
             return false;
         }
-        if (open()) return wounded(source, amount * 2);
         int seat = seatFacing(from);
         if ((bound() >> seat & 1) == 0) return wounded(source, amount * 1.25F);
         if (pryWait > 0) return false;

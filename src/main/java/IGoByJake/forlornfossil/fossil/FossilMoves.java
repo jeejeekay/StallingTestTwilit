@@ -88,7 +88,7 @@ final class FossilMoves {
     }
 
     private void add(List<BossMove<?>> to, BossMove<?> move, int times) {
-        if (move.id.equals(boss.lastMove())) times /= 3;
+        times *= 2.5 * boss.fresh(move.id);
         for (int i = 0; i < times; i++) to.add(move);
     }
 

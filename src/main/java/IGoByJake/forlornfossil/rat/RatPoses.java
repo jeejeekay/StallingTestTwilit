@@ -77,16 +77,6 @@ public final class RatPoses {
                     c.hind = 1 - 0.1 * in;
                 }
             }
-            case "lodged" -> {
-                double tug = stage == 1 ? Math.sin(t * 0.6) : 0;
-                c.head = new Vec3(Math.sin(t * 0.23) * 0.08, -0.75 * in, 1.05);
-                c.nod = -40 * in;
-                c.fore = 1 - (0.3 + 0.06 * tug) * in;
-                c.hind = 1 + 0.1 * in * tug;
-                c.tilt = Math.sin(t * 0.37) * 14 * in;
-                c.jaw = 0.9 * in;
-                c.lash = Math.sin(age * 0.8) * 1.4;
-            }
             case "furrow" -> {
                 if (stage == 0) {
                     c.head = new Vec3(0, 0.95 * in, 0.75);
@@ -168,10 +158,45 @@ public final class RatPoses {
                     c.tilt = Math.sin(t * 1.9) * 18;
                 }
             }
-            case "stagger" -> {
-                pant(c, in, age);
-                c.tilt = Math.sin(age * 0.35) * 16 * in;
-                c.fore = 1 - 0.32 * in;
+            case "cuff" -> {                                      // the whole front goes round, one paw out
+                double turn = (stage == 0 ? -80 * in : stage == 1 ? -80 + 165 * Gait.ease(t / 4) : 85 * in) * side;
+                c.glance = turn;
+                c.tilt = -turn * 0.4;
+                c.fore = stage == 1 ? 0.9 : 1 + 0.22 * in;
+                c.head = new Vec3(-turn / 80 * 0.4, -0.1, 1.05);
+                c.jaw = 0.8 * in;
+                c.paw[side > 0 ? 0 : 1] = stage == 2 ? 0 : 0.9 * in;
+                c.lash = -turn / 20;
+                c.snap = 2.3;
+            }
+            case "hurl" -> {                                      // shakes himself from nose to tail
+                double w = (stage == 0 ? 0.3 : 1) * in;
+                c.tilt = Math.sin(t * 1.15) * 26 * w;
+                c.glance = Math.sin(t * 1.15 + 0.6) * 24 * w;
+                c.head = new Vec3(Math.sin(t * 1.15) * 0.25 * w, -0.2 * in, 1.0);
+                c.fore = 0.92 + Math.sin(t * 1.15) * 0.05 * w;
+                c.hind = 0.92 + Math.sin(t * 1.15 + 2) * 0.06 * w;
+                c.jaw = 0.5 * in;
+                c.lash = Math.sin(t * 1.15 + 3) * 3 * w;
+                c.snap = 2;
+            }
+            case "pulse" -> {                                     // ear to the ground, drumming with one paw and then the other
+                c.fore = 1 - 0.3 * in;
+                c.head = new Vec3(0.25 * in, -0.45 * in, 1.0);
+                c.tilt = 34 * in;
+                c.nod = -12 * in;
+                c.jaw = 0.2 * in;
+                if (stage == 1) c.paw[(int) (t / 10) % 2] = Math.max(0, Math.sin(t % 10 / 10 * Math.PI)) * 0.8;
+            }
+            case "bloom" -> {
+                double up = stage == 0 ? Gait.ease(p) : stage == 1 ? 1 - Gait.ease(t / 3) : 0;
+                c.fore = 0.95 + 0.75 * up - (stage == 0 ? 0 : 0.25 * in);
+                c.hind = 1 - 0.3 * up;
+                c.head = new Vec3(0, 0.6 * up - (stage == 0 ? 0 : 0.4 * in), 0.9);
+                c.nod = 30 * up - (stage == 0 ? 0 : 20 * in);
+                c.jaw = 0.9 * in;
+                c.paw[0] = c.paw[1] = up;
+                c.snap = 1.8;
             }
             case "snapside" -> c.lash = Math.sin(age) * 1.5;
             case "death" -> {

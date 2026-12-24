@@ -129,22 +129,54 @@ public final class RatKingTest {
             F.bait(F.d(2.0, 0.3));
             F.make("snapside");
         }, () -> F.prey.getHealth() < F.prey.getMaxHealth());
-        F.step("charges a hoard down and is stuck in it", 110, () -> {
+        F.step("charges a hoard down and goes straight on", 110, () -> {
             F.place(0, 0, -90);
             F.bait(F.d(17, 0));
             F.count = F.boss.worn();
             F.make("charge");
         }, () -> {
             F.prey.setHealth(F.prey.getMaxHealth());
-            return F.during("lodged", 1) && standing() == 5 && F.boss.worn() <= F.count - 2 && F.boss.open();
+            return F.boss.doing("charge") && standing() == 5 && F.boss.worn() <= F.count - 1 && F.boss.pace() > 0.4;
         });
-        F.step("stuck, a blow from the front gets through", 0, () -> {
-            F.bait(F.round(0, 5));
-            F.was = F.boss.getHealth();
+        F.step("a sword held up like Quicreate's gilded one stops his teeth, and he is not stunned", 60, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 4.4));
+            F.make("rake");
         }, () -> {
-            unpry();
-            return F.blow(10) && F.was - F.boss.getHealth() > 12;
+            SelfTest.shield(F.prey, F.boss.position());
+            return F.boss.move() == null && !Fight.hurt(F.prey);
         });
+        F.step("cuffs away whoever crowds him, and it does not hurt", 40, () -> {
+            F.prey.stopUsingItem();
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 3));
+            F.make("cuff");
+        }, () -> F.during("cuff", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(F.prey));
+        F.step("three quick blows are enough for that", 60, () -> {
+            F.boss.endMove();
+            F.bait(F.round(170, 4));
+            for (int i = 0; i < 4; i++) {
+                unpry();
+                F.blow(1);
+            }
+        }, () -> F.boss.doing("cuff"));
+        F.step("hurls his rats at you", 60, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 9));
+            F.count = F.boss.worn();
+            F.make("hurl");
+        }, () -> F.during("hurl", 2) && F.boss.worn() <= F.count - 4 && loose().size() >= 4);
+        F.step("sounds come up under you", 60, () -> {
+            loose().forEach(Entity::discard);
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 8));
+            F.make("pulse");
+        }, () -> Fight.hurt(F.prey));
+        F.step("sculk in rings, each with a gap", 80, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 8));
+            F.make("bloom");
+        }, () -> SelfTest.level.getEntitiesOfClass(GroundSpike.class, F.room()).size() >= 60);
         F.step("tears a row of sculk out of the ground", 60, () -> {
             loose().forEach(Entity::discard);
             F.place(0, 0, 0);
@@ -179,7 +211,7 @@ public final class RatKingTest {
                 unpry();
                 F.blow(14);
             }
-            return F.boss.doing("stagger") && F.boss.open();
+            return F.boss.move() == null || !F.boss.doing("gnaw");
         });
         F.step("scatters its whole hide as a pack", 60, () -> {
             for (int[] c : HOARDS) {
@@ -230,13 +262,13 @@ public final class RatKingTest {
             F.make("leap");
         }, () -> F.during("leap", 2) && F.boss.position().distanceTo(F.d(9, 0)) < 4);
         F.step("(on your feet again)", 0, () -> F.prey.setShiftKeyDown(false), () -> true);
-        F.step("crosses four times, then has to breathe", 160, () -> {
+        F.step("crosses four times, and every line sounds again", 160, () -> {
             F.place(0, -8, 0);
             F.travelled = 0;
             F.make("crosscut");
         }, () -> {
             F.bait(F.d(0, 0));
-            return F.during("crosscut", 2) && F.boss.open() && F.travelled > 12;
+            return F.during("crosscut", 2) && F.travelled > 12;
         });
         F.everyMove(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 4200);
         F.dies(180, 4, 40, 900, ForlornFossil.ECHO_TOOTH.get(), () -> loose().isEmpty() && standing() == 6);

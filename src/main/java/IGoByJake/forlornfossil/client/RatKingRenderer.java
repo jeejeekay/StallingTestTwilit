@@ -32,7 +32,7 @@ public class RatKingRenderer extends LooseRenderer<RatKing> {
     @Override
     protected void pieces(RatKing e, float partial, float age, Pieces.Sink out) {
         frame.between(e.gait.before, e.gait.now, partial);
-        double glow = e.asleep() ? 0.12 : e.doing("scream") ? 0.6 + 0.4 * Math.abs(Math.sin(age * 0.9)) : e.open() ? 1 : 0.75;
+        double glow = e.asleep() ? 0.12 : e.doing("scream") ? 0.6 + 0.4 * Math.abs(Math.sin(age * 0.9)) : 0.75;
         RatBones.place(frame, age, glow, out);
     }
 

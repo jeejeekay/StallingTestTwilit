@@ -66,9 +66,10 @@ public class SmeltcoilRenderer extends EntityRenderer<Smeltcoil> {
         float jaw = jaw(e, partial, age);
         for (int i = 0; i < 3; i++) petals[i].xRot = petals[i].getInitialPose().xRot - jaw * 1.15F;
         for (int i = 0; i < 2; i++) fins[i].zRot = fins[i].getInitialPose().zRot + (i == 0 ? 1 : -1) * (jaw * 0.25F + Mth.sin(age * 0.2F) * 0.06F);
-        head.getChild("head").zRot = drilling(e) ? age * 0.9F : 0;
+        boolean crown = e.beam() == Smeltcoil.CROWN || e.beam() == Smeltcoil.CROWN_AIMS;        // straight up, and turned so that the beams come out between its jaws
+        head.getChild("head").zRot = crown ? Mth.lerp(partial, e.crownO, e.crown) + Mth.PI / 6 : drilling(e) ? age * 0.9F : 0;
         piece(e, head, HEAD, HEAD_GLOW, pose, buffers, centre.subtract(origin), centre,
-                Mth.rotLerp(partial, e.yRotO, e.getYRot()), Mth.lerp(partial, e.xRotO, e.getXRot()) * Mth.DEG_TO_RAD, 1.3F, overlay, 0.8F + 0.2F * Mth.sin(age * 0.5F));
+                crown ? 0 : Mth.rotLerp(partial, e.yRotO, e.getYRot()), crown ? -Mth.HALF_PI : Mth.lerp(partial, e.xRotO, e.getXRot()) * Mth.DEG_TO_RAD, 1.3F, overlay, 0.8F + 0.2F * Mth.sin(age * 0.5F));
     }
 
     /** The petals close to a point and spin when it is going through something. */
@@ -78,12 +79,13 @@ public class SmeltcoilRenderer extends EntityRenderer<Smeltcoil> {
 
     private static float jaw(Smeltcoil e, float partial, float age) {
         if (e.asleep() || drilling(e)) return 0;
+        if (e.beam() == Smeltcoil.CROWN || e.beam() == Smeltcoil.CROWN_AIMS) return 1.15F + Mth.sin(age * 2.6F) * 0.04F;
         if (e.beam() != Smeltcoil.NO_BEAM) return e.beam() == Smeltcoil.AIMING ? 0.45F : 0.8F + Mth.sin(age * 3) * 0.05F;
         float p = e.stageProgress(partial);
         if (e.doing("rise") && e.stage() == Stage.RECOVER) return p > 0.2F && p < 0.75F ? 1 + Mth.sin(age * 2.2F) * 0.08F : 0.2F;
         if (e.doing("overheat") || e.doing("death")) return 0.9F + Mth.sin(age * 2.2F) * 0.1F;
         if (e.doing("snap")) return e.stage() == Stage.WINDUP ? p * 1.1F : e.stage() == Stage.ACTIVE ? Math.max(0, 1.1F - p * 2.2F) : 0;
-        if (e.doing("thrash") || e.doing("wedged")) return 0.35F + Mth.sin(age * 0.8F) * 0.3F;
+        if (e.doing("thrash")) return 0.35F + Mth.sin(age * 0.8F) * 0.3F;
         return 0.14F + Mth.sin(age * 0.12F) * 0.08F;
     }
 

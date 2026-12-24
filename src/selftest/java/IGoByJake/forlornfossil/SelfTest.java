@@ -196,6 +196,17 @@ public final class SelfTest {
     }
 
     /** Stands the golem here, healthy; the serpent goes for it. */
+    /** Has it hold up a shield, facing this. */
+    static void shield(net.minecraft.world.entity.Mob who, Vec3 from) {
+        Vec3 d = from.subtract(who.position());
+        float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+        who.setYRot(yaw);
+        who.yHeadRot = who.yBodyRot = yaw;
+        if (who.isUsingItem()) return;
+        who.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+        who.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
     private static void stand(Vec3 at) {
         if (rider == null || rider.isRemoved()) {
             rider = EntityType.IRON_GOLEM.create(level);
@@ -268,19 +279,13 @@ public final class SelfTest {
             if (waited == 39) check("smeltcoil: in the lava", false, rider.position() + " " + rider.getHealth() + " target " + (coil.getTarget() == rider) + " near " + coil.challengers().size());
             return rider.getY() > SHELF.getY() - 0.6 && rider.getHealth() < rider.getMaxHealth();
         });
-        step("smeltcoil: shot in the mouth on the way down, it lies there", 900, () -> { }, () -> {
-            if (coil.doing("stalk") || coil.doing("circle") || coil.doing("rise") || coil.doing("launch") || coil.doing("sink") || coil.doing("sweep") || coil.doing("breach")) {
-                if (!coil.under() || coil.doing("circle")) SelfTest.move(coil, "bomb");
-            }
-            if (coil.doing("bomb") && coil.stage().ordinal() == 1 && !coil.under()) {
-                var a = new net.minecraft.world.entity.projectile.Arrow(level, coil.getX(), coil.getY() + 1, coil.getZ());
-                a.setOwner(rider);
-                coil.invulnerableTime = 0;
-                coil.hurt(level.damageSources().arrow(a, rider), 2);
-            }
+        step("smeltcoil: a shield held up to it on the way down, it lies there", 900, () -> { }, () -> {
+            if (!coil.under() && (coil.doing("circle") || coil.doing("sweep") || coil.doing("snap"))) SelfTest.move(coil, "bomb");
+            shield(rider, coil.centre());
             return sees("thrash");
         });
         step("smeltcoil: thrashing hurts nobody, and any weapon hurts it", 40, () -> {
+            rider.stopUsingItem();
             stand(coil.position().add(2, 0, 0));
             worst = coil.getHealth();
         }, () -> {
@@ -292,24 +297,23 @@ public final class SelfTest {
             return coil.under() && holes() > worst;
         });
         step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
-        step("smeltcoil: sweeps the beam round it", 200, () -> { }, () -> sees("sweep") && coil.beam() == Smeltcoil.FIRING);
+        step("smeltcoil: sweeps the beam round it", 200, () -> { }, () -> sees("sweep") && coil.beam() == Smeltcoil.CROWN);
         step("smeltcoil: four fifths health, it overheats", 1200, () -> { }, () -> {
             stand(shelf(6, 0, 3));
             if (coil.phaseIndex() == 0 && !coil.under()) strikeCoil(30);
             return coil.phaseIndex() == 1 && coil.doing("overheat");
         });
         step("smeltcoil: stitches through the crust", 2400, () -> { }, () -> sees("stitch"));
-        step("smeltcoil: a slag plug wedges it", 2400, () -> { }, () -> {
-            stand(shelf(6, 0, 3));
-            if (coil.doing("breach") && coil.stage().ordinal() == 0) {
-                BlockPos p = BlockPos.containing(coil.position());
-                for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setBlockAndUpdate(SHELF.offset(6 + x, -1, 3 + z), Smeltcoil.SLAG.defaultBlockState());
-            }
-            return coil.doing("wedged") && coil.stage().ordinal() == 1;
+        step("smeltcoil: a shield stops any of its dives", 2400, () -> { }, () -> {
+            if (coil.doing("stitch") || coil.doing("sink") || coil.doing("burrow")) {
+                stand(coil.spot);
+                shield(rider, coil.centre());
+            } else rider.stopUsingItem();
+            return coil.doing("thrash");
         });
-        step("smeltcoil: wedged, it takes half as much again", 3, () -> worst = coil.getHealth(), () -> {
-            strikeCoil(20);
-            return worst - coil.getHealth() > 20;
+        step("smeltcoil: up again, it throws everyone off", 200, () -> rider.stopUsingItem(), () -> {
+            stand(coil.position().add(3, 0, 0));
+            return coil.doing("lash") && coil.stage().ordinal() == 1 && rider.getDeltaMovement().horizontalDistance() > 0.8;
         });
         step("smeltcoil: last third", 2400, () -> { }, () -> {
             stand(shelf(6, 0, 3));
@@ -326,7 +330,7 @@ public final class SelfTest {
                 && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(ForlornFossil.WELD_LENS.get())).isEmpty());
         step("smeltcoil: moves seen", 0, () -> { }, () -> {
             check("list of its moves", true, String.join(" ", MOVES));
-            return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "sweep", "sink", "launch", "overheat", "stitch", "wedged", "constrict", "death"));
+            return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "sweep", "sink", "launch", "overheat", "stitch", "lash", "constrict", "death"));
         });
         step("smeltcoil: left alone, it sleeps again and heals", 320, () -> {
             CrustPlan.build(level, SHELF);

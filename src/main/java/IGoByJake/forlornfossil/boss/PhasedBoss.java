@@ -180,6 +180,9 @@ public abstract class PhasedBoss extends Monster {
         if (move != null) move.stop();
         move = next;
         lastMove = next.id;
+        recent.remove(next.id);
+        recent.add(next.id);
+        if (recent.size() > 6) recent.remove(0);
         stage = BossMove.Stage.WINDUP;
         stageTick = 0;
         serial++;
@@ -187,6 +190,14 @@ public abstract class PhasedBoss extends Monster {
         felt = 0;
         next.start();
         if (move == next) sync();
+    }
+
+    private final List<String> recent = new ArrayList<>();
+
+    /** How much it feels like doing this again: 1 = has not done it for a long time, next to nothing for the last one. */
+    public final double fresh(String id) {
+        int i = recent.lastIndexOf(id);
+        return i < 0 ? 1.6 : new double[]{0.15, 0.4, 0.65, 0.9, 1, 1.2}[Math.min(5, recent.size() - 1 - i)];
     }
 
     /** The move under way, or the one before if there is none. */
@@ -243,6 +254,7 @@ public abstract class PhasedBoss extends Monster {
 
     private void think() {
         build();
+        watch();
         if (!entered) {
             entered = true;
             phase().enter();
@@ -253,6 +265,7 @@ public abstract class PhasedBoss extends Monster {
         if (isRemoved()) return;
         if (move == null) {
             phase.idle();
+            if (pressed()) rest = Math.min(rest, 2);
             if (!dying && --rest <= 0 && !challengers().isEmpty()) pick(phase);
             return;
         }
@@ -269,7 +282,76 @@ public abstract class PhasedBoss extends Monster {
         if (move == now && stage == at && serial == before && stageTick >= now.length(at)) nextStage();
     }
 
+    // ---- making room
+
+    private float crowded;
+
+    /** Has someone been standing at it and swinging? */
+    public final boolean pressed() {
+        return crowded >= 3;
+    }
+
+    /** The move it throws people off with when it is crowded: quick, harmless, and it sends them a good way back. Null = it has none, or not now. */
+    @Nullable
+    protected BossMove<?> makesRoom() {
+        return null;
+    }
+
+    /** Sends someone away without hurting them. A shield does not help against it, it only takes the worst off. */
+    public final void shove(LivingEntity who, Vec3 push) {
+        double left = guards(who, position()) ? 0.6 : 1;
+        who.setDeltaMovement(push.x * left, push.y, push.z * left);
+        who.hurtMarked = true;
+        who.hasImpulse = true;
+        Vec3 at = who.getBoundingBox().getCenter();
+        burst(new IGoByJake.forlornfossil.entity.Mote(0xFFFFFF, 2.4F, 7), at, 7, 0.25, 0.12);
+        burst(ParticleTypes.CLOUD, at, 6, 0.3, 0.12);
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, getSoundSource(), 2F, 0.7F);
+    }
+
+    // ---- what the others are doing
+
+    private final java.util.Map<LivingEntity, Vec3[]> seen = new java.util.WeakHashMap<>();
+
+    /** Keeps an eye on how everyone moves. A player's own speed is not known on the server, so it is measured. */
+    private void watch() {
+        crowded = Math.max(0, crowded - 0.035F);
+        for (LivingEntity e : challengers()) {
+            Vec3[] v = seen.computeIfAbsent(e, k -> new Vec3[]{k.position(), Vec3.ZERO});
+            Vec3 by = e.position().subtract(v[0]).multiply(1, 0, 1);
+            v[1] = by.length() > 1.5 ? Vec3.ZERO : v[1].lerp(by, 0.3);
+            v[0] = e.position();
+        }
+    }
+
+    /** How fast this one is going over the ground, a tick, smoothed. */
+    public final Vec3 speed(LivingEntity e) {
+        Vec3[] v = seen.get(e);
+        return v == null ? Vec3.ZERO : v[1];
+    }
+
+    /** Where this one will be in so many ticks if they keep on as they are. */
+    public final Vec3 ahead(LivingEntity e, double ticks) {
+        Vec3 by = speed(e).scale(ticks);
+        return e.position().add(by.length() > 9 ? by.normalize().scale(9) : by);
+    }
+
+    /** Does this one hold something up against a blow from there? A shield, or anything else one can block with: a sword that parries counts from the first moment. */
+    public static boolean guards(LivingEntity e, Vec3 from) {
+        if (!e.isUsingItem()) return false;
+        net.minecraft.world.item.ItemStack held = e.getUseItem();
+        if (!held.canPerformAction(net.minecraftforge.common.ToolActions.SHIELD_BLOCK) && held.getUseAnimation() != net.minecraft.world.item.UseAnim.BLOCK) return false;
+        Vec3 d = from.subtract(e.position()).multiply(1, 0, 1), look = e.getViewVector(1).multiply(1, 0, 1);
+        return d.lengthSqr() < 0.3 || look.lengthSqr() < 1.0E-4 || look.normalize().dot(d.normalize()) > 0;
+    }
+
     private void pick(BossPhase<?> phase) {
+        BossMove<?> room = pressed() ? makesRoom() : null;
+        if (room != null) {
+            crowded = 0;
+            startMove(room);
+            return;
+        }
         BossMove<?> chosen = phase.choose();
         if (chosen != null) {
             startMove(chosen);
@@ -357,6 +439,7 @@ public abstract class PhasedBoss extends Monster {
         float was = getHealth();
         if (!super.hurt(source, amount)) return false;
         felt(Math.max(0, was - getHealth()));
+        if (source.getDirectEntity() != null && source.getDirectEntity() == source.getEntity()) crowded = Math.min(6, crowded + 1);
         if (source.getEntity() instanceof LivingEntity by && by != after && random.nextInt(4) == 0 && challengers().contains(by)) {
             after = by;                                          // whoever hurts it gets its attention, now and then
             afterFor = tickCount + 160;
@@ -558,8 +641,8 @@ public abstract class PhasedBoss extends Monster {
     }
 
     /** How many ticks a stun lasts if nobody ends it, and how much of its health brings it round sooner. */
-    public static final int STUN = 170;
-    public static final double ENOUGH = 0.13;
+    public static final int STUN = 120;
+    public static final double ENOUGH = 0.10;
 
     /** Counts a blow, for {@link #comesRound}. */
     protected final void felt(float amount) {
