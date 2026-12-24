@@ -643,6 +643,18 @@ public abstract class LairBoss extends PhasedBoss {
         }
     }
 
+    /**
+     * Whoever it has hold of goes where its hand goes. Call it on both sides every tick: a player's own game moves the player, so that it
+     * is smooth; the server moves everybody else.
+     */
+    protected final void carries(LivingEntity e, Vec3 at) {
+        if (!e.isAlive()) return;
+        e.fallDistance = 0;
+        if (level().isClientSide ? !(e instanceof Player p && p.isLocalPlayer()) : e instanceof Player) return;
+        e.setPos(at.x, Math.max(getY() + 0.05, at.y - e.getBbHeight() * 0.55), at.z);
+        e.setDeltaMovement(Vec3.ZERO);
+    }
+
     // ------------------------------------------------------------------ entity plumbing
 
     @Override

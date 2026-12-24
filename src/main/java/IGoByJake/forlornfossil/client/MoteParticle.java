@@ -28,6 +28,13 @@ public class MoteParticle extends TextureSheetParticle {
         setColor((m.colour() >> 16 & 255) / 255F * dim, (m.colour() >> 8 & 255) / 255F * dim, (m.colour() & 255) / 255F * dim);
     }
 
+    /** Not right in front of anybody's eyes: the bigger it is the further off it has to be. */
+    @Override
+    public void render(com.mojang.blaze3d.vertex.VertexConsumer out, net.minecraft.client.Camera camera, float partial) {
+        double near = full * 11;
+        if (camera.getPosition().distanceToSqr(x, y, z) > near * near) super.render(out, camera, partial);
+    }
+
     @Override
     public float getQuadSize(float partial) {
         float left = 1 - (age + partial) / lifetime;

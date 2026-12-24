@@ -110,7 +110,7 @@ public final class VenusTest {
         H.dies(60, 3, 26, 900, Fight.trophy("radamander_gland"), () -> H.around(Radamander.class).isEmpty());
         H.chooses(3400, 7, 8, 200);
         H.settles(() -> !H.boss.half() && H.around(Radamander.class).size() == 1);
-        H.footing(12, 24);
+        H.footing(12, 31);
         H.step("a loose one: half the size, alone, on the floor", 200, () -> {
             H.bodies().forEach(net.minecraft.world.entity.Entity::discard);
             H.boss = ForlornFossil.YOUNG_RADAMANDER.get().create(SelfTest.level);

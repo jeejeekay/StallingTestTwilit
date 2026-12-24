@@ -1,5 +1,7 @@
 package IGoByJake.forlornfossil;
 
+import IGoByJake.forlornfossil.entity.Prop;
+import IGoByJake.forlornfossil.entity.Ray;
 import IGoByJake.forlornfossil.entity.Shot;
 import IGoByJake.forlornfossil.moon.CrescentRay;
 import IGoByJake.forlornfossil.moon.Moonshear;
@@ -31,6 +33,15 @@ public final class MoonTest {
         return struck;
     }
 
+    /** Between its jaws. */
+    private static void arrow() {
+        Vec3 at = S.boss.body.now.tips();
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(SelfTest.level, at.x, at.y, at.z);
+        arrow.setOwner(S.prey);
+        S.boss.invulnerableTime = 0;
+        S.boss.hurt(SelfTest.level.damageSources().arrow(arrow, S.prey), 6);
+    }
+
     static void moonshear() {
         Moonshear.meal = "minecraft:ravager";                        // Cataclysm is not here; anything will do to be eaten
         S.builds("still_crater");
@@ -48,6 +59,20 @@ public final class MoonTest {
             S.bait(S.d(0, 10));
             return S.during("orb", 1) && S.boss.orb() != null;
         });
+        S.step("an arrow between its open jaws while it makes it, and it goes off there", 80, () -> S.was = S.boss.getHealth(), () -> {
+            S.bait(S.d(0, 10));
+            if (S.boss.orb() == null || S.boss.stage().ordinal() > 0) S.make("orb");
+            if (S.during("orb", 0) && S.boss.stageTicks() == 20) arrow();
+            return S.boss.doing("daze") && S.boss.wary() && !S.boss.learned() && S.boss.getHealth() < S.was - 18;
+        });
+        S.step("from then on it keeps them shut over it", 60, () -> {
+            S.boss.endMove();
+            S.make("orb");
+        }, () -> {
+            S.bait(S.d(0, 10));
+            if (S.during("orb", 0) && S.boss.stageTicks() == 20) arrow();
+            return S.during("orb", 0) && S.boss.stageTicks() == 44 && S.boss.orb() != null && S.boss.body.now.jaw < 0.12;
+        });
         S.step("sent back, it goes off in its mouth, and down it comes", 240, () -> {
             sent = 0;
             S.was = S.boss.getHealth();
@@ -62,7 +87,7 @@ public final class MoonTest {
             S.blow(10);
             return S.was - S.boss.getHealth() > 13;
         });
-        S.step("the next time it has learned: it sends it back once", 420, () -> {
+        S.step("the next time it has learned: it parries it once", 420, () -> {
             S.place(0, 0, 0);
             S.bait(S.d(0, 10));
             S.make("orb");
@@ -121,26 +146,50 @@ public final class MoonTest {
             return Fight.hurt(S.prey) && high > 5.5;
         });
         S.step("and it lives there now", 60, () -> { }, () -> S.boss.move() == null && S.boss.position().distanceTo(S.d(0, 12)) < 2);
-        S.step("crystals", 90, () -> {
+        S.step("two blades that meet where you stand", 80, () -> {
+            S.place(0, 0, 0);
+            S.bait(S.d(0, 11));
+            S.make("blades");
+        }, () -> Fight.hurt(S.prey));
+        S.step("and there is room between them", 90, () -> {
+            S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
+            S.place(0, 0, 0);
+            S.bait(S.d(0, 11));
+            S.make("blades");
+            spared = 0;
+        }, () -> {
+            if (S.during("blades", 1)) S.prey.moveTo(S.d(0, 7));
+            if (Fight.hurt(S.prey)) SelfTest.check("moonshear: cut between the blades", false, "");
+            if (S.around(Shot.class).stream().anyMatch(x -> x.position().distanceTo(S.d(0, 11.5)) < 2)) spared++;
+            return spared > 2 && S.around(Shot.class).stream().allMatch(x -> x.position().distanceTo(S.d(0, 11.5)) > 6);
+        });
+        S.step("the Moon comes down on you", 90, () -> {
+            S.place(0, 0, 0);
+            S.bait(S.d(0, 12));
+            S.make("moonfall");
+        }, () -> Fight.hurt(S.prey));
+        S.step("three crystals, and light from one to the next", 90, () -> {
+            S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
             S.place(0, 0, 0);
             S.bait(S.d(0, 9));
-            S.make("cough");
-        }, () -> Fight.hurt(S.prey));
-        S.step("an arrow into the orb while it makes it, and it is gone", 60, () -> {
-            S.place(0, 0, 0);
-            S.bait(S.d(0, 10));
-            S.make("orb");
+            S.make("prism");
+        }, () -> S.boss.props(Prop.Kind.PRISM).size() == 3 && S.around(Ray.class).size() == 4 && S.around(Ray.class).stream().allMatch(Ray::hot));
+        S.step("they close on whoever stays between them", 70, () -> { }, () -> Fight.hurt(S.prey));
+        S.step("one of them broken, and it is over", 120, () -> {
+            S.boss.endMove();
+            S.make("prism");
             S.was = S.boss.getHealth();
         }, () -> {
-            if (S.during("orb", 0) && S.boss.stageTicks() == 20) {
-                Vec3 at = S.boss.body.now.tips();
-                var arrow = new net.minecraft.world.entity.projectile.Arrow(SelfTest.level, at.x, at.y, at.z);
-                arrow.setOwner(S.prey);
-                S.boss.invulnerableTime = 0;
-                S.boss.hurt(SelfTest.level.damageSources().arrow(arrow, S.prey), 6);
-            }
-            return S.boss.orb() == null && S.boss.getHealth() < S.was - 12 && !S.boss.doing("daze");
+            if (S.during("prism", 1) && S.boss.stageTicks() == 70) S.boss.props(Prop.Kind.PRISM).get(0).hurt(SelfTest.level.damageSources().mobAttack(S.prey), 8);
+            return S.boss.getHealth() < S.was - 8 && !S.during("prism", 1) && S.around(Ray.class).isEmpty();
         });
+        for (String how : new String[]{"snip", "gate", "erupt", "leap", "blades", "moonfall"}) S.step("up on the slope one is no safer: " + how, 120, () -> {
+            S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
+            boolean near = how.equals("snip");
+            S.place(0, near ? 7 : 2, 0);
+            S.bait(S.boss.floor(S.d(0, 19)));
+            S.make(how);
+        }, () -> Fight.hurt(S.prey) && S.prey.getY() > S.centre.getY() + 0.9);
         S.everyMove(Set.of("wake", "death"), S.d(3, 9), 1600);
         S.dies(60, 7, 40, 900, Fight.trophy("moon_pearl"), () -> S.around(Shot.class).isEmpty());
         S.chooses(3400, 7, 8, 200);

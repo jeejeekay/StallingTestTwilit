@@ -24,9 +24,17 @@ final class MoonDemo {
         s.act("14_fling", 0, "fling", b -> { }, s.d(2, 0, 3), s.d(-7, 7, 9), s.d(0, 1, 0), 5, 2, 7);
         s.act("15_erupt", 0, "erupt", b -> { }, s.d(4, 0, 8), s.d(-6, 5, 14), s.d(3, 1, 7), 12, 6, 9);
         s.act("16_leap", 0, "leap", b -> { }, s.d(0, 0, 13), s.d(-17, 5, 7), s.d(0, 3, 7), 16, 6, 10);
-        s.act("17_cough", 1, "cough", b -> { }, far, s.d(-13, 6, 10), s.d(0, 3, 4), 18, 6, 6);
+        s.act("17_blades", 0, "blades", b -> { }, s.d(0, 0, 12), s.d(-13, 9, 14), s.d(0, 1, 6), 14, 5, 12);
+        s.act("17_moonfall", 0, "moonfall", b -> { }, s.d(0, 0, 12), s.d(-15, 6, 10), s.d(0, 3, 6), 12, 6, 12);
+        s.act("17_prism", 1, "prism", b -> { }, far, s.d(-13, 8, 14), s.d(0, 2, 5), 22, 10, 12);
+        s.act("17_slope", 0, "snip", b -> b.setPos(b.position().add(0, 0, 7)), b19(s), s.d(-9, 6, 12), s.d(0, 3, 15), 9, 4, 5);
+        s.act("17_lights", 0, "gate", b -> { }, s.d(0, 0, 12), s.d(-6, 4.4, 5), s.d(0, 3, 0), 4, 2, 9);
         s.act("18_daze", 0, "daze", b -> { }, far, s.d(-6, 4, 10), s.d(0, 1, 4), 16, 14, 3);
         s.act("19_death", 0, "death", b -> { }, far, s.d(-11, 6, 11), s.d(0, 2.4, 2), 16, 14, 8);
+    }
+
+    private static Vec3 b19(Stage<Moonshear> s) {
+        return s.d(0, 3, 19);
     }
 
     static void ray() {

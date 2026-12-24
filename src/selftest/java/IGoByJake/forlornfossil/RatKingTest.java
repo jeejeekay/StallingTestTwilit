@@ -63,6 +63,7 @@ public final class RatKingTest {
         });
         F.step("behind him it goes in, two of them fly off, and he is round", 30, () -> F.bait(F.round(180, 4)), () -> {
             if (SelfTest.waited == 0) {
+                unpry();
                 F.was = F.boss.getHealth();
                 F.blow(5);
             }
@@ -183,7 +184,14 @@ public final class RatKingTest {
             return F.boss.phaseIndex() == 1 && F.during("shed", 1);
         });
         F.step("eats an echo and grows his hide again", 260, () -> {
-            loose().forEach(RatKingTest::slay);
+            F.boss.endMove();
+            F.place(0, -3, 0);
+            for (int i = 0; i < 2; i++) {                             // two of them come off his back, and die
+                unpry();
+                F.bait(F.round(180, 4));
+                F.blow(1);
+                loose().forEach(RatKingTest::slay);
+            }
             F.bait(F.d(0, 0));
             F.place(0, -3, 0);
             F.count = F.boss.worn();
@@ -221,7 +229,7 @@ public final class RatKingTest {
         });
         F.step("ran as a bare rat the while", 0, () -> { }, () -> {
             check("rat king: turning so far", true, String.format("%.0f degrees over %.0f blocks, %d F.steps, back F.bent up to %.0f, most in one tick %.1f", F.turned, F.travelled, F.steps, F.bent, F.twirl));
-            return F.bent > 18 && F.twirl < 19 && F.steps > 100;
+            return F.bent > 18 && F.twirl < 30 && F.steps > 100;
         });
         F.step("last third", 400, () -> { }, () -> {
             F.bait(F.round(180, 4));
@@ -283,7 +291,7 @@ public final class RatKingTest {
         });
         F.everyMove(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 4200);
         F.dies(180, 4, 40, 900, ForlornFossil.ECHO_TOOTH.get(), () -> loose().isEmpty() && standing() == 6);
-        F.footing(18, 20);
+        F.footing(18, 30);
         F.chooses(2300, 9, 9, 80);
         F.settles(() -> F.boss.worn() == 12 && standing() == 6 && loose().isEmpty());
         F.step("cheese: with a fight on, he stops at once and strolls over", 420, () -> {

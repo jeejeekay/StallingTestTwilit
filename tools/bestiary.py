@@ -26,9 +26,15 @@ def things():
     q = r.part('slice')                                          # a crescent of light, lying flat, its back to the way it flies
     for i in range(-4, 5): a = i * 13; q.part(f'sl_{i + 4}', (math.sin(math.radians(a)) * 52, 0, 40 - math.cos(math.radians(a)) * 52), (0, -a, 0)).box(-6.5, -1, -(5 - abs(i)) * .9, 13, 2, max(2, (5 - abs(i)) * 1.8), 'spot')
     r.part('crystal').box(-3, -3, -9, 6, 6, 18, 'star').part('ct_b', (2, 1, 0), (0, 14, 20)).box(-2, -2, -6, 5, 5, 11, 'geode')
+    q = r.part('glaive')                                         # two crescents grown back to back, spinning flat
+    for h in (0, 180):
+        for i in range(4): a = h + 18 + i * 34; q.part(f'gl_{h}{i}', (math.sin(math.radians(a)) * 13, 0, math.cos(math.radians(a)) * 13), (0, a, 0)).box(-4.6, -1.2, -(1.6 + i * .9), 9.2, 2.4, 3.2 + i * 1.8, 'spot' if i else 'diamond')
+    q.box(-3, -2, -3, 6, 4, 6, 'diamond')
     r.part('filing').box(-1.5, -1.5, -12, 3, 3, 24, 'iron')
     # ---- planted: these point up, so their height is along -z
     r.part('egg').box(-7, -6, -16, 14, 12, 16, 'eggshell').box(-5, -4, -18, 10, 8, 2, 'eggshell')
+    q = r.part('prism'); q.box(-4, -4, -22, 8, 8, 22, 'diamond').part('pr_a', (0, 0, -22), (0, 0, 45)).box(-2.8, -2.8, -8, 5.6, 5.6, 8, 'diamond')     # cut crystal, standing
+    for i in range(3): a = i * 120; q.part(f'pr_{i}', (math.sin(math.radians(a)) * 4, math.cos(math.radians(a)) * 4, 1), (math.cos(math.radians(a)) * -28, math.sin(math.radians(a)) * 28, a)).box(-2.4, -2.4, -11, 4.8, 4.8, 12, 'star')
     # ---- small fry
     q = r.part('crablet'); q.box(-5, -7, -4, 10, 5, 8, 'chitin').box(-3, -9, -4, 2, 3, 2, 'dark').box(1, -9, -4, 2, 3, 2, 'dark').box(-8, -6, -8, 4, 4, 5, 'chitin').box(4, -6, -8, 4, 4, 5, 'chitin'); r.part('crablet_limb').box(-.5, -.5, -5, 1, 1, 6, 'chitin')
     for n in ('crablet', 'crablet_limb'): next(k for k in r.kids if k.name == n).old = True
@@ -70,9 +76,13 @@ def mole_hand(q, kind):
             f = q.part(f'hn_f{i}', (-math.sin(math.radians(a))*10, 0, -6 - math.cos(math.radians(a))*7), (0, a, 0)); f.box(-4, -4, -5, 8, 8, 7, P); L = (11, 14, 16, 14, 11)[i]
             g = f.part(f'hn_c{i}', (0, -1, -4), (10, 0, 0)); g.box(-4, -2.5, -L, 8, 5, L, H).part(f'hn_e{i}', (0, 0, -L), (10, 45, 0)).box(-2.8, -2, -2.8, 6, 4, 6, H)
     elif kind == 'D':                                            # hooks: four long picks that curl down and in, for pulling the ground apart
-        q.box(-10, -6, -8, 20, 11, 12, P).box(-8, -8, -5, 16, 3, 9, 'mole')
-        for i, (x, a) in enumerate(((-8, 14), (-2.7, 5), (2.7, -5), (8, -14))):
-            L = 13 if i in (0, 3) else 16; f = q.part(f'hn_f{i}', (x, -1, -7), (-20, a, 0)); f.box(-2.5, -3.5, -9, 5, 7, 11, P); g = f.part(f'hn_g{i}', (0, -1, -8), (24, 0, 0)); g.box(-2.2, -3, -L, 4, 6, L, H); h = g.part(f'hn_h{i}', (0, 0, -L), (34, 0, 0)); h.box(-1.7, -2.5, -11, 3, 5, 12, H).part(f'hn_i{i}', (0, 0, -10), (24, 0, 0)).box(-1, -1.5, -7, 2, 3, 8, H)
+        q.box(-10, -6, -8, 20, 11, 12, P).box(-8, -8, -5, 16, 3, 9, 'mole')                 # the hooks themselves are pieces of their own, so that they can move (mole_finger)
+
+
+def mole_finger(f):
+    """One hook, from its root: it runs out along -z and curls down."""
+    P, H = 'paw', 'spade'; L = 16
+    f.box(-2.5, -3.5, -9, 5, 7, 11, P); g = f.part('fg_g', (0, -1, -8), (24, 0, 0)); g.box(-2.2, -3, -L, 4, 6, L, H); h = g.part('fg_h', (0, 0, -L), (34, 0, 0)); h.box(-1.7, -2.5, -11, 3, 5, 12, H).part('fg_i', (0, 0, -10), (24, 0, 0)).box(-1, -1.5, -7, 2, 3, 8, H)
 
 
 def dire_mole():
@@ -100,7 +110,7 @@ def dire_mole():
     r.part('feeler').box(-2, -2, -11, 4, 4, 12, 'tentacle').box(-1.4, 1.4, -9, 3, 1, 8, 'membrane'); r.part('feeler_tip').box(-1.5, -1.5, -7, 3, 3, 8, 'tentacle').box(-1, -1, -12, 2, 2, 6, 'tentacle')
     r.part('upper').box(-8, -8, -21, 16, 16, 25, F).part('up_t', (0, 0, -6), (0, 0, 45)).box(-7, -7, -9, 14, 14, 18, F)
     q = r.part('fore'); q.box(-7, -7, -18, 14, 14, 21, F).box(-9, -8.5, -10, 18, 17, 11, F, 'cult_hood')                       # a sleeve, and out of it the arm
-    mole_hand(r.part('hand'), HANDS)
+    mole_hand(r.part('hand'), HANDS); mole_finger(r.part('finger'))
     return m
 
 
@@ -243,7 +253,7 @@ def wreckhermit():
     return m
 
 
-BLADES = ((15, 13, 4, ((.3, 4), (.6, 4), (.9, 4))), (15, 15, 3.6, ((.2, 5), (.5, 5), (.8, 5))), (14, 12, 3.2, ((.2, 5), (.5, 4.4), (.8, 4))), (11, 8, 2.8, ((.3, 3.6), (.7, 3))))      # long, wide, thick, teeth: how far along, how long
+BLADES = ((15, 12, 4.4, ((.75, 4.5),)), (15, 14, 4, ((.25, 6), (.75, 6))), (14, 11, 3.6, ((.25, 5.5), (.75, 5))), (11, 7, 3, ((.45, 4),)))      # long, wide, thick, teeth: how far along, how long
 def moonshear():
     """An antlion as long as a dune worm, with something of the bobbit worm. Everything called 'pearl' is nearly white and gets its colour in the game (moon/ShearBody)."""
     m = Model('moonshear', (512, 256)); r = m.root; P = 'pearl'
@@ -258,11 +268,11 @@ def moonshear():
     r.part('feeler_a').box(-1.2, -1.2, -7, 2.4, 2.4, 8, P); r.part('feeler_b').box(-1, -1, -7, 2, 2, 8, 'clear'); r.part('feeler_c').box(-.7, -.7, -7, 1.4, 1.4, 8, 'clear')
     for s, n in SIDES:                                         # two saws, one lies over the other
         for j, (L, w, t, teeth) in enumerate(BLADES):
-            q = r.part(f'blade{j}_{n}'); q.box(-w / 2, -t / 2, -L, w, t, L + 1.5, 'blade')
-            for z, l in teeth: q.part(f'bt{n}{j}{int(z * 10)}', (-s * w * .42, 0, -L * z), (0, s * 66, 0)).box(-l * .16, -l * .18, -l, l * .32, l * .36, l + 1, 'ivory')
-            e = r.part(f'edge{j}_{n}'); e.box(-w / 2 if s < 0 else w / 2 - 2.4, -t / 2 - .8, -L + 1, 2.4, t + 1.6, L - 1, P)
-            if j == 0: e.box(-w * .62, -t * .66, -4, w * 1.24, t * 1.32, 8, P)
-        q = r.part(f'point_{n}'); q.box(-2.7, -1, -6, 5.4, 2, 7, 'ivory').part(f'pt_{n}', (0, 0, -5.5), (0, s * 14, 0)).box(-1.6, -.6, -6.6, 3.2, 1.2, 7.6, 'ivory')
+            q = r.part(f'blade{j}_{n}'); q.box(-w / 2, -t * .55, -L, w, t * .7, L + 1.5, 'crust').box(-w * .4, t * .15, -L + .6, w * .8, t * .4, L, 'soft')      # an arm of a star crawler: crust above, suckers below
+            if j == 0: q.box(-w * .62, -t * .8, -4, w * 1.24, t * 1.2, 8, 'crust')
+            e = r.part(f'edge{j}_{n}'); e.part(f'dg{n}{j}', (-s * w * .5, -t * .15, 0), (0, 0, 45)).box(-1.9, -1.9, -L + .4, 3.8, 3.8, L, 'diamond')       # and ground to a diamond edge
+            for z, l in teeth: e.part(f'bt{n}{j}{int(z * 100)}', (-s * w * .5, -t * .15, -L * z), (0, s * 62, 0)).part(f'bu{n}{j}{int(z * 100)}', rot=(0, 0, 45)).box(-l * .2, -l * .2, -l, l * .4, l * .4, l + 1, 'diamond')
+        q = r.part(f'point_{n}'); q.part(f'pu_{n}', rot=(0, 0, 45)).box(-2.1, -2.1, -6, 4.2, 4.2, 7, 'diamond'); q.part(f'pt_{n}', (0, 0, -5.5), (0, s * 14, 45)).box(-1.2, -1.2, -7, 2.4, 2.4, 8, 'diamond')
     q = r.part('charm'); q.box(-7, -7, -7, 14, 14, 14, P).part('ch_a', rot=(45, 20, 0)).box(-7, -7, -7, 14, 14, 14, 'spot')
     return m
 

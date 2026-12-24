@@ -33,7 +33,9 @@ import javax.annotation.Nullable;
 public class Prop extends Entity {
     public enum Kind {
         /** One arrow will do. */
-        EGG("egg", 0.9F, 1.1F, 3, true, 0, 0xE6DCE6, SoundEvents.SNIFFER_EGG_CRACK, SoundEvents.SNIFFER_EGG_HATCH);
+        EGG("egg", 0.9F, 1.1F, 3, true, 0, 0xE6DCE6, SoundEvents.SNIFFER_EGG_CRACK, SoundEvents.SNIFFER_EGG_HATCH),
+        /** Light runs from one to the next. A blow or two breaks it. */
+        PRISM("prism", 1.0F, 1.9F, 5, false, 0, 0x9BF2EA, SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK);
 
         public final String piece;
         final float wide, high, tough;

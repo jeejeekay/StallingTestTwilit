@@ -121,11 +121,13 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'clear':    ['#5b6b96', '#7d90bb', '#a3b5d8', '#c4d2ea', '#dde7f6', '#f0f6fd', '#ffffff'],
     'gullet':   ['#2a0c1c', '#4e1830', '#7c2a48', '#ac4664', '#d26e84', '#eaa0a8', '#fbd8d6'],
     'spot':     ['#a9b8d8', '#c8d4ec', '#e2eafa', '#f2f6ff', '#fbfdff', '#ffffff', '#ffffff'],
+    'crust':    ['#1b1e26', '#2b303b', '#414855', '#5c6572', '#7c8691', '#a0a8ae', '#c8ccce'],   # a star crawler's back
+    'soft':     ['#0a3550', '#115f80', '#1c93b0', '#3cc4d4', '#76e8e6', '#b8f8f0', '#f2fffc'],   # and its belly
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
-EMISSIVE = {'pearl', 'spot', 'maria', 'evileye', 'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber', 'sard'}
-SHINE = {'pearl': .55, 'maria': .42, 'diamond': .4, 'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
+EMISSIVE = {'soft', 'pearl', 'spot', 'maria', 'evileye', 'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber', 'sard'}
+SHINE = {'soft': .5, 'pearl': .55, 'maria': .42, 'diamond': .4, 'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
 
 
 class Part:
@@ -324,7 +326,7 @@ PELT = ('mole',)
 FUR = ('fur', 'pelt', 'chalk', 'velvet', 'wool', 'hide', 'filing', 'dustwing', 'lune')
 SKIN = ('tentacle', 'skin', 'paw', 'pawpad', 'nose', 'slug', 'slime', 'membrane', 'hornwood')
 METAL = ('gilt', 'inlay', 'harbor', 'brass', 'iron', 'blued', 'verd', 'gunmetal', 'bronzed', 'foil', 'hull', 'plating', 'ferro', 'azur', 'wither')
-ROCK = ('moon', 'dusk', 'geode', 'soil', 'mars', 'guano', 'moonlitrock', 'basalt', 'shellrock', 'cairn', 'obsidian', 'strata', 'cream')
+ROCK = ('crust', 'moon', 'dusk', 'geode', 'soil', 'mars', 'guano', 'moonlitrock', 'basalt', 'shellrock', 'cairn', 'obsidian', 'strata', 'cream')
 GEM = ('star', 'diamond', 'ice', 'frost')
 BONE = ('fbone', 'fold', 'fmask', 'goldtooth', 'bone', 'old', 'mask', 'ash', 'ivory')
 
@@ -368,6 +370,13 @@ def paint_old(w, h, mat, face, seed):
 
 
 def paint_face(w, h, mat, style, face, seed, cracks):
+    if mat == 'soft':                                                          # suckers in two rows, a groove between them
+        rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w].astype(float); t = np.full((h, w), 2.6) + (smooth_noise(rng, w, h, 5) - .5) * 1.4
+        if min(w, h) >= 6:
+            a, b, n = (x, y, w) if h >= w else (y, x, h); c = (n - 1) / 2; t[np.abs(a - c) < .8] -= 1
+            for s in (-1, 1): d = np.hypot(a - (c + s * n * .25), b % 6 - 2.5); t[d < 1.6] = 4.4; t[d < .8] = 5.8; t[(d >= 1.6) & (d < 2.3)] -= .7
+        t[np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) == 0] -= .6
+        return t
     if mat in ('pearl', 'blade', 'clear', 'gullet', 'lunar'):                 # smooth: light runs down it from above, one long wet streak along the back
         rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w].astype(float); up = face in ('top', 'bottom')
         t = np.full((h, w), 3.1) + (1.0 if face == 'top' else -1.1 if face == 'bottom' else .7 - 1.7 * y / max(1, h - 1)) + (smooth_noise(rng, w, h, 9) - .5) * .9

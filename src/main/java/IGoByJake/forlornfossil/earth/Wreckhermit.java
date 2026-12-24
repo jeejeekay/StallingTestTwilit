@@ -104,14 +104,8 @@ public class Wreckhermit extends Quarry {
         carries();
     }
 
-    /** Whoever is in the claw goes where it goes. A player's own game moves the player, so that it is smooth; the server moves everybody else. */
     private void carries() {
-        if (entityData.get(CAUGHT) < 0 || !doing("crush") || !(level().getEntity(entityData.get(CAUGHT)) instanceof LivingEntity e) || !e.isAlive()) return;
-        e.fallDistance = 0;
-        if (level().isClientSide ? !(e instanceof net.minecraft.world.entity.player.Player p && p.isLocalPlayer()) : e instanceof net.minecraft.world.entity.player.Player) return;
-        Vec3 at = grip(0);
-        e.setPos(at.x, Math.max(getY() + 0.05, at.y - e.getBbHeight() * 0.55), at.z);
-        e.setDeltaMovement(Vec3.ZERO);
+        if (entityData.get(CAUGHT) >= 0 && doing("crush") && level().getEntity(entityData.get(CAUGHT)) instanceof LivingEntity e) carries(e, grip(0));
     }
 
     /** Between the halves of the big claw, on its way home and then on the end of its arm. */

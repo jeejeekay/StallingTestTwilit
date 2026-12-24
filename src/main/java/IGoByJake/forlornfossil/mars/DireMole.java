@@ -76,6 +76,8 @@ public class DireMole extends Quarry {
     /** Whom everything looks at from the roof just now; see client/Spy. */
     private static final EntityDataAccessor<Integer> SPIED = SynchedEntityData.defineId(DireMole.class, EntityDataSerializers.INT);
 
+    /** Whom it has in its hands; -1 = nobody. */
+    private static final EntityDataAccessor<Integer> CAUGHT = SynchedEntityData.defineId(DireMole.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<org.joml.Vector3f> ROOF = SynchedEntityData.defineId(DireMole.class, EntityDataSerializers.VECTOR3);
 
     /** Where somebody trod, and when. */
@@ -262,6 +264,7 @@ public class DireMole extends Quarry {
         MoleBody.pose(body, move, stage, t, n, asleep(), scented(), side(), tickCount);
         body.tick(position(), getYRot(), asleep() ? 0 : Mth.wrapDegrees(yHeadRot - getYRot()), this::ground);
         for (int i = 0; i < 2; i++) if ((body.dug >> i & 1) != 0) foot(i, body.now.blade(i), 0.6);
+        if (caught() >= 0 && doing("grab") && level().getEntity(caught()) instanceof LivingEntity e) carries(e, body.now.hand[0].add(body.now.hand[1]).scale(0.5).add(body.now.chestWay.scale(0.75)));
     }
 
     @Override
@@ -356,7 +359,7 @@ public class DireMole extends Quarry {
                 storms();
             }
         }
-        if (spied() >= 0 && !doing("bore") && !doing("erupt")) entityData.set(SPIED, -1);
+        if (spied() >= 0 && !doing("bore") && !doing("grab")) entityData.set(SPIED, -1);
         flows();
         looms();
         haunts();
@@ -374,6 +377,12 @@ public class DireMole extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
+        leads("cuff", "hurl", "pepper", "sink");
+        leads("rake", "slam", "toss");
+        leads("grab", "wisps", "trail");
+        leads("maelstrom", "clap", "wisps");
+        leads("wisps", "bore");
+        leads("slam", "rake", "clap");
         return List.of(new Act<>(this, "topsoil", 0.8, this::choose, this::range, () -> { }), new Act<>(this, "clay", 0.5, this::choose, this::range, () -> startMove(rite)),
                 new Act<>(this, "bedrock", -1, this::choose, this::range, () -> startMove(rite)));
     }
@@ -474,7 +483,7 @@ public class DireMole extends Quarry {
             level().playSound(null, spot.x, spot.y, spot.z, SoundEvents.GENERIC_EXPLODE, getSoundSource(), 1.8F, 0.9F);
             lands(spot, 2.5, 11, 1.0, 0.5);
             Field.ripple(this, spot, 6, 13, glow, 5);
-            for (int i = -2; i <= 2; i++) Shot.fire(this, Shot.Kind.CLOD, spot.add(0, 0.8, 0), way.yRot(i * 0.42F).scale(0.55).add(0, 0.34 + 0.06 * Math.abs(i), 0), 5).big(0.75F).bounces(1);
+            for (int i = -1; i <= 1; i += 2) Shot.fire(this, Shot.Kind.CLOD, spot.add(0, 0.8, 0), way.yRot(i * 0.6F).scale(0.5).add(0, 0.38, 0), 5).big(0.75F).bounces(1);
         });
     }
 
@@ -666,7 +675,7 @@ public class DireMole extends Quarry {
         public void active(int t) {
             int q = t % MoleBody.BEAT, i = t / MoleBody.BEAT;
             boss.turnTo(prey(), 5);
-            if (i >= 3 + boss.phaseIndex()) {
+            if (i >= 2 + Math.min(1, boss.phaseIndex())) {
                 boss.nextStage();
                 return;
             }
@@ -751,7 +760,6 @@ public class DireMole extends Quarry {
         @Override
         public void windup(int t) {
             if (t == 0) warn(boss.position(), 3.1, 20);
-            if (t == 14) entityData.set(SPIED, -1);
             boss.spray(boss.position(), 8, 1.4, 0.2 + t * 0.01);
             if (t % 5 == 0) {
                 boss.say(SoundEvents.ROOTED_DIRT_BREAK, 4F, 0.4F + t * 0.02F);
@@ -768,9 +776,89 @@ public class DireMole extends Quarry {
             boss.spray(boss.position().add(0, 1.5, 0), 130, 1.6, 0.5);
             for (LivingEntity e : near(boss.position().add(0, 1, 0), 3.2, -1)) boss.strike(e, 13, away(e, 0.45, 1.05));
             Field.ripple(boss, boss.floor(boss.position()), 11, 24, glow, 5);
-            int n = 5 + boss.phaseIndex();
+            int n = 3 + boss.phaseIndex();
             double a = boss.random.nextDouble() * 6.28;
             for (int i = 0; i < n; i++) Shot.fire(boss, Shot.Kind.CLOD, boss.position().add(0, 2.5, 0), Gait.forward(Math.toDegrees(a) + i * 360.0 / n).scale(0.42).add(0, 0.5, 0), 6).big(0.9F).bounces(1);
+        }
+    };
+
+    /** For checks: whom it has in its hands. -1 = nobody. */
+    public int caught() {
+        return entityData.get(CAUGHT);
+    }
+
+    /**
+     * The end of a hunt: both hands wide open round where you are, and shut. If you are in them you stay where you were looking from,
+     * and watch it have three good bites of you before it throws you at the wall; only then are you behind your own eyes again. Enough
+     * blows meanwhile, yours or a friend's, and it drops you. If you are not in them it stands there with its whole belly out.
+     */
+    private final LairMove<DireMole> grab = new LairMove<>(this, "grab", 16, 54, 18, 6) {
+        private static final float ENOUGH_TO_LET_GO = 22;
+        @Nullable
+        private LivingEntity has;
+
+        @Override
+        public void start() {
+            super.start();
+            has = null;
+            boss.side(1);
+        }
+
+        @Override
+        public void windup(int t) {
+            if (t < 7) boss.run(quarry(), 0.34, 9);
+            if (t == 6) warn(boss.position().add(boss.forward().scale(1.4)), 2.6, 12);
+            boss.spray(boss.position().add(boss.forward()), 8, 1.4, 0.2 + t * 0.01);
+            if (t % 5 == 0) boss.say(SoundEvents.ROOTED_DIRT_BREAK, 4F, 0.4F + t * 0.03F);
+        }
+
+        @Override
+        public void active(int t) {
+            if (t == 0) {
+                boss.say(SoundEvents.GENERIC_EXPLODE, 2.5F, 0.8F);
+                boss.shake(true);
+                boss.spray(boss.position().add(boss.forward().scale(1.4)).add(0, 1, 0), 90, 1.4, 0.45);
+                for (LivingEntity e : near(boss.position().add(boss.forward().scale(1.4)).add(0, 1, 0), 2.6, -1)) if (has == null && boss.strike(e, 4, Vec3.ZERO)) has = e;
+                if (has == null) {
+                    entityData.set(SPIED, -1);
+                    return;
+                }
+                has.stopRiding();
+                boss.side(-1);
+                entityData.set(CAUGHT, has.getId());
+                boss.say(Pack.sound("alexscaves:beholder_enter", SoundEvents.WARDEN_ROAR), 3F, 1.2F);
+            }
+            if (has == null) {
+                if (t > 9) boss.nextStage();
+                return;
+            }
+            if (t < 47 && (!has.isAlive() || has.isRemoved() || boss.pain >= ENOUGH_TO_LET_GO || has.distanceTo(boss) > 12)) {
+                if (boss.pain >= ENOUGH_TO_LET_GO) boss.say(SoundEvents.SNIFFER_HURT, 4F, 0.6F);
+                boss.nextStage();
+                return;
+            }
+            if (t == 12 || t == 24 || t == 36) {
+                boss.strike(has, 4, Vec3.ZERO);
+                boss.say(SoundEvents.GENERIC_EAT, 4F, 0.5F);
+                boss.say(SoundEvents.TURTLE_EGG_CRACK, 3F, 0.5F);
+                boss.burst(new Mote(0x9C1108, 2.4F, 14, Mote.DROP), has.getBoundingBox().getCenter(), 14, 0.35, 0.25);
+            }
+            if (t < 40) boss.turnTo(boss.middle(), 4);
+            if (t == 47) entityData.set(CAUGHT, -1);
+            if (t != 49) return;
+            Vec3 way = boss.forward();
+            boss.sends(has, boss.middle().add(way.scale(ARENA - 2)), 0.85);
+            entityData.set(SPIED, -1);
+            boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 5F, 0.4F);
+            boss.say(SoundEvents.RAVAGER_ROAR, 3F, 1.4F);
+        }
+
+        @Override
+        public void stop() {
+            entityData.set(CAUGHT, -1);
+            entityData.set(SPIED, -1);
+            boss.side(1);
+            has = null;
         }
     };
 
@@ -861,7 +949,7 @@ public class DireMole extends Quarry {
 
         @Override
         public void recover(int t) {
-            boss.startMove(erupt);
+            boss.startMove(marked != null ? grab : erupt);
         }
     };
 
@@ -1227,6 +1315,17 @@ public class DireMole extends Quarry {
             }
         }
 
+        /** Nobody stands at it while they pray: both hands, right round, and it hurts a little as well. */
+        private void wards() {
+            boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 4F, 0.4F);
+            boss.say(SoundEvents.RAVAGER_AMBIENT, 3F, 1.3F);
+            boss.spray(boss.position().add(0, 0.6, 0), 40, 2.2, 0.35);
+            for (LivingEntity e : near(boss.position().add(0, 1.2, 0), 8, -1)) {
+                boss.strike(e, 3, Vec3.ZERO);
+                boss.shove(e, away(e, 1.7, 0.6));
+            }
+        }
+
         private Vec3 over() {
             return boss.middle().add(0, DARK, 0);
         }
@@ -1237,6 +1336,7 @@ public class DireMole extends Quarry {
             if (off.horizontalDistance() > 1) boss.dash(off.multiply(1, 0, 1).normalize().scale(Math.min(0.6, off.horizontalDistance() * 0.14)));     // to its own altar
             boss.turnTo(quarry(), 6);
             if (t == 2) boss.say(Pack.sound("alexscaves:underzealot_chant", SoundEvents.EVOKER_PREPARE_SUMMON), 4F, 0.8F);
+            if (t == MoleBody.FIRST) wards();
             int n = 3 + boss.phaseIndex();
             if (t < 6 || t % 3 != 0 || (t - 6) / 3 >= n) return;
             int i = (t - 6) / 3;
@@ -1263,12 +1363,7 @@ public class DireMole extends Quarry {
             }
             boss.burst(new Mote(0x0A0608, 5F, 18), over(), 2 + t / 6, 0.4 + t * 0.03, 0.04);            // it gathers: that is how long there is
             if (t % 24 == 10) boss.say(Pack.sound("alexscaves:underzealot_chant", SoundEvents.EVOKER_CAST_SPELL), 3F, 0.8F + t * 0.005F);
-            if (t % MoleBody.WARDS == MoleBody.WARDED && t < 60) {
-                boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 4F, 0.4F);
-                boss.say(SoundEvents.RAVAGER_AMBIENT, 3F, 1.3F);
-                boss.spray(boss.position().add(0, 0.6, 0), 40, 2.2, 0.35);
-                shove(7, -1, 1.7, 0.45);
-            }
+            if (t % MoleBody.WARDS == MoleBody.WARDED && t < 62) wards();
             if (t != PRAYS - 2) return;
             parts(true);
             boss.shake(true);
@@ -1356,6 +1451,7 @@ public class DireMole extends Quarry {
         super.defineSynchedData();
         entityData.define(SCENTED, false);
         entityData.define(SPIED, -1);
+        entityData.define(CAUGHT, -1);
         entityData.define(ROOF, new org.joml.Vector3f());
     }
 
