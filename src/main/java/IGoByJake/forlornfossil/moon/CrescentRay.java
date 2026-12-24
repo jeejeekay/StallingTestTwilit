@@ -821,7 +821,7 @@ public class CrescentRay extends Quarry {
                 if (goes.length() < 0.1) goes = boss.middle().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(0.1);
                 c = new Vec3(in.x, rest, in.z);
             }
-            at(c);
+            puts(c);
             boss.turnTo(boss.position().add(goes.scale(20)), 30);
             if (t % 3 == 0) boss.burst(boss.soil(), boss.floor(c), 10, 0.8, 0.1);
             if (t % 7 == 0) {
