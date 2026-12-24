@@ -27,7 +27,6 @@ final class RatMoves {
         rake = new Rake();
         furrow = new Furrow();
         snare = new Snare();
-        snapside = new SnapSide();
         scream = new Scream();
         lash = new Lash();
         sniff = new Sniff();
