@@ -305,6 +305,7 @@ public class Wreckhermit extends Quarry {
      * only catches the edge goes past. Held in front of it as a shield it covers a little more.
      */
     private boolean covered(DamageSource source, @Nullable Vec3 from) {
+        if (entityData.get(LOST) == CrabBody.CRUSHER) return false;                 // it has thrown it
         if (from == null || from.subtract(position()).multiply(1, 0, 1).normalize().dot(forward()) < 0.1) return false;
         boolean shield = doing("bulwark") && stage() == BossMove.Stage.ACTIVE;
         return meets(source, claw(CrabBody.CRUSHER).lerp(body.now.hand[CrabBody.CRUSHER], 0.4), shield ? 1.05 : 0.6);
@@ -348,6 +349,11 @@ public class Wreckhermit extends Quarry {
     @Override
     protected void wounded(DamageSource source, float amount) {
         say(SoundEvents.SPIDER_HURT, 1.6F, 0.5F);
+    }
+
+    /** Which claw is in the air just now; -1 = neither. */
+    public int thrown() {
+        return entityData.get(LOST);
     }
 
     private Vec3 claw(int i) {
@@ -924,19 +930,16 @@ public class Wreckhermit extends Quarry {
     };
 
     /**
-     * It has two of them, after all. Opened out flat to a right angle a claw is a boomerang: it goes out along one side of a
-     * long loop and comes home along the other. Then the other one does the same, the other way round.
+     * The heavy claw, opened out flat to a right angle, is a boomerang: it goes out along one side of a long loop and comes home
+     * along the other. Until it is back there is nothing to hide behind. The long one never leaves its arm: it reaches and snips.
      */
     private final LairMove<Wreckhermit> boomerang = new LairMove<>(this, "boomerang", 22, THROW + AWAY + 3, 8, 6) {
         private final java.util.Set<LivingEntity> out = new java.util.HashSet<>();
-        private int thrown;
 
         @Override
         public void start() {
             super.start();
-            if (!lastMove().equals("boomerang") || thrown > 1) thrown = 0;
-            boss.side(thrown == 0 ? boss.random.nextBoolean() ? 1 : -1 : -boss.side());
-            thrown++;
+            boss.side(1);                                          // the heavy one's arm
         }
 
         @Override
@@ -946,7 +949,7 @@ public class Wreckhermit extends Quarry {
             Vec3 d = boss.ahead(24).subtract(boss.position()).multiply(1, 0, 1);
             double far = Mth.clamp(d.length() + 3, 9, 20);
             entityData.set(THROWN, (d.lengthSqr() < 0.1 ? boss.forward() : d.normalize()).scale(far).toVector3f());
-            entityData.set(LOST, boss.side() > 0 ? 0 : 1);          // only to know which way round: it is still in its hand
+            entityData.set(LOST, CrabBody.CRUSHER);                 // only to know which way round: it is still in its hand
             for (int i = 3; i < AWAY - 2; i += 3) warn(flown(i), 1.1, 14 + THROW + i);
             entityData.set(LOST, -1);
         }
@@ -955,7 +958,7 @@ public class Wreckhermit extends Quarry {
         public void active(int t) {
             boss.turnTo(boss.position().add(new Vec3(entityData.get(THROWN))), 6);
             if (t == THROW) {
-                entityData.set(LOST, boss.side() > 0 ? 0 : 1);
+                entityData.set(LOST, CrabBody.CRUSHER);
                 out.clear();
                 boss.say(SoundEvents.TRIDENT_THROW, 5F, 0.6F);
             }
@@ -972,19 +975,10 @@ public class Wreckhermit extends Quarry {
         }
 
         @Override
-        public void recover(int t) {
-            if (t == 5 && thrown == 1) boss.startMove(boomerang());
-        }
-
-        @Override
         public void stop() {
             entityData.set(LOST, -1);
         }
     };
-
-    private BossMove<?> boomerang() {
-        return boomerang;
-    }
 
     private final LairMove<Wreckhermit> death = new LairMove<>(this, "death", 32, 66, 10, 0) {
         @Override

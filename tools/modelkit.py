@@ -83,9 +83,9 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'turtle':   ['#101f1a', '#1c362c', '#2d5342', '#44755a', '#669876', '#92ba96', '#c4dcc0'],
     'sand':     ['#5a4630', '#806644', '#a68a5e', '#c6ab7a', '#dfc898', '#efdfb8', '#fbf4dc'],
     'grass':    ['#16290f', '#264418', '#3a6422', '#54862f', '#74a843', '#9cc864', '#cbe594'],
-    'oldred':   ['#24100c', '#451b13', '#6e2c1c', '#96462a', '#b96a42', '#d39a6c', '#edcfa2'],   # an old shell, rubbed pale at every edge
-    'shieldsteel': ['#14171c', '#272c34', '#3f4751', '#5d6772', '#828d97', '#adb6bd', '#e2e7ea'],
-    'flesh':    ['#3c1420', '#6a2634', '#974048', '#be6460', '#dc8f82', '#f0bcaa', '#fde5d8'],
+    'oldwine':  ['#1a0b10', '#33131c', '#54202a', '#77343a', '#9a5450', '#bd8474', '#e2bda4'],   # an old shell, rubbed pale at every edge
+    'shieldsteel': ['#0e131d', '#1b2536', '#2d3c54', '#455875', '#657a96', '#92a5ba', '#cfdae4'],   # blued
+    'flesh':    ['#2a1630', '#4c2a50', '#74456f', '#9c658b', '#c08ca6', '#dcb8c4', '#f6e4e6'],
     'greystone': ['#1c1a19', '#33302e', '#4e4a46', '#6d6862', '#8e8981', '#b1aca3', '#d9d5cc'],
     'chitin':   ['#2c0d0c', '#521a14', '#80301e', '#ad4c2a', '#d06f3e', '#e89c66', '#f8cda0'],
     'plank':    ['#1a120e', '#2e2019', '#473226', '#634836', '#806149', '#9f7f62', '#c0a284'],
@@ -340,7 +340,7 @@ def paint_old(w, h, mat, face, seed):
     """The hermit crab: a shell with its growth in bands, plates of steel, and flesh in wet folds."""
     rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w].astype(float); N = smooth_noise; big = min(w, h) >= 8
     lit = .5 if face == 'top' else -.9 if face == 'bottom' else .7 - 1.5 * y / max(1, h - 1); e = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y))
-    if mat == 'oldred':
+    if mat == 'oldwine':
         t = np.full((h, w), 2.9) + lit + (N(rng, w, h, 8) - .5) * 1.5; q = ((y if h >= w else x) + N(rng, w, h, 9) * 5) % 7; t[q < 1.2] -= 1.0; t[(q >= 1.2) & (q < 2.4)] += .55
         if min(w, h) >= 4: t[e == 0] += .9; t[-1, :] -= 1.2
         if min(w, h) >= 13 and seed % 3:                    # barnacles
@@ -381,7 +381,7 @@ def paint_face(w, h, mat, style, face, seed, cracks):
         return t
     """Between noisy and flat: every face has a broad light and shadow on it, soft patches, and the marks its material is
     known by, drawn as shapes. No pixel is speckled on its own. Tones may lie between two colours of a ramp (shade)."""
-    if mat in ('oldred', 'shieldsteel', 'flesh', 'greystone'): return paint_old(w, h, mat, face, seed)
+    if mat in ('oldwine', 'shieldsteel', 'flesh', 'greystone'): return paint_old(w, h, mat, face, seed)
     rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w]; side = face not in ('top', 'bottom'); big = min(w, h) >= 6
     base = {'top': 4.5, 'front': 4.0, 'back': 3.4, 'minx': 3.6, 'maxx': 3.6, 'bottom': 2.3}[face]
     t = np.full((h, w), base) + (smooth_noise(rng, w, h, 6) - .5) * 1.5

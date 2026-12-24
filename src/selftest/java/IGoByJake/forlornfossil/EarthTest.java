@@ -304,11 +304,16 @@ public final class EarthTest {
             W.boss.endMove();
             W.boss.setPhase(3);
         }, () -> W.boss.naked() && W.boss.move() == null);
-        W.step("throws its own claw, and gets it back", 240, () -> {
+        W.step("throws its big claw, never the small one, and gets it back", 240, () -> {
             W.place(0, 0, 0);
             W.bait(W.d(0, 11));
             W.make("boomerang");
-        }, () -> Fight.hurt(W.prey) && !W.boss.doing("boomerang"));
+            W.count = 0;
+        }, () -> {
+            if (W.boss.thrown() == CrabBody.CUTTER) SelfTest.check("wreckhermit: threw the small claw", false, "");
+            if (W.boss.thrown() == CrabBody.CRUSHER) W.count = 1;
+            return W.count == 1 && Fight.hurt(W.prey) && !W.boss.doing("boomerang") && W.boss.thrown() < 0;
+        });
         W.everyMove(Set.of("wake", "death", "house"), W.d(3, 7), 5600);
         W.dies(60, 3, 34, 1200, Fight.trophy("deck_gun"), () -> W.around(Critter.class).isEmpty() && W.around(Field.class).isEmpty());
         W.chooses(3200, 9, 8, 60);
