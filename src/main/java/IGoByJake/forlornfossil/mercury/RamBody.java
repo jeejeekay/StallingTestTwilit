@@ -187,12 +187,64 @@ public final class RamBody {
 
     /** As a wheel, on edge: all of it on two rims that roll the way it goes, the core for an axle. */
     public static Part wheel(Part p, int i, int n, Vec3 middle, Vec3 way, double turned) {
+        return wheel(p, i, middle, way, turned, 0.62, 1.18, 0.36);
+    }
+
+    /** Half of a wheel twice as large: the other half is the other one. */
+    public static Part great(Part p, int i, Vec3 middle, Vec3 way, double turned, boolean second) {
+        return wheel(p, i * 2 + (second ? 1 : 0), middle, way, turned, i % 6 < 3 ? 1.15 : 1.75, 2.35, 0.5);
+    }
+
+    private static Part wheel(Part p, int i, Vec3 middle, Vec3 way, double turned, double inner, double outer, double wide) {
         Vec3 up = new Vec3(0, 1, 0), l = up.cross(way).normalize();
-        if (p.name.equals("core")) return new Part(p.name, middle, l, Pieces.square(l, up));
-        double a = i * 2.399963 % (Math.PI * 2) + turned, r = (i % 3 == 0 ? 0.62 : 1.18) * SIZE;
+        if (p.name.equals("core")) return new Part(p.name, middle.add(l.scale(i % 2 == 0 ? 0.3 : -0.3)), l, Pieces.square(l, up));
+        double a = i * 2.399963 % (Math.PI * 2) + turned, r = (i % 3 == 0 ? inner : outer) * SIZE;
         Vec3 out = way.scale(Math.cos(a)).add(up.scale(-Math.sin(a)));
         Vec3 along = way.scale(-Math.sin(a)).subtract(up.scale(Math.cos(a)));
-        return new Part(p.name, middle.add(out.scale(r)).add(l.scale((i % 2 == 0 ? 0.36 : -0.36) * SIZE)), along, Pieces.square(along, out));
+        return new Part(p.name, middle.add(out.scale(r)).add(l.scale((i % 2 == 0 ? wide : -wide) * SIZE)), along, Pieces.square(along, out));
+    }
+
+    // ---- a hammer
+
+    /** One blow of it, and when in the course of that it comes down. */
+    public static final int BLOW = 26, FALLS = 21;
+    /** How far out the head of it is. */
+    public static final double HAFT = 6.2;
+
+    /** How high it is raised at this tick of its blows, in degrees. */
+    public static double lift(double t) {
+        double q = t % BLOW;
+        return q < 13 ? 112 * Gait.ease(q / 13) : q < FALLS - 3 ? 112 + (q - 13) * 1.5 : q < FALLS ? Mth.lerp((q - FALLS + 3) / 3, 119, 0) : 0;
+    }
+
+    /** As a hammer: the long pieces of it for a haft, the rest a block of iron at the end, the core shining in the middle of that. */
+    public static Part hammer(Part p, int i, Vec3 foot, Vec3 way, double lift) {
+        double a = Math.toRadians(lift);
+        Vec3 up = new Vec3(0, 1, 0), d = way.scale(Math.cos(a)).add(up.scale(Math.sin(a))), top = up.scale(Math.cos(a)).subtract(way.scale(Math.sin(a))), l = up.cross(way).normalize();
+        Vec3 from = foot.add(0, 0.7, 0), head = from.add(d.scale(HAFT));
+        if (p.name.equals("core")) return new Part(p.name, head, d, top);
+        if (i % 3 == 0) return new Part(p.name, from.add(d.scale(0.2 + (i / 3) * 0.44)), d, top);
+        int j = i - i / 3 - 1;
+        Vec3 at = head.add(l.scale((j % 2 == 0 ? 0.52 : -0.52) * SIZE)).add(d.scale((j / 2 % 2 == 0 ? 0.5 : -0.5) * SIZE)).add(top.scale((j / 4 % 6 - 2.5) * 0.52 * SIZE));
+        return new Part(p.name, at, top, d);
+    }
+
+    // ---- a noose
+
+    /** Opens, and then runs in and out, and in again, three times over. */
+    public static final int OPENS = 26, RUNS = 24;
+
+    public static double noose(double t) {
+        double u = (t - OPENS) / RUNS;
+        return u <= 0 ? 6.6 * Gait.ease(Mth.clamp(t / 16, 0, 1)) : 3.8 + 2.8 * Math.cos(Math.PI * Math.min(u, 3));
+    }
+
+    /** As a ring that lies knee high round a place, turning; what is left in the middle is only its core. */
+    public static Part noose(Part p, int i, int n, Vec3 floor, double r, double age) {
+        if (p.name.equals("core")) return new Part(p.name, floor.add(0, 1.5 + 0.1 * Math.sin(age * 0.2), 0), p.way, p.up);
+        double a = i * Math.PI * 2 / n + age * 0.13;
+        Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a)), way = new Vec3(-Math.sin(a), 0, Math.cos(a));
+        return new Part(p.name, floor.add(out.scale(r)).add(0, 0.55 + 0.12 * Math.sin(age * 0.3 + i), 0), way, Pieces.square(way, new Vec3(0, 1, 0).add(out.scale(0.4 * Math.sin(age * 0.2 + i)))));
     }
 
     /** As a swarm: everything going round the core, each at its own height. */

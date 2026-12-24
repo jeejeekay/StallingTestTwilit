@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** A hall in the galena. One spire of red magnet stands in the middle of it, and six plates are set in the wall all round, red and blue turn about: the real thing, out of the Magnetic Caves. */
+/** A hall in the galena. One spire of red magnet stands in the middle of it, and the wall all round is blue magnet: the real thing, out of the Magnetic Caves. Most of the spire is only ore with the light of it in the cracks, or whoever wears iron would hang on it. */
 public final class LodeYard extends Arena {
     private static final int ROOF = 15;
     /** How high the spire is, how far out its foot reaches, and how far out the wall is. */
@@ -46,12 +46,6 @@ public final class LodeYard extends Arena {
     public static Vec3 off(Vec3 at) {
         Vec3 d = at.multiply(1, 0, 1);
         return (d.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : d.normalize()).scale(d.length() < WALL / 2 ? 1 : -1);
-    }
-
-    /** Six stretches of the wall are magnet, a red one and a blue one turn about: 1, -1, or 0 for the rock between. */
-    private static int plate(double a) {
-        double part = a / (Math.PI / 3);
-        return Math.abs(part - Math.round(part)) < 0.36 ? Math.floorMod(Math.round(part), 2) == 0 ? 1 : -1 : 0;
     }
 
     /** Where someone going this way from here (measured from the middle) comes to the wall; if the spire is in the way, that. */
@@ -96,12 +90,11 @@ public final class LodeYard extends Arena {
             return r > 20 ? galena(x, y, z) : other("alexscaves:galena_bricks", Blocks.DEEPSLATE_BRICKS);
         }
         if (y > top || r > wall && !door) {
-            int p = plate(a);
-            if (y <= 5 && r < wall + 1.6 && p != 0) return y == 5 || y == 0 ? edge(p) : Math.floorMod((int) Math.round(a * WALL), 6) == 0 ? edge(p) : block(p);
+            if (y <= 5 && r < wall + 1.6) return y == 5 || y == 0 || y == 3 || Math.floorMod((int) Math.round(a * WALL), 7) < 2 ? edge(-1) : block(-1);
             return galena(x, y, z);
         }
         int dx = Math.abs(x), dz = Math.abs(z);
-        if (y < TALL && dx <= 1 && dz <= 1 || y < 2 && dx + dz <= 3 && Math.max(dx, dz) <= 2) return y >= TALL - 1 || dx + dz > 2 || y == 0 ? edge(1) : block(1);
+        if (y < TALL && dx <= 1 && dz <= 1 || y < 2 && dx + dz <= 3 && Math.max(dx, dz) <= 2) return y == TALL - 2 && dx + dz == 1 ? block(1) : dx + dz == 2 && y > 0 && y < TALL - 1 || dx + dz > 2 ? galena(x, y, z) : edge(1);
         return lit(x, y, z, 4, 15);
     }
 }
