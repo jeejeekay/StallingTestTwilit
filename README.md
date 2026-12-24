@@ -86,7 +86,7 @@ It drops the **Tide Shell**, and there is only sea again.
 ## The Wreckhermit
 A hermit crab that wears ships, block by block. **Break the one it has on and it runs for the next, soft end showing.** A warship has broadsides and mortars, a whaler a harpoon and an anchor, a lightship its lamp and its horn; and without any it is all claws.
 
-- **The long claw** reaches far and goes straight: step to the side. **The heavy one** comes down close by and wide: get back. Without a ship it also throws that one: it opens like a boomerang, goes round in a long loop and comes home, and until then there is nothing for the crab to hide behind.
+- **The long claw** reaches far and goes straight: step to the side. **The heavy one** comes down close by and wide: get back. Without a ship it also throws that one: it opens like a boomerang, goes round in a long loop and comes home, and until then there is nothing for the crab to hide behind. **If it catches you it brings you back, crushes you and throws you away.** A shield stops it, and so do enough blows on the crab while it has you.
 - **The middle of the heavy claw** turns blades and arrows aside, with a ring. Its edges do not. Aim past it, or go round.
 - **A new ship is shown off at once**, so expect its own weapons first.
 - **The ship is not part of it.** Hit the crab.
