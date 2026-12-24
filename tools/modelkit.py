@@ -225,7 +225,7 @@ class Model:
             for face, (x, y, w, h) in self.faces(c).items():
                 if w == 0 or h == 0: continue
                 seed = zlib.crc32(f'{self.name}/{p.name}/{n}/{face}'.encode())
-                if c['style'] in GLASS: img[y:y+h, x:x+w] = GLASS[c['style']](*texels(c, face, w, h), face, zlib.crc32(p.name.encode()) % 97, c); continue
+                if c['style'] in GLASS: img[y:y+h, x:x+w] = GLASS[c['style']](*texels(c, face, w, h), face, zlib.crc32(p.name.encode()) % 97, c); edge = (img[y:y+h, x:x+w, :3] == RAMPS['moss'][4]).all(2) & (c['style'] in ('finleaf', 'streamer')); glow[y:y+h, x:x+w][edge] = (*(RAMPS['moss'][4] * .45).astype(int), 255); continue
                 if p.first(): import oldpaint; tone = oldpaint.paint_face(w, h, c['mat'], c['style'], face, seed, cracks); rgb = oldpaint.shade(c['mat'], tone)
                 else: tone = paint_face(w, h, c['mat'], c['style'], face, seed, cracks); rgb = shade(c['mat'], tone)
                 if c['style'] and c['style'].startswith('cult'): rgb, lit = cult(rgb, w, h, seed, c['style'][5:].split('_'), face); glow[y:y+h, x:x+w][lit] = np.concatenate([rgb[lit], np.full((lit.sum(), 1), 255)], 1)

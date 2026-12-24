@@ -127,6 +127,8 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
         if (!hard.isEmpty()) {
             VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e)));
             for (Placed p : hard) draw(p, pose, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, false, 1);
+            out = buffers.getBuffer(RenderType.eyes(glow(e)));
+            for (Placed p : hard) draw(p, pose, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, true, 0.8F);
         }
         for (boolean glowing : new boolean[]{false, true}) {
             VertexConsumer out = buffers.getBuffer(glowing ? RenderType.eyes(glow(e)) : solid < 0.995F ? RenderType.entityTranslucent(getTextureLocation(e)) : look(e, getTextureLocation(e)));
@@ -198,6 +200,6 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
     /** Lit by the open air over it, never quite dark. */
     protected static int light(Entity e) {
         BlockPos p = e instanceof IGoByJake.forlornfossil.earth.Driftback ? BlockPos.containing(e.getLightProbePosition(1)) : e.blockPosition().above(2);
-        return LightTexture.pack(Math.max(6, e.level().getBrightness(LightLayer.BLOCK, p)), e.level().getBrightness(LightLayer.SKY, p));
+        return LightTexture.pack(Math.max(e instanceof IGoByJake.forlornfossil.boss.LairBoss b && b.glassy() ? 11 : 6, e.level().getBrightness(LightLayer.BLOCK, p)), e.level().getBrightness(LightLayer.SKY, p));
     }
 }
