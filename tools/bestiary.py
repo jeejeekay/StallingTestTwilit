@@ -262,7 +262,7 @@ BLADES = ((15, 12, 4.4, ((.75, 4.5),)), (15, 14, 4, ((.25, 6), (.75, 6))), (14, 
 def moonshear():
     """An antlion as long as a dune worm, with something of the bobbit worm. Everything called 'pearl' is nearly white and gets its colour in the game (moon/ShearBody)."""
     m = Model('moonshear', (512, 256)); r = m.root; P = 'pearl'
-    r.part('seg').box(-11, -9, -28, 22, 18, 30, P); r.part('seg_back').box(-7, -11, -27, 14, 4, 27, P); r.part('spot').box(-3, -2.6, -1, 6, 5.2, 2, 'spot')
+    r.part('seg').box(-11, -9, -28, 22, 18, 30, P); r.part('seg_back').box(-7, -11, -27, 14, 4, 27, P); r.part('spot').box(-3.8, -3.2, -2.6, 7.6, 6.4, 4, 'spot').box(-2.6, -2, -3.8, 5.2, 4, 2, 'spot')
     r.part('head').box(-18, -6, -12, 36, 12, 24, P)
     q = r.part('head_back'); q.box(-16, -9, -10, 32, 5, 20, P).part('hb_b', (0, -7, -10), (16, 0, 0)).box(-12, -1, -9, 24, 4, 11, P)
     q = r.part('mouth'); q.box(-8, -4, -13, 16, 8, 3, 'gullet').box(-6, -2, -13.6, 12, 4, 2, 'dark')

@@ -236,32 +236,6 @@ public final class ShearBody {
                     jaw = q < 0.45 ? 0.1 : q < 0.86 ? 1 : 0;
                 } else want = v(0, mix(4.4, -5, in), 0);
             }
-            case "blades" -> {                                     // rears with its jaws crossed and turned on edge, and snaps them open
-                boolean off = stage == 1 && t < 5;
-                want = way.scale(stage == 0 ? mix(1.6, -1.4, in) : stage == 1 ? 3 : 2).add(0, stage == 0 ? mix(4.5, 5.4, in) + up : 2.6 + up * 0.5, 0);
-                look = prey.add(0, stage == 0 ? 1.5 : 0.6, 0);
-                jaw = stage == 0 ? mix(0.3, -0.12, in) + 0.05 * Math.sin(t * 1.4) : 1;
-                lit = stage == 0 ? 1 : 0;
-                snap = off ? 3.8 : 1.8;
-                tilt = stage == 0 ? side * 150 * in : side * 150 * (1 - Math.min(1, t / 4));
-            }
-            case "prism" -> {                                      // three out of its throat, one after another; then its light into the first of them
-                if (stage == 0) {
-                    want = way.scale(mix(1.8, -0.6, in)).add(0, mix(4.5, 6, in), 0);
-                    look = prey.add(0, 6 * in, 0);
-                    jaw = 0.12 + 0.12 * Math.max(0, Math.sin(t * 1.1));
-                    lit = 1;
-                } else {
-                    double u = t % 6;
-                    boolean spits = stage == 1 && t < 18;
-                    want = spits ? way.scale(u < 3 ? 1.8 : -0.4).add(0, u < 3 ? 4.6 : 5.6, 0) : way.scale(1.2).add(0, 4.2 + 0.1 * Math.sin(age * 0.5), 0);
-                    look = spits ? prey.add(0, 5, 0) : spot.add(0, 0.9, 0);
-                    jaw = spits ? u < 3 ? 0.9 : 0.1 : stage == 1 ? 0.55 + 0.05 * Math.sin(age * 1.3) : 0.3;
-                    lit = stage == 1 && !spits ? 1 : 0;
-                    snap = spits ? 3 : 2;
-                    tilt = 0;
-                }
-            }
             case "moonfall" -> {                                   // its jaws into the ground like a shovel, and then up over its back with them, again and again
                 if (stage == 0) {
                     double dig = Math.min(1, p / 0.55);
@@ -424,12 +398,12 @@ public final class ShearBody {
      */
     private static double lamp(Frame f, double i) {
         double l = reach(f, i), beat = 0.5 + 0.5 * Math.sin(f.beat - i * 0.55);
-        return Math.max(l * (0.25 + 0.75 * beat * beat), f.wink);
+        return Math.max(0.22, Math.max(l * (0.35 + 0.65 * beat * beat), f.wink));
     }
 
     private static String light(Frame f, double i) {
         double on = Math.max(reach(f, i), 0.55 * f.wink);
-        return hue(i * 0.11 - f.beat * 0.07, 0.12 + 0.6 * on, 0.5 + 0.5 * lamp(f, i));
+        return hue(i * 0.11 - f.beat * 0.07, 0.3 + 0.45 * on, 0.6 + 0.4 * lamp(f, i));
     }
 
     private static double gleam(Frame f, double i) {
@@ -454,6 +428,8 @@ public final class ShearBody {
             if (i < BONES - 2) for (int s = -1; s <= 1; s += 2) {
                 double on = lamp(f, i), big = k * (0.85 + 0.75 * on);
                 out.piece("spot" + light(f, i), a.add(d.scale(far * 0.5)).add(side.scale(s * 11.2 / 16 * wide)), side.scale(s), top, big, k, 0.3 + 0.7 * on);
+                Vec3 up = side.scale(s * 0.62).add(top.scale(0.78)), at = a.add(d.scale(far * 0.5)).add(side.scale(s * 8.6 / 16 * wide)).add(top.scale(8.8 / 16 * wide));       // and on its shoulders, so that they are seen from in front too
+                out.piece("spot" + light(f, i), at, up, Pieces.square(up, d), big * 0.92, k, 0.3 + 0.7 * on);
             }
         }
         head(f, age, w, u, l, h, k, out);
@@ -472,6 +448,10 @@ public final class ShearBody {
             for (int j = 0; j < 2; j++) {
                 double on = lamp(f, -1 - j * 0.6);
                 out.piece("spot" + light(f, -1 - j * 0.6), h.add(l.scale(s * 18.2 * px)).add(u.scale(1 * px)).add(w.scale((4 - j * 7) * px)), l.scale(s), u, k * (0.65 + 0.55 * on), k, 0.3 + 0.7 * on);
+            }
+            for (int j = 0; j < 2; j++) {                          // along its brow, towards whoever it faces
+                double on = lamp(f, -2 - j * 0.6);
+                out.piece("spot" + light(f, -2 - j * 0.6), h.add(l.scale(s * (5.5 + j * 7.5) * px)).add(u.scale(5 * px)).add(w.scale(12 * px)), w.scale(0.8).add(u.scale(0.6)), u, k * (0.6 + 0.35 * on), k * 0.8, 0.3 + 0.7 * on);
             }
             // a saw: hinge, three more joints, a point. One lies a little over the other
             double a = Math.toRadians(4 + 50 * (open + 0.03 * Math.sin(age * 0.23 + s) * (1 + f.limp)));

@@ -80,14 +80,14 @@ public final class TurtleBody {
         return a + (b - a) * t;
     }
 
-    /** The water cannon: ticks from one side to the other, and how long it draws breath before it comes back. */
-    public static final int POUR = 58, BREATH = 16;
+    /** The water cannon: ticks from one side to the other. And of its spouts: from one press to the next. */
+    public static final int POUR = 44, PRESS = 24;
     /** How far to either side it goes: past the outermost hole it breathes through. */
     public static final double ROUND = 1.4;
 
-    /** How far round it has gone at this tick, from -1 to 1, and then back to -1. */
+    /** How far round it has gone at this tick, from -1 to 1. */
     public static double pours(double t) {
-        double a = t < POUR ? t / POUR : t < POUR + BREATH ? 1 : 1 - Mth.clamp((t - POUR - BREATH) / POUR, 0, 1);
+        double a = Mth.clamp(t / POUR, 0, 1);
         return mix(-1, 1, 0.75 * a + 0.25 * Gait.ease(a));
     }
 
@@ -119,10 +119,6 @@ public final class TurtleBody {
     /** Slams come in more than one time: when the first of them lands, and then the others, while that one lies there. */
     private static final int[] FIRST = {3, 3, 16};
     private static final int[][] BEATS = {{34, 64, 94}, {34, 47, 94}, {40, 76, 92}};
-    /** When the two that have clapped do it once more, and when the other pair joins in. */
-    public static final int AGAIN = 22;
-    private static final int[] JOINS = {50, 72};
-
     /** Which of the five it is in at this tick. */
     public static int rolls(double t) {
         int k = 0;
@@ -137,16 +133,6 @@ public final class TurtleBody {
 
     public static int beat(int side, int k) {
         return BEATS[Mth.clamp(side >> 3, 0, 2)][Mth.clamp(k, 0, 2)];
-    }
-
-    /** One of the pair that has not clapped. -1 = none is left. */
-    public static int joins(int lost, int side, int k) {
-        int a = (side & 2 ^ 2) + (k & 1);
-        return (lost >> a & 1) == 0 ? a : (lost >> (a ^ 1) & 1) == 0 ? a ^ 1 : -1;
-    }
-
-    public static int joinsAt(int k) {
-        return JOINS[Mth.clamp(k, 0, 1)];
     }
 
     /** Which one that is: one that still can, from the other side first. -1 = none is left. */
@@ -165,11 +151,6 @@ public final class TurtleBody {
         int[] all = {side & 3, side & 3 ^ 1, side & 3 ^ 3, side & 3 ^ 2};
         for (int q = 0; q < 4; q++) if ((lost >> all[(k + q) % 4] & 1) == 0) return all[(k + q) % 4];
         return 0;
-    }
-
-    /** Where two flippers of a pair meet. */
-    public static Vec3 claps(int i) {
-        return new Vec3(0, 0, i < 2 ? 4 : -4.4).scale(SIZE);
     }
 
     /**
@@ -280,17 +261,24 @@ public final class TurtleBody {
                 if (stage == 1) for (int k = 0; k < 3; k++) rises(helper(lost, i, k), t - beat(side, k));       // and meanwhile the others
                 want = want.add(0, 1, 0);
             }
-            case "clap" -> {                                        // a pair of them, from both sides, flat of the hand to flat of the hand
-                boolean lifts = stage == 1 && t > AGAIN - 11 && t < AGAIN - 3;       // and once more
-                for (int s = 0; s < 2; s++) {
-                    int i = (side & 2) + s;
-                    double x = s == 0 ? 1 : -1, z = i < 2 ? 4 : -4.4;
-                    tips[i] = stage == 0 ? v(x * 16, mix(-1, 6.5, in), z * 1.3) : lifts ? v(x * 4, 6.5, z) : stage == 1 ? v(x * mix(16, 0.9, Mth.clamp(t / 5, 0, 1)), 0.5, z) : v(x * 20, 0, z * 1.4);
-                    haste[i] = lifts ? 1.8 : stage == 1 ? 3.6 : 1;
+            case "spouts" -> {                                      // up on all of them, and down with its whole weight
+                double q = t % PRESS, down = stage == 1 && q > PRESS - 7 ? 1 : 0, up = stage == 1 ? Mth.clamp(q / 12, 0, 1) * (1 - down) : in * (stage == 0 ? 1 : 0.4);
+                want = want.add(0, 3.4 * up - 2.6 * down, 0);
+                look = v(0, mix(-2, 8, down), 0);
+                jaw = down > 0 ? 1 : 0.2;
+                snap = down > 0 ? 2.6 : 1.1;
+                for (int i = 0; i < 4; i++) {
+                    tips[i] = tips[i].add(0, 5 * up - 3.4 * down, 0);
+                    haste[i] = down > 0 ? 3 : 1.1;
                 }
-                if (stage == 1) for (int k = 0; k < 2; k++) rises(joins(lost, side, k), t - joinsAt(k));
-                want = want.add(0, 1.6, 0);
-                jaw = 0.4 * in;
+            }
+            case "flinch" -> {                                      // that hurt
+                double k = stage == 2 ? 1 - in : in;
+                want = want.add(1.6 * Math.sin(age * 0.9) * k, 5.5 * k, -1.5 * k);
+                look = v(5 * Math.sin(age * 0.7), 20, 2);
+                jaw = 1.2 * k;
+                snap = 2.4;
+                tilt = 16 * Math.sin(age * 0.8) * k;
             }
             case "pound" -> {                                       // the tail, up over its own back and down the middle of it
                 sweep = 180;

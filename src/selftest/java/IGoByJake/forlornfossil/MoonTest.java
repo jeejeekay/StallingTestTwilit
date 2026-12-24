@@ -146,44 +146,44 @@ public final class MoonTest {
             return Fight.hurt(S.prey) && high > 5.5;
         });
         S.step("and it lives there now", 60, () -> { }, () -> S.boss.move() == null && S.boss.position().distanceTo(S.d(0, 12)) < 2);
-        S.step("two blades that meet where you stand", 80, () -> {
-            S.place(0, 0, 0);
-            S.bait(S.d(0, 11));
-            S.make("blades");
-        }, () -> Fight.hurt(S.prey));
-        S.step("and there is room between them", 90, () -> {
-            S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
-            S.place(0, 0, 0);
-            S.bait(S.d(0, 11));
-            S.make("blades");
-            spared = 0;
-        }, () -> {
-            if (S.during("blades", 1)) S.prey.moveTo(S.d(0, 7));
-            if (Fight.hurt(S.prey)) SelfTest.check("moonshear: cut between the blades", false, "");
-            if (S.around(Shot.class).stream().anyMatch(x -> x.position().distanceTo(S.d(0, 11.5)) < 2)) spared++;
-            return spared > 2 && S.around(Shot.class).stream().allMatch(x -> x.position().distanceTo(S.d(0, 11.5)) > 6);
-        });
         S.step("the Moon comes down on you", 90, () -> {
             S.place(0, 0, 0);
             S.bait(S.d(0, 12));
             S.make("moonfall");
         }, () -> Fight.hurt(S.prey));
-        S.step("three crystals, and light from one to the next", 90, () -> {
+        S.step("thrown off, its crystals come down round where one lands and light by themselves", 60, () -> {
             S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
-            S.place(0, 0, 0);
-            S.bait(S.d(0, 9));
-            S.make("prism");
-        }, () -> S.boss.props(Prop.Kind.PRISM).size() == 3 && S.around(Ray.class).size() == 4 && S.around(Ray.class).stream().allMatch(Ray::hot));
-        S.step("they close on whoever stays between them", 70, () -> { }, () -> Fight.hurt(S.prey));
-        S.step("one of them broken, and it is over", 120, () -> {
             S.boss.endMove();
-            S.make("prism");
-            S.was = S.boss.getHealth();
+            S.place(0, 0, 0);
+            S.bait(S.round(40, 3.4));
+            S.make("fling");
         }, () -> {
-            if (S.during("prism", 1) && S.boss.stageTicks() == 70) S.boss.props(Prop.Kind.PRISM).get(0).hurt(SelfTest.level.damageSources().mobAttack(S.prey), 8);
-            return S.boss.getHealth() < S.was - 8 && !S.during("prism", 1) && S.around(Ray.class).isEmpty();
+            if (S.boss.props(Prop.Kind.PRISM).size() != 3 || S.around(Ray.class).size() != 3 || !S.around(Ray.class).stream().allMatch(Ray::hot)) return false;
+            Vec3 mid = Vec3.ZERO;
+            for (Prop p : S.boss.props(Prop.Kind.PRISM)) mid = mid.add(p.position().scale(1 / 3.0));
+            low = mid.subtract(S.boss.position()).horizontalDistance();
+            return low > 6;
         });
-        for (String how : new String[]{"snip", "gate", "erupt", "leap", "blades", "moonfall"}) S.step("up on the slope one is no safer: " + how, 120, () -> {
+        S.step("and meanwhile it makes its moon", 60, () -> { }, () -> S.boss.caging() && S.boss.doing("orb"));
+        S.step("they close on whoever stays between them", 90, () -> { }, () -> {
+            var all = S.boss.props(Prop.Kind.PRISM);
+            if (all.size() == 3) S.prey.moveTo(all.get(0).position().add(all.get(1).position()).add(all.get(2).position()).scale(1 / 3.0));
+            return Fight.hurt(S.prey);
+        });
+        S.step("one of them broken, and it is over, and it feels it", 260, () -> S.was = 0, () -> {
+            S.bait(S.round(40, 3.4));
+            if (!S.boss.caging() && !S.boss.doing("fling") && S.was == 0) {
+                S.boss.endMove();
+                S.make("fling");
+            }
+            var all = S.boss.props(Prop.Kind.PRISM);
+            if (all.size() == 3 && S.around(Ray.class).size() == 3) {
+                S.was = S.boss.getHealth();
+                all.get(0).hurt(SelfTest.level.damageSources().mobAttack(S.prey), 8);
+            }
+            return S.was > 0 && S.boss.getHealth() < S.was - 8 && !S.boss.caging() && S.around(Ray.class).isEmpty();
+        });
+        for (String how : new String[]{"snip", "gate", "erupt", "leap", "moonfall"}) S.step("up on the slope one is no safer: " + how, 120, () -> {
             S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
             boolean near = how.equals("snip");
             S.place(0, near ? 7 : 2, 0);

@@ -79,13 +79,24 @@ public final class EarthTest {
             int i = D.boss.side() & 3;
             return at(D, 3 + i * 2, 10) > 8 && at(D, 3 + (i ^ 2) * 2, 10) == 0;
         });
-        D.step("enough of that and it is done for, and down comes the head", 60, () -> { }, () -> {
+        D.step("enough of that and it is done for, but its head stays up", 90, () -> { }, () -> {
             if (D.during("slam", 1)) at(D, 3 + (D.boss.side() & 3) * 2, 20);
-            return D.boss.losses() == 1 && D.boss.open() && D.boss.dizzy() != null;
+            if (D.boss.open()) SelfTest.check("driftback: lay down for a flipper", false, "");
+            return D.boss.losses() == 1 && !D.boss.doing("flinch") && !D.boss.doing("slam");
         });
-        D.step("a tenth of its health is enough of that too", 60, () -> { }, () -> {
-            if (D.during("daze", 1) && D.boss.stageTicks() > 11) at(D, 0, 20);
-            return !D.boss.open() && !D.boss.doing("daze");
+        D.step("a sore beak: a tenth of its health ends that", 160, () -> {
+            D.boss.endMove();
+            D.bait(D.d(3, 5));
+            D.make("snap");
+            D.count = 0;
+        }, () -> {
+            if (!D.boss.doing("daze") && D.count == 0) SelfTest.shield(D.prey, D.boss.body.now.head());
+            if (D.during("daze", 1) && D.boss.stageTicks() > 11) {
+                D.count = 1;
+                if (D.boss.dizzy() == null) SelfTest.check("driftback: no stars", false, "");
+                at(D, 0, 20);
+            }
+            return D.count == 1 && !D.boss.open() && !D.boss.doing("daze");
         });
         D.step("the water it throws up can be jumped", 60, () -> {
             D.boss.endMove();
@@ -102,15 +113,17 @@ public final class EarthTest {
             D.bait(D.d(0, 9.5));
             D.make("flip");
         }, () -> D.during("flip", 1) && D.prey.getDeltaMovement().horizontalDistance() > 0.1 && !Fight.hurt(D.prey));
-        D.step("two hands clap", 70, () -> {
+        D.step("the sea comes up through its shell, now here and now there", 200, () -> {
             D.boss.endMove();
             D.boss.setHealth(D.boss.getMaxHealth());
-            D.bait(D.d(2, TurtleBody.claps(2).z));
-            D.make("clap");
-        }, () -> D.during("clap", 1) && Fight.hurt(D.prey));
-        D.step("and once more", 40, () -> D.count = 0, () -> {
-            for (Field f : D.around(Field.class)) if (f.kind() == Field.RIPPLE) D.count = Math.max(D.count, D.boss.stageTicks());
-            return D.count > TurtleBody.AGAIN;
+            D.prey.stopUsingItem();
+            D.bait(D.d(0, 0));
+            D.make("spouts");
+            D.count = 0;
+        }, () -> {
+            D.prey.setPos(D.d(0, 0));
+            for (var r : D.around(IGoByJake.forlornfossil.entity.Ray.class)) if (r.jet() && r.hot()) D.count++;
+            return D.count > 20 && Fight.hurt(D.prey);
         });
         D.step("the tail comes down the middle", 60, () -> {
             D.boss.endMove();
