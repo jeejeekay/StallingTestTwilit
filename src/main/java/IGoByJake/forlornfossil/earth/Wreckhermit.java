@@ -961,6 +961,7 @@ public class Wreckhermit extends Quarry {
      */
     private final LairMove<Wreckhermit> boomerang = new LairMove<>(this, "boomerang", 22, THROW + AWAY + 3, 8, 6) {
         private final java.util.Set<LivingEntity> out = new java.util.HashSet<>();
+        private final List<Entity> marks = new java.util.ArrayList<>();
 
         @Override
         public void start() {
@@ -976,7 +977,7 @@ public class Wreckhermit extends Quarry {
             double far = Mth.clamp(d.length() + 0.8, 6, 20);        // it turns round where you are, not behind you
             entityData.set(THROWN, (d.lengthSqr() < 0.1 ? boss.forward() : d.normalize()).scale(far).toVector3f());
             entityData.set(LOST, CrabBody.CRUSHER);                 // only to know which way round: it is still in its hand
-            for (int i = 3; i < AWAY - 2; i += 3) warn(flown(i), 1.1, 14 + THROW + i);
+            for (int i = 3; i < AWAY - 2; i += 3) marks.add(warn(flown(i), 1.1, 14 + THROW + i));
             entityData.set(LOST, -1);
         }
 
@@ -1008,6 +1009,8 @@ public class Wreckhermit extends Quarry {
         @Override
         public void stop() {
             entityData.set(LOST, -1);
+            marks.forEach(Entity::discard);                        // it is not coming that way any more
+            marks.clear();
         }
     };
 
