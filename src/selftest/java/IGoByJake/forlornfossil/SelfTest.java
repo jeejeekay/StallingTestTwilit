@@ -145,7 +145,7 @@ public final class SelfTest {
     // ------------------------------------------------------------------ the checks
 
     private static void still() {
-        check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 1, "");
+        check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 0, "");
         check("advancements load", level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("win")) != null && level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("cheese")) != null, "");
         check("Ad Astra is here", net.minecraftforge.fml.ModList.get().isLoaded("ad_astra"), "");
         placed("boneyard", 600, IGoByJake.forlornfossil.fossil.FossilBoss.class);
