@@ -109,7 +109,7 @@ public class Cratersting extends PhasedBoss {
     @Override
     @Nullable
     protected BossMove<?> makesRoom() {
-        return asleep() ? null : moves.hurl;
+        return asleep() || lastMove().equals("collapse") ? null : moves.hurl;          // first it has to get up
     }
 
     @Override

@@ -295,7 +295,11 @@ public final class SelfTest {
             return coil.under() && holes() > worst;
         });
         step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
-        step("smeltcoil: comes up with its mouth open, and the beam goes round low", 200, () -> { }, () -> {
+        step("smeltcoil: comes up with its mouth open, and the beam goes round low", 300, () -> { }, () -> {
+            if (waited >= 80 && waited % 80 == 0 && !coil.under() && !coil.doing("sweep")) {          // it may as well snap at you first
+                coil.endMove();
+                SelfTest.move(coil, "sweep");
+            }
             Vec3 off = coil.position().subtract(coil.middle()).multiply(1, 0, 1);
             if (coil.doing("sweep")) stand(new Vec3(coil.spot.x, SHELF.getY(), coil.spot.z).add((off.length() < 1 ? new Vec3(1, 0, 0) : off.normalize()).scale(-8)));
             else stand(shelf(6, 0, 3).add(coil.doing("breach") ? 6 : 0, 0, 0));

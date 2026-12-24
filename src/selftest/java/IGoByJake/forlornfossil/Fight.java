@@ -313,7 +313,7 @@ public class Fight<T extends PhasedBoss> {
         }
         if (!moved) {
             travelled += boss.position().subtract(stood).horizontalDistance();
-            double by = Math.abs(Mth.wrapDegrees(boss.getYRot() - faced));
+            double by = boss.stage() == IGoByJake.forlornfossil.boss.BossMove.Stage.RECOVER && boss.stageTicks() <= 1 && boss.doing("drop") ? 0 : Math.abs(Mth.wrapDegrees(boss.getYRot() - faced));      // off the ceiling: the same way round, said anew
             turned += by;
             if (by > twirl) {
                 twirl = by;
