@@ -15,6 +15,8 @@ What has been taken out of the mod but not thrown away: the code as it was, its 
 | **Mines** | Sporestag, `plant`, `ripen` | Things left behind where it ran, set off all at once or by stepping on them. |
 | **Things frozen in ice** | Tuskfall, `Prop.ICE` | You can see what is in a block before you break it: an enemy, a friend, something it cares about. |
 | **Runs through the walls it broke** | the herd, `herd/` | A row of small ones on a lane of crosses. |
+| **Lights that take aim** | Selenmoth, `beams`, `eclipse`, `strafe`, `lattice`, `moons` | Every bright spot on the body is a gun. White threads show where, half of them ahead of you. Rows of light across the floor; one long beam that is slower than you. |
+| **A stair, a lamp and somebody who wants it** | Selenmoth, `LampGarden` | Climb while she knocks you off; light it to bring her, put it out to drop her. |
 | **Satellites** | Perigee, `launch`, `downlink` | Three things that look at you and burn what they see. |
 | **Tears out the floor** | Perigee, `grab`, `hurl` | Takes a piece of the arena and throws it. |
 | **Shorter legs each time** | Hoodoo Strider, `topple` | A boss that gets lower and faster as it is broken. |
@@ -44,3 +46,5 @@ What has been taken out of the mod but not thrown away: the code as it was, its 
 - Anything that moves the player about (pulling, magnets), blinds them, or heals the boss.
 - Drawn lines and swirls. Particles are better.
 - Phases that change when the fight is nearly over.
+
+**Selenmoth** (the Moon). A moth of night sky with a moon on each wing, and a lamp on a crag to bring her down with. *Bagged* in 0.10.0, on the day it was rebuilt: Jake wants a flying boss that plays on the star crawlers instead. The lasers, the leading aim and the trailing ribbons (`body/Ribbon`, still in the mod, like `body/Wings`) are worth keeping.

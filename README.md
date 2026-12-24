@@ -8,7 +8,6 @@ A Minecraft **Forge 1.20.1** mod of boss fights in phases, made for a modpack wi
 | Driftback | drifts by now and then, out at sea | `arena isle` |
 | Wreckhermit | oceans: a sandbank with wrecks on it | `arena shoals` |
 | Sculk Rat King | under the Moon, in the Sculk Warren | `arena warren` |
-| Selenmoth | the Moon: a spire with a lamp on top | `arena garden` |
 | Dire Mole | under Mars, in the Sunken Shrine | `arena shrine` |
 | Radamander | under Venus, in the Glow Pit | `arena pit` |
 | Ferrox and Azur | under Mercury, in the Lode Yard | `arena lodeyard` |
@@ -93,19 +92,6 @@ A hermit crab that wears ships, block by block. **Break the one it has on and it
 
 It drops the **Deck Gun**.
 
-## The Selenmoth
-The night with the moon in it: four dark wings with a moon on each, one more between her horns, and long tails that trail. As big as a house, and helpless before a light. The light is in a claw of rock at the top of a crag of moon stone, twenty-one up, with a ledge winding round it.
-
-- **Her moons are what she shoots with.** All four wings take aim at once, half of them at you and half ahead of you. The one between her horns fills up, and then comes after you in one long beam, a little slower than you are. The crag stops all of it.
-- She drags a beam over the ground as she passes, lets it down in rows across the whole garden, and sends small moons up round you that fire one after the other (hit them).
-- **Light the lamp and she comes to it. Put it out under her** and she is helpless, right there on the gallery. Then it is cold for a while. If she drinks it dry instead, everything on the gallery goes over the edge.
-- **Lit, it is hers too.** She circles it, and she can turn it: two beams go round like a lighthouse's. Run with them or get behind the rock.
-- **On the way up** she rakes the ledge, blows straight down it (crouch), claps her wings to knock you off, and bites pieces out of it above you (they grow back). Late in the fight she comes up the whole flight herself.
-- **Orbs** come round at you in an arc, and whoever they touch floats. A fall there costs little: it is the Moon.
-- **Eggs** lie about the crater, and each hatches one. An arrow breaks them.
-
-She drops the **Moonlit Antenna**.
-
 ## Dire Mole
 What the underzealots of the Forlorn Hollows pray to: black, hooded, red at every hem, sunk in the ground to its waist, with no face but a mouth and a wreath of arms. Its cave is their shrine.
 - **It feels footsteps.** Its hands go where it last felt you, so sneak or stand still and it digs in the wrong place. Not for long.
@@ -161,7 +147,7 @@ A scorpion grown out of moon rock, amethyst and diamond, asleep in the dust of i
 - **From four fifths it throws diamonds round you and leaps from one to the next.** The one it is making for shines. Break that one first, and it has nothing to land on.
 - **At half its health its young come off its back**, and it waltzes across the crater, one claw planted at a time. Jump the tail, or hit the planted claw.
 
-Bane of Arthropods works on it, on the Selenmoth and on the Wreckhermit, and Smite on the fossil, wherever you hit them. It drops the Lodestar Sting (no use yet).
+Bane of Arthropods works on it and on the Wreckhermit, and Smite on the fossil, wherever you hit them. It drops the Lodestar Sting (no use yet).
 
 ## The bag
 `bag/` holds bosses and moves that have been taken out for now, with their code, pictures and notes: see `bag/README.md`. Nothing in there is part of the mod.

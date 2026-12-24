@@ -1125,7 +1125,7 @@ public class Driftback extends Quarry {
                 boss.shake(true);
                 cry(SoundEvents.RAVAGER_ROAR, 6F, 0.4F);
                 for (LivingEntity e : boss.challengers()) if (e.onGround() && e.position().subtract(boss.middle()).horizontalDistance() < ARENA + 2) {
-                    boss.strike(e, 4, new Vec3(0, 1.25, 0));
+                    if (!boss.strike(e, 4, new Vec3(0, 1.25, 0))) Harm.shove(e, new Vec3(0, 1.25, 0));               // up you go, whatever else has just hit you
                     e.fallDistance = -10;
                 }
                 for (int i = 0; i < 24; i++) boss.burst(ParticleTypes.CLOUD, boss.middle().add(new Vec3(13, -1.2, 0).yRot(i * 0.262F)), 6, 0.8, 0.2);

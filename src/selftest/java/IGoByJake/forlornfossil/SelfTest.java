@@ -84,7 +84,6 @@ public final class SelfTest {
                 all.put("rat", RatKingTest::steps);
                 all.put("fossil", FossilTest::steps);
                 all.put("mole", MarsTest::mole);
-                all.put("selenmoth", SkyTest::selenmoth);
                 all.put("radamander", VenusTest::radamander);
                 all.put("rams", MercuryTest::rams);
                 all.put("driftback", EarthTest::driftback);
@@ -159,7 +158,6 @@ public final class SelfTest {
             var all = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             for (var e : all.entrySet()) if (e.getKey().location().getNamespace().equals(ForlornFossil.MODID))
                 check("somewhere for " + e.getKey().location().getPath(), e.getValue().biomes().size() > 0, e.getValue().biomes().stream().map(b -> b.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList().toString());
-            placed("moon", "lamp_garden", 1400, IGoByJake.forlornfossil.moon.Selenmoth.class);
             placed("mars", "sunken_shrine", 1400, IGoByJake.forlornfossil.mars.DireMole.class);
             placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Radamander.class);
             placed("mercury", "lode_yard", 1000, IGoByJake.forlornfossil.mercury.Ram.class);

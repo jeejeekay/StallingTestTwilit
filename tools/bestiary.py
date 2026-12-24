@@ -26,7 +26,6 @@ def things():
     # ---- small fry
     q = r.part('crablet'); q.box(-5, -7, -4, 10, 5, 8, 'chitin').box(-3, -9, -4, 2, 3, 2, 'dark').box(1, -9, -4, 2, 3, 2, 'dark').box(-8, -6, -8, 4, 4, 5, 'chitin').box(4, -6, -8, 4, 4, 5, 'chitin'); r.part('crablet_limb').box(-.5, -.5, -5, 1, 1, 6, 'chitin')
     for n in ('crablet', 'crablet_limb'): next(k for k in r.kids if k.name == n).old = True
-    r.part('mothling').box(-2, -2, -5, 4, 4, 10, 'chalk').box(-2, -2, -7, 4, 3, 2, 'moonlit'); r.part('mothling_limb').box(-4, -.5, -9, 9, 1, 9, 'dustwing')
     r.part('newt').box(-3, -5, -10, 6, 4, 18, 'slime').box(-1, -6, -6, 2, 1, 12, 'toxic').box(-1.5, -4, 8, 3, 3, 9, 'slime'); r.part('newt_limb').box(-1, -1, -5, 2, 2, 5, 'slime')
     return m
 
@@ -34,42 +33,6 @@ def things():
 def wing(q, s, back, long, mat, style=None, y=0):
     """A flat piece of wing: from its bone to its trailing edge (the way it trails is +x on the left wing, -x on the right)."""
     q.box(0 if s > 0 else -back, y, -long, back, 1, long, mat, style)
-
-
-def disc(q, name, at, rad, thick, mat, turn=(0, 0, 0)):
-    """A round thing lying flat (its face up and down): two squares over each other make eight corners."""
-    k = rad*.924; p = q.part(name, at, turn); p.box(-k, -thick/2, -k*.42, 2*k, thick, k*.84, mat); p.box(-k*.42, -thick/2, -k, k*.84, thick, 2*k, mat); p.box(-k*.72, -thick/2 + .15, -k*.72, k*1.44, thick - .3, k*1.44, mat)
-
-
-def selenmoth():
-    """The night with the moon in it. She hangs upright: a body in white down, a head no bigger than it need be under two horns
-    that close like a new moon round the full one; four wings of night sky, a moon on each; and four long tails that trail."""
-    m = Model('selenmoth', (512, 512)); r = m.root; D, N, L, M = 'chalk', 'night', 'lune', 'maria'
-    q = r.part('thorax'); q.box(-8, -8, -11, 16, 15, 22, D).part('tx_t', (0, 0, -1), (0, 0, 45)).box(-7.4, -7.4, -9, 15, 15, 18, D)
-    q.part('tx_b', (0, -8, 0), (-6, 0, 0)).box(-5, -2, -9, 10, 4, 19, N, 'stars')                                       # a dark saddle on her back
-    q = r.part('ruff')
-    for i in range(6): q.part(f'rf{i}', rot=(0, 0, 60*i)).part(f'rg{i}', (0, -6, 1), (-34, 0, 0)).box(-5, -3, -8, 10, 6, 11, D)
-    q = r.part('head'); q.box(-6, -6, -5, 12, 11, 10, D).box(-4.5, -4, -6.5, 9, 9, 4, N).box(-2, 2, -9, 4, 5, 4, L)
-    for s, n in SIDES: q.part(f'hd_{n}', (s*3.4, -.8, -6), (0, s*-30, s*-26)).box(-2.6, -1.4, -1.6, 5.2, 3, 3, 'moonlit')
-    for s, n in SIDES:                                                                                                  # a horn is a comb: a quill, and barbs along both sides
-        q = r.part(f'horn_a_{n}'); q.box(-1.5, -1.5, -19, 3, 3, 20, L).box(-4, -.5, -18, 8, 1, 15, L, 'bands')
-        q = r.part(f'horn_b_{n}'); q.box(-1.5, -1.5, -18.5, 3, 3, 20, L).box(-6, -.5, -18, 12, 1, 17, L, 'bands')
-        q = r.part(f'horn_c_{n}'); q.box(-1, -1, -14, 2, 2, 15, L).box(-4, -.5, -10, 8, 1, 10, L, 'bands')
-    q = r.part('brow'); q.box(-5.5, -5.5, -5.5, 11, 11, 11, M); q.box(-7.5, -3.8, -3.8, 15, 7.6, 7.6, M); q.box(-3.8, -7.5, -3.8, 7.6, 15, 7.6, M); q.box(-3.8, -3.8, -7.5, 7.6, 7.6, 15, M)
-    q = r.part('ring'); q.box(-6.5, -6, -8, 13, 12, 9, D).box(-7, -6.6, -3, 14, 13.2, 3, N).box(-1.5, -7.4, -6.5, 3, 2, 3, M)
-    q = r.part('ring_tip'); q.box(-5, -5, -8, 10, 10, 9, N, 'stars').box(-3.5, -3.5, -13, 7, 7, 6, D)
-    r.part('leg').box(-1.5, -1.5, -12, 3, 3, 13, N); r.part('tarsus').box(-1, -1, -7, 2, 2, 8, L); r.part('arm').box(-1.4, -1.4, -10, 2.8, 2.8, 11, N)
-    def sail(q, s, x, z, w, d, style='stars', mat=N): q.box(x if s > 0 else -x - w, -.5, -z - d, w, 1, d, mat, style)
-    for s, n in SIDES:
-        q = r.part(f'fore_arm_{n}'); q.box(-2.5, -2.5, -24, 5, 5, 26, L); sail(q, s, 0, 0, 27, 24)
-        q = r.part(f'fore_mid_{n}'); q.box(-2.2, -2.2, -37, 4.4, 4.4, 38, L); sail(q, s, 0, 0, 38, 37); sail(q, s, 38, 8, 5, 21, None, L); disc(q, f'fm_{n}', (s*18, 0, -14.5), 12.5, 3.6, M)
-        q = r.part(f'fore_tip_{n}'); q.box(-1.8, -1.8, -34, 3.6, 3.6, 35, L); sail(q, s, 0, 0, 36, 12); sail(q, s, 0, 12, 27, 10); sail(q, s, 0, 22, 17, 9); sail(q, s, -3, 31, 11, 8); q.part(f'ft_{n}', (s*-2, 0, -36), (0, s*-34, 0)).box(-2 if s > 0 else -6, -.6, -10, 8, 1.2, 11, L)
-        q = r.part(f'hind_a_{n}'); q.box(-1.8, -1.8, -27, 3.6, 3.6, 28, L); sail(q, s, -14, 0, 36, 27); sail(q, s, -19, 6, 5, 16, None, L)
-        c = q.part(f'ha_{n}', (s*4, 0, -16.5), (0, s*20, 0))                                                            # a sickle: five short lengths round a dark middle
-        for i in range(5): a = math.radians(-76 + 38*i); c.part(f'hc_{n}{i}', (s*math.cos(a)*7, 0, math.sin(a)*7), (0, s*-math.degrees(a), 0)).box(-(1.4 + 1.5*math.cos(a*.9)), -1.4, -2.9, 2*(1.4 + 1.5*math.cos(a*.9)), 2.8, 5.8, M)
-        q = r.part(f'hind_b_{n}'); q.box(-1.4, -1.4, -19, 2.8, 2.8, 20, L); sail(q, s, -13, 0, 29, 9); sail(q, s, -8, 9, 19, 10)
-    r.part('ribbon').box(-3, -.5, -13, 6, 1, 14, L); q = r.part('ribbon_tip'); q.box(-4, -.5, -7, 8, 1, 8, L).box(-5.5, -.5, -16, 11, 1, 9, N, 'stars'); disc(q, 'rt', (0, 0, -11.5), 3.4, 2, M)
-    return m
 
 
 HANDS = 'C'         # which of the mock-ups below it wears
@@ -269,7 +232,7 @@ def wreckhermit():
     return m
 
 
-ALL = {things: 'ThingsGeometry', selenmoth: 'SelenmothGeometry', dire_mole: 'DireMoleGeometry', radamander: 'RadamanderGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry'}
+ALL = {things: 'ThingsGeometry', dire_mole: 'DireMoleGeometry', radamander: 'RadamanderGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry'}
 SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture

@@ -24,9 +24,6 @@ def air(sky, fog, water, deep, leaf, dust, much, sound=None, t=0.5, rain=False):
             **({'ambient_sound': f'minecraft:{sound}'} if sound else {'mood_sound': {'sound': 'minecraft:ambient.cave', 'tick_delay': 6000, 'block_search_extent': 8, 'offset': 2.0}})}, 'spawners': {}, 'spawn_costs': {}, 'carvers': {}, 'features': []}
 def lies(where, depth, biomes, spacing, salt, tunnel=False): return dict(where=where, depth=depth, biomes=biomes, tunnel=tunnel, spacing=spacing, separation=max(4, spacing * 2 // 5), salt=salt)
 BESTIARY = {
-    'selenmoth': ('Selenmoth', ('moonlit_antenna', 'Moonlit Antenna', 'Five motes of moonlight find whoever you look at'), [(f'{M}:moth_lamp', (3, 6)), ('minecraft:white_wool', (8, 16)), ('minecraft:amethyst_shard', (8, 16))],
-        'garden', 'lamp_garden', 'Lamp Garden', 'There is a lamp at the top of that stair. Light it', air(0x05050C, 0x0B0C1C, 0x4B4E86, 0x0C0B18, 0x8A8AB0, 'white_ash', 0.006, None, 0.0),
-        lies('ground', 0, ['?ad_astra:lunar_wastelands'], 28, 118273645), ('Like a Moth', 'Put out the light under the Selenmoth, and then the Selenmoth')),
     'dire_mole': ('Dire Mole', ('star_nose', 'Star Nose', 'The scent of everything alive nearby, and it slows them'), [('minecraft:red_candle', (2, 4)), ('minecraft:rooted_dirt', (16, 32)), ('minecraft:amethyst_shard', (6, 12))],
         'shrine', 'sunken_shrine', 'Sunken Shrine', 'It knows you by your footsteps', air(0x1C1214, 0x1A1012, 0x4A2A30, 0x100A0C, 0x5A4038, 'ash', 0.004, 'ambient.crimson_forest.loop', 0.6),
         lies('buried', 46, ['?alexscaves:forlorn_hollows', '?ad_astra:martian_wastelands'], 32, 275190438), ('Follow Your Nose', 'Bring down the Dire Mole')),
@@ -46,7 +43,7 @@ BESTIARY = {
 READY = [b for b in BESTIARY if os.path.exists(f'{A}/textures/entity/{b}.png')]
 
 # ------------------------------------------------------------------ blocks: name, English, shape, tool
-OTHERS = {'bone_gate': 'Bone Gate', 'rat_hoard': "Rat's Hoard", 'moth_lamp': 'Moth Lamp'}
+OTHERS = {'bone_gate': 'Bone Gate', 'rat_hoard': "Rat's Hoard"}
 ALL = OTHERS
 # a nest of straw and sculk with things stuck in it
 def fit(a, b, tex):
@@ -66,20 +63,6 @@ for n in ('rat_hoard', 'rat_hoard_echo'):
 put(f'{A}/blockstates/rat_hoard.json', {'variants': {'echo=false': {'model': T('rat_hoard')}, 'echo=true': {'model': T('rat_hoard_echo')}}})
 # a lamp: a globe in a little frame; a bell: a standing stone with a hollow in it
 def tilt(a, b, tex, o, axis, angle): return {'from': a, 'to': b, 'rotation': {'origin': o, 'axis': axis, 'angle': angle}, 'faces': fit(a, b, tex)}
-for n in ('moth_lamp', 'moth_lamp_lit'):
-    rock = 'ad_astra:block/moon_stone'
-    claw = lambda x, z, ax, s: [tilt([x - 2, -1, z - 2], [x + 2, 12, z + 2], '#all', [x, 0, z], ax, 22.5*s), ]
-    put(f'{A}/models/block/{n}.json', {'parent': 'block/block', 'ambientocclusion': False, 'textures': {'particle': rock, 'all': rock, 'glass': T(n), 'gem': 'minecraft:block/amethyst_block'}, 'elements': [
-        lump([1, 0, 1], [15, 3, 15]), lump([-1, 0, 3], [17, 2, 13], 22.5), lump([4, 3, 4], [12, 6, 12], 45),
-        # the light: a rough crystal, three blocks set askew
-        lump([2, 7, 2], [14, 25, 14], 0, '#glass'), lump([3, 5, 3], [13, 28, 13], 45, '#glass'), lump([5, 28, 5], [11, 32, 11], 22.5, '#glass'),
-        # four claws of rock hold it, each of a different height, bent in again at the top
-        tilt([-2, 2, 6], [2, 17, 10], '#all', [0, 2, 8], 'z', 22.5), tilt([-5.5, 15, 6.5], [-2.5, 27, 9.5], '#all', [-4, 15, 8], 'z', -22.5),
-        tilt([14, 2, 6], [18, 15, 10], '#all', [16, 2, 8], 'z', -22.5), tilt([18.5, 13, 6.5], [21.5, 22, 9.5], '#all', [20, 13, 8], 'z', 22.5),
-        tilt([6, 2, -2], [10, 14, 2], '#all', [8, 2, 0], 'x', -22.5), tilt([6.5, 12, -6], [9.5, 24, -3], '#all', [8, 12, -4.5], 'x', 22.5),
-        tilt([6, 2, 14], [10, 18, 18], '#all', [8, 2, 16], 'x', 22.5), tilt([6.5, 16, 19.5], [9.5, 25, 22.5], '#all', [8, 16, 21], 'x', -22.5),
-        lump([12, 3, 11], [16, 9, 15], 22.5, '#gem'), lump([0, 3, 1], [3, 8, 4], -22.5, '#gem')]})
-put(f'{A}/blockstates/moth_lamp.json', {'variants': {'lit=false': {'model': T('moth_lamp')}, 'lit=true': {'model': T('moth_lamp_lit')}}})
 put(f'{A}/models/block/bone_gate.json', {'parent': 'block/cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': T('bone_gate')}})
 put(f'{A}/models/block/bone_gate_open.json', {'parent': 'block/block', 'render_type': 'minecraft:cutout', 'textures': {'particle': T('bone_gate'), 'all': T('bone_gate')},
     'elements': [el([x, 14, 6], [x + 3, 16, 9], {d: f('#all', [1, 0, 4, 2]) for d in ('north', 'south', 'east', 'west', 'down')}) for x in (1, 6, 11)]})
@@ -122,7 +105,6 @@ loot('sculk_rat', drop('minecraft:sculk_vein', (0, 1), more))
 
 # ------------------------------------------------------------------ recipes
 def shaped(name, rows, key, n=1): put(f'{D}/recipes/{name}.json', {'type': 'minecraft:crafting_shaped', 'pattern': rows, 'key': {k: ({'tag': v[1:]} if v[0] == '#' else {'item': v}) for k, v in key.items()}, 'result': {'item': f'{M}:{name}', 'count': n}})
-shaped('moth_lamp', ['QQQ', 'GTG', 'QQQ'], {'Q': 'minecraft:quartz', 'G': '#forge:glass/colorless', 'T': 'minecraft:torch'}, 2)
 
 # ------------------------------------------------------------------ tags ('?' = only if that mod is there)
 def tag(p, v): put(f'{R}/data/{p}.json', {'replace': False, 'values': [{'id': x[1:], 'required': False} if x[0] == '?' else x for x in v]})

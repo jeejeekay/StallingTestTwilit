@@ -29,7 +29,6 @@ import javax.annotation.Nullable;
 public class Critter extends Monster {
     public enum Kind {
         CRABLET("crablet", 0.7F, 0.5F, 8, 3, 0.30, false, 6, 0xD9572E, SoundEvents.TURTLE_EGG_CRACK),
-        MOTHLING("mothling", 0.6F, 0.6F, 6, 2, 0.34, true, 2, 0xDDE4FF, SoundEvents.PHANTOM_HURT),
         NEWT("newt", 0.8F, 0.45F, 7, 0, 0.3, false, 4, 0x9CFF3A, SoundEvents.SLIME_SQUISH_SMALL);
 
         public final String piece;
@@ -136,7 +135,7 @@ public class Critter extends Monster {
 
     @Override
     public net.minecraft.world.entity.MobType getMobType() {
-        return kind() == Kind.CRABLET || kind() == Kind.MOTHLING ? net.minecraft.world.entity.MobType.ARTHROPOD : super.getMobType();
+        return kind() == Kind.CRABLET ? net.minecraft.world.entity.MobType.ARTHROPOD : super.getMobType();
     }
 
     @Override

@@ -166,7 +166,7 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
 
     /** Lit by the open air over it, never quite dark. */
     protected static int light(Entity e) {
-        BlockPos p = e.blockPosition().above(2);
+        BlockPos p = e instanceof IGoByJake.forlornfossil.earth.Driftback ? BlockPos.containing(e.getLightProbePosition(1)) : e.blockPosition().above(2);
         return LightTexture.pack(Math.max(6, e.level().getBrightness(LightLayer.BLOCK, p)), e.level().getBrightness(LightLayer.SKY, p));
     }
 }
