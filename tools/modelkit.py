@@ -115,11 +115,17 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'guano':    ['#2a2018', '#44352a', '#625040', '#837059', '#a59175', '#c5b394', '#e2d5b8'],   # crusted droppings
     'nose':     ['#6a1c34', '#9c3048', '#cc4e62', '#ee7c84', '#ffa8a4', '#ffcfc6', '#fff0ea'],
     'moonlitrock': ['#1f1412', '#38221d', '#57362c', '#7a4f3f', '#9c6c55', '#bd8d72', '#ddb69a'],
+    'pearl':    ['#6b6580', '#8f8aa6', '#b0adc6', '#cccbde', '#e2e2ee', '#f2f3f9', '#ffffff'],   # all but white: the game gives it its colours
+    'lunar':    ['#50505e', '#74747f', '#9696a2', '#b7b7c2', '#d4d4dc', '#eaeaf0', '#ffffff'],   # the face of the moon, without a colour: the game says whether it is day or night on it
+    'blade':    ['#0b0a12', '#15131f', '#221f30', '#343046', '#4d4862', '#726c88', '#a9a3bb'],
+    'clear':    ['#5b6b96', '#7d90bb', '#a3b5d8', '#c4d2ea', '#dde7f6', '#f0f6fd', '#ffffff'],
+    'gullet':   ['#2a0c1c', '#4e1830', '#7c2a48', '#ac4664', '#d26e84', '#eaa0a8', '#fbd8d6'],
+    'spot':     ['#a9b8d8', '#c8d4ec', '#e2eafa', '#f2f6ff', '#fbfdff', '#ffffff', '#ffffff'],
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
-EMISSIVE = {'maria', 'evileye', 'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber', 'sard'}
-SHINE = {'maria': .42, 'diamond': .4, 'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
+EMISSIVE = {'pearl', 'spot', 'maria', 'evileye', 'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber', 'sard'}
+SHINE = {'pearl': .55, 'maria': .42, 'diamond': .4, 'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
 
 
 class Part:
@@ -362,6 +368,17 @@ def paint_old(w, h, mat, face, seed):
 
 
 def paint_face(w, h, mat, style, face, seed, cracks):
+    if mat in ('pearl', 'blade', 'clear', 'gullet', 'lunar'):                 # smooth: light runs down it from above, one long wet streak along the back
+        rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w].astype(float); up = face in ('top', 'bottom')
+        t = np.full((h, w), 3.1) + (1.0 if face == 'top' else -1.1 if face == 'bottom' else .7 - 1.7 * y / max(1, h - 1)) + (smooth_noise(rng, w, h, 9) - .5) * .9
+        if face == 'top' and mat == 'pearl' and w > 8: t += 1.5 * np.exp(-((x - w * .36) / max(1.5, w * .1)) ** 2)
+        if mat == 'blade' and w * h > 60: t += np.where(((y if up else x) + smooth_noise(rng, w, h, 8) * 4) % 7 < 1, -.7, 0)
+        if mat == 'lunar':                                          # seas, and a crater or two with a lit far rim
+            t += np.where(smooth_noise(rng, w, h, 7) > .58, -1.3, .35)
+            for _ in range(max(0, w * h // 130)):
+                cx, cy, r = rng.random() * w, rng.random() * h, 1.3 + rng.random() * 1.5; d = np.hypot(x + .5 - cx, y + .5 - cy); t[d < r] -= 1.0; t[(d >= r) & (d < r + .9) & (y > cy)] += .9
+        t[np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) == 0] -= .45
+        return t
     """Between noisy and flat: every face has a broad light and shadow on it, soft patches, and the marks its material is
     known by, drawn as shapes. No pixel is speckled on its own. Tones may lie between two colours of a ramp (shade)."""
     if mat in ('oldred', 'shieldsteel', 'flesh', 'greystone'): return paint_old(w, h, mat, face, seed)

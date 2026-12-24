@@ -1,5 +1,5 @@
 # Builds the jar and tests it, but only when asked: put [build] in the commit message, or press "Run workflow" on the
-# Actions page. Every other push is just saved, so nobody waits for small changes. Add [only cratersting] to test and
+# Actions page. Every other push is just saved, so nobody waits for small changes. Add [only moonshear] to test and
 # photograph just that boss (the others are skipped). [compile] only builds the jar, which takes about two minutes.
 #   1. Build        compiles the mod and makes the jar
 #   2. Self-test    a real dedicated server: every boss, move by move, and its arena

@@ -101,7 +101,7 @@ def later_art():
     # trophies and the bottle: a piece of the boss itself, seen small
     import bestiary as B
     from modelkit import Model, Part
-    for name, model in (('radamander_gland', 'radamander'), ('twin_poles', 'ferrox_azur'), ('tide_shell', 'driftback'), ('deck_gun', 'wreckhermit')):
+    for name, model in (('radamander_gland', 'radamander'), ('twin_poles', 'ferrox_azur'), ('tide_shell', 'driftback'), ('deck_gun', 'wreckhermit'), ('moon_pearl', 'moonshear'), ('crescent', 'crescent_ray')):
         piece = 'charm'; yaw, pitch, zoom, c, turn = B.CHARMS[model]
         m = getattr(B, model)(); m.pack(); tex, _ = m.paint(); keep = [p for p in m.root.kids if p.name == piece]; m.root.kids = keep; keep[0].rot = (0, turn, 0) if pitch > 60 else keep[0].rot
         k = (255, 0, 255); im = np.asarray(m.render(tex, yaw, pitch, zoom, (16, 16), center=c, bg=k)).astype(int); a = ~((im == k).all(2))
@@ -135,7 +135,6 @@ def items():
     B = {str(i): ('brass', i) for i in range(7)}; N = {c: ('mask', i) for i, c in enumerate('abcdefg')}
     G = {c: ('glow', i) for i, c in enumerate('hijklmn')}; I = {c: ('iron', i) for i, c in enumerate('pqrstuv')}; W = {c: ('wood', i) for i, c in enumerate('ABCDEFG')}
     K = {c: ('star', i) for i, c in enumerate('0123456')}; Z = {c: ('dusk', i) for i, c in enumerate('abcdefg')}; Q = {c: ('rose', i) for i, c in enumerate('hijklmn')}
-    item('lodestar_sting', ['..............6.', '.............65.', '............643.', '...........542..', '..5.......543...', '..64.....klj4...', '...53..ddkmk....', '....42dfedlj....', '.....dfgfedc3...', '.....cefedcb42..', '......cdedcb.53.', '.....24ccbb...4.', '....34.bba......', '...45...........', '..56............', '................'], {**K, **Z, **Q})
     H = {c: ('ember', i) for i, c in enumerate('HIJKLMN')}; V = {c: ('bronzed', i) for i, c in enumerate('OPQRSTU')}
     pal = {**B, **N, **G, **I, **W, **H, **V}
     item('weld_lens', ['................', '.....STTS.......', '...STRQQRTS.....', '..SRPsttsPRQ....', '..TPsIJJIsPQ....', '.SRsIKLLKIsQP...', '.TQtJLNNLJtPO...', '.TQtJLNMLJtPO...', '.SRsIKLLKIsQO...', '..RPsIJJIsPO....', '..QQPsttsPQO....', '...PQOPPOPO.....', '.....OPPOsr.....', '..........srq...', '...........rq...', '................'], pal)

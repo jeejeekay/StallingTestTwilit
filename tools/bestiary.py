@@ -4,6 +4,7 @@ A piece is modelled with its length along -z, its back toward -y and x to its le
 Few and large: a creature here is about as many boxes as a warden or a sniffer has, and its shape has to be plain from its
 outline alone. What was here before (and six more creatures) is in bag/shared/bestiary.py."""
 import math
+import numpy as np
 from modelkit import Model
 SIDES = ((1, 'l'), (-1, 'r'))
 
@@ -20,6 +21,11 @@ def things():
     r.part('mote').box(-4, -4, -4, 8, 8, 8, 'moonlit')
     r.part('earth').box(-8, -6, -8, 16, 12, 16, 'soil').part('er_turn', (1, -1, 1), (24, 38, 16)).box(-7, -7, -7, 14, 14, 14, 'soil').box(4, -9, -4, 6, 6, 7, 'mars')
     r.part('acid').box(-4, -4, -4, 8, 8, 8, 'toxic')
+    q = r.part('moonorb')
+    for i, a in enumerate(((0, 0, 0), (45, 20, 0), (20, 45, 30))): q.part(f'mo_{i}', rot=a).box(-7, -7, -7, 14, 14, 14, 'moonlit' if i else 'spot')
+    q = r.part('slice')                                          # a crescent of light, lying flat, its back to the way it flies
+    for i in range(-4, 5): a = i * 13; q.part(f'sl_{i + 4}', (math.sin(math.radians(a)) * 52, 0, 40 - math.cos(math.radians(a)) * 52), (0, -a, 0)).box(-6.5, -1, -(5 - abs(i)) * .9, 13, 2, max(2, (5 - abs(i)) * 1.8), 'spot')
+    r.part('crystal').box(-3, -3, -9, 6, 6, 18, 'star').part('ct_b', (2, 1, 0), (0, 14, 20)).box(-2, -2, -6, 5, 5, 11, 'geode')
     r.part('filing').box(-1.5, -1.5, -12, 3, 3, 24, 'iron')
     # ---- planted: these point up, so their height is along -z
     r.part('egg').box(-7, -6, -16, 14, 12, 16, 'eggshell').box(-5, -4, -18, 10, 8, 2, 'eggshell')
@@ -237,8 +243,57 @@ def wreckhermit():
     return m
 
 
-ALL = {things: 'ThingsGeometry', dire_mole: 'DireMoleGeometry', radamander: 'RadamanderGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry'}
+BLADES = ((15, 13, 4, ((.3, 4), (.6, 4), (.9, 4))), (15, 15, 3.6, ((.2, 5), (.5, 5), (.8, 5))), (14, 12, 3.2, ((.2, 5), (.5, 4.4), (.8, 4))), (11, 8, 2.8, ((.3, 3.6), (.7, 3))))      # long, wide, thick, teeth: how far along, how long
+def moonshear():
+    """An antlion as long as a dune worm, with something of the bobbit worm. Everything called 'pearl' is nearly white and gets its colour in the game (moon/ShearBody)."""
+    m = Model('moonshear', (512, 256)); r = m.root; P = 'pearl'
+    r.part('seg').box(-11, -9, -28, 22, 18, 30, P); r.part('seg_back').box(-7, -11, -27, 14, 4, 27, P); r.part('spot').box(-3, -2.6, -1, 6, 5.2, 2, 'spot')
+    r.part('head').box(-18, -6, -12, 36, 12, 24, P)
+    q = r.part('head_back'); q.box(-16, -9, -10, 32, 5, 20, P).part('hb_b', (0, -7, -10), (16, 0, 0)).box(-12, -1, -9, 24, 4, 11, P)
+    q = r.part('mouth'); q.box(-8, -4, -13, 16, 8, 3, 'gullet').box(-6, -2, -13.6, 12, 4, 2, 'dark')
+    for i in range(5): x = (i - 2) * 3; q.part(f'mt_{i}', (x, -3.4, -13), (24, 0, -x)).box(-1.2, 0, -1.5, 2.4, 5 - abs(i - 2) * .8, 2.4, 'ivory')
+    q = r.part('lip'); q.box(-7, 0, -8, 14, 3, 9, 'gullet')
+    for i in range(4): x = (i - 1.5) * 3; q.part(f'lt_{i}', (x, .5, -7), (-20, 0, x)).box(-1, -4, -1, 2, 5, 2, 'ivory')
+    r.part('palp_a').box(-1.6, -1.6, -9, 3.2, 3.2, 10, 'clear'); r.part('palp_b').box(-1.2, -1.2, -7, 2.4, 2.4, 8, 'clear'); r.part('palp_c').box(-.8, -.8, -4, 1.6, 1.6, 5, 'ivory')
+    r.part('feeler_a').box(-1.2, -1.2, -7, 2.4, 2.4, 8, P); r.part('feeler_b').box(-1, -1, -7, 2, 2, 8, 'clear'); r.part('feeler_c').box(-.7, -.7, -7, 1.4, 1.4, 8, 'clear')
+    for s, n in SIDES:                                         # two saws, one lies over the other
+        for j, (L, w, t, teeth) in enumerate(BLADES):
+            q = r.part(f'blade{j}_{n}'); q.box(-w / 2, -t / 2, -L, w, t, L + 1.5, 'blade')
+            for z, l in teeth: q.part(f'bt{n}{j}{int(z * 10)}', (-s * w * .42, 0, -L * z), (0, s * 66, 0)).box(-l * .16, -l * .18, -l, l * .32, l * .36, l + 1, 'ivory')
+            e = r.part(f'edge{j}_{n}'); e.box(-w / 2 if s < 0 else w / 2 - 2.4, -t / 2 - .8, -L + 1, 2.4, t + 1.6, L - 1, P)
+            if j == 0: e.box(-w * .62, -t * .66, -4, w * 1.24, t * 1.32, 8, P)
+        q = r.part(f'point_{n}'); q.box(-2.7, -1, -6, 5.4, 2, 7, 'ivory').part(f'pt_{n}', (0, 0, -5.5), (0, s * 14, 0)).box(-1.6, -.6, -6.6, 3.2, 1.2, 7.6, 'ivory')
+    q = r.part('charm'); q.box(-7, -7, -7, 14, 14, 14, P).part('ch_a', rot=(45, 20, 0)).box(-7, -7, -7, 14, 14, 14, 'spot')
+    return m
+
+
+SPANS = ((14, 13, 13, 7), (14, 11, 12, 6), (14, 9, 10, 5), (13, 6, 8, 4), (11, 4, 5, 3))      # long, chord ahead, chord behind, thick
+def crescent_ray():
+    """A phantom that has grown up: a ray as dark as the sky, with the moon's light along its edge. 'lunar' has no colour of its own; night or day comes from the game (moon/RayBody)."""
+    m = Model('crescent_ray', (512, 256)); r = m.root; L = 'lunar'
+    r.part('torso').box(-9, -8, -12, 18, 14, 26, L).box(-7, -10, -8, 14, 4, 20, L).box(-5, -11, 2, 10, 4, 12, L); r.part('belly').box(-7, 5, -10, 14, 3, 22, L)
+    q = r.part('moon')                                           # as round as boxes get
+    for a, b, c in ((36, 22, 22), (22, 36, 22), (22, 22, 36), (31, 31, 14), (31, 14, 31), (14, 31, 31), (27, 27, 27)): q.box(-a / 2, -b / 2, -c / 2, a, b, c, L)
+    r.part('head').box(-6, -5, -8, 12, 7, 9, L).box(-4.6, -6.4, -6, 9, 3, 7, L); r.part('jaw').box(-5, 0, -8, 10, 2, 8, L).box(-4, -.8, -7.4, 8, 1, 6, 'gullet')
+    r.part('eye').box(-1, -1.3, -2.4, 2, 2.6, 4.8, 'spot')
+    for s, n in SIDES:
+        q = r.part(f'lobe_{n}'); q.box(-1.6, -3, -9, 3.2, 6, 10, L).part(f'lb_{n}', (0, 0, -8.4), (0, s * 22, 0)).box(-1.2, -2.2, -8, 2.4, 4.4, 9, L)
+        for i, (l, a, c, t) in enumerate(SPANS):
+            x = 0 if s > 0 else -l
+            r.part(f'wing{i}_{n}').box(x - 1, -t / 2, -a, l + 2, t, a + c, L).box(x, -t / 2 - 1.2, -a + 1, l, t * .6 + 1, int((a + c) * .5), L)
+            r.part(f'rim{i}_{n}').box(x, -t / 2 + .4, -a - 2.4, l, max(2, t - 2), 3, 'spot')
+            q = r.part(f'stars{i}_{n}'); rng = np.random.default_rng(i * 2 + (s > 0))
+            for k in range(3 if i < 4 else 2): q.box(x + 2 + rng.random() * (l - 4), -t / 2 - 1.6, (rng.random() - .35) * (a + c) * .6, 1 + (k == 0), 1, 1 + (k == 0), 'spot')
+    r.part('tail').box(-2, -2, -14, 4, 4, 15, L)
+    q = r.part('tail_blade')
+    for i in range(-2, 3): a = i * 26; q.part(f'tb_{i + 2}', (math.sin(math.radians(a)) * 12, 0, -14 + math.cos(math.radians(a)) * 12), (0, a, 0)).box(-3.4, -.8, -(3 - abs(i)) * 1.3, 6.8, 1.6, (3 - abs(i)) * 2.6, 'spot')
+    q = r.part('charm')
+    for i in range(-3, 4): a = i * 24; q.part(f'ch_{i + 3}', (math.sin(math.radians(a)) * 9, -math.cos(math.radians(a)) * 9 + 3, 0), (0, 0, a)).box(-2.4, -(4 - abs(i)) * .9, -1.5, 5, (4 - abs(i)) * 1.8, 3, 'spot')
+    return m
+
+
+ALL = {things: 'ThingsGeometry', dire_mole: 'DireMoleGeometry', radamander: 'RadamanderGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry', moonshear: 'MoonshearGeometry', crescent_ray: 'CrescentRayGeometry'}
 SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture
-CHARMS = {'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'radamander': (35, 24, .82, (0, 0, 0), 0)}
+CHARMS = {'crescent_ray': (0, 0, .75, (0, 0, 0), 0), 'moonshear': (24, 20, .8, (0, 0, 0), 0), 'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'radamander': (35, 24, .82, (0, 0, 0), 0)}

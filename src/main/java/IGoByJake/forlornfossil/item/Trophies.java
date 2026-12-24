@@ -110,6 +110,12 @@ public final class Trophies {
             }
             Field.ring(p, p.position(), 11, 9, away ? 0xFF4A3A : 0x3484FF, 0);
         }));
+        t.put("moon_pearl", make(50, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8, p -> Shot.fire(p, Shot.Kind.MOON, eye(p), p.getLookAngle().scale(0.9), 10).big(0.7F).homes(ahead(p, 24), 3)
+                .lands((s, on) -> Field.ring(p, s.position(), 3.5, 8, 0xDDEBFF, 4))));
+        t.put("crescent", make(60, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6, p -> {
+            Vec3 at = p.position().add(0, 0.9, 0), way = flat(p).scale(0.75);
+            for (int s = -1; s <= 1; s += 2) Shot.fire(p, Shot.Kind.SLICE, at, way, 7).pierces().big(0.7F).curves(s * 0.11).lives(56);
+        }));
         t.put("tide_shell", make(200, SoundEvents.CONDUIT_ACTIVATE, 0.8, p -> {
             Field.ring(p, p.position(), 9, 18, 0x5EC8E8, 5).touches(1, e -> {
                 if (!(e instanceof LairBoss)) Harm.shove(e, e.position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(1.2).add(0, 0.5, 0));

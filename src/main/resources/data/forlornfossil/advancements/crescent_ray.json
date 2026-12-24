@@ -2,13 +2,13 @@
   "parent": "forlornfossil:root",
   "display": {
     "icon": {
-      "item": "forlornfossil:lodestar_sting"
+      "item": "forlornfossil:crescent"
     },
     "title": {
-      "translate": "advancements.forlornfossil.crater.title"
+      "translate": "advancements.forlornfossil.crescent_ray.title"
     },
     "description": {
-      "translate": "advancements.forlornfossil.crater.description"
+      "translate": "advancements.forlornfossil.crescent_ray.description"
     },
     "frame": "challenge",
     "show_toast": false,
@@ -19,7 +19,7 @@
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
         "entity": {
-          "type": "forlornfossil:cratersting"
+          "type": "forlornfossil:crescent_ray"
         }
       }
     }

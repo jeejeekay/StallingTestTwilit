@@ -5,7 +5,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** For bodies drawn as loose pieces: each is built round its own joint, with -z along the bone and -y its back. */
 public final class Pieces {
-    /** Draws one piece: its joint, the way it points, its back, how wide and how long, and how brightly it glows. */
+    /** Draws one piece: its joint, the way it points, its back, how wide and how long, and how brightly it glows. A name may end in a semicolon and a colour (a plain number) to dye it. */
     public interface Sink {
         void piece(String name, Vec3 at, Vec3 forward, Vec3 up, double wide, double along, double glow);
     }

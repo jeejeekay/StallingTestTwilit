@@ -4,10 +4,6 @@ import IGoByJake.forlornfossil.block.BoneGateBlock;
 import IGoByJake.forlornfossil.block.HoardBlock;
 import IGoByJake.forlornfossil.item.Trophies;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
-import IGoByJake.forlornfossil.cratersting.Cratersting;
-import IGoByJake.forlornfossil.cratersting.StarMite;
-import IGoByJake.forlornfossil.cratersting.StarSeed;
-import IGoByJake.forlornfossil.cratersting.StarSpike;
 import IGoByJake.forlornfossil.entity.Critter;
 import IGoByJake.forlornfossil.entity.Field;
 import IGoByJake.forlornfossil.entity.GroundSpike;
@@ -22,6 +18,8 @@ import IGoByJake.forlornfossil.fossil.HerdHornItem;
 import IGoByJake.forlornfossil.mars.DireMole;
 import IGoByJake.forlornfossil.venus.Radamander;
 import IGoByJake.forlornfossil.mercury.Ram;
+import IGoByJake.forlornfossil.moon.CrescentRay;
+import IGoByJake.forlornfossil.moon.Moonshear;
 import IGoByJake.forlornfossil.earth.Driftback;
 import IGoByJake.forlornfossil.earth.Wreckhermit;
 import IGoByJake.forlornfossil.rat.EchoToothItem;
@@ -132,20 +130,10 @@ public final class ForlornFossil {
     /** The same thing, half the size, loose in the caves of Venus. */
     public static final RegistryObject<EntityType<Radamander>> YOUNG_RADAMANDER = ENTITIES.register("young_radamander", () -> EntityType.Builder.<Radamander>of(Radamander::new, MobCategory.MONSTER).sized(1.6F, 1.0F).clientTrackingRange(8).updateInterval(1).fireImmune().build("young_radamander"));
     public static final RegistryObject<EntityType<Ram>> FERROX_AZUR = boss("ferrox_azur", Ram::new, 1.3F, 1.8F);
+    public static final RegistryObject<EntityType<Moonshear>> MOONSHEAR = boss("moonshear", Moonshear::new, 1.8F, 2.0F);
+    public static final RegistryObject<EntityType<CrescentRay>> CRESCENT_RAY = boss("crescent_ray", CrescentRay::new, 2.4F, 1.6F);
     public static final RegistryObject<EntityType<Driftback>> DRIFTBACK = boss("driftback", Driftback::new, 1.0F, 1.0F);
     public static final RegistryObject<EntityType<Wreckhermit>> WRECKHERMIT = boss("wreckhermit", Wreckhermit::new, 2.8F, 2.6F);
-
-    public static final RegistryObject<EntityType<Cratersting>> CRATERSTING = ENTITIES.register("cratersting", () ->
-            EntityType.Builder.of(Cratersting::new, MobCategory.MONSTER).sized(3.0F, 2.8F)
-                    .clientTrackingRange(10).updateInterval(1).fireImmune().build("cratersting"));
-    public static final RegistryObject<EntityType<StarSpike>> STAR_SPIKE = ENTITIES.register("star_spike", () ->
-            EntityType.Builder.<StarSpike>of(StarSpike::new, MobCategory.MISC).sized(0.9F, 1.5F)
-                    .clientTrackingRange(6).updateInterval(20).noSave().fireImmune().build("star_spike"));
-    public static final RegistryObject<EntityType<StarSeed>> STAR_SEED = ENTITIES.register("star_seed", () ->
-            EntityType.Builder.<StarSeed>of(StarSeed::new, MobCategory.MISC).sized(1.0F, 1.5F)
-                    .clientTrackingRange(8).updateInterval(1).noSave().fireImmune().build("star_seed"));
-    public static final RegistryObject<EntityType<StarMite>> STAR_MITE = ENTITIES.register("star_mite", () ->
-            EntityType.Builder.of(StarMite::new, MobCategory.MONSTER).sized(0.8F, 0.55F).clientTrackingRange(8).build("star_mite"));
 
     public static final RegistryObject<EntityType<Smeltcoil>> SMELTCOIL = ENTITIES.register("smeltcoil", () ->
             EntityType.Builder.of(Smeltcoil::new, MobCategory.MONSTER).sized(1.9F, 2.0F)
@@ -155,7 +143,6 @@ public final class ForlornFossil {
                     .clientTrackingRange(8).updateInterval(2).fireImmune().build("slag_glob"));
     public static final RegistryObject<Item> MASK_FRAGMENT = ITEMS.register("mask_fragment", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> WELD_LENS = ITEMS.register("weld_lens", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
-    public static final RegistryObject<Item> LODESTAR_STING = ITEMS.register("lodestar_sting", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
     public static final RegistryObject<Item> HERD_HORN = ITEMS.register("herd_horn", () -> new HerdHornItem(new Item.Properties().durability(160).rarity(Rarity.RARE).fireResistant()));
     /** What the later ones leave behind: each does a little of what its owner did. */
     public static final java.util.Map<String, RegistryObject<Item>> TROPHIES = new java.util.LinkedHashMap<>();
@@ -171,10 +158,10 @@ public final class ForlornFossil {
     public static final RegistryObject<Item> RADAMANDER_EGG = egg("radamander", RADAMANDER, 0x17241D, 0x9CFF3A);
     public static final RegistryObject<Item> YOUNG_RADAMANDER_EGG = egg("young_radamander", YOUNG_RADAMANDER, 0x21332A, 0xC2FF78);
     public static final RegistryObject<Item> FERROX_AZUR_EGG = egg("ferrox_azur", FERROX_AZUR, 0x6E2026, 0x1C387A);
+    public static final RegistryObject<Item> MOONSHEAR_EGG = egg("moonshear", MOONSHEAR, 0xD9D6EC, 0xE05CC8);
+    public static final RegistryObject<Item> CRESCENT_RAY_EGG = egg("crescent_ray", CRESCENT_RAY, 0x232A4E, 0xEAF2FF);
     public static final RegistryObject<Item> DRIFTBACK_EGG = egg("driftback", DRIFTBACK, 0x2D5342, 0xB2B99C);
     public static final RegistryObject<Item> WRECKHERMIT_EGG = egg("wreckhermit", WRECKHERMIT, 0x473226, 0xD06F3E);
-    public static final RegistryObject<Item> CRATERSTING_EGG = ITEMS.register("cratersting_spawn_egg", () -> new ForgeSpawnEggItem(CRATERSTING, 0x5B5A69, 0xA18FFF, new Item.Properties()));
-    public static final RegistryObject<Item> STAR_MITE_EGG = ITEMS.register("star_mite_spawn_egg", () -> new ForgeSpawnEggItem(STAR_MITE, 0x8B8A95, 0xD94C97, new Item.Properties()));
     public static final RegistryObject<Item> SMELTCOIL_EGG = ITEMS.register("smeltcoil_spawn_egg", () -> new ForgeSpawnEggItem(SMELTCOIL, 0x353035, 0xD0261C, new Item.Properties()));
     public static final RegistryObject<Item> FOSSIL_EGG = ITEMS.register("forlorn_fossil_spawn_egg", () -> new ForgeSpawnEggItem(FORLORN_FOSSIL, 0xCDBB97, 0xF79A35, new Item.Properties()));
 
@@ -211,13 +198,13 @@ public final class ForlornFossil {
         event.put(RADAMANDER.get(), Radamander.attributes().build());
         event.put(YOUNG_RADAMANDER.get(), Radamander.looseAttributes().build());
         event.put(FERROX_AZUR.get(), Ram.attributes().build());
+        event.put(MOONSHEAR.get(), Moonshear.attributes().build());
+        event.put(CRESCENT_RAY.get(), CrescentRay.attributes().build());
         event.put(DRIFTBACK.get(), Driftback.attributes().build());
         event.put(WRECKHERMIT.get(), Wreckhermit.attributes().build());
         event.put(CRITTER.get(), Critter.attributes().build());
         event.put(SCULK_RAT.get(), SculkRat.attributes().build());
         event.put(SMELTCOIL.get(), Smeltcoil.attributes().build());
-        event.put(CRATERSTING.get(), Cratersting.attributes().build());
-        event.put(STAR_MITE.get(), StarMite.attributes().build());
     }
 
     /** Cheese, anywhere near him, and it is all over. */
