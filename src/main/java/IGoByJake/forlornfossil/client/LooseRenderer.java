@@ -66,6 +66,11 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
     protected void more(T e, Vec3 origin, float partial, float age, PoseStack pose, MultiBufferSource buffers, int light) {
     }
 
+    /** How much of it can be seen, 0 to 1. Pieces with a ! in front of their name are always solid. */
+    protected float solid(T e, float partial) {
+        return 1;
+    }
+
     /** For things that are partly see-through. */
     protected RenderType look(T e, ResourceLocation texture) {
         return RenderType.entityCutoutNoCull(texture);
@@ -82,7 +87,8 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
         if (!ready(e)) return;
         Vec3 origin = e.getPosition(partial);
         float age = e.tickCount + partial;
-        List<Placed> all = new ArrayList<>(64);
+        List<Placed> all = new ArrayList<>(64), hard = new ArrayList<>();
+        float solid = solid(e, partial);
         List<Object[]> earth = new ArrayList<>();                            // and what is made of the ground itself: a name with # in front
         Map<String, List<Matrix4f>> built = new HashMap<>();                // what is made of blocks: a name with @ in front
         pieces(e, partial, age, (name, at, forward, up, wide, along, g) -> {
@@ -103,12 +109,20 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
             }
             // no two faces quite in one plane, so nothing flickers
             int dye = name.indexOf(';');                                   // and a colour it is dyed, if there is one behind its name
+            if (name.charAt(0) == '!') {
+                hard.add(put(parts.computeIfAbsent(name.substring(1, dye), root::getChild), Integer.parseInt(name.substring(dye + 1)), at.subtract(origin), forward, up, wide, along, g));
+                return;
+            }
             all.add(put(parts.computeIfAbsent(dye < 0 ? name : name.substring(0, dye), root::getChild), dye < 0 ? 0xFFFFFF : Integer.parseInt(name.substring(dye + 1)), at.subtract(origin).add(up.scale(all.size() % 5 * 0.0015)), forward, up, wide * (1 + all.size() % 6 * 0.006), along * (1 + all.size() % 7 * 0.004), g));
         });
         int overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(e instanceof LivingEntity l && l.hurtTime > 0)), lit = light(e);
+        if (!hard.isEmpty()) {
+            VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e)));
+            for (Placed p : hard) draw(p, pose, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, false, 1);
+        }
         for (boolean glowing : new boolean[]{false, true}) {
-            VertexConsumer out = buffers.getBuffer(glowing ? RenderType.eyes(glow(e)) : look(e, getTextureLocation(e)));
-            for (Placed p : all) draw(p, pose, out, lit, overlay, glowing);
+            VertexConsumer out = buffers.getBuffer(glowing ? RenderType.eyes(glow(e)) : solid < 0.995F ? RenderType.entityTranslucent(getTextureLocation(e)) : look(e, getTextureLocation(e)));
+            for (Placed p : all) draw(p, pose, out, lit, overlay, glowing, solid);
         }
         built.forEach((name, where) -> where.forEach(m -> blocks(name, m, pose, buffers, lit, OverlayTexture.NO_OVERLAY)));          // wood does not flash red
         for (Object[] b : earth) {
@@ -161,11 +175,15 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
     }
 
     protected static void draw(Placed p, PoseStack pose, VertexConsumer out, int light, int overlay, boolean glowing) {
+        draw(p, pose, out, light, overlay, glowing, 1);
+    }
+
+    private static void draw(Placed p, PoseStack pose, VertexConsumer out, int light, int overlay, boolean glowing, float solid) {
         pose.pushPose();
         pose.last().pose().mul(p.at);
         pose.last().normal().mul(p.normal);
-        float g = glowing ? p.glow : 1;
-        p.part.render(pose, out, glowing ? LightTexture.FULL_BRIGHT : light, glowing ? OverlayTexture.NO_OVERLAY : overlay, g * (p.tint >> 16 & 255) / 255F, g * (p.tint >> 8 & 255) / 255F, g * (p.tint & 255) / 255F, 1);
+        float g = glowing ? p.glow * solid : 1;
+        p.part.render(pose, out, glowing ? LightTexture.FULL_BRIGHT : light, glowing ? OverlayTexture.NO_OVERLAY : overlay, g * (p.tint >> 16 & 255) / 255F, g * (p.tint >> 8 & 255) / 255F, g * (p.tint & 255) / 255F, glowing ? 1 : solid);
         pose.popPose();
     }
 

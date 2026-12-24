@@ -296,7 +296,7 @@ def crescent_ray():
     m = Model('crescent_ray', (512, 256)); r = m.root; L = 'lunar'
     r.part('torso').box(-9, -8, -12, 18, 14, 26, L).box(-7, -10, -8, 14, 4, 20, L).box(-5, -11, 2, 10, 4, 12, L); r.part('belly').box(-7, 5, -10, 14, 3, 22, 'starry')
     r.part('head').box(-6, -5, -8, 12, 7, 9, L).box(-4.6, -6.4, -6, 9, 3, 7, L); r.part('jaw').box(-5, 0, -8, 10, 2, 8, L).box(-4, -.8, -7.4, 8, 1, 6, 'gullet')
-    r.part('eye').box(-1, -1.3, -2.4, 2, 2.6, 4.8, 'spot')
+    r.part('eye').box(-1, -1.3, -2.4, 2, 2.6, 4.8, 'spot'); r.part('dot').box(-1, -1, -1, 2, 2, 2, 'spot')
     for s, n in SIDES:
         q = r.part(f'lobe_{n}'); q.box(-1.6, -3, -9, 3.2, 6, 10, L).part(f'lb_{n}', (0, 0, -8.4), (0, s * 22, 0)).box(-1.2, -2.2, -8, 2.4, 4.4, 9, L)
         for i, (l, a, c, t) in enumerate(SPANS):

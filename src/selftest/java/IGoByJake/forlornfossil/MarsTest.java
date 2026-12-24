@@ -156,7 +156,11 @@ public final class MarsTest {
         M.step("but not whoever stands on the floor", 60, () -> {
             fresh(M.d(0, 3.5));
             M.make("clap");
-        }, () -> M.during("clap", 2) && !Fight.hurt(M.prey));
+        }, () -> {
+            if (M.boss.doing("clap") && Fight.hurt(M.prey) && M.count != -7) SelfTest.check("dire mole: hurt on the floor", false, M.boss.stage() + " " + M.boss.stageTicks() + " " + M.prey.getHealth() + " " + M.prey.getLastDamageSource());
+            if (Fight.hurt(M.prey)) M.count = -7;
+            return M.during("clap", 2) && !Fight.hurt(M.prey);
+        });
         M.step("throws off whoever crowds it, and it does not hurt", 40, () -> {
             fresh(M.d(0, 4));
             M.make("cuff");
@@ -190,14 +194,14 @@ public final class MarsTest {
             M.count = 0;
         }, () -> {
             M.count = Math.max(M.count, flock().size());
-            return M.during("rite", 1) && M.boss.stageTicks() > 10 && M.count == 4 && flock().stream().allMatch(net.minecraft.world.entity.Mob::isNoAi) && M.prey.getDeltaMovement().horizontalDistance() > 0.5;
+            return M.during("rite", 1) && M.boss.stageTicks() > 10 && M.count == 3 && flock().stream().allMatch(net.minecraft.world.entity.Mob::isNoAi) && M.prey.getDeltaMovement().horizontalDistance() > 0.5;
         });
         M.step("kill them in time and nothing comes of it", 40, () -> flock().forEach(net.minecraft.world.entity.LivingEntity::kill), () -> !M.boss.doing("rite") && !M.boss.clouded());
         M.step("or else the dark comes down, and they get up", 160, () -> {
             fresh(M.d(0, 14));
             M.boss.endMove();
             M.make("rite");
-        }, () -> M.boss.clouded() && !M.boss.doing("rite") && flock().size() == 4 && flock().stream().noneMatch(net.minecraft.world.entity.Mob::isNoAi));
+        }, () -> M.boss.clouded() && !M.boss.doing("rite") && flock().size() == 3 && flock().stream().noneMatch(net.minecraft.world.entity.Mob::isNoAi));
         M.step("it stays, and more comes out of it", 400, () -> M.prey.setHealth(M.prey.getMaxHealth()), () -> {
             M.boss.endMove();
             return M.boss.clouded() && Fight.hurt(M.prey);

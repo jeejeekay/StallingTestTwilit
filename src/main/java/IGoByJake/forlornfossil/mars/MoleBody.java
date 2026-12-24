@@ -433,6 +433,55 @@ public final class MoleBody {
                     c.both(stage == 0 ? low.add(0, 0.9 * (1 - in), 0) : low.lerp(high, q).add(0, 0, 0.9 * Math.sin(Math.PI * q)), v(-0.15, Mth.lerp(q, -0.55, 1.1), Mth.lerp(q, 0.9, 0.2)), v(0, Mth.lerp(q, -0.6, -0.2), Mth.lerp(q, -0.6, -1)));
                 }
             }
+            case "sink", "bore", "warrens" -> {                    // down after its own hands; and then those are all there is to see, out in front, and they cannot wait
+                boolean up = stage == 2;
+                double q = stage == 0 ? in : up ? out : 1;
+                c.rise = stage == 0 ? 1 + 0.22 * Gait.ease(p * 2.4) - 1.32 * Gait.ease(p * 2 - 1) : up ? Math.max(0, 0.1 * p) : -0.1;
+                c.lean = stage == 0 ? 26 * Gait.ease(p * 2 - 0.8) : 0;
+                c.nod = -10 * q;
+                c.heap = stage == 0 ? 1.2 : 1.7;
+                c.snap = 1.7;
+                if (stage == 0) c.both(v(0.35, 4.6 - 1.2 * Gait.ease(p * 2 - 0.9), 0.7 + 1.2 * Gait.ease(p * 2 - 0.9)), p > 0.5 ? v(-0.2, -0.6, 0.8) : v(-0.22, 1, 0.1), v(1, 0, 0));
+                else reaching(c, age, 1);
+            }
+            case "grab" -> {
+                if (stage == 0) {                                   // wide open, one on either side of you
+                    c.rise = -0.1 + 0.25 * in;
+                    c.heap = 1.7;
+                    reaching(c, age, 1 + 0.9 * in);
+                    c.jaw = 1;
+                } else {
+                    boolean has = side < 0;                          // somebody in them, or nobody
+                    double shut = stage == 1 ? Gait.ease(t / 3) : 1, flung = stage == 2 ? 1 : has ? Gait.ease((t - 47) / 4) : 0, chew = has && flung <= 0 ? Math.abs(Math.sin((t - 6) * Math.PI / 12)) : 0;
+                    c.rise = stage == 1 ? Mth.lerp(Gait.ease(t / 7), 0.15, has ? 1.16 : 1.3) : 1 + 0.2 * out;
+                    c.snap = flung > 0 && stage == 1 ? 2.6 : 1.9;
+                    c.heap = 1.3;
+                    c.lean = has ? Mth.lerp(flung, 12, 30) * (stage == 2 ? out : 1) - 9 * chew : 0;
+                    c.nod = has ? -14 + 26 * chew : 20 * out;
+                    c.turn = has && flung <= 0 ? 16 * Math.sin(t * 0.5) : 0;
+                    c.jaw = has ? 0.25 + 0.85 * chew : 0.6;
+                    c.sniff = 0.9;
+                    c.itch = has ? 0.35 : 0;
+                    if (stage == 1 || p < 0.4) c.both(has ? v(Mth.lerp(flung, Mth.lerp(shut, 1.6, 0.62), 1.5), Mth.lerp(flung, 2.9, 3.6), Mth.lerp(flung, 1.95, 2.9)) : v(Mth.lerp(shut, 1.6, 0.25), 3.1, 1.6), has ? v(Mth.lerp(flung, -0.75, 0.1), Mth.lerp(flung, 0.35, 0.5), Mth.lerp(flung, 0.6, 1)) : v(-0.3, 0.9, 0.3), v(0.6, 0.6, -0.4));
+                }
+            }
+            case "erupt" -> {                                      // up out of the ground with both blades first
+                double q = stage == 0 ? 0 : stage == 1 ? Gait.ease(t / 4) : 1;
+                c.rise = stage == 0 ? -0.1 + 0.12 * in : stage == 1 ? 0.02 + 1.5 * q : 1 + 0.52 * out;
+                c.snap = stage == 1 ? 2.6 : 1;
+                c.nod = 40 * (stage == 2 ? out : 1);
+                c.lean = -8 * (stage == 2 ? out : q);
+                c.heap = stage == 0 ? 1.7 : 1.3;
+                c.jaw = stage == 0 ? 0 : k;
+                if (stage < 2 || p < 0.5) c.both(v(stage == 0 ? 0.45 : 0.45 + 0.9 * q, 4.3, 0.5), v(stage == 0 ? -0.15 : 0.35 * q, 1, 0.1), v(0.5, 0, -1));
+            }
+            case "cuff" -> {                                       // both hands together, and apart: whatever was in front is a long way off
+                double q = stage == 0 ? 0 : stage == 1 ? Gait.ease(t / 3) : 1;
+                c.snap = 2.4;
+                c.lean = stage == 0 ? -6 * in : 14 * k;
+                c.jaw = 0.6 * k;
+                if (stage < 2 || p < 0.5) c.both(v(Mth.lerp(q, 0.25, 3.0), Mth.lerp(q, 1.9, 1.7), Mth.lerp(q, 1.9, 1.0)), v(Mth.lerp(q, 0, 0.75), 0.05, Mth.lerp(q, 0.8, 0.6)), v(1, 0.2, 0.2));
+            }
             case "clap" -> {                                       // up as high as it goes, arms wide, and the hands come together over your head
                 double q = stage == 0 ? 0 : stage == 1 ? Gait.ease(t / 4) : 1;
                 c.snap = stage == 1 ? 2.4 : 1.4;

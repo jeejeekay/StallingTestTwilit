@@ -108,6 +108,11 @@ public abstract class LairBoss extends PhasedBoss {
     public void draw(float partial, float age, Pieces.Sink out) {
     }
 
+    /** How much of it can be seen, 0 to 1. */
+    public float solid(float partial) {
+        return 1;
+    }
+
     /** Someone has struck something it threw. True if that did more than break it. */
     public boolean returned(IGoByJake.forlornfossil.entity.Shot shot, LivingEntity by) {
         return false;

@@ -132,6 +132,8 @@ public final class ForlornFossil {
     public static final RegistryObject<EntityType<Ram>> FERROX_AZUR = boss("ferrox_azur", Ram::new, 1.0F, 1.4F);
     public static final RegistryObject<EntityType<Moonshear>> MOONSHEAR = boss("moonshear", Moonshear::new, 1.8F, 2.0F);
     public static final RegistryObject<EntityType<CrescentRay>> CRESCENT_RAY = boss("crescent_ray", CrescentRay::new, 2.4F, 1.6F);
+    /** A reflection of that. */
+    public static final RegistryObject<EntityType<IGoByJake.forlornfossil.moon.Mirage>> MIRAGE = thing("mirage", IGoByJake.forlornfossil.moon.Mirage::new, 3.0F, 1.5F, 1);
     public static final RegistryObject<EntityType<Driftback>> DRIFTBACK = boss("driftback", Driftback::new, 1.0F, 1.0F);
     public static final RegistryObject<EntityType<Wreckhermit>> WRECKHERMIT = boss("wreckhermit", Wreckhermit::new, 2.8F, 2.6F);
 
@@ -184,6 +186,8 @@ public final class ForlornFossil {
         bus.addListener(ForlornFossil::attributes);
         bus.addListener((net.minecraftforge.event.entity.SpawnPlacementRegisterEvent e) -> e.register(YOUNG_RADAMANDER.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, why, at, random) -> net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, level, why, at, random) && !level.canSeeSky(at), net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE));
+        bus.addListener((net.minecraftforge.event.entity.SpawnPlacementRegisterEvent e) -> e.register(CRESCENT_RAY.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+                CrescentRay::mayCome, net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE));
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> ArenaCommand.register(e.getDispatcher()));
         MinecraftForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new RatTrades()));
         MinecraftForge.EVENT_BUS.addListener(ForlornFossil::placed);

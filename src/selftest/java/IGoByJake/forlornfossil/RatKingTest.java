@@ -153,7 +153,7 @@ public final class RatKingTest {
             F.make("volley");
             F.count = 0;
         }, () -> {
-            F.bait(F.d(0, 6));
+            if (!F.during("volley", 1) || F.boss.stageTicks() < 58) F.bait(F.boss.stageTicks() < 24 || !F.during("volley", 1) ? F.d(0, 6) : F.round(360.0 / 14, 5));          // out of the first one's line, into the next one's
             var all = SelfTest.level.getEntitiesOfClass(IGoByJake.forlornfossil.entity.Shot.class, F.room());
             if (F.during("volley", 1) && F.boss.stageTicks() > 40 && F.boss.stageTicks() < 58) F.count = Math.max(F.count, all.size());
             if (F.boss.stageTicks() < 58) F.prey.setHealth(F.prey.getMaxHealth());

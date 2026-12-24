@@ -1141,7 +1141,7 @@ public class Wreckhermit extends Quarry {
 
     /** Whatever they hold up against it is knocked out of the way, for a moment. */
     private boolean tears(LivingEntity e) {
-        if (!e.isUsingItem() || !guards(e, position())) return true;
+        if (!e.isUsingItem() || !(e.getUseItem().getItem() instanceof net.minecraft.world.item.ShieldItem) && !guards(e, position())) return true;
         if (e instanceof net.minecraft.world.entity.player.Player p) p.getCooldowns().addCooldown(e.getUseItem().getItem(), 50);
         e.stopUsingItem();
         level().playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.SHIELD_BREAK, getSoundSource(), 2F, 0.8F);

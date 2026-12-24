@@ -35,6 +35,11 @@ public class LairRenderer<T extends LairBoss> extends LooseRenderer<T> {
     }
 
     @Override
+    protected float solid(T e, float partial) {
+        return e.solid(partial);
+    }
+
+    @Override
     protected void pieces(T e, float partial, float age, Pieces.Sink out) {
         e.draw(partial, age, out);
     }
