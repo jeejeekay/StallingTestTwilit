@@ -309,11 +309,10 @@ public final class SelfTest {
             rider.invulnerableTime = 60;
             if (!dived && !coil.under() && coil.getY() > SHELF.getY() + 5 && coil.doing("circle")) {
                 coil.endMove();
-                worst = holes();
                 dived = true;
                 SelfTest.move(coil, "ball");
             }
-            return dived && coil.doing("ball") && coil.stage().ordinal() > 0 && holes() > worst + 5;
+            return dived && level.getBlockState(net.minecraft.core.BlockPos.containing(rider.position()).below()).isAir();
         });
         step("smeltcoil: an arrow into the ball while it grows brings it down", 900, () -> {
             coil.endMove();

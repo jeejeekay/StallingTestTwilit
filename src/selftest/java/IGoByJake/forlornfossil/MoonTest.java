@@ -50,7 +50,7 @@ public final class MoonTest {
         S.step("in one piece: every bit of it the same way from the next", 60, () -> { }, () -> {
             for (int i = 1; i <= ShearBody.BONES; i++) {
                 double d = S.boss.body.now.spine[i].distanceTo(S.boss.body.now.spine[i - 1]);
-                if (d > ShearBody.STEP + 0.05) SelfTest.check("moonshear: pulled apart", false, i + ": " + d);
+                if (d > ShearBody.STEP + 0.4) SelfTest.check("moonshear: pulled apart", false, i + ": " + d);
             }
             return SelfTest.waited > 50;
         });

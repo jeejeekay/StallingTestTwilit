@@ -59,6 +59,10 @@ public final class ShearBody {
     // what the move wants
     private Vec3 want = Vec3.ZERO, look = Vec3.ZERO, to = Vec3.ZERO;
     private double jaw, snap, lit, limp, tilt, wink;
+    /** How far it snakes from side to side, and how far it winds round its way through the air. How far on it is with either. */
+    private double wave, wind, slide;
+    /** What hangs behind when the head is thrown about: the body comes after it like the rest of a whip. */
+    private Vec3 bow = Vec3.ZERO;
     /** How high the ground stands so far from its hole, against the hole itself. */
     public java.util.function.DoubleBinaryOperator floor = (x, z) -> 0;
 
@@ -129,7 +133,8 @@ public final class ShearBody {
 
     /** The whip: how many degrees round, that long after it began. */
     public static double sweeps(double t) {
-        return Gait.ease(Mth.clamp(t / 8, 0, 1)) * 340 - 60;
+        double p = Mth.clamp(t / 9, 0, 1);
+        return (0.3 * p + 0.7 * p * p * (3 - 2 * p)) * 350 - 60;
     }
 
     /** When, coming up under someone: its points show; it is up. */
@@ -143,7 +148,7 @@ public final class ShearBody {
         double p = Mth.clamp(t / Math.max(1, n), 0, 1), in = stage == 0 ? Gait.ease(p) : stage == 1 ? 1 : 1 - Gait.ease(p);
         jaw = 0.42 + 0.08 * Math.sin(age * 0.09);
         snap = 1;
-        lit = limp = wink = 0;
+        lit = limp = wink = wave = wind = 0;
         tilt = 7 * Math.sin(age * 0.04);
         flown = -1;
         Vec3 way = norm(prey.multiply(1, 0, 1), v(0, 0, 1)), left = v(way.z, 0, -way.x);
@@ -172,36 +177,51 @@ public final class ShearBody {
                     look = u < 34 ? v(0, 30, 0.2).add(way.scale(4)) : prey.add(0, 1, 0);
                     jaw = u < 5 ? 0 : u < 34 ? 0.16 * Math.max(0, Math.sin(u * 0.9)) : u < 56 ? 1 : 0.4;
                     snap = u < 14 ? 3 : 1.2;
-                    lit = u > 32 && u < 58 ? 1 : 0;
+                    lit = u > 36 && u < 50 ? 1 : 0;
                 }
             }
-            case "snip" -> {                                       // drawn back into an S, and then the head goes there and the saws close on it
-                double q = stage == 1 ? Math.min(1, t / 4) : 0, back = stage == 0 ? in : 1 - q;
-                want = there.scale(mix(far - 3.2, -2.2, back)).add(0, mix(1.0 + rise, 3.3 + up, back), 0);
-                look = aim.add(there.scale(5)).add(0, rise + (stage == 0 ? 0.6 : 0.9), 0);
-                jaw = stage == 0 ? in : t < 4 ? 1 : -0.05;
-                wink = stage == 0 && t < 6 ? 1 : 0;
-                snap = stage == 1 ? 3.6 : stage == 0 ? 1.8 : 1.4;
-                if (stage == 2) want = there.scale(mix(1.6, far - 3.2, in)).add(0, mix(4.2, 1 + rise, in), 0);
+            case "snip" -> {                                       // a feint, then drawn back into a deep S, rattling; and then the head is simply there, and worries what it has got
+                double q = stage == 1 ? Math.min(1, t / 3.4) : 0, feint = stage == 0 ? Math.sin(Math.PI * Mth.clamp(p / 0.34, 0, 1)) : 0, coil = stage == 0 ? Gait.ease((p - 0.26) / 0.6) : 1 - q;
+                double worry = stage == 1 && t > 4 ? Math.sin(t * 2.3) : 0;
+                want = there.scale(mix(stage == 0 ? 1.8 + 2.4 * feint : far - 2.8, -3.6, coil)).add(left.scale(side * 1.9 * coil + worry * 0.7)).add(0, mix(stage == 0 ? 4.3 - 1.6 * feint : 0.95 + rise, 4.9 + up, coil), 0);
+                look = aim.add(there.scale(5)).add(left.scale(worry * 4)).add(0, rise + (stage == 0 ? 0.3 : 0.7), 0);
+                jaw = stage == 0 ? Math.min(1, coil * 1.05) - 0.13 * coil * Math.abs(Math.sin(t * 1.7)) + 0.3 * feint : t < 3.2 ? 1 : -0.05;
+                wink = stage == 0 && p > 0.3 ? 1 : 0;
+                snap = stage == 1 ? 4 : stage == 0 ? 2.4 : 1.7;
+                tilt = stage == 0 ? side * 34 * coil : worry * 70;
+                if (stage == 2) {                                  // up and back with it, the head thrown high
+                    want = there.scale(mix(1.6, far - 2.8, in)).add(0, mix(4.3, 1 + rise, in) + 2.2 * Math.sin(Math.PI * p), 0);
+                    look = want.add(there.scale(6)).add(0, 5 * Math.sin(Math.PI * p) - 0.5, 0);
+                    jaw = 0.25 * p;
+                }
             }
-            case "gate" -> {                                       // down on the floor with its jaws as wide as they go, and along it
-                double q = stage == 1 ? runs(t) : stage == 2 ? 1 : 0;
-                want = there.scale(mix(0.9, far, q)).add(0, stage == 0 ? mix(4, 1.05, in) : 1.05 + under(there.scale(far * q)), 0);
-                look = want.add(there.scale(8)).add(0, (stage == 1 ? under(there.scale(Math.min(far, far * q + 5))) - under(there.scale(far * q)) : 0) * 1.6 - 0.2, 0);
-                jaw = stage == 0 ? in : stage == 1 && t < 14 ? 1 : 0;
-                lit = stage < 2 && t < 14 || stage == 0 ? 1 : 0;
-                snap = stage == 0 ? 1.8 : 3.4;
-                tilt = 0;
-                if (stage == 2) want = there.scale(mix(1.6, far, in)).add(0, mix(4, 1.05 + rise, in), 0);
+            case "gate" -> {                                       // rears, throws itself flat with its jaws as wide as they go, scrapes back, and then comes snaking over the floor behind them
+                double q = stage == 1 ? runs(t) : stage == 2 ? 1 : 0, rears = Math.sin(Math.PI / 2 * Mth.clamp(p / 0.42, 0, 1)), slams = Mth.clamp((p - 0.45) / 0.14, 0, 1), drags = Gait.ease((p - 0.62) / 0.38);
+                want = stage == 0 ? there.scale(mix(mix(1.6, -0.8, rears), mix(3.6, 0.9, drags), slams)).add(left.scale(0.5 * Math.sin(t * 1.9) * drags)).add(0, mix(mix(4.4, 7, rears), 1.0, slams * slams), 0)
+                        : there.scale(mix(0.9, far, q)).add(0, 1.0 + under(there.scale(far * q)), 0);
+                look = want.add(there.scale(8)).add(0, stage == 0 ? mix(5 * rears, -0.2, slams) : (stage == 1 ? under(there.scale(Math.min(far, far * q + 5))) - under(there.scale(far * q)) : 0) * 1.6 - 0.2, 0);
+                jaw = stage == 0 ? Math.max(0.3, Math.min(1, p / 0.4)) : stage == 1 && t < 14 ? 1 - 0.16 * Math.abs(Math.sin(t * 1.3)) : -0.05;
+                wave = stage == 1 ? 1.5 * Math.sin(Math.PI * Mth.clamp((t + 2) / 17, 0, 1)) : stage == 0 ? 0.6 * drags : 0;
+                wink = stage == 0 && slams > 0 || stage == 1 && t < 14 ? 1 : 0;
+                snap = stage == 0 ? slams > 0 && drags <= 0 ? 4 : 2.2 : 3.4;
+                tilt = stage == 0 ? 0 : 12 * Math.sin(t * 0.9);
+                if (stage == 2) {                                  // shut, and up with it over its shoulder
+                    want = there.scale(mix(1.6, far, in)).add(0, mix(4, 1.05 + rise, in) + 2.4 * Math.sin(Math.PI * p), 0);
+                    look = want.add(there.scale(6)).add(left.scale(3 * Math.sin(p * 9))).add(0, 6 * Math.sin(Math.PI * p), 0);
+                    tilt = 40 * Math.sin(p * 9);
+                    snap = 2;
+                }
             }
-            case "fling" -> {                                      // down on the floor, and once round itself like a whip
-                double a = Math.toRadians(stage == 0 ? -60 : sweeps(stage == 1 ? t : 9)) * side, r = stage == 0 ? mix(2, 4.4, in) : 5;
-                want = way.scale(Math.cos(a) * r).add(left.scale(Math.sin(a) * r)).add(0, stage == 2 ? 1 + 3.4 * (1 - in) : mix(3.6, 1.1, stage == 0 ? in : 1), 0);
-                look = want.add(way.scale(-Math.sin(a) * side * 6)).add(left.scale(Math.cos(a) * side * 6));
-                jaw = 0;
-                snap = stage == 1 ? 3.8 : 2.6;
+            case "fling" -> {                                      // winds itself up the wrong way, high; down with it, and once round like a whip, all of it after the head; then it shakes the sand off
+                double w = Math.sin(Math.PI * p), a = Math.toRadians(stage == 0 ? -60 - 75 * w : stage == 1 ? sweeps(t) : 290 + 26 * Math.sin(p * 5) * (1 - p)) * side, r = stage == 0 ? mix(1.6, 4.8, p * p) : stage == 1 ? 5.4 : mix(2.2, 5, in);
+                want = way.scale(Math.cos(a) * r).add(left.scale(Math.sin(a) * r)).add(0, stage == 0 ? mix(4.4, 1.0, p * p * p) + 1.9 * w : stage == 1 ? 1.0 + 0.5 * Math.sin(t * 1.1) : 1 + 3.5 * (1 - in), 0);
+                double on = stage == 0 ? mix(0.3, 1, p) : stage == 1 ? 1 : in;
+                Vec3 round = way.scale(-Math.sin(a) * side).add(left.scale(Math.cos(a) * side));
+                look = want.add(round.scale(6 * on)).add(way.scale(6 * (1 - on))).add(0, stage == 2 ? 1.6 * Math.sin(p * 14) * (1 - p) : 0, 0);
+                jaw = stage == 2 ? 0.5 * Math.abs(Math.sin(p * 9)) * (1 - p) : 0;
+                snap = stage == 1 ? 4 : stage == 0 ? 2.8 : 1.8;
                 wink = stage == 0 ? 1 : 0;
-                tilt = side * 30 * in;
+                tilt = stage == 2 ? 60 * Math.sin(p * 14) * (1 - p) : side * mix(-40, 46, stage == 0 ? p : 1);
             }
             case "erupt" -> {
                 look = v(0, 30, 0.2);
@@ -214,27 +234,33 @@ public final class ShearBody {
                     want = v(0, t < SHOWS ? -6 : t < UP - 3 ? -2.9 + 0.12 * Math.sin(age * 0.8) : 5, 0);
                     jaw = t < UP - 1 ? 1 : 0;
                     snap = t < UP - 3 ? 1.6 : 3.6;
-                    lit = t >= SHOWS && t < UP ? 1 : 0;
+                    wink = t >= SHOWS && t < UP ? 1 : 0;
                 } else {
                     want = v(0, mix(4.5, 5, in), 0);
                     jaw = 0.05;
                 }
             }
             case "leap" -> {
-                if (stage == 0) {                                  // rears, and dives into its own hole
-                    double q = Mth.clamp((p - 0.4) / 0.6, 0, 1);
-                    want = there.scale(-1.4 * (1 - q) * Math.min(1, p / 0.4)).add(0, q <= 0 ? 5 : mix(5, -5, Gait.ease(q)), 0);
-                    look = want.add(there.scale(q <= 0 ? 8 : 0.5)).add(0, q <= 0 ? 2 : -8, 0);
-                    jaw = 0.1;
-                    lit = 1;
-                    snap = 2.6;
-                } else if (stage == 1) {
+                if (stage == 0) {                                  // up and back like a spring, all of it wound to one side, and then down its own hole
+                    double q = Mth.clamp((p - 0.5) / 0.5, 0, 1), back = Gait.ease(p / 0.42);
+                    want = there.scale(-2.6 * back * (1 - q)).add(left.scale(side * 1.6 * back * (1 - q))).add(0, q <= 0 ? mix(4.4, 7.2, back) + 0.15 * Math.sin(t * 2.2) : mix(7.2, -5, q * q), 0);
+                    look = want.add(there.scale(q <= 0 ? 8 : 1.5 * (1 - q))).add(0, q <= 0 ? 4 * back : -8, 0);
+                    jaw = q <= 0 ? 0.35 + 0.3 * Math.abs(Math.sin(t * 1.2)) : 0;
+                    wink = 1;
+                    snap = q <= 0 ? 2.2 : 3.6;
+                    tilt = side * 50 * q;
+                } else if (stage == 1) {                           // through the air it turns round itself, and round its own way
                     flown = t / Math.max(1, n) * (length(spot) + BONES * STEP);
                     to = spot;
                     double q = flown / length(spot);
-                    lit = q < 0.86 ? 1 : 0;
-                    jaw = q < 0.45 ? 0.1 : q < 0.86 ? 1 : 0;
-                } else want = v(0, mix(4.4, -5, in), 0);
+                    wind = 0.85 * side;
+                    tilt = side * 95;
+                    wink = q < 0.9 ? 1 : 0;
+                    jaw = q < 0.3 ? 0.05 : q < 0.86 ? Math.min(1, (q - 0.3) * 3) : -0.05;
+                } else {
+                    want = v(0, mix(4.4, -5, in) + 1.4 * Math.sin(Math.PI * p), 0);
+                    tilt = 50 * Math.sin(p * 10) * (1 - p);
+                }
             }
             case "moonfall" -> {                                   // its jaws into the ground like a shovel, and then up over its back with them, again and again
                 if (stage == 0) {
@@ -242,7 +268,7 @@ public final class ShearBody {
                     want = way.scale(mix(1.8, 3.6, Gait.ease(dig))).add(0, mix(4.5, 1.2, Gait.ease(dig)), 0);
                     look = want.add(way.scale(3)).add(0, -3.4 * dig, 0);
                     jaw = p < 0.55 ? 1 : 1 - Gait.ease((p - 0.55) / 0.45);
-                    lit = 1;
+                    wink = 1;
                     snap = 2.4;
                     tilt = 0;
                 } else {
@@ -259,7 +285,8 @@ public final class ShearBody {
                 want = way.scale(makes ? mix(1.6, 0.2, in) : 1.6 + (stage == 1 && t < 6 ? 1.6 : 0)).add(0, 3.7 + up, 0);
                 look = prey.add(0, 1.2, 0);
                 jaw = makes ? shut ? -0.05 + 0.04 * Math.sin(t * 1.9) * p : mix(0.45, 0.72, in) : stage == 1 && move.equals("orb") && t < 6 ? 0.95 : 0.35;
-                lit = makes ? 1 : 0;
+                lit = makes && t > n - 17 ? 1 : 0;                // the only thing in the fight that is worth every colour there is
+                wink = makes ? 1 : 0;
                 snap = stage == 1 && t < 6 ? 2.6 : 1.3;
                 tilt *= 0.3;
             }
@@ -308,16 +335,20 @@ public final class ShearBody {
         else if (was != null && headAt.y > -1.6) headAt = headAt.add(was.subtract(c));          // another hole: what is out of the ground stays where it is
         was = c;
         if (flown >= 0) {
-            headAt = along(to, flown);
             headV = Vec3.ZERO;
-            for (int i = 0; i <= BONES; i++) now.spine[i] = c.add(along(to, flown - i * STEP));
-            now.way = norm(headAt.subtract(along(to, flown - 0.8)), now.way);
+            slide += 0.24;
+            for (int i = 0; i <= BONES; i++) now.spine[i] = c.add(wound(flown - i * STEP, i));
+            headAt = now.spine[0].subtract(c);
+            bow = Vec3.ZERO;
+            now.way = norm(headAt.subtract(now.spine[1].subtract(c)), now.way);
         } else {
             if (headAt.y < -1.6) headAt = v(0, Math.max(-6, headAt.y), 0);
             headV = headV.scale(Mth.clamp(0.8 - 0.1 * snap, 0.35, 0.8)).add(want.subtract(headAt).scale(0.075 * snap));
             double most = 0.75 * snap + 0.2;
             if (headV.length() > most) headV = headV.normalize().scale(most);
             headAt = headAt.add(headV);
+            slide += 0.55 + 0.25 * headV.length();
+            bow = bow.lerp(headV.multiply(-3.4, -0.8, -3.4), 0.34);
             double least = under(headAt) + 0.9;                    // over the slope, not into it
             if (headAt.y > 0 && headAt.horizontalDistance() > 1.4 && headAt.y < least) headAt = v(headAt.x, mix(headAt.y, least, 0.6), headAt.z);
             Vec3 w = norm(look.subtract(headAt), v(0, 1, 0));
@@ -335,15 +366,26 @@ public final class ShearBody {
         if (fresh) before.between(now, now, 0);
     }
 
+    /** The way through the air, and the turns it winds round that. */
+    private Vec3 wound(double far, int i) {
+        Vec3 at = along(to, far);
+        double much = wind * Math.sin(Math.PI * Mth.clamp(far / length(to), 0, 1));
+        if (Math.abs(much) < 0.01) return at;
+        Vec3 d = norm(along(to, far + 0.5).subtract(at), v(0, 1, 0)), u = Pieces.square(d, v(0, 1, 0.01)), l = u.cross(d);
+        double a = far * 0.42 * Math.signum(wind);
+        return at.add(u.scale(Math.cos(a) * Math.abs(much))).add(l.scale(Math.sin(a) * Math.abs(much)));
+    }
+
     /** Straight up out of the hole, over, and into the back of the head; what is not needed for that stays below. */
     private void lie(Vec3 c) {
         double far = headAt.length(), out = Mth.clamp((headAt.y - 0.3) / 1.5, 0, 1);
-        Vec3 a = v(0, Math.min(-1.2, headAt.y - 3), 0), b = v(0, mix(headAt.y - 1.5, Math.min(Mth.clamp(far * 0.42, 1, 4), headAt.y + 2), out), 0);
-        Vec3 d = headAt.subtract(now.way.scale(Mth.clamp(far * 0.42, 1, 3.6)));
+        Vec3 a = v(0, Math.min(-1.2, headAt.y - 3), 0), b = v(0, mix(headAt.y - 1.5, Math.min(Mth.clamp(far * 0.42, 1, 4), headAt.y + 2), out), 0).add(bow.multiply(0.8, 0, 0.8));
+        Vec3 d = headAt.subtract(now.way.scale(Mth.clamp(far * 0.42, 1, 3.6))).add(bow.scale(0.75)), across = norm(v(headAt.z, 0, -headAt.x), v(1, 0, 0));
         Vec3[] line = new Vec3[33];
         for (int i = 0; i <= 32; i++) {
             double r = i / 32.0, q = 1 - r;
             Vec3 at = a.scale(r * r * r).add(b.scale(3 * r * r * q)).add(d.scale(3 * r * q * q)).add(headAt.scale(q * q * q));
+            if (wave > 0.01) at = at.add(across.scale(wave * Math.sin(r * 9 + slide) * Math.sin(Math.PI * Math.min(1, r * 1.15))));
             double off = Mth.clamp((at.horizontalDistance() - 0.7) / 1.1, 0, 1);
             line[i] = off > 0 && headAt.y > 0 ? v(at.x, Math.max(at.y, mix(at.y, 0.85 + under(at), off)), at.z) : at;          // it lies on the floor, not in it
         }
@@ -393,17 +435,17 @@ public final class ShearBody {
     }
 
     /**
-     * How bright a light of it is: hardly at all while it is calm. Before anything big every colour there is runs down them from the head,
-     * beating faster and faster; before anything small they flash once.
+     * How bright a light of it is. They burn white, always; a little stronger before it does something, and dull while it lies there. Only
+     * before the little moon does every colour there is run down them from the head.
      */
     private static double lamp(Frame f, double i) {
         double l = reach(f, i), beat = 0.5 + 0.5 * Math.sin(f.beat - i * 0.55);
-        return Math.max(0.22, Math.max(l * (0.35 + 0.65 * beat * beat), f.wink));
+        return Mth.lerp(l, 0.62 + 0.38 * f.wink, 0.45 + 0.55 * beat * beat) * (1 - 0.6 * f.limp);
     }
 
     private static String light(Frame f, double i) {
-        double on = Math.max(reach(f, i), 0.55 * f.wink);
-        return hue(i * 0.11 - f.beat * 0.07, 0.3 + 0.45 * on, 0.6 + 0.4 * lamp(f, i));
+        double on = reach(f, i);
+        return hue(i * 0.11 - f.beat * 0.07, 0.75 * on, 1 - 0.35 * f.limp);
     }
 
     private static double gleam(Frame f, double i) {
