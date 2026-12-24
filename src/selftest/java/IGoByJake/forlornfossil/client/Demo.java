@@ -254,6 +254,8 @@ public final class Demo {
         act("67_sting", "sting", k(0, 0, 5), k(-10, 3.5, 3), k(0, 2.5, 0.5), 20, 6, 3);
         act("68_vault", "vault", k(0, 0, 5), k(-12, 4, 5), k(0, 2.5, 4), 16, 7, 5);
         act("69_guard", "guard", k(0, 0, 6), k(-4, 3, 9), k(0, 1.5, 1), 30, 6, 1);
+        act("69_hurl", "hurl", k(0, 0, 4), high, mid, 5, 3, 3);
+        act("69_pelt", "pelt", k(0, 0, 9), k(-8, 5, 11), k(0, 1.2, 4), 20, 9, 3);
         act("70_stars", "constellation", k(3, 0, 6), k(-9, 9, 15), k(0, 1, 2), 30, 9, 9);
         act("71_brood", "brood", k(0, 0, 8), k(-5, 3, 8), k(0, 0.8, 2), 30, 12, 3);
         shot("72_shell_off", 60, p -> {

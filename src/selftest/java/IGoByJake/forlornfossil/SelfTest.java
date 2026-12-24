@@ -479,13 +479,21 @@ public final class SelfTest {
             bait(round(5, 3.6));
             make("swipe");
         }, () -> rider.getHealth() < rider.getMaxHealth());
-        step("cratersting: a sting that finds only ground sticks", 90, () -> {
+        step("cratersting: a sting that misses breaks up the ground, and it is not stunned", 90, () -> {
             bait(round(0, 4));
             make("sting");
         }, () -> {
             if (scorpion.doing("sting")) bait(round(scorpion.stage().ordinal() == 1 && scorpion.stageTicks() % 20 >= 5 ? 60 : 0, scorpion.stageTicks() % 20 >= 5 ? 8 : 4));
-            return during("stuck", 1) && scorpion.open();
+            return during("sting", 2) && !scorpion.open() && level.getEntitiesOfClass(StarSpike.class, new AABB(CRATER).inflate(30)).size() >= 7;
         });
+        step("cratersting: hurls away whoever crowds it, and it does not hurt", 40, () -> {
+            bait(round(150, 4));
+            make("hurl");
+        }, () -> during("hurl", 1) && rider.getDeltaMovement().horizontalDistance() > 0.9 && rider.getHealth() == rider.getMaxHealth());
+        step("cratersting: pelts whoever is out of reach", 90, () -> {
+            bait(round(0, 9));
+            make("pelt");
+        }, () -> rider.getHealth() < rider.getMaxHealth());
         step("cratersting: behind its claws an arrow does nothing and a blow half", 30, () -> {
             bait(round(0, 5));
             make("guard");
@@ -578,7 +586,7 @@ public final class SelfTest {
         });
         step("cratersting: moves seen", 0, () -> { }, () -> {
             check("list of the scorpion's moves", true, String.join(" ", MOVES));
-            return MOVES.containsAll(List.of("wake", "pivot", "swipe", "maul", "sting", "stuck", "guard", "vault", "constellation", "brood", "waltz", "collapse", "rise", "shed", "death"));
+            return MOVES.containsAll(List.of("wake", "pivot", "swipe", "maul", "sting", "hurl", "pelt", "guard", "vault", "constellation", "brood", "waltz", "collapse", "rise", "shed", "death"));
         });
         step("cratersting: chooses for itself, all round the compass", 1500, () -> {
             CraterPlan.build(level, CRATER);

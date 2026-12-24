@@ -107,6 +107,12 @@ public class Cratersting extends PhasedBoss {
     }
 
     @Override
+    @Nullable
+    protected BossMove<?> makesRoom() {
+        return asleep() ? null : moves.hurl;
+    }
+
+    @Override
     protected List<BossMove<?>> createScripted() {
         return moves.all();
     }
@@ -147,7 +153,7 @@ public class Cratersting extends PhasedBoss {
             to = to.scale(1 / far);
             Vec3 across = Rig.turn(to, tickCount / 90 % 2 == 0 ? 90 : -90);
             double pace = 0.12 + 0.035 * phaseIndex();
-            wish(far > 6.5 ? to.scale(pace * 1.5).add(across.scale(pace * 0.4)) : far < 4.4 ? to.scale(-pace * 2.1).add(across.scale(pace * 0.5)) : across.scale(pace));
+            wish(far > 6.5 ? to.scale(pace * 2.4).add(across.scale(pace * 0.4)) : far < 4.4 ? to.scale(-pace * 2.1).add(across.scale(pace * 0.5)) : across.scale(pace));
             bear(e.position(), 5.5F + phaseIndex());
         }
     }
@@ -355,7 +361,7 @@ public class Cratersting extends PhasedBoss {
 
     /** The star on its back is open: everything hurts more. */
     public boolean open() {
-        return doing("stuck") || doing("collapse");
+        return doing("collapse");
     }
 
     @Override

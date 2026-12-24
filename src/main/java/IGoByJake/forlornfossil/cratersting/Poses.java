@@ -39,23 +39,6 @@ public final class Poses {
             case "swipe" -> swipe(c, stage, t, p, side);
             case "maul" -> maul(c, stage, p, aim);
             case "sting" -> sting(c, rig, stage, t, p, aim);
-            case "stuck" -> {
-                double tug = stage == ACTIVE ? Math.sin(t * 0.55) : 0;
-                if (stage != RECOVER) {
-                    c.tailPinned = aim;
-                    c.stingWorld = new Vec3(0, -1, 0);
-                }
-                c.shift = new Vec3(Math.sin(t * 0.23) * 0.25 * in, 0, (0.15 - 0.4 * tug) * in);
-                c.pitch = (-9 + 5 * tug) * in;
-                c.hump = 0.5 * in;
-                c.roll = Math.sin(t * 0.31) * 5 * in;
-                c.height = 1 - 0.18 * in;
-                c.spread = 1.08;
-                c.lead = Math.sin(t * 0.19) * 9 * in;
-                c.bloom = in;
-                c.fangs = 0.7;
-                hands(c, 2.3, 0.5 + 0.3 * tug, 2.3, new Vec3(0.3, 0.3, 1), 0.5 + 0.4 * Math.sin(age * 0.7));
-            }
             case "pivot" -> pivot(c, stage, in, side);
             case "scuttle" -> {
                 c.height = 1 - 0.22 * in;
@@ -66,6 +49,36 @@ public final class Poses {
                 hands(c, 1.35, 0.35, 2.4, new Vec3(-0.3, 0.2, 1), 0.1);
             }
             case "vault" -> vault(c, rig, stage, t, p, aim);
+            case "hurl" -> {
+                double open = stage == WINDUP ? 0 : stage == ACTIVE ? 1 : 1 - Rig.ease(p), shut = stage == WINDUP ? in : 0;
+                c.height = 1 - 0.35 * shut + 0.2 * open;
+                c.pitch = -6 * shut + 9 * open;
+                c.spread = 1 + 0.12 * open;
+                hands(c, 1.75 - 0.9 * shut + 1.7 * open, 0.1 + 0.5 * shut + 0.5 * open, 3.0 - 0.6 * shut - 1.3 * open, new Vec3(-0.28 - 0.5 * shut + 1.3 * open, 0.2, 1 - 0.8 * open), 0.9 * open);
+                c.handPull = 0.8;
+                c.handDamp = 0.2;
+                c.tail = new Vec3(0, 3.9 + 0.6 * shut - 2.4 * open, 0.2 + 0.8 * shut - 4.6 * open);
+                c.tailPull = 0.3;
+                c.snap = 2.6;
+            }
+            case "pelt" -> {                                      // the sting goes in, out, in, out, beside its own head
+                boolean down = stage == ACTIVE && (t % 6 < 2 || t % 6 >= 5);
+                c.height = 1 - 0.12 * in;
+                c.roll = down ? 5 : -2;
+                hands(c, 2.2, 0.4, 2.3, new Vec3(0.2, 0.2, 1), 0.6);
+                if (down) {
+                    c.tailWorld = aim;
+                    c.tailPull = 0.85;
+                    c.tailDamp = 0.1;
+                    c.hump = 0.4;
+                    c.snap = 2.2;
+                } else {
+                    c.tail = new Vec3(0, 4.4, -0.2);
+                    c.tailPull = 0.4;
+                    c.tailDamp = 0.4;
+                }
+                if (stage != RECOVER) c.stingWorld = new Vec3(0, -1, 0);
+            }
             case "guard" -> guard(c, stage, t, p, age);
             case "press" -> {
                 if (stage == WINDUP) {
