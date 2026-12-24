@@ -11,7 +11,7 @@ Most of a new boss is its moves. Everything round them is shared.
 6. **One line in `BESTIARY`** in `tools/make_data.py`: names, trophy, drops, biome, where it generates, advancement. Then `python3 tools/make_data.py` and `tools/make_art.py`.
 7. **Tests** with `Fight` (builds, every move ends, it can be killed, it goes home) and **pictures** with `Stage`.
 
-`earth/Wreckhermit` is a good one to copy. Something that walks on walls: `body/Cling`, as `venus/Halflife` uses it.
+`earth/Wreckhermit` is a good one to copy. Something that walks on walls: `body/Cling`, as `venus/Radamander` uses it.
 
 ```java
 private final LairMove<MyBoss> slam = new LairMove<>(this, "slam", 20, 6, 16, 12) {      // windup, active, recover, rest

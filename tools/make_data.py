@@ -30,7 +30,7 @@ BESTIARY = {
     'dire_mole': ('Dire Mole', ('star_nose', 'Star Nose', 'The scent of everything alive nearby, and it slows them'), [(f'{M}:dusk_bell', (2, 4)), ('minecraft:rooted_dirt', (16, 32)), ('minecraft:amethyst_shard', (6, 12))],
         'bells', 'bell_cave', 'Bell Cave', 'It cannot see you', air(0x1C1214, 0x1A1012, 0x4A2A30, 0x100A0C, 0x5A4038, 'ash', 0.004, 'ambient.crimson_forest.loop', 0.6),
         lies('buried', 46, ['?alexscaves:forlorn_hollows', '?ad_astra:martian_wastelands'], 32, 275190438), ('Follow Your Nose', 'Bring down the Dire Mole')),
-    'halflife': ('Radamander', ('half_life', 'Half Life', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
+    'radamander': ('Radamander', ('radamander_gland', 'Radamander Gland', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
         'pit', 'glow_pit', 'Glow Pit', 'Look up', air(0x1C2A10, 0x182410, 0x4A7A20, 0x10200A, 0x6A9A30, 'warped_spore', 0.01, 'ambient.warped_forest.loop', 0.8),
         lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring down the Radamander, however many of it there are')),
     'ferrox_azur': ('Ferrox and Azur', ('twin_poles', 'Twin Poles', 'Draws in what is near; sneak to throw it off'), [('minecraft:iron_ingot', (24, 48)), ('minecraft:redstone', (12, 24)), ('minecraft:lapis_lazuli', (12, 24))],
@@ -101,7 +101,7 @@ for i, (name, how, tip) in ITEMS.items():
 # ------------------------------------------------------------------ creatures: name, English, has an egg
 CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('Smeltcoil', 1), 'cratersting': ('Cratersting', 1), 'star_mite': ('Star Mite', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
              **{b: (BESTIARY[b][0], 1) for b in READY},
-             'radamander': ('Young Radamander', 1), 'slag_glob': ('Slag', 0), 'star_spike': ('Star Spike', 0), 'star_seed': ('Diamond', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
+             'young_radamander': ('Young Radamander', 1), 'slag_glob': ('Slag', 0), 'star_spike': ('Star Spike', 0), 'star_seed': ('Diamond', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
              'shot': ('Projectile', 0), 'field': ('Hazard', 0), 'ray': ('Beam', 0), 'prop': ('Thing', 0), 'critter': ('Small Fry', 0)}
 for i, (name, egg) in CREATURES.items():
     ENGLISH[f'entity.{M}.{i}'] = name
@@ -121,7 +121,7 @@ loot('cratersting', drop(f'{M}:lodestar_sting'), drop('minecraft:amethyst_shard'
 loot('star_mite', drop('minecraft:amethyst_shard', (0, 1), more))
 loot('rat_king', drop(f'{M}:echo_tooth'), drop(f'{M}:rat_hoard', (2, 4)), drop('minecraft:echo_shard', (4, 8)), drop('minecraft:sculk', (12, 24)), drop('minecraft:diamond', (2, 5)))
 for b in READY: loot(b, drop(f'{M}:{BESTIARY[b][1][0]}'), *[drop(i, n) for i, n in BESTIARY[b][2]], drop('minecraft:diamond', (3, 6)))
-loot('radamander', drop('minecraft:slime_ball', (1, 4), more), drop('minecraft:glow_ink_sac', (0, 1), more))
+loot('young_radamander', drop('minecraft:slime_ball', (1, 4), more), drop('minecraft:glow_ink_sac', (0, 1), more))
 loot('sculk_rat', drop('minecraft:sculk_vein', (0, 1), more))
 
 # ------------------------------------------------------------------ recipes
@@ -138,7 +138,7 @@ tag(f'{M}/tags/blocks/rat_king_cheese', ['?ad_astra:cheese_block', '?#forge:stor
 tag('minecraft/tags/blocks/mineable/pickaxe', [f'{M}:{b}' for b in ALL if b != 'rat_hoard'])
 tag('minecraft/tags/blocks/mineable/hoe', [f'{M}:rat_hoard'])
 # Ad Astra: these are at home where there is no air
-SPACE = ['critter', 'radamander', *READY, 'rat_king', 'sculk_rat', 'smeltcoil', 'cratersting', 'star_mite', 'forlorn_fossil']
+SPACE = ['critter', 'young_radamander', *READY, 'rat_king', 'sculk_rat', 'smeltcoil', 'cratersting', 'star_mite', 'forlorn_fossil']
 for t in ('can_survive_in_space', 'lives_without_oxygen', 'can_survive_extreme_cold', 'can_survive_extreme_heat'): tag(f'ad_astra/tags/entity_types/{t}', [f'{M}:{e}' for e in SPACE])
 
 # ------------------------------------------------------------------ what the Rat King sells: an item more or less is one line in rat_king_trades/moon.json
@@ -190,5 +190,5 @@ put(f'{A}/lang/en_us.json', ENGLISH)
 put(f'{R}/pack.mcmeta', {'pack': {'description': 'Forlorn Fossil', 'pack_format': 15}})
 
 # ------------------------------------------------------------------ and what lives loose
-put(f'{D}/forge/biome_modifier/loose_radamanders.json', {'type': 'forge:add_spawns', 'biomes': f'#{M}:has_loose_radamanders', 'spawners': {'type': f'{M}:radamander', 'weight': 6, 'minCount': 1, 'maxCount': 1}})
+put(f'{D}/forge/biome_modifier/loose_radamanders.json', {'type': 'forge:add_spawns', 'biomes': f'#{M}:has_loose_radamanders', 'spawners': {'type': f'{M}:young_radamander', 'weight': 6, 'minCount': 1, 'maxCount': 1}})
 tag(f'{M}/tags/worldgen/biome/has_loose_radamanders', ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens', '?ad_astra:venus_wastelands'])

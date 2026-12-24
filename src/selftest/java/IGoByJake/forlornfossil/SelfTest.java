@@ -85,7 +85,7 @@ public final class SelfTest {
                 all.put("fossil", FossilTest::steps);
                 all.put("mole", MarsTest::mole);
                 all.put("selenmoth", SkyTest::selenmoth);
-                all.put("halflife", VenusTest::halflife);
+                all.put("radamander", VenusTest::radamander);
                 all.put("rams", MercuryTest::rams);
                 all.put("driftback", EarthTest::driftback);
                 all.put("wreckhermit", EarthTest::wreckhermit);
@@ -161,7 +161,7 @@ public final class SelfTest {
                 check("somewhere for " + e.getKey().location().getPath(), e.getValue().biomes().size() > 0, e.getValue().biomes().stream().map(b -> b.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList().toString());
             placed("moon", "lamp_garden", 1400, IGoByJake.forlornfossil.moon.Selenmoth.class);
             placed("mars", "bell_cave", 1400, IGoByJake.forlornfossil.mars.DireMole.class);
-            placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Halflife.class);
+            placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Radamander.class);
             placed("mercury", "lode_yard", 1000, IGoByJake.forlornfossil.mercury.Ram.class);
         }, () -> true, 0));
     }

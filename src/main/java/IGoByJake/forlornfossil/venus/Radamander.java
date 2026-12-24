@@ -41,7 +41,7 @@ import java.util.List;
 
 
 /**
- * The Radamander (its own name for itself is not known; the first ones to dig it up called it Halflife, and so does the code):
+ * The Radamander (its own name for itself is not known; the first ones to dig it up called it Radamander, and so does the code):
  * a salamander that has lived in the wrong pool, and goes where it likes: over the floor, up the wall, across the ceiling
  * and down again on top of you.
  * <p>
@@ -50,11 +50,11 @@ import java.util.List;
  * more so: whatever goes off beside it throws it on its back. A few live loose in the caves of Venus, half the size, and
  * stay on the floor.
  */
-public class Halflife extends Paired {
-    private static final EntityDataAccessor<Boolean> HALF = SynchedEntityData.defineId(Halflife.class, EntityDataSerializers.BOOLEAN);
+public class Radamander extends Paired {
+    private static final EntityDataAccessor<Boolean> HALF = SynchedEntityData.defineId(Radamander.class, EntityDataSerializers.BOOLEAN);
     /** How it is laid against whatever it clings to, and whether that is anything but the floor. */
-    private static final EntityDataAccessor<Quaternionf> HELD = SynchedEntityData.defineId(Halflife.class, EntityDataSerializers.QUATERNION);
-    private static final EntityDataAccessor<Integer> GRIP = SynchedEntityData.defineId(Halflife.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Quaternionf> HELD = SynchedEntityData.defineId(Radamander.class, EntityDataSerializers.QUATERNION);
+    private static final EntityDataAccessor<Integer> GRIP = SynchedEntityData.defineId(Radamander.class, EntityDataSerializers.INT);
     public static final int FLOOR = 0, WALL = 1, CEILING = 2, AIR = 3;
     public static final double ARENA = 20;
     private static final double LICK = 8;
@@ -69,7 +69,7 @@ public class Halflife extends Paired {
     private double swell, swellO, melt, meltO;
     private Vec3 roam = Vec3.ZERO;
 
-    public Halflife(EntityType<? extends Halflife> type, Level level) {
+    public Radamander(EntityType<? extends Radamander> type, Level level) {
         super(type, level, 0x9CFF3A);
         barColour(BossEvent.BossBarColor.GREEN);
         body.landing = this::pad;
@@ -82,7 +82,7 @@ public class Halflife extends Paired {
 
     /** One of those that live in the caves, not the one in the pit. */
     public final boolean loose() {
-        return getType() == ForlornFossil.RADAMANDER.get();
+        return getType() == ForlornFossil.YOUNG_RADAMANDER.get();
     }
 
     public static AttributeSupplier.Builder looseAttributes() {
@@ -141,6 +141,7 @@ public class Halflife extends Paired {
         NewtBody.pose(body, air ? "leap" : switch (move) {
             case "cross", "mount" -> "leap";
             case "stunned" -> "belly";
+            case "swat" -> "tail";
             default -> move;
         }, air ? 1 : stage, t, n, asleep(), side(), tickCount + (second() ? 40 : 0));
         boolean level = grip() == FLOOR;
@@ -210,7 +211,7 @@ public class Halflife extends Paired {
 
     @Override
     protected void joined(Paired second) {
-        if (!(second instanceof Halflife h)) return;
+        if (!(second instanceof Radamander h)) return;
         h.entityData.set(HALF, true);
         h.dash(forward().yRot(1.6F).scale(0.8));
         dash(forward().yRot(-1.6F).scale(0.8));
@@ -218,8 +219,8 @@ public class Halflife extends Paired {
     }
 
     @Nullable
-    private Halflife mate() {
-        return other() instanceof Halflife h ? h : null;
+    private Radamander mate() {
+        return other() instanceof Radamander h ? h : null;
     }
 
     @Override
@@ -324,6 +325,10 @@ public class Halflife extends Paired {
 
     @Override
     protected void customServerAiStep() {
+        if (!loose() && getMaxHealth() < 100) {                     // one of the small ones out of a world from before they had a name of their own
+            discard();
+            return;
+        }
         since++;
         if (shed > 0) shed--;
         if (loose()) {                                             // its arena is wherever it is
@@ -378,7 +383,7 @@ public class Halflife extends Paired {
             if (d.length() < r + 0.4 && strike(e, damage, d.multiply(1, 0, 1).normalize().scale(0.7).add(0, 0.45, 0))) taints(e);
         }
         if (r < 4) pool(at, r * 0.6, 60);
-        for (Halflife h : mate() == null ? List.of(this) : List.of(this, mate())) if (h.touches(new net.minecraft.world.phys.AABB(at, at).inflate(r))) h.upset(r > 4 ? 0.05F : 0.02F);
+        for (Radamander h : mate() == null ? List.of(this) : List.of(this, mate())) if (h.touches(new net.minecraft.world.phys.AABB(at, at).inflate(r))) h.upset(r > 4 ? 0.05F : 0.02F);
         if (loose()) return;
         BlockPos c = BlockPos.containing(at);
         for (BlockPos p : BlockPos.betweenClosed(c.offset(-3, -2, -3), c.offset(3, 2, 3))) if (level().getBlockState(p).is(GlowPit.drum().getBlock()) && Vec3.atCenterOf(p).distanceTo(at) < r + 1) {
@@ -413,7 +418,7 @@ public class Halflife extends Paired {
         startMove(stunned);
     }
 
-    private final LairMove<Halflife> stunned = new LairMove<>(this, "stunned", 10, STUN - 30, 12, 12) {
+    private final LairMove<Radamander> stunned = new LairMove<>(this, "stunned", 10, STUN - 20, 12, 12) {
         @Override
         public void start() {
             super.start();
@@ -480,6 +485,30 @@ public class Halflife extends Paired {
     }
 
     @Override
+    @Nullable
+    protected BossMove<?> makesRoom() {
+        return peaceful() || grip() != FLOOR ? null : swat;
+    }
+
+    /** Its tail right round, quick, before it has thought about it. It hurts nobody. */
+    private final LairMove<Radamander> swat = new LairMove<>(this, "swat", 6, 8, 6, 2) {
+        @Override
+        public void start() {
+            super.start();
+            boss.side(boss.gap(prey()) > 0 ? 1 : -1);
+        }
+
+        @Override
+        public void active(int t) {
+            if (t != 2) return;
+            boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 3F, 0.5F);
+            boss.say(SoundEvents.SLIME_BLOCK_BREAK, 2F, 0.6F);
+            boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, boss.position().add(0, 0.4, 0), 50, 1.8, 0.3);
+            shove(6.5 * Math.max(0.8, size()), -1, 1.5, 0.42);
+        }
+    };
+
+    @Override
     protected float suffers(DamageSource source, float amount, @Nullable Vec3 from) {
         if (doing("wake") || doing("split")) return 0;
         if (doing("stunned")) amount *= 1.4F;
@@ -521,7 +550,7 @@ public class Halflife extends Paired {
         return inside(e == null ? prey() : ahead(e, ticks), 1);
     }
 
-    private final LairMove<Halflife> wake = new LairMove<>(this, "wake", 26, 28, 14, 10) {
+    private final LairMove<Radamander> wake = new LairMove<>(this, "wake", 26, 28, 14, 10) {
         @Override
         public void windup(int t) {
             boss.turnTo(prey(), 4);
@@ -538,7 +567,7 @@ public class Halflife extends Paired {
     };
 
     /** Gobs of it, from wherever it happens to be. The crosses say where they come down; what they hit stays wet. */
-    private final LairMove<Halflife> spit = new LairMove<>(this, "spit", 22, 40, 10, 10) {
+    private final LairMove<Radamander> spit = new LairMove<>(this, "spit", 22, 40, 10, 10) {
         @Override
         public void windup(int t) {
             if (grip() == FLOOR) boss.turnTo(prey(), 8);
@@ -568,7 +597,7 @@ public class Halflife extends Paired {
     };
 
     /** A lunge onto the cross; then another, then another. */
-    private final LairMove<Halflife> snap = new LairMove<>(this, "snap", 22, 13, 9, 10) {
+    private final LairMove<Radamander> snap = new LairMove<>(this, "snap", 22, 13, 9, 10) {
         private int more;
 
         @Override
@@ -579,7 +608,7 @@ public class Halflife extends Paired {
 
         @Override
         public void windup(int t) {
-            if (t < 6) boss.turnTo(prey(), 16);
+            if (t < 6) boss.turnTo(more % 2 == 0 ? soon(12) : prey(), 16);
             else boss.dash(boss.forward().scale(-0.07));             // draws itself back first
             if (t == 6) {
                 lane(boss.position().add(boss.forward().scale(1.4)), boss.position().add(boss.forward().scale(7 * size() + 1)), 2, 17, 1.2);
@@ -598,7 +627,7 @@ public class Halflife extends Paired {
         }
     };
 
-    private final LairMove<Halflife> tail = new LairMove<>(this, "tail", 20, 12, 12, 8) {
+    private final LairMove<Radamander> tail = new LairMove<>(this, "tail", 20, 12, 12, 8) {
         @Override
         public void start() {
             super.start();
@@ -619,7 +648,7 @@ public class Halflife extends Paired {
     };
 
     /** Straight out and back. It stings, and it leaves you glowing. */
-    private final LairMove<Halflife> tongue = new LairMove<>(this, "tongue", 22, 15, 8, 10) {
+    private final LairMove<Radamander> tongue = new LairMove<>(this, "tongue", 22, 15, 8, 10) {
         private Vec3 way = Vec3.ZERO;
 
         @Override
@@ -641,7 +670,7 @@ public class Halflife extends Paired {
     };
 
     /** Low and fast through you and on, dribbling as it goes; and where the floor ends it goes on up the wall. */
-    private final LairMove<Halflife> skitter = new LairMove<>(this, "skitter", 26, 60, 12, 10) {
+    private final LairMove<Radamander> skitter = new LairMove<>(this, "skitter", 26, 60, 12, 10) {
         private Vec3 way = Vec3.ZERO;
 
         @Override
@@ -649,7 +678,7 @@ public class Halflife extends Paired {
             if (t < 6) boss.turnTo(prey(), 14);
             else boss.turnTo(boss.position().add(way.scale(5)), 14);
             if (t != 6) return;
-            way = prey().subtract(boss.position()).multiply(1, 0, 1).normalize();
+            way = soon(18).subtract(boss.position()).multiply(1, 0, 1).normalize();
             Vec3 end = boss.position();
             for (int i = 0; i < 44 && end.add(way).subtract(boss.middle()).horizontalDistance() < GlowPit.WALL - 1; i++) end = end.add(way);
             lane(boss.position().add(way.scale(2)), end, 2.2, 20, 0.7);
@@ -676,7 +705,7 @@ public class Halflife extends Paired {
     };
 
     /** Lights up three times; each time it runs out along the ground. Jump. */
-    private final LairMove<Halflife> pulse = new LairMove<>(this, "pulse", 26, 52, 10, 12) {
+    private final LairMove<Radamander> pulse = new LairMove<>(this, "pulse", 26, 52, 10, 12) {
         @Override
         public void windup(int t) {
             if (t == 1) warn(boss.position(), 2.6, 29);
@@ -687,12 +716,12 @@ public class Halflife extends Paired {
         public void active(int t) {
             if (t % 17 != 4) return;
             boss.say(SoundEvents.CONDUIT_ATTACK_TARGET, 3F, 0.6F);
-            Field.ring(boss, boss.floor(boss.position()), 13, 26, glow, 6).touches(1, Halflife.this::taints);
+            Field.ring(boss, boss.floor(boss.position()), 13, 26, glow, 6).touches(1, Radamander.this::taints);
         }
     };
 
     /** From the ceiling: gets over you, lets go, and turns over as it falls. */
-    private final LairMove<Halflife> drop = new LairMove<>(this, "drop", 76, 13, 26, 12) {
+    private final LairMove<Radamander> drop = new LairMove<>(this, "drop", 76, 13, 26, 12) {
         private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
         private int falls = -1;
 
@@ -734,7 +763,7 @@ public class Halflife extends Paired {
             boss.lands(to);
             for (LivingEntity e : near(to.add(0, 1, 0), 2.8 * size(), -1)) if (boss.strike(e, 12, away(e, 0.8, 0.5))) taints(e);
             boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, to, 60, 1.2, 0.3);
-            Field.ring(boss, to, 8, 14, glow, 5).touches(1, Halflife.this::taints);
+            Field.ring(boss, to, 8, 14, glow, 5).touches(1, Radamander.this::taints);
             boss.say(SoundEvents.SLIME_BLOCK_BREAK, 3F, 0.4F);
             boss.shake(false);
         }
@@ -749,7 +778,7 @@ public class Halflife extends Paired {
      * Along the ceiling with its mouth open: a stream of acid comes straight down and is drawn after you across the floor,
      * no faster than a walk. Where it has been the ground stays acid for a while.
      */
-    private final LairMove<Halflife> spray = new LairMove<>(this, "spray", 26, 104, 10, 14) {
+    private final LairMove<Radamander> spray = new LairMove<>(this, "spray", 26, 104, 10, 14) {
         private Vec3 at = Vec3.ZERO;
 
         @Override
@@ -783,7 +812,7 @@ public class Halflife extends Paired {
     };
 
     /** From the floor onto the wall: gathers itself, looks where it is going, and is there. */
-    private final LairMove<Halflife> mount = new LairMove<>(this, "mount", 15, 11, 8, 4) {
+    private final LairMove<Radamander> mount = new LairMove<>(this, "mount", 15, 11, 8, 4) {
         private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
 
         @Override
@@ -821,7 +850,7 @@ public class Halflife extends Paired {
     };
 
     /** Off the wall, through you, and onto the other wall. */
-    private final LairMove<Halflife> cross = new LairMove<>(this, "cross", 30, 30, 6, 10) {
+    private final LairMove<Radamander> cross = new LairMove<>(this, "cross", 30, 30, 6, 10) {
         private Vec3 from = Vec3.ZERO, by = Vec3.ZERO, to = Vec3.ZERO;
 
         @Override
@@ -868,7 +897,7 @@ public class Halflife extends Paired {
     };
 
     /** It comes apart down the middle, and both of it run. */
-    private final LairMove<Halflife> split = new LairMove<>(this, "split", 30, 10, 10, 10) {
+    private final LairMove<Radamander> split = new LairMove<>(this, "split", 30, 10, 10, 10) {
         @Override
         public void start() {
             super.start();
@@ -891,7 +920,7 @@ public class Halflife extends Paired {
         }
     };
 
-    private final LairMove<Halflife> death = new LairMove<>(this, "death", 34, 60, 10, 0) {
+    private final LairMove<Radamander> death = new LairMove<>(this, "death", 34, 60, 10, 0) {
         @Override
         public void windup(int t) {
             if (t == 0) lets();
@@ -933,7 +962,7 @@ public class Halflife extends Paired {
         noPhysics = false;
     }
 
-    static Halflife lay(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.core.BlockPos home) {
-        return lay(ForlornFossil.HALFLIFE.get(), level, home);
+    static Radamander lay(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.core.BlockPos home) {
+        return lay(ForlornFossil.RADAMANDER.get(), level, home);
     }
 }

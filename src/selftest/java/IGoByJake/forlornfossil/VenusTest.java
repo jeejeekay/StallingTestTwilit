@@ -6,7 +6,7 @@ import IGoByJake.forlornfossil.entity.Prop;
 import IGoByJake.forlornfossil.entity.Shot;
 import IGoByJake.forlornfossil.entity.Ray;
 import IGoByJake.forlornfossil.venus.GlowPit;
-import IGoByJake.forlornfossil.venus.Halflife;
+import IGoByJake.forlornfossil.venus.Radamander;
 import net.minecraft.world.phys.Vec3;
 import IGoByJake.forlornfossil.world.Arenas;
 
@@ -14,42 +14,42 @@ import java.util.Set;
 
 /** Build-only: the bosses of Venus. */
 public final class VenusTest {
-    public static final Fight<Halflife> H = new Fight<>("halflife", Halflife.class, Arenas.PIT, 4408);
+    public static final Fight<Radamander> H = new Fight<>("radamander", Radamander.class, Arenas.PIT, 4408);
 
     private VenusTest() {
     }
 
     private static Critter young;
 
-    private static Halflife mate() {
-        return (Halflife) H.boss.other();
+    private static Radamander mate() {
+        return (Radamander) H.boss.other();
     }
 
-    static void halflife() {
+    static void radamander() {
         H.gait = () -> H.boss.body;
         H.builds("glow_pit");
         H.generates("glow_pit");
         H.step("wakes, in one piece", 140, () -> H.bait(H.d(2, 6)), () -> !H.boss.asleep() && H.boss.move() == null && H.boss.other() == null);
         H.step("it leaves the floor for the wall by itself", 900, () -> { }, () -> {
             H.bait(H.d(0, 6));
-            return H.boss.grip() == Halflife.WALL && H.boss.getY() > H.centre.getY() + 2;
+            return H.boss.grip() == Radamander.WALL && H.boss.getY() > H.centre.getY() + 2;
         });
         H.step("and the wall for the ceiling", 1600, () -> { }, () -> {
             H.bait(H.d(0, 6));
-            return H.boss.grip() == Halflife.CEILING;
+            return H.boss.grip() == Radamander.CEILING;
         });
         H.step("up there it hangs by its feet", 20, () -> { }, () -> {
             H.bait(H.d(0, 6));
             Vec3 chest = H.boss.cling.place(H.boss.body.now.chest), feet = H.boss.cling.place(H.boss.body.now.foot[0]);
-            return SelfTest.waited > 16 && (H.boss.grip() != Halflife.CEILING || chest.y < feet.y && Math.abs(feet.y - H.centre.getY() - GlowPit.ROOF) < 0.8);
+            return SelfTest.waited > 16 && (H.boss.grip() != Radamander.CEILING || chest.y < feet.y && Math.abs(feet.y - H.centre.getY() - GlowPit.ROOF) < 0.8);
         });
         H.step("lets go right over you", 260, () -> {
             H.boss.endMove();
             H.bait(H.d(0, 6));
-            if (H.boss.grip() == Halflife.CEILING) H.make("drop");
+            if (H.boss.grip() == Radamander.CEILING) H.make("drop");
         }, () -> {
-            if (H.boss.grip() == Halflife.CEILING && H.boss.move() == null) H.make("drop");
-            return Fight.hurt(H.prey) && H.boss.grip() == Halflife.FLOOR;
+            if (H.boss.grip() == Radamander.CEILING && H.boss.move() == null) H.make("drop");
+            return Fight.hurt(H.prey) && H.boss.grip() == Radamander.FLOOR;
         });
         H.step("and lands on its feet where it fell", 5, () -> { }, () -> Math.abs(H.boss.getY() - H.centre.getY()) < 1 && !H.boss.noPhysics && H.boss.distanceTo(H.prey) < 5);
         H.step("everything of its own is radioactive", 0, () -> { }, () -> H.prey.hasEffect(IGoByJake.forlornfossil.entity.Pack.effect("alexscaves:irradiated", net.minecraft.world.effect.MobEffects.WITHER)));
@@ -78,7 +78,7 @@ public final class VenusTest {
         });
         H.step("one high, one low", 900, () -> { }, () -> {
             H.bait(H.d(0, 4));
-            return (H.boss.grip() == Halflife.FLOOR) != (mate().grip() == Halflife.FLOOR);
+            return (H.boss.grip() == Radamander.FLOOR) != (mate().grip() == Radamander.FLOOR);
         });
         H.step("in the last third it sheds young ones", 500, () -> H.boss.setPhase(2), () -> {
             H.bait(H.d(0, 6));
@@ -91,20 +91,20 @@ public final class VenusTest {
             H.count = young.isAlive() ? 1 : 0;
         }, () -> H.count == 1 && young.isRemoved() && H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL));
         H.everyMove(Set.of("wake", "death", "split", "drop", "spray", "cross", "mount"), H.d(3, 7), 4200);
-        H.dies(60, 3, 26, 900, Fight.trophy("half_life"), () -> H.around(Halflife.class).isEmpty());
+        H.dies(60, 3, 26, 900, Fight.trophy("radamander_gland"), () -> H.around(Radamander.class).isEmpty());
         H.chooses(3400, 7, 8, 80);
-        H.settles(() -> !H.boss.half() && H.around(Halflife.class).size() == 1);
+        H.settles(() -> !H.boss.half() && H.around(Radamander.class).size() == 1);
         H.footing(12, 24);
         H.step("a loose one: half the size, alone, on the floor", 200, () -> {
             H.bodies().forEach(net.minecraft.world.entity.Entity::discard);
-            H.boss = ForlornFossil.RADAMANDER.get().create(SelfTest.level);
+            H.boss = ForlornFossil.YOUNG_RADAMANDER.get().create(SelfTest.level);
             Vec3 at = H.d(0, 0);
             H.boss.moveTo(at.x, at.y, at.z);
             SelfTest.level.addFreshEntity(H.boss);
             H.bait(H.d(0, 6));
         }, () -> {
             H.bait(H.d(0, 6));
-            return SelfTest.waited > 60 && !H.boss.asleep() && H.boss.half() && H.boss.other() == null && H.boss.grip() == Halflife.FLOOR && H.boss.move() != null && !H.boss.doing("wake");
+            return SelfTest.waited > 60 && !H.boss.asleep() && H.boss.half() && H.boss.other() == null && H.boss.grip() == Radamander.FLOOR && H.boss.move() != null && !H.boss.doing("wake");
         });
         H.step("and dies like any other animal", 200, () -> { }, () -> {
             if (!H.boss.isRemoved() && !H.boss.dying()) H.blow(20);

@@ -116,7 +116,7 @@ A salamander that goes where it likes: over the floor, up the wall, across the c
 - **From one third it sheds young ones** that run at you and burst. Knock one away and it bounces off and still bursts: into a drum, or into its mother.
 - Everything of its own is radioactive, and it adds up.
 
-It drops the **Half Life**. Smaller ones live loose in the caves of Venus (and in the Toxic Caves), one at a time.
+It drops the **Radamander Gland**. Smaller ones live loose in the caves of Venus (and in the Toxic Caves), one at a time.
 
 ## Ferrox and Azur
 Twin rams, built like walls, the two ends of a magnet, one life between them. The wall of their yard has blue plates all round; the spire in the middle is red.

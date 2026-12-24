@@ -6,7 +6,7 @@ import IGoByJake.forlornfossil.body.Pieces;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** How the Halflife holds itself, and where its pieces go. The same on both sides. */
+/** How the Radamander holds itself, and where its pieces go. The same on both sides. */
 public final class NewtBody {
     public static final Beast PIECES = new Beast(Gait.Build.NEWT, 4, 0.5, 1, 0.75, 0.04, 0, 0.12, 0.35, 0.52);
     /** One half of it, against the whole. */

@@ -2,13 +2,13 @@
   "parent": "forlornfossil:root",
   "display": {
     "icon": {
-      "item": "forlornfossil:half_life"
+      "item": "forlornfossil:radamander_gland"
     },
     "title": {
-      "translate": "advancements.forlornfossil.halflife.title"
+      "translate": "advancements.forlornfossil.radamander.title"
     },
     "description": {
-      "translate": "advancements.forlornfossil.halflife.description"
+      "translate": "advancements.forlornfossil.radamander.description"
     },
     "frame": "challenge",
     "show_toast": false,
@@ -19,7 +19,7 @@
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
         "entity": {
-          "type": "forlornfossil:halflife"
+          "type": "forlornfossil:radamander"
         }
       }
     }

@@ -101,7 +101,7 @@ public final class Trophies {
             e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 300, 0, false, false));
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1, false, false));
         })));
-        t.put("half_life", make(120, SoundEvents.SLIME_SQUISH, 0.7, p -> {
+        t.put("radamander_gland", make(120, SoundEvents.SLIME_SQUISH, 0.7, p -> {
             for (int i = 0; i < 2; i++) Shot.fire(p, Shot.Kind.ACID, eye(p), p.getLookAngle().yRot(i == 0 ? 0.12F : -0.12F).scale(1.1).add(0, 0.2, 0), 7).big(1.4F).lands((s, on) -> Field.pool(p, s.position(), 2.6, 120, 0x9CFF3A, 3));
         }));
         t.put("twin_poles", make(100, SoundEvents.CHAIN_BREAK, 0.6, p -> {

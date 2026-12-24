@@ -1,6 +1,6 @@
 {
   "parent": "item/generated",
   "textures": {
-    "layer0": "forlornfossil:item/half_life"
+    "layer0": "forlornfossil:item/radamander_gland"
   }
 }
