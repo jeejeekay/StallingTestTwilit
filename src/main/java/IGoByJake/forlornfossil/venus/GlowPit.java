@@ -41,7 +41,7 @@ public final class GlowPit extends Arena {
 
     private static BlockState rock(int x, int y, int z) {
         double seam = Math.abs(wave(x, y * 1.4, z, 7));
-        if (seam < 0.05) return other("alexscaves:sulfur", Blocks.VERDANT_FROGLIGHT);
+        if (seam < 0.022) return other("alexscaves:sulfur", Blocks.VERDANT_FROGLIGHT);
         return other("alexscaves:radrock", Blocks.TUFF);
     }
 
@@ -54,7 +54,7 @@ public final class GlowPit extends Arena {
             if (y == -1 && r < WALL + 1) {
                 double wet = wave(x, 5, z, 5.5);
                 if (wet > 0.42) return wet();
-                if (wet < -0.62) return other("alexscaves:sulfur", Blocks.VERDANT_FROGLIGHT);
+                if (wet < -0.8) return other("alexscaves:sulfur", Blocks.VERDANT_FROGLIGHT);
             }
             return rock(x, y, z);
         }
@@ -62,7 +62,7 @@ public final class GlowPit extends Arena {
             if (y > ROOF + 3) return null;
             // what light there is comes out of the rock: veins of ore, in the roof and round the walls, no two alike
             boolean skin = y == (int) ROOF && r < WALL || y < ROOF && r < WALL + 1.6;
-            return skin && Math.abs(wave(x * 1.3 + y, z * 0.8, z - y, 3.4)) < 0.07 && roll(x, y, z) < 62 ? other("alexscaves:radrock_uranium_ore", Blocks.VERDANT_FROGLIGHT) : rock(x, y, z);
+            return skin && Math.abs(wave(x * 1.3 + y, z * 0.8, z - y, 5.5)) < 0.045 && roll(x, y, z) < 55 ? other("alexscaves:radrock_uranium_ore", Blocks.VERDANT_FROGLIGHT) : rock(x, y, z);
         }
         if (!door) for (Vec3 d : DRUMS) if (x == (int) d.x && z == (int) d.z && y < d.y) return drum();
         if (y == 0 && r > WALL - 4 && roll(x, 1, z) < 9) return other(roll(x, 2, z) < 40 ? "alexscaves:sulfur_bud_medium" : roll(x, 2, z) < 70 ? "alexscaves:sulfur_cluster" : "alexscaves:sulfur_bud_small", Blocks.AIR);

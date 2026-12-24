@@ -45,7 +45,11 @@ private final LairMove<MyBoss> slam = new LairMove<>(this, "slam", 20, 6, 16, 12
 | `Field` | on the ground: `ring` (jump it), `pool` (don't stand in it), `column`; `.of(FIRE)` and so on says what it looks like |
 | `Mote` | a square of light in any colour: the particle to use when none of Minecraft's fits |
 | `Pack` | another mod's effect or particle, or one of Minecraft's where that mod is missing |
-| `Ray` | a line that burns, seen as particles |
+| `Ray` | a line that burns, seen as particles; white while it only shows where |
+| `Field.ripple` | the floor itself runs out in a wave: real blocks lifted. Jump it |
+| `Pieces.lifts`, pieces called `"#"` | real blocks of whatever ground is there, drawn as part of the creature |
+| `tugs(...)` | pulls players without fighting their own steps: call it on both sides, in `tick()` |
+| `Ribbon` | something long and light that trails |
 | `Prop` | a solid thing of its own in the room: struck (`broken`), used (`touched`), sprung off |
 | `Critter` | small fry; `.turned()` ones are on your side |
 | `GroundSpike` | things coming up out of the ground |
@@ -56,14 +60,18 @@ private final LairMove<MyBoss> slam = new LairMove<>(this, "slam", 20, 6, 16, 12
 3. **Take something away.**
 
 - One idea per boss. If two bosses would be beaten the same way, change one.
-- **An opening for what it does wrong**: a missed bite, a charge into a wall. And one for what the player does right.
+- **One opening, and the player makes it happen**: a shield in the right place, a lure into something hard. Not every missed blow: a boss that keeps falling over is no threat.
+- **It never lets itself be farmed**: `makesRoom()` returns a quick move that shoves and does no harm (`shove(reach, cone, flat, up)`). It comes by itself when it is crowded.
+- **Half of what it aims is for where they will be**: `ahead(ticks)`. Not `getDeltaMovement()`, which is nothing for players on the server.
+- **What turns blows aside is smaller than it looks**: test with `meets(source, spot, radius)`, not with the whole box.
+- A guard is anything `guards(e, from)` says it is, so other mods' blocking swords count.
 - Wind up for 12 ticks or more, with a sound and a pose of its own. Show where it will land before it does.
 - Every act opens with something not seen before, and the second one opens at **four fifths** of its health, the third at **half**.
 - **Never:** heal the boss, blind the player, or push and pull them about for long. One jolt is fine.
 - Few shots, large ones, far apart. One that waits in the air grows there (`.waits(20)`), so give it time to be seen.
 - It backs off when someone is in its face: `prowl` does that by itself, `back` and `givesGround` do it by hand.
 - No safe spot at the edge: aim with `inside(at, 1)`, not 3.
-- When it is helpless, `dizzy()` says where the stars go. Let it last `STUN` ticks and end it on `comesRound()`.
+- When it is helpless, `dizzy()` says where the stars go. Let it last `STUN` ticks (six seconds) and end it on `comesRound()` (a tenth of its health).
 - `glances(source, at)` for a blow that does nothing. Keep it for shots (`shot(source)`); steel always counts, unless the armour is the fight.
 - No text on the screen: no hints, no chat, no tooltips.
 

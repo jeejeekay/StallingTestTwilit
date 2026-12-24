@@ -160,6 +160,10 @@ public abstract class LairBoss extends PhasedBoss {
         if (peaceful()) alone = 0;
         else if (asleep()) {
             showBar(false);
+            if (tickCount % 40 == 7 && !(this instanceof Paired) && !level().getEntitiesOfClass(getClass(), getBoundingBox().inflate(50), b -> b != this && home.equals(((LairBoss) b).home) && (!b.asleep() || b.getId() > getId())).isEmpty()) {
+                discard();                                           // its room has been built again since, with a new one in it
+                return;
+            }
             for (LivingEntity e : near) if (e.position().distanceToSqr(position()) < wakesAt() * wakesAt()) {
                 rouse();
                 break;

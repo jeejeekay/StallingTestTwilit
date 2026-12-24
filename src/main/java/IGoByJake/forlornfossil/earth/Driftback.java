@@ -300,6 +300,12 @@ public class Driftback extends Quarry {
         TurtleBody.place(frame, position(), age, 0.8, shed, out);
     }
 
+    /** Its middle may be inside one of its own plates. */
+    @Override
+    public Vec3 getLightProbePosition(float partial) {
+        return adrift() ? super.getLightProbePosition(partial) : position().add(0, 6, 0);
+    }
+
     @Override
     public AABB getBoundingBoxForCulling() {
         return getBoundingBox().inflate(42);

@@ -18,6 +18,7 @@ What has been taken out of the mod but not thrown away: the code as it was, its 
 | **Satellites** | Perigee, `launch`, `downlink` | Three things that look at you and burn what they see. |
 | **Tears out the floor** | Perigee, `grab`, `hurl` | Takes a piece of the arena and throws it. |
 | **Shorter legs each time** | Hoodoo Strider, `topple` | A boss that gets lower and faster as it is broken. |
+| **Goes under with you on it** | Driftback, `driftback/` | The arena fills with still water a layer at a time. Good for a boss that swims well; this one did not. |
 
 ## The bosses
 **Gustwright** (Mars). A weaver bird that tied storms into knots: spears, walls of whirlwinds, a nest nothing got through. Cut the knots and it fell. *Bagged:* too noisy, too many boxes, the knots did not look as if they mattered, and the stun was too short.

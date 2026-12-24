@@ -112,7 +112,7 @@ public final class TurtleBody {
     public static Vec3 skims(int round, int row, double t, Vec3 way) {
         Vec3 w = round == 0 ? way : round == 1 ? way.scale(-1) : new Vec3(-way.z, 0, way.x), across = new Vec3(-w.z, 0, w.x);
         double q = Mth.clamp(t / (ROUND - FLIES), 0, 1), far = RIM * SIZE;
-        return w.scale(mix(-far, far, q)).add(across.scale((row * 2 + round % 2 - 2.5) * 4.1)).add(0, 0.35 - 1.6 * Math.pow(Math.abs(q * 2 - 1), 6), 0);
+        return w.scale(mix(-far, far, q)).add(across.scale((row * 2 + round % 2 - 2) * 4.1)).add(0, 0.35 - 1.6 * Math.pow(Math.abs(q * 2 - 1), 6), 0);
     }
 
     /**
