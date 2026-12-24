@@ -647,7 +647,7 @@ final class SmeltMoves {
         }
 
         private void stands(int t) {
-            boss.swim(boss.at(boss.spot, 5.4).add(Math.sin(t * 0.11) * 0.8, 0.3 * Math.sin(t * 0.2), Math.cos(t * 0.11) * 0.8), 0.14, 12, 0);
+            boss.swim(boss.at(boss.spot, 6.6).add(Math.sin(t * 0.11) * 0.8, 0.3 * Math.sin(t * 0.2), Math.cos(t * 0.11) * 0.8), 0.14, 12, 0);
             boss.lookAt = end();
         }
 
@@ -705,7 +705,7 @@ final class SmeltMoves {
         @Override
         public void recover(int t) {
             boss.lookAt = null;
-            boss.swim(boss.at(boss.spot, 5.4), 0.14, 12, 0);
+            boss.swim(boss.at(boss.spot, 6.6), 0.14, 12, 0);
         }
     }
 
@@ -864,6 +864,7 @@ final class SmeltMoves {
             angle += 0.035;
             boss.swim(ring(WIDE, Mth.lerp(t / 34.0, 6, 0.8)), 0.85, 20, 0);
             if (t % 6 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 3F, 0.4F + t * 0.01F);
+            if (t == 1) boss.stands(at, TIGHT - 1.2);
             if (t == 4) for (int i = 0; i < 10; i++) {              // where the ground will go
                 double a = Math.PI * 2 * i / 10;
                 warn(at.add(Math.cos(a) * WIDE, 0, Math.sin(a) * WIDE), 2, 30);
@@ -877,7 +878,6 @@ final class SmeltMoves {
             Vec3 to = ring(r, 0.7), d = to.subtract(boss.centre());
             if (d.lengthSqr() > 1.0E-3) boss.heading = d.normalize();
             boss.glide(boss.centre().lerp(to, t < 10 ? 0.4 : 0.9));
-            boss.island = at;
             boss.eats(boss.centre().add(boss.heading.scale(0.6)), BITES);
             if (t % 3 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 2.4F, 0.5F + t * 0.002F);
             if (t % 9 == 0) boss.shake(false);

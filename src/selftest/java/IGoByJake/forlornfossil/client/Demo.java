@@ -180,7 +180,7 @@ public final class Demo {
         shot("45_breach_or_near", 34, p -> { });
         shot("46_spin", 22, p -> {
             coil.startMove(coilMove("spin"));
-            look(p, coil.position().add(4, 15, 17), coil.position().add(0, 1, 0));
+            look(p, coil.position().add(-13, 9, -15), coil.position().add(-2, 1, -1));
         });
         for (int i = 0; i < 5; i++) shot("46_spin_" + i, 8, p -> { });
         shot("46b_ball", 40, p -> {

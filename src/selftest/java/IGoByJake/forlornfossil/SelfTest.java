@@ -300,7 +300,11 @@ public final class SelfTest {
             rider.invulnerableTime = 0;
             return false;
         });
-        step("smeltcoil: in the air it charges a ball and fires it, and there is a hole where it lands", 900, () -> dived = false, () -> {
+        step("smeltcoil: in the air it charges a ball and fires it, and there is a hole where it lands", 900, () -> {
+            dived = false;
+            coil.endMove();
+            SelfTest.move(coil, "launch");
+        }, () -> {
             stand(shelf(-9, 0, -9));
             rider.invulnerableTime = 60;
             if (!dived && !coil.under() && coil.getY() > SHELF.getY() + 5 && coil.doing("circle")) {
@@ -314,7 +318,7 @@ public final class SelfTest {
         step("smeltcoil: an arrow into the ball while it grows brings it down", 900, () -> {
             coil.endMove();
             dived = false;
-            SelfTest.move(coil, "circle");
+            SelfTest.move(coil, "launch");
         }, () -> {
             stand(shelf(-9, 0, -9));
             rider.invulnerableTime = 60;
@@ -363,7 +367,7 @@ public final class SelfTest {
         step("smeltcoil: eats the ground round you and leaves an island", 160, () -> worst = holes(), () -> {
             stand(shelf(6, 0, 3));
             rider.invulnerableTime = 60;
-            return holes() > worst + 180 && !level.getBlockState(net.minecraft.core.BlockPos.containing(rider.position()).below()).isAir();
+            return holes() > worst + 120 && !level.getBlockState(net.minecraft.core.BlockPos.containing(rider.position()).below()).isAir();
         });
         step("smeltcoil: it can be killed", 3000, () -> { }, () -> {
             stand(shelf(6, 0, 3));

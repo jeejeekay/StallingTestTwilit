@@ -381,7 +381,20 @@ public class Smeltcoil extends PhasedBoss {
         }
     }
 
+    /** The rock here is whole, whatever it did to it before. */
+    void stands(Vec3 at, double r) {
+        for (BlockPos p : List.copyOf(eaten.keySet())) {
+            if (Vec3.atCenterOf(p).subtract(at).horizontalDistance() > r) continue;
+            eaten.put(p, 0);
+        }
+        island = at;
+        lasts = tickCount + 520;
+    }
+
+    private int lasts;
+
     private void cools(boolean all) {
+        if (tickCount > lasts) island = null;
         if (eaten.isEmpty() || !all && tickCount % 3 != 0) return;
         eaten.entrySet().removeIf(e -> {
             if (!all && tickCount < e.getValue()) return false;
@@ -394,7 +407,6 @@ public class Smeltcoil extends PhasedBoss {
             if (!all && random.nextInt(3) == 0) burst(new Mote(0x4A4450, 3.4F, 18, Mote.PUFF), Vec3.atCenterOf(p).add(0, 0.7, 0), 1, 0.2, 0.02);
             return true;
         });
-        if (eaten.isEmpty()) island = null;
     }
 
     /** Breaks what it can in a circle: the crust, or (above) only what stands on it. */
@@ -406,7 +418,9 @@ public class Smeltcoil extends PhasedBoss {
             if (far > r + (((x * 7 + z * 13) & 3) - 1) * 0.2) continue;          // a ragged edge
             for (int y = y0; y <= y1; y++) {
                 BlockPos p = new BlockPos(c.getX() + x, y, c.getZ() + z);
-                if (level().getBlockState(p).is(ForlornFossil.SMELTCOIL_BREAKS)) set(p, Blocks.AIR.defaultBlockState());
+                if (!level().getBlockState(p).is(ForlornFossil.SMELTCOIL_BREAKS)) continue;
+                set(p, Blocks.AIR.defaultBlockState());
+                if (y == Mth.floor(floor()) - 1) eaten.put(p, tickCount + 760 + random.nextInt(160));          // it does not stay a sieve for ever
             }
         }
     }

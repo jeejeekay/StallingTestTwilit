@@ -31,7 +31,7 @@ public class SpikeRenderer extends EntityRenderer<GroundSpike> {
     @Override
     public void render(GroundSpike e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         float out = e.out(partial), size = e.size();
-        if (e.warns(partial) < 1) Warning.draw(e.level(), e.getPosition(partial), net.minecraft.core.Direction.UP, 0.5 * Math.max(1, size), e.warns(partial), e.tickCount, pose, buffers);
+        if (e.warns(partial) < 1) Warning.draw(e, e.getPosition(partial), net.minecraft.core.Direction.UP, 0.5 * Math.max(1, size), e.warns(partial), e.tickCount, pose, buffers);
         if (out <= 0) return;
         pose.pushPose();
         pose.translate(0, (out - 1) * 1.75F * size, 0);
