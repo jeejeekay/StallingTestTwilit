@@ -1,7 +1,6 @@
 package IGoByJake.forlornfossil.client;
 
 import IGoByJake.forlornfossil.MarsTest;
-import IGoByJake.forlornfossil.SkyTest;
 import IGoByJake.forlornfossil.mars.DireMole;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
