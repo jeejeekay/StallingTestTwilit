@@ -1,0 +1,150 @@
+[21:45:56] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.advertiseDedicatedServerToLan was corrected from null to its default, true. 
+[21:45:56] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.useItemWithDurationZero was corrected from null to its default, false. 
+[21:45:56] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world"
+[21:45:57] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[21:45:57] [Worker-Main-1/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[21:45:57] [Worker-Main-3/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[21:45:58] [Worker-Main-1/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 30%
+[21:45:58] [Worker-Main-1/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 84%
+[21:45:59] [Server thread/INFO] [minecraft/LoggerChunkProgressListener]: Time elapsed: 1677 ms
+[21:45:59] [Server thread/INFO] [minecraft/DedicatedServer]: Done (2.570s)! For help, type "help"
+[21:45:59] [Server thread/INFO] [ne.mi.ga.ForgeGameTestHooks/]: Enabled Gametest Namespaces: []
+[21:45:59] [Server thread/INFO] [ne.mi.se.pe.PermissionAPI/]: Successfully initialized permission handler forge:default_handler
+[selftest] PASS recipes load
+[selftest] PASS advancements load
+[selftest] PASS Ad Astra is here
+[21:45:59] [Worker-Main-1/INFO] [citadel/]: merged 6 surface rules with vanilla rule SequenceRuleSource
+[21:46:11] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:boneyard" at 600, 80, 8
+[selftest] PASS moon puts together a boneyard, with one boss in it  ([(600.5, 42.0, 8.5) under 102])
+Finalizing energy block registration
+Finalizing fluid block registration
+[21:46:23] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:sculk_warren" at 900, 80, 8
+[selftest] PASS moon puts together a sculk_warren, with one boss in it  ([(904.5, 71.0, 8.5) under 116])
+[selftest] PASS smeltcoil: its shelf builds, with it asleep below  (0 ticks)
+[selftest] PASS smeltcoil: nothing reaches it asleep  (0 ticks)
+[selftest] PASS smeltcoil: stepping out over it wakes it  (1 ticks)
+[selftest] PASS smeltcoil: comes up through the crust  (69 ticks)
+[selftest] PASS smeltcoil: flies and fires  (98 ticks)
+[selftest] PASS smeltcoil: its body keeps together  (59 ticks)
+[selftest] PASS smeltcoil: comes down head first, and through  (105 ticks)
+[selftest] PASS smeltcoil: lava throws you out again  (1 ticks)
+Finalizing energy item registration
+Finalizing fluid item registration
+[selftest] PASS smeltcoil: a shield held up to it on the way down, it lies there  (194 ticks)
+[selftest] PASS smeltcoil: thrashing hurts nobody, and any weapon hurts it  (39 ticks)
+[selftest] PASS smeltcoil: burrows, leaving another hole  (152 ticks)
+[selftest] PASS smeltcoil: stalks, then breaches  (77 ticks)
+[selftest] PASS smeltcoil: comes up with its mouth open, and the beam goes round low  (74 ticks)
+[selftest] PASS smeltcoil: puts only its head out, points straight up, and three beams go round at once  (60 ticks)
+[selftest] PASS smeltcoil: a shot into the ball over its jaws while the beams burn stuns it  (3 ticks)
+[selftest] PASS smeltcoil: from then on it comes up higher, throws you off and spits one quick beam  (145 ticks)
+[selftest] PASS smeltcoil: never through itself  (0 ticks)
+[selftest] PASS smeltcoil: four fifths health, it overheats  (1 ticks)
+[selftest] PASS smeltcoil: stitches through the crust  (637 ticks)
+[selftest] PASS smeltcoil: a shield stops any of its dives  (21 ticks)
+[selftest] PASS smeltcoil: up again, it throws everyone off  (149 ticks)
+[selftest] PASS smeltcoil: last third  (2 ticks)
+[selftest] PASS smeltcoil: closes a ring  (836 ticks)
+[selftest] PASS smeltcoil: it can be killed  (5 ticks)
+[selftest] PASS smeltcoil: goes to pieces, drops its lens, and the crust is whole  (141 ticks)
+[selftest] PASS list of its moves  (sweep stitch breach death sink bomb spurt stalk overheat constrict lash thrash burrow rise circle snap)
+[selftest] PASS smeltcoil: moves seen  (0 ticks)
+[selftest] PASS smeltcoil: left alone, it sleeps again and heals  (201 ticks)
+[selftest] PASS crescent ray: arena blocks  (11015)
+[selftest] PASS crescent ray: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS crescent ray: goes its own way, high up  (71 ticks)
+[selftest] PASS crescent ray: until somebody is right under it  (1 ticks)
+[selftest] PASS crescent ray: it has no room: all of it goes on round you  (101 ticks)
+[selftest] PASS crescent ray: there are four of it  (34 ticks)
+[selftest] PASS crescent ray: an arrow, and one is in pieces  (0 ticks)
+[selftest] PASS crescent ray: a blow, and it goes into the next one; that leaves only the real one, and it falls  (15 ticks)
+[selftest] PASS crescent ray: there it lies, where one can get at it  (8 ticks)
+[selftest] PASS crescent ray: and steel hurts it more  (0 ticks)
+[selftest] PASS crescent ray: or the right one is picked out of them  (47 ticks)
+[selftest] PASS crescent ray: left alone, they all come, one after another  (204 ticks)
+[selftest] PASS crescent ray: it dives through you  (42 ticks)
+[selftest] PASS crescent ray: a shield, and it breaks its nose on it  (42 ticks)
+[selftest] PASS crescent ray: later on two reflections come with it  (11 ticks)
+[selftest] PASS crescent ray: its light comes round by them, down on whoever stands there  (54 ticks)
+[selftest] PASS crescent ray: break one before that, and it gets it back  (34 ticks)
+[selftest] PASS crescent ray: nothing to be seen; and then it comes from behind  (56 ticks)
+[selftest] PASS crescent ray: not where there is a cat  (31 ticks)
+[selftest] PASS crescent ray: its young come out of the dark  (20 ticks)
+[selftest] PASS crescent ray: off with whoever crowds it  (10 ticks)
+[selftest] PASS crescent ray: one that comes by itself comes from high up, and there is not another for a good while  (0 ticks)
+[selftest] PASS crescent ray: every move runs to its end  (542 ticks)
+[selftest] PASS crescent ray: it can be killed  (8 ticks)
+[selftest] PASS crescent ray: it ends, leaves its prize, and its room is put right  (87 ticks)
+[selftest] PASS crescent ray: chooses for itself, all through the fight  (3400 ticks)
+[selftest] PASS crescent ray: hits per use  ((after) 1/0  brood 0/3  buffet 5/20  daze 17/10  glints 25/6  hunt 7/4  ring 2/10  swoop 55/12  wake 0/1  )
+[selftest] PASS crescent ray: chosen  (brood buffet daze glints hunt ring swoop wake; 8459 degrees over 861 blocks, back bent up to 0, most in one tick 24.0)
+[selftest] PASS crescent ray: its own choices  (0 ticks)
+[selftest] PASS crescent ray: left alone, it goes home, heals and sleeps  (213 ticks)
+[selftest] PASS radamander: arena blocks  (17374)
+[selftest] PASS radamander: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS radamander: the world knows its structure  (0 ticks)
+[selftest] PASS radamander: wakes, in one piece  (68 ticks)
+[selftest] PASS radamander: it leaves the floor for the wall by itself  (215 ticks)
+[selftest] PASS radamander: and the wall for the ceiling  (39 ticks)
+[selftest] PASS radamander: up there it hangs by its feet  (17 ticks)
+[selftest] PASS radamander: lets go right over you  (52 ticks)
+[selftest] PASS radamander: and lands on its feet where it fell  (0 ticks)
+[selftest] PASS radamander: everything of its own is radioactive  (0 ticks)
+[selftest] PASS radamander: the tongue comes straight at you  (24 ticks)
+[selftest] PASS radamander: its tail goes right round, and there is no standing beside it  (28 ticks)
+[selftest] PASS radamander: acid stays where it lands  (33 ticks)
+[selftest] PASS radamander: it runs into a drum, and lies on its back  (28 ticks)
+[selftest] PASS radamander: from two thirds on there are two of it  (32 ticks)
+[selftest] PASS radamander: and a blow to either is a blow to both  (17 ticks)
+[selftest] PASS radamander: one high, one low  (0 ticks)
+[selftest] PASS radamander: in the last third it sheds young ones  (1 ticks)
+[selftest] PASS radamander: and they bite  (26 ticks)
+[selftest] PASS radamander: struck, however lightly, one bounces away and goes off  (28 ticks)
+[selftest] PASS radamander: every move runs to its end  (510 ticks)
+[selftest] PASS radamander: it can be killed  (20 ticks)
+[selftest] PASS radamander: it ends, leaves its prize, and its room is put right  (102 ticks)
+[selftest] PASS radamander: chooses for itself, all through the fight  (3400 ticks)
+[selftest] PASS radamander: hits per use  ((after) 31/0  drop 49/6  mount 15/6  pulse 19/3  skitter 301/8  spit 19/5  split 0/1  spray 170/3  stunned 40/3  swat 48/16  tail 24/3  wake 0/1  )
+[selftest] PASS radamander: chosen  (drop mount pulse skitter spit split spray stunned swat tail wake; 6793 degrees over 818 blocks, back bent up to 74, most in one tick 30.0)
+[selftest] PASS radamander: its own choices  (0 ticks)
+[selftest] PASS radamander: left alone, it goes home, heals and sleeps  (201 ticks)
+[selftest] PASS radamander: numbers  (slid 0.000000, 8392 degrees over 850 blocks, 1656 steps, back bent up to 75, most in one tick 30.0 (skitter ACTIVE 24))
+[selftest] PASS radamander: it walks: feet that are down never slid, and it bends as it turns  (0 ticks)
+[selftest] PASS radamander: a loose one: half the size, alone, on the floor  (75 ticks)
+[selftest] PASS radamander: and dies like any other animal  (107 ticks)
+[21:46:43] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[21:46:43] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[21:46:43] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[21:46:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:earth_orbit
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus_orbit
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio_orbit
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon_orbit
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury_orbit
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars_orbit
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (earth_orbit): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus_orbit): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio_orbit): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon_orbit): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury_orbit): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars_orbit): All chunks are saved
+[21:46:46] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798148721392.json
+
+BUILD SUCCESSFUL in 1m 26s
+8 actionable tasks: 4 executed, 4 up-to-date
