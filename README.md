@@ -11,7 +11,7 @@ A Minecraft **Forge 1.20.1** mod of boss fights in phases, made for a modpack wi
 | Dire Mole | under Mars, in the Sunken Shrine | `arena shrine` |
 | Radamander | under Venus, in the Glow Pit | `arena pit` |
 | Ferrox and Azur | under Mercury, in the Lode Yard | `arena lodeyard` |
-| The Volcano Dredge | not in the world yet | `arena smeltcoil` |
+| The Dredge | not in the world yet | `arena smeltcoil` |
 | Moonshear | not in the world yet; meant for the Moon | `arena crater` |
 | Crescent Ray | not in the world yet; meant for the sky over the Moon | `arena mare` |
 
@@ -130,7 +130,7 @@ Twin rams, the two ends of a magnet, one life between them. There is nothing in 
 
 They drop the **Twin Poles**.
 
-## The Volcano Dredge
+## The Dredge
 A foundry machine grown into a snake, asleep in the lava under a crust of basalt. Walk out over the middle and it wakes.
 
 - **It dives**, from above through the crust and from the crust into the lava. **Hold a shield up to any of its dives** and it writhes there on the crust, seeing stars. Hit it.

@@ -84,7 +84,7 @@ for i, (name, how, tip) in ITEMS.items():
     put(f'{A}/models/item/{i}.json', {'parent': f'item/{how}', 'textures': {'layer0': f'{M}:item/{i}'}}); ENGLISH[f'item.{M}.{i}'] = name
 
 # ------------------------------------------------------------------ creatures: name, English, has an egg
-CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('The Volcano Dredge', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
+CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('The Dredge', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
              **{b: (BESTIARY[b][0], 1) for b in READY},
              'young_radamander': ('Young Radamander', 1), 'slag_glob': ('Slag', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
              'shot': ('Projectile', 0), 'field': ('Hazard', 0), 'ray': ('Beam', 0), 'prop': ('Thing', 0), 'critter': ('Small Fry', 0)}
@@ -161,7 +161,7 @@ bosses = ['forlorn_fossil', 'smeltcoil', 'rat_king', *READY]
 put(f'{D}/tags/entity_types/bosses.json', {'replace': False, 'values': [f'{M}:{b}' for b in bosses]})
 adv('root', f'{M}:mask_fragment', 'Forlorn Fossil', 'Hurt something far bigger than you', {'trigger': 'minecraft:player_hurt_entity', 'conditions': {'entity': {'type': f'#{M}:bosses'}}}, None, 'task')
 adv('win', f'{M}:herd_horn', 'Laid to Rest', 'Choke the Forlorn Fossil, break its face and put out the amber', kill('forlorn_fossil'))
-adv('smelt', f'{M}:weld_lens', 'Gone Cold', 'Break up the Volcano Dredge', kill('smeltcoil'))
+adv('smelt', f'{M}:weld_lens', 'Gone Cold', 'Break up the Dredge', kill('smeltcoil'))
 adv('rat', f'{M}:echo_tooth', 'Uneasy Lies the Head', 'Bring down the Sculk Rat King', kill('rat_king'))
 for b in READY: adv(b, f'{M}:{BESTIARY[b][1][0]}', *BESTIARY[b][9], kill(b))
 adv('cheese', 'minecraft:yellow_glazed_terracotta', 'The Moon Is Made Of', 'End a fight with a block of cheese', {'trigger': 'minecraft:impossible'}, 'root', 'goal')

@@ -5,7 +5,6 @@ import IGoByJake.forlornfossil.entity.Ray;
 import IGoByJake.forlornfossil.entity.Shot;
 import IGoByJake.forlornfossil.moon.CrescentRay;
 import IGoByJake.forlornfossil.moon.Moonshear;
-import IGoByJake.forlornfossil.moon.QuietMare;
 import IGoByJake.forlornfossil.moon.RayBody;
 import IGoByJake.forlornfossil.moon.ShearBody;
 import IGoByJake.forlornfossil.world.Arenas;
@@ -210,7 +209,7 @@ public final class MoonTest {
         R.make(move);
     }
 
-    private static net.minecraft.world.damagesource.DamageSource arrow() {
+    private static net.minecraft.world.damagesource.DamageSource shot() {
         var a = net.minecraft.world.entity.EntityType.ARROW.create(SelfTest.level);
         a.setOwner(R.prey);
         a.setPos(R.prey.getEyePosition());
@@ -231,7 +230,7 @@ public final class MoonTest {
             R.boss.setPhase(0);
             sky(R.d(0, 0), "ring");
         }, () -> R.during("ring", 1) && R.boss.images().size() == 3 && R.around(IGoByJake.forlornfossil.moon.Mirage.class).size() == 3);
-        R.step("an arrow, and one is in pieces", 5, () -> R.boss.images().get(0).hurt(arrow(), 1), () -> R.boss.images().size() == 2 && R.boss.doing("ring"));
+        R.step("an arrow, and one is in pieces", 5, () -> R.boss.images().get(0).hurt(shot(), 1), () -> R.boss.images().size() == 2 && R.boss.doing("ring"));
         R.step("a blow, and it goes into the next one; that leaves only the real one, and it falls", 60, () -> R.boss.images().get(0).hurt(SelfTest.level.damageSources().mobAttack(R.prey), 1), () -> R.boss.doing("daze") && R.boss.images().isEmpty());
         R.step("there it lies, where one can get at it", 60, () -> { }, () -> R.during("daze", 1) && R.boss.centre().y < R.centre.getY() + 1.6);
         R.step("and steel hurts it more", 0, () -> { }, () -> {
@@ -240,7 +239,7 @@ public final class MoonTest {
             return R.was - R.boss.getHealth() > 12;
         });
         R.step("or the right one is picked out of them", 60, () -> sky(R.d(0, 0), "ring"), () -> {
-            if (R.during("ring", 1) && R.boss.stageTicks() == 12) R.boss.hurt(arrow(), 4);
+            if (R.during("ring", 1) && R.boss.stageTicks() == 12) R.boss.hurt(shot(), 4);
             return R.boss.doing("daze") && R.boss.images().isEmpty();
         });
         R.step("left alone, they all come, one after another", 400, () -> {
@@ -272,7 +271,7 @@ public final class MoonTest {
             sky(R.d(0, 5), "glints");
         }, () -> R.during("glints", 1) && Fight.hurt(R.prey) && R.boss.images().size() == 2);
         R.step("break one before that, and it gets it back", 60, () -> sky(R.d(0, 5), "glints"), () -> {
-            if (R.during("glints", 1) && R.boss.stageTicks() == 14) R.boss.images().get(1).hurt(arrow(), 1);
+            if (R.during("glints", 1) && R.boss.stageTicks() == 14) R.boss.images().get(1).hurt(shot(), 1);
             return R.boss.doing("daze") && !Fight.hurt(R.prey);
         });
         R.step("nothing to be seen; and then it comes from behind", 90, () -> {
