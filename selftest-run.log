@@ -1,0 +1,150 @@
+[selftest] PASS radamander: numbers  (slid 0.000000, 5501 degrees over 385 blocks, 1388 steps, back bent up to 71, most in one tick 16.0 (mount WINDUP 5))
+[selftest] PASS radamander: it walks: feet that are down never slid, and it bends as it turns  (0 ticks)
+[selftest] PASS radamander: a loose one: half the size, alone, on the floor  (78 ticks)
+[selftest] PASS radamander: and dies like any other animal  (107 ticks)
+[selftest] PASS rams: arena blocks  (25156)
+[selftest] PASS rams: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS rams: the world knows its structure  (0 ticks)
+[selftest] PASS rams: two of them, asleep  (0 ticks)
+[selftest] PASS rams: both wake  (76 ticks)
+[selftest] PASS rams: a butt lands, where the cross was  (22 ticks)
+[selftest] PASS rams: a blow to either is a blow to both  (0 ticks)
+[selftest] PASS rams: they run together over nothing  (58 ticks)
+[selftest] PASS rams: and lie there  (6 ticks)
+[selftest] PASS rams: one spire, and a wall all round  (0 ticks)
+[selftest] PASS rams: off the wall it is the other way round at once, and on its way back  (80 ticks)
+[selftest] PASS rams: and straight through you  (29 ticks)
+[selftest] PASS rams: both at it at once, they run into each other  (26 ticks)
+[selftest] PASS rams: it is only iron, and can be put together otherwise: roll  (35 ticks)
+[selftest] PASS rams: it is only iron, and can be put together otherwise: drop  (48 ticks)
+[selftest] PASS rams: it is only iron, and can be put together otherwise: volley  (48 ticks)
+[selftest] PASS rams: it is only iron, and can be put together otherwise: pull  (7 ticks)
+[selftest] PASS rams: nobody stands at it  (7 ticks)
+[selftest] PASS rams: a line of sparks between them  (138 ticks)
+[selftest] PASS rams: nobody sits on top of the spire  (46 ticks)
+[selftest] PASS rams: Azur takes a spire for a perch  (37 ticks)
+[selftest] PASS rams: horns locked, round they go  (27 ticks)
+[selftest] PASS rams: every move runs to its end  (1151 ticks)
+[selftest] PASS rams: it can be killed  (17 ticks)
+[selftest] PASS rams: it ends, leaves its prize, and its room is put right  (104 ticks)
+[selftest] PASS rams: chooses for itself, all through the fight  (2400 ticks)
+[selftest] PASS rams: chosen  (arc circuit clash dash drop pincer pull repel roll volley wake; 5238 degrees over 903 blocks, back bent up to 46, most in one tick 19.8)
+[selftest] PASS rams: its own choices  (0 ticks)
+[selftest] PASS rams: left alone, it goes home, heals and sleeps  (201 ticks)
+[selftest] PASS rams: numbers  (slid 0.000000, 5407 degrees over 966 blocks, 1670 steps, back bent up to 46, most in one tick 19.8 (pincer RECOVER 0))
+[selftest] PASS rams: it walks: feet that are down never slid, and it bends as it turns  (0 ticks)
+[selftest] PASS driftback: arena blocks  (23207)
+[selftest] PASS driftback: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS driftback: until it wakes it is an island  (0 ticks)
+[selftest] PASS driftback: then it shakes that off  (138 ticks)
+[selftest] PASS driftback: the deck holds  (0 ticks)
+[selftest] PASS driftback: bites where you stand  (31 ticks)
+[selftest] PASS driftback: a plate comes up and takes you with it  (29 ticks)
+[selftest] PASS driftback: stand behind it, and it bites into its own shell  (36 ticks)
+[selftest] PASS driftback: there it can be hurt; a flipper hardly  (0 ticks)
+[selftest] PASS driftback: a tenth of its health is enough of that, and the plate is gone  (20 ticks)
+[selftest] PASS driftback: whoever stands at its chin is thrown back to the middle  (8 ticks)
+[selftest] PASS driftback: a third of the deck at a time  (65 ticks)
+[selftest] PASS driftback: and it all comes down again  (350 ticks)
+[selftest] PASS driftback: between the plates is no place to be  (35 ticks)
+[selftest] PASS driftback: the edge of its shell skims across  (48 ticks)
+[selftest] PASS driftback: it leans over you and lets it all out  (42 ticks)
+[selftest] PASS driftback: a flipper comes over the side  (31 ticks)
+[selftest] PASS driftback: the tail goes across the back  (24 ticks)
+[selftest] PASS driftback: the spray can be jumped  (88 ticks)
+[selftest] PASS driftback: but it gets whoever stands there  (43 ticks)
+[selftest] PASS driftback: rolls, and waves come across  (49 ticks)
+[selftest] PASS driftback: jumps, and so do you  (45 ticks)
+[selftest] PASS driftback: every move runs to its end  (1724 ticks)
+[selftest] PASS driftback: stays where it is  (0 ticks)
+[selftest] PASS driftback: it can be killed  (19 ticks)
+[selftest] PASS driftback: it ends, leaves its prize, and there is an island again  (142 ticks)
+[selftest] PASS driftback: chooses for itself, all through the fight  (2400 ticks)
+[selftest] PASS driftback: chosen  (breach drum flip flood heave jet lash ranks roll seams slam snap wake)
+[selftest] PASS driftback: its own choices  (0 ticks)
+[selftest] PASS driftback: left alone, it goes home, heals and sleeps  (201 ticks)
+[selftest] PASS driftback: at sea it only drifts by, and nothing wakes it  (191 ticks)
+[selftest] PASS driftback: strike it and it comes up under you  (0 ticks)
+[selftest] PASS driftback: nobody left, it goes, and there is only sea  (201 ticks)
+[selftest] PASS driftback: (the sea drained again)  (0 ticks)
+[selftest] PASS wreckhermit: arena blocks  (75405)
+[selftest] PASS wreckhermit: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS wreckhermit: the world knows its structure  (0 ticks)
+[selftest] PASS wreckhermit: wakes, wearing a warship  (82 ticks)
+[selftest] PASS wreckhermit: the hull is not part of it  (0 ticks)
+[selftest] PASS wreckhermit: gives you all four guns  (45 ticks)
+[selftest] PASS wreckhermit: runs sideways into a shield, and over it goes  (43 ticks)
+[selftest] PASS wreckhermit: flicks away whoever stands at it, and it does not hurt  (8 ticks)
+[selftest] PASS wreckhermit: each claw lands where its crosses were  (27 ticks)
+[selftest] PASS wreckhermit: behind the big claw nothing reaches it  (20 ticks)
+[selftest] PASS wreckhermit: comes up under you  (93 ticks)
+[selftest] PASS wreckhermit: without that hull it runs for the next  (0 ticks)
+[selftest] PASS wreckhermit: soft behind  (0 ticks)
+[selftest] PASS wreckhermit: a whaler  (82 ticks)
+[selftest] PASS wreckhermit: harpoons you, and hauls  (35 ticks)
+[selftest] PASS wreckhermit: swings the anchor  (45 ticks)
+[selftest] PASS wreckhermit: a lightship  (96 ticks)
+[selftest] PASS wreckhermit: its lamp goes round  (82 ticks)
+[selftest] PASS wreckhermit: the lamp is still going
+[selftest] PASS wreckhermit: and goes on until the lantern is shot out  (303 ticks)
+[selftest] PASS wreckhermit: and then nothing  (54 ticks)
+[selftest] PASS wreckhermit: throws its own claw, and gets it back  (166 ticks)
+[selftest] PASS wreckhermit: every move runs to its end  (2963 ticks)
+[selftest] PASS wreckhermit: it can be killed  (12 ticks)
+[selftest] PASS wreckhermit: it ends, leaves its prize, and its room is put right  (106 ticks)
+[selftest] PASS wreckhermit: chooses for itself, all through the fight  (3200 ticks)
+[selftest] PASS wreckhermit: chosen  (anchor boomerang broadside bulwark flick frenzy froth harpoon house lamp mortar roar scuttle shove wake young; 3904 degrees over 262 blocks, back bent up to 0, most in one tick 15.0)
+[selftest] PASS wreckhermit: its own choices  (0 ticks)
+[selftest] PASS wreckhermit: left alone, it goes home, heals and sleeps  (201 ticks)
+[selftest] PASS somewhere for sunken_shrine  ([alexscaves:forlorn_hollows, ad_astra:martian_wastelands])
+[selftest] PASS somewhere for boneyard  ([minecraft:mushroom_fields, minecraft:deep_frozen_ocean, minecraft:frozen_ocean, minecraft:deep_cold_ocean, minecraft:cold_ocean, minecraft:deep_ocean, minecraft:ocean, minecraft:deep_lukewarm_ocean, minecraft:lukewarm_ocean, minecraft:warm_ocean, minecraft:stony_shore, minecraft:swamp, minecraft:mangrove_swamp, minecraft:snowy_slopes, minecraft:snowy_plains, minecraft:snowy_beach, minecraft:windswept_gravelly_hills, minecraft:grove, minecraft:windswept_hills, minecraft:snowy_taiga, minecraft:windswept_forest, minecraft:taiga, minecraft:plains, minecraft:meadow, minecraft:beach, minecraft:forest, minecraft:old_growth_spruce_taiga, minecraft:flower_forest, minecraft:birch_forest, minecraft:dark_forest, minecraft:savanna_plateau, minecraft:savanna, minecraft:jungle, minecraft:badlands, minecraft:desert, minecraft:wooded_badlands, minecraft:jagged_peaks, minecraft:stony_peaks, minecraft:frozen_river, minecraft:river, minecraft:ice_spikes, minecraft:old_growth_pine_taiga, minecraft:sunflower_plains, minecraft:old_growth_birch_forest, minecraft:sparse_jungle, minecraft:bamboo_jungle, minecraft:eroded_badlands, minecraft:windswept_savanna, minecraft:cherry_grove, minecraft:frozen_peaks, minecraft:dripstone_caves, minecraft:lush_caves, minecraft:deep_dark])
+[selftest] PASS somewhere for glow_pit  ([alexscaves:toxic_caves, ad_astra:infernal_venus_barrens])
+[selftest] PASS somewhere for lode_yard  ([alexscaves:magnetic_caves, ad_astra:mercury_deltas])
+[selftest] PASS somewhere for sculk_warren  ([ad_astra:lunar_wastelands])
+[selftest] PASS somewhere for wreck_shoals  ([minecraft:ocean, minecraft:cold_ocean, minecraft:deep_cold_ocean, minecraft:deep_ocean])
+[03:30:23] [Worker-Main-1/INFO] [citadel/]: merged 6 surface rules with vanilla rule SequenceRuleSource
+[03:30:34] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:sunken_shrine" at 1400, 80, 8
+[selftest] PASS mars puts together a sunken_shrine, with one boss in it  ([(1400.5, 54.0, 8.5) under 101])
+[03:30:35] [Worker-Main-3/INFO] [citadel/]: merged 6 surface rules with vanilla rule SequenceRuleSource
+[03:30:46] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:glow_pit" at 1000, 80, 8
+[selftest] PASS venus puts together a glow_pit, with one boss in it  ([(1000.5, 60.0, 8.5) under 104])
+[03:30:46] [Worker-Main-1/INFO] [citadel/]: merged 6 surface rules with vanilla rule SequenceRuleSource
+[03:30:58] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:lode_yard" at 1000, 80, 8
+[selftest] PASS mercury puts together a lode_yard, with one boss in it  ([(997.0, 60.0, 0.5) under 106])
+[selftest] PASS the planets put them together  (0 ticks)
+[03:30:58] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[03:30:58] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[03:30:58] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[03:31:04] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury_orbit
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus_orbit
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon_orbit
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio_orbit
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:earth_orbit
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars_orbit
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury_orbit): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus_orbit): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon_orbit): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio_orbit): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (earth_orbit): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars_orbit): All chunks are saved
+[03:31:06] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798082870567.json
+
+BUILD SUCCESSFUL in 3m 17s
+8 actionable tasks: 4 executed, 4 up-to-date
