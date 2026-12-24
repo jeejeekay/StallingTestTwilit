@@ -180,7 +180,7 @@ public final class Demo {
         shot("45_breach_or_near", 34, p -> { });
         shot("46_sweep", 30, p -> {
             coil.startMove(coilMove("sweep"));
-            look(p, coil.position().add(9, 5, 9), coil.position().add(0, 1, 0));
+            look(p, s(15, 10, 15), s(0, 3, 0));
         });
         shot("46_sweep_0", 24, p -> { });
         for (int i = 1; i < 6; i++) shot("46_sweep_" + i, 8, p -> { });
