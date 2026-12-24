@@ -31,8 +31,8 @@ BESTIARY = {
         'crater', 'still_crater', 'Still Crater', 'Something has been catching crabs here', air(0x05050C, 0x0C0B18, 0x4B4E86, 0x0C0B18, 0x7F7F92, 'white_ash', 0.004, None, 0.0),
         None, ('Game, Set, Match', 'Play the Moonshear at its own game')),
     'crescent_ray': ('Crescent Ray', ('crescent', 'Crescent', 'Throws a blade of light that comes round again'), [('minecraft:phantom_membrane', (12, 24)), ('minecraft:amethyst_shard', (8, 16)), ('minecraft:glowstone_dust', (12, 24))],
-        'mare', 'quiet_mare', 'Quiet Mare', 'One of these moons is not a moon', air(0x02030A, 0x05060E, 0x343A66, 0x05060E, 0x5A5F78, 'white_ash', 0.003, None, 0.0),
-        None, ('Lunatic', 'See the Crescent Ray through all of its phases')),
+        None, None, None, None, None,                                # it has no place of its own: it goes by over the plains (see the end)
+        None, ('Lunatic', 'Tell the Crescent Ray from its reflections')),
     'radamander': ('Radamander', ('radamander_gland', 'Radamander Gland', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
         'pit', 'glow_pit', 'Glow Pit', 'Look up', air(0x1C2A10, 0x182410, 0x4A7A20, 0x10200A, 0x6A9A30, 'warped_spore', 0.01, 'ambient.warped_forest.loop', 0.8),
         lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring down the Radamander, however many of it there are')),
@@ -84,7 +84,7 @@ for i, (name, how, tip) in ITEMS.items():
     put(f'{A}/models/item/{i}.json', {'parent': f'item/{how}', 'textures': {'layer0': f'{M}:item/{i}'}}); ENGLISH[f'item.{M}.{i}'] = name
 
 # ------------------------------------------------------------------ creatures: name, English, has an egg
-CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('The Volcano Dredge', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
+CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('The Dredge', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
              **{b: (BESTIARY[b][0], 1) for b in READY},
              'young_radamander': ('Young Radamander', 1), 'slag_glob': ('Slag', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
              'shot': ('Projectile', 0), 'field': ('Hazard', 0), 'ray': ('Beam', 0), 'prop': ('Thing', 0), 'critter': ('Small Fry', 0)}
@@ -136,7 +136,7 @@ ARENAS = {
                  dict(name='boneyard', biomes=['#minecraft:is_overworld'], where='buried', depth=52, tunnel=False, spacing=36, separation=14, salt=734120951)),
     'warren': ('sculk_warren', 'Sculk Warren', 'He is only asleep. They all are', air(0x0A1518, 0x0A1A1E, 0x1E5A5C, 0x061214, 0x2E5A52, 'warped_spore', 0.003, 'ambient.warped_forest.loop', 0.3),
                dict(name='sculk_warren', biomes=['?ad_astra:lunar_wastelands', '?quicreate:lunar_cratered_maria'], where='buried', depth=30, tunnel=True, spacing=22, separation=9, salt=518840273)),
-    **{BESTIARY[b][3]: (BESTIARY[b][4], BESTIARY[b][5], BESTIARY[b][6], BESTIARY[b][7], BESTIARY[b][8] and dict(BESTIARY[b][8], name=BESTIARY[b][4])) for b in READY},
+    **{BESTIARY[b][3]: (BESTIARY[b][4], BESTIARY[b][5], BESTIARY[b][6], BESTIARY[b][7], BESTIARY[b][8] and dict(BESTIARY[b][8], name=BESTIARY[b][4])) for b in READY if BESTIARY[b][3]},
 }
 for a, (biome, name, says, look, gen) in ARENAS.items():
     put(f'{D}/worldgen/biome/{biome}.json', look); ENGLISH[f'biome.{M}.{biome}'] = name
@@ -161,7 +161,7 @@ bosses = ['forlorn_fossil', 'smeltcoil', 'rat_king', *READY]
 put(f'{D}/tags/entity_types/bosses.json', {'replace': False, 'values': [f'{M}:{b}' for b in bosses]})
 adv('root', f'{M}:mask_fragment', 'Forlorn Fossil', 'Hurt something far bigger than you', {'trigger': 'minecraft:player_hurt_entity', 'conditions': {'entity': {'type': f'#{M}:bosses'}}}, None, 'task')
 adv('win', f'{M}:herd_horn', 'Laid to Rest', 'Choke the Forlorn Fossil, break its face and put out the amber', kill('forlorn_fossil'))
-adv('smelt', f'{M}:weld_lens', 'Gone Cold', 'Break up the Volcano Dredge', kill('smeltcoil'))
+adv('smelt', f'{M}:weld_lens', 'Gone Cold', 'Break up the Dredge', kill('smeltcoil'))
 adv('rat', f'{M}:echo_tooth', 'Uneasy Lies the Head', 'Bring down the Sculk Rat King', kill('rat_king'))
 for b in READY: adv(b, f'{M}:{BESTIARY[b][1][0]}', *BESTIARY[b][9], kill(b))
 adv('cheese', 'minecraft:yellow_glazed_terracotta', 'The Moon Is Made Of', 'End a fight with a block of cheese', {'trigger': 'minecraft:impossible'}, 'root', 'goal')
@@ -171,4 +171,6 @@ put(f'{R}/pack.mcmeta', {'pack': {'description': 'Forlorn Fossil', 'pack_format'
 
 # ------------------------------------------------------------------ and what lives loose
 put(f'{D}/forge/biome_modifier/loose_radamanders.json', {'type': 'forge:add_spawns', 'biomes': f'#{M}:has_loose_radamanders', 'spawners': {'type': f'{M}:young_radamander', 'weight': 6, 'minCount': 1, 'maxCount': 1}})
+put(f'{D}/forge/biome_modifier/crescent_rays.json', {'type': 'forge:add_spawns', 'biomes': f'#{M}:has_crescent_rays', 'spawners': {'type': f'{M}:crescent_ray', 'weight': 3, 'minCount': 1, 'maxCount': 1}})
+tag(f'{M}/tags/worldgen/biome/has_crescent_rays', ['?ad_astra:lunar_wastelands', '?quicreate:lunar_cratered_maria'])
 tag(f'{M}/tags/worldgen/biome/has_loose_radamanders', ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens', '?ad_astra:venus_wastelands'])

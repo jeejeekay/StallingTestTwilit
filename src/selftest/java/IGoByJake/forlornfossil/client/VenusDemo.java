@@ -13,6 +13,9 @@ final class VenusDemo {
         Stage<Radamander> s = new Stage<>("newt", VenusTest.H);
         s.open(s.d(0, 10, 20), s.d(-6, 3, 17), s.d(-3, 3, 6), 4);
         s.act("10_walk", 0, "", VenusDemo::down, s.d(0, 0, 8), s.d(-6, 5, 10), s.d(0, 1, 2), 30, 16, 4);
+        s.act("10_near", 0, "", VenusDemo::down, s.d(0, 0, 9), s.d(-3.6, 1.6, 4.2), s.d(0, 0.9, 0.4), 16, 9, 4);
+        s.act("11_near", 0, "spit", VenusDemo::down, s.d(0, 0, 9), s.d(-3.8, 2.2, 4.6), s.d(0, 0.9, 0.6), 6, 4, 8);
+        s.act("16_near", 0, "pulse", VenusDemo::down, s.d(0, 0, 9), s.d(-2.6, 1.8, 6.4), s.d(0, 1.4, 0.4), 16, 6, 6);
         s.act("11_spit", 0, "spit", VenusDemo::down, s.d(0, 0, 9), s.d(-7, 3, 8), s.d(0, 1, 3), 18, 9, 4);
         s.act("12_snap", 0, "snap", VenusDemo::down, s.d(0, 0, 6), s.d(-7, 3, 6), s.d(0, 1, 2), 12, 5, 6);
         s.act("12_tongue", 0, "tongue", VenusDemo::down, s.d(0, 0, 7), s.d(-7, 3, 6), s.d(0, 1, 3), 19, 3, 4);

@@ -119,23 +119,23 @@ def rib_spike():
 def rat_king():
     """Loose pieces like the fossil's. A fat old rat gone over to the sculk: it grows through the pelt and stands up as a crown."""
     m = Model('rat_king', (256, 256)); r = m.root
-    q = r.part('chest'); q.box(-8, -8, -13, 16, 15, 25, 'pelt').part('ch_round', (0, 0, -1), (0, 0, 45)).box(-8, -8, -12, 16, 16, 22, 'pelt'); q.box(-5, 6, -11, 10, 4, 18, 'skin')
+    q = r.part('chest'); q.box(-11, -8, -13, 22, 17, 25, 'pelt').part('ch_round', (0, 1, -1), (0, 0, 45)).box(-10, -10, -11, 20, 20, 21, 'pelt'); q.box(-8, 8, -10, 16, 5, 20, 'skin')
     q.part('ch_moss', (0, -8, 0), (0, 0, 0)).box(-6, -2, -10, 12, 4, 20, 'sculk'); q.box(-4, -1, -15, 8, 7, 4, 'echo')
     for i in range(3): q.part(f'ch_spine{i}', (0, -9, -7 + i*8), (-28, 0, 0)).box(-1.5, -8 + i, -1.5, 3, 9, 3, 'ash')
-    q = r.part('vertebra'); q.box(-7, -7, -5, 14, 13, 10, 'pelt').part('vt_round', rot=(0, 0, 45)).box(-7, -7, -4, 14, 14, 8, 'pelt'); q.box(-4, -9, -3, 8, 3, 6, 'sculk').part('vt_spine', (0, -8, 0), (-24, 0, 0)).box(-1, -6, -1, 2, 7, 2, 'ash')
-    q = r.part('hips'); q.box(-9, -9, -11, 18, 17, 23, 'pelt').part('hp_round', (0, -1, 1), (0, 0, 45)).box(-9, -9, -9, 18, 18, 19, 'pelt'); q.box(-6, -12, -8, 12, 4, 15, 'sculk')
-    for s, n in SIDES: q.part(f'hp_bloom_{n}', (s*8, -7, 3), (0, 0, s*38)).box(-3, -2, -4, 6, 3, 8, 'sculk').box(-2, -3, -2, 4, 2, 4, 'echo')
+    q = r.part('vertebra'); q.box(-12, -7, -5, 24, 18, 11, 'pelt').part('vt_round', (0, 2, 0), (0, 0, 45)).box(-11, -11, -4.6, 22, 22, 10, 'pelt'); q.box(-9, 10, -5, 18, 6, 11, 'skin'); q.box(-4, -9, -3, 8, 3, 6, 'sculk').part('vt_spine', (0, -8, 0), (-24, 0, 0)).box(-1, -6, -1, 2, 7, 2, 'ash')
+    q = r.part('hips'); q.box(-13, -9, -11, 26, 20, 24, 'pelt').part('hp_round', (0, 0, 1), (0, 0, 45)).box(-11.5, -11.5, -9, 23, 23, 20, 'pelt'); q.box(-9, 9, -10, 18, 5, 19, 'skin'); q.box(-6, -12, -8, 12, 4, 15, 'sculk')
+    for s, n in SIDES: q.part(f'hp_bloom_{n}', (s*11, -8, 3), (0, 0, s*38)).box(-3, -2, -4, 6, 3, 8, 'sculk').box(-2, -3, -2, 4, 2, 4, 'echo')
     q = r.part('neck'); q.box(-5.5, -5.5, -13, 11, 11, 15, 'pelt')
     q = r.part('ruff'); q.part('rf', rot=(0, 0, 45)).box(-7, -7, -7, 14, 14, 8, 'pelt'); q.part('rf_b').box(-7.5, -7.5, -5, 15, 15, 6, 'pelt')
     # long wedge of a head; the snout is turned boxes so it runs to a point
-    q = r.part('head'); q.box(-7, -7, -10, 14, 12, 13, 'pelt').box(-5, -4, -19, 10, 8, 10, 'pelt').part('hd_snout', (0, 0, -19), (0, 45, 0)).box(-4.5, -3.5, -4.5, 9, 7, 9, 'pelt').part('hd_nose', (-4.5, -1, -4.5)).box(-1.5, -1.5, -1.5, 4, 4, 4, 'skin')
+    q = r.part('head'); q.box(-7, -7, -10, 14, 12, 13, 'pelt').box(-9, -2, -9, 18, 8, 10, 'pelt').box(-5, -4, -19, 10, 8, 10, 'pelt').part('hd_snout', (0, 0, -19), (0, 45, 0)).box(-4.5, -3.5, -4.5, 9, 7, 9, 'pelt').part('hd_nose', (-4.5, -1, -4.5)).box(-1.5, -1.5, -1.5, 4, 4, 4, 'skin')
     q.box(-5, -8.5, -8, 10, 2, 10, 'sculk')
     for s, n in SIDES:
         q.box(4 if s > 0 else -7.6, -4, -11, 4, 3, 3, 'dark').box(5 if s > 0 else -7.9, -3.4, -11.6, 3, 2, 2, 'echo')
         e = q.part(f'hd_ear_{n}', (s*6, -6, 0), (-14, s*-24, s*34)); e.box(-4, -9, -1, 8, 10, 2, 'pelt').box(-3, -8, -1.5, 6, 8, 1, 'skin')
         for i in range(3): q.part(f'hd_whisk_{n}{i}', (s*3.5, 1 + i*.8, -20), (0, s*(16 + i*14), s*(-12 + i*12))).box(0 if s > 0 else -11, 0, 0, 11, 1, 1, 'ash')
-    q = r.part('jaw'); q.box(-3.5, -1, -17, 7, 3, 18, 'pelt').box(-2.5, -4, -18, 2, 5, 2, 'ash').box(.5, -4, -18, 2, 5, 2, 'ash')
-    q = r.part('incisor'); q.box(-2, -1.5, -13, 4, 3, 14, 'ash').part('in_edge', (0, 0, -13), (0, 45, 0)).box(-1.4, -1, -1.4, 3, 2, 3, 'ash')
+    q = r.part('jaw'); q.box(-3.5, -1, -17, 7, 3, 18, 'pelt').box(-3, -6, -18.4, 2.6, 7, 2.4, 'catalyst').box(.4, -6, -18.4, 2.6, 7, 2.4, 'catalyst')
+    q = r.part('incisor'); q.box(-2.3, -1.7, -14, 4.6, 3.4, 15, 'catalyst').part('in_edge', (0, 0, -14), (0, 45, 0)).box(-1.6, -1.2, -1.6, 3.2, 2.4, 3.2, 'catalyst')
     # the crown: ribs of a shrieker, with an echo shard burning between them
     q = r.part('crown')
     for i in range(7): q.part(f'cr_{i}', rot=(0, i*360/7, 0)).part(f'cr_rib{i}', (0, 0, -6), (18, 0, 0)).box(-1.5, -9 - (i % 2)*3, -1, 3, 10 + (i % 2)*3, 2, 'ash')
@@ -145,9 +145,10 @@ def rat_king():
     q = r.part('thigh'); q.box(-4, -6, -16, 8, 12, 17, 'pelt'); q = r.part('shin'); q.box(-2.5, -3, -16, 5, 6, 17, 'pelt'); q = r.part('hock'); q.box(-2, -2, -11, 4, 4, 13, 'skin')
     for nm, w, d in (('hand', 5, 6), ('foot', 6, 12)):
         q = r.part(nm); q.box(-w/2, -3, -d/2, w, 3, d, 'skin')
-        for i in range(4): q.part(f'{nm}_toe{i}', ((i - 1.5)*1.7, -1, -d/2), (0, (i - 1.5)*-13, 0)).box(-.7, -1, -5, 1, 2, 5, 'skin').box(-.7, -.5, -7.5, 1, 1, 3, 'ash')
+        for i in range(4): q.part(f'{nm}_toe{i}', ((i - 1.5)*1.7, -1, -d/2), (0, (i - 1.5)*-13, 0)).box(-.7, -1, -5, 1, 2, 5, 'skin').box(-1, -1.4, -9, 2, 2.2, 5, 'catalyst').box(-.6, -.6, -11, 1.2, 1.2, 3, 'catalyst')
     r.part('tailbone').box(-2, -2, -7, 4, 4, 8, 'skin'); r.part('tailmoss').box(-2, -2, -7, 4, 4, 8, 'skin').box(-2.5, -3, -6, 5, 2, 5, 'sculk')
     r.part('tailtip').box(-1, -1, -7, 2, 2, 8, 'skin')
+    q = r.part('quill'); q.part('ql_a', rot=(0, 0, 45)).box(-1.7, -1.7, -10, 3.4, 3.4, 12, 'echo'); q.part('ql_b', (0, 0, -9), (0, 0, 45)).box(-1.1, -1.1, -6, 2.2, 2.2, 7, 'echo'); q.part('ql_c', (0, 0, -14), (0, 0, 45)).box(-.6, -.6, -5, 1.2, 1.2, 6, 'catalyst')
     return m
 
 

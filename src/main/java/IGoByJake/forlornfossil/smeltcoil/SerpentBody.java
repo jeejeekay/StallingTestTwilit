@@ -12,7 +12,7 @@ import java.util.List;
 public final class SerpentBody {
     public static final int SEGMENTS = 17;
     public static final double SPACING = 1.42;
-    private final Vec3[] now = new Vec3[SEGMENTS], before = new Vec3[SEGMENTS];
+    private final Vec3[] now = new Vec3[SEGMENTS], before = new Vec3[SEGMENTS], shown = new Vec3[SEGMENTS];
     /** Where the head has been, newest first. */
     private final List<Vec3> trail = new ArrayList<>();
     private boolean coiled;
@@ -22,15 +22,15 @@ public final class SerpentBody {
     }
 
     public Vec3 at(int i) {
-        return now[i];
+        return shown[i];
     }
 
     public Vec3 at(int i, float partial) {
-        return before[i].lerp(now[i], partial);
+        return before[i].lerp(shown[i], partial);
     }
 
     private void begin(Vec3 head) {
-        for (int i = 0; i < SEGMENTS; i++) now[i] = before[i] = head.add(0, -SPACING * (i + 1), 0);
+        for (int i = 0; i < SEGMENTS; i++) now[i] = before[i] = shown[i] = head.add(0, -SPACING * (i + 1), 0);
         rebuild(head);
     }
 
@@ -46,7 +46,7 @@ public final class SerpentBody {
             coiled = false;
             rebuild(head);
         }
-        System.arraycopy(now, 0, before, 0, SEGMENTS);
+        System.arraycopy(shown, 0, before, 0, SEGMENTS);
         if (trail.get(0).distanceToSqr(head) > 1.0E-4) trail.add(0, head);
         int at = 1;
         double walked = 0;
@@ -66,13 +66,70 @@ public final class SerpentBody {
             now[i] = now[i].distanceToSqr(to) > 4 ? now[i].lerp(to, 0.5) : now[i].lerp(to, 0.85);       // eases out of a coil
         }
         while (trail.size() > at + 4) trail.remove(trail.size() - 1);
+        part(head);
+    }
+
+    /**
+     * Where to steer so as not to swim through itself: as near this way as it can, but round whatever of it lies ahead.
+     *
+     * @param left how far it still means to go; turn = how many degrees it may turn aside
+     */
+    public Vec3 clear(Vec3 head, Vec3 way, double left, double turn) {
+        if (!ready() || coiled || room(head, way, left) >= ROOM) return way;
+        Vec3 side = way.cross(Math.abs(way.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize(), up = side.cross(way);
+        Vec3 best = way;
+        double most = -1;
+        for (int ring = 1; ring <= 2; ring++) for (int k = 0; k < 8; k++) {
+            double a = k * Math.PI / 4, off = Math.tan(Math.toRadians(Math.min(38, Math.max(9, turn)) * ring * 0.6));
+            Vec3 w = way.add(side.scale(Math.cos(a) * off)).add(up.scale(Math.sin(a) * off)).normalize();
+            double score = room(head, w, left) - 0.25 * ring;
+            if (score > most) {
+                most = score;
+                best = w;
+            }
+        }
+        return best;
+    }
+
+    private static final double ROOM = 2.7;
+
+    /** How close it comes to its own body in the next few blocks this way. The first pieces behind its head do not count. */
+    private double room(Vec3 head, Vec3 way, double left) {
+        double least = ROOM;
+        for (int i = 3; i < SEGMENTS; i++) {
+            Vec3 d = now[i].subtract(head);
+            double on = Math.max(0, Math.min(Math.min(7, left), d.dot(way)));
+            least = Math.min(least, d.distanceTo(way.scale(on)) + on * 0.08);
+        }
+        return least;
+    }
+
+    /** Pushed out of its own way: no piece of it goes through another. It gives slowly and goes back slowly. */
+    private final Vec3[] aside = new Vec3[SEGMENTS];
+
+    private void part(Vec3 head) {
+        for (int i = 0; i < SEGMENTS; i++) aside[i] = aside[i] == null ? Vec3.ZERO : aside[i].scale(0.9);
+        for (int i = -1; i < SEGMENTS; i++) for (int j = i + 3; j < SEGMENTS; j++) {
+            Vec3 a = i < 0 ? head : now[i].add(aside[i]), d = now[j].add(aside[j]).subtract(a);
+            double far = d.length(), want = 2.15;
+            if (far >= want) continue;
+            Vec3 off = far < 0.05 ? new Vec3(0.7, 0.7, 0) : d.scale(1 / far);
+            double by = Math.min(0.35, (want - far) * 0.5);
+            aside[j] = aside[j].add(off.scale(by));
+            if (i >= 0) aside[i] = aside[i].subtract(off.scale(by));
+        }
+        for (int i = 0; i < SEGMENTS; i++) {
+            if (aside[i].lengthSqr() > 4) aside[i] = aside[i].normalize().scale(2);
+            Vec3 l = aside[i], n = i > 0 ? aside[i - 1] : l, m = i < SEGMENTS - 1 ? aside[i + 1] : l;
+            shown[i] = now[i].add(l.scale(0.5)).add(n.add(m).scale(0.25));
+        }
     }
 
     /** Knots up on the ground round here. {@code wild} is how hard it thrashes, 0 to 1. */
     public void coil(Vec3 head, Vec3 centre, double ground, double time, double wild) {
         if (!ready()) begin(head);
         coiled = true;
-        System.arraycopy(now, 0, before, 0, SEGMENTS);
+        System.arraycopy(shown, 0, before, 0, SEGMENTS);
         for (int i = 0; i < SEGMENTS; i++) {
             double turn = 0.9 + i * 0.52 + Math.sin(time * 0.27 + i * 0.45) * 0.8 * wild + Math.sin(time * 0.11) * 0.7 * wild;
             double out = 1.7 + i * 0.17 + Math.sin(time * 0.41 + i * 0.75) * 1.35 * wild;
@@ -86,6 +143,7 @@ public final class SerpentBody {
             if (far > SPACING * 1.15) to = lead.add(gap.scale(SPACING * 1.15 / far));
             now[i] = to;
         }
+        part(head);
     }
 
     /** The way a segment points: toward the one in front. */

@@ -63,8 +63,10 @@ public class DireMole extends Quarry {
     private static final int HEAD = 0, CHEST = 1, BELLY = 2, HAND = 3, NOSE = 5;
     /** Ticks it cannot smell after a blow to the eye, and how hard that has to be, in one or in several. */
     private static final int NUMB = 480;
-    /** How high over the altar the dark gathers when it is called. */
-    private static final double DARK = 11.5;
+    /** How high over the altar the eye hangs, once it has left the star. Something that jumps can just reach it. */
+    private static final double HANGS = 5.8;
+    /** How far on its way there it is, 0 to 1. */
+    private double drift, driftO;
     private static final float SORE = 7;
     private static final EntityDataAccessor<Boolean> SCENTED = SynchedEntityData.defineId(DireMole.class, EntityDataSerializers.BOOLEAN);
 
@@ -164,7 +166,9 @@ public class DireMole extends Quarry {
     /** The thread is broken. */
     private void lose(boolean hurt) {
         parts(false);
-        if (scented() && marked != null) darts(new Mote(Scent.of(marked), 3.2F, 16), body.now.nose(), 40, 0.5, 0.7);
+        if (scented() && marked != null) darts(new Mote(Scent.of(marked), 3.2F, 16), eye(), 40, 0.5, 0.7);
+        hunters.forEach(h -> h.end(null));
+        hunters.clear();
         entityData.set(SPIED, -1);
         trail.clear();
         entityData.set(SCENTED, false);
@@ -183,30 +187,42 @@ public class DireMole extends Quarry {
     private void parts(boolean comes) {
         if (cloud == comes || !(level() instanceof ServerLevel l)) return;
         cloud = comes;
-        Vec3 o = middle().add(0, DARK, 0);
+        Vec3 o = hangs();
         l.playSound(null, o.x, o.y, o.z, comes ? Pack.sound("alexscaves:dark_cloud_appear", SoundEvents.WITHER_SPAWN) : Pack.sound("alexscaves:dark_cloud_disappear", SoundEvents.WITHER_HURT), getSoundSource(), 4F, 0.8F);
         burst(new Mote(comes ? 0x0A0608 : 0x9C1108, 5F, 24), o, 90, 2.6, comes ? 0.05 : 0.4);
         storm = 0;
     }
 
+    /** The storm goes round the eye, and round nothing else: that is what to strike. Thin while it only has a scent; thick, once they have prayed for it. */
     private void looms() {
-        if (!cloud || !(level() instanceof ServerLevel l)) return;
-        Vec3 o = middle().add(0, DARK, 0);
-        for (int i = 0; i < 9; i++) {
-            double a = random.nextDouble() * 6.283, d = 4.6 * Math.sqrt(random.nextDouble());
-            l.sendParticles(new Mote(random.nextInt(9) == 0 ? 0x4A0806 : 0x0A0608, 6F, 22), o.x + Math.cos(a) * d, o.y + random.nextGaussian() * 0.5, o.z + Math.sin(a) * d, 0, -Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12, 1);
+        if (!scented() || drift < 0.6 || spied() >= 0 || !(level() instanceof ServerLevel l)) return;
+        Vec3 o = eye();
+        int many = cloud ? 12 : 6;
+        for (int i = 0; i < many; i++) {
+            double a = random.nextDouble() * 6.283, d = (cloud ? 1.5 : 1.3) + random.nextDouble() * (cloud ? 3.4 : 1.2), fast = 0.3 + 0.12 * d;
+            l.sendParticles(new Mote(random.nextInt(7) == 0 ? 0x8A1208 : 0x0A0608, cloud ? 5.4F : 3.8F, 12), o.x + Math.cos(a) * d, o.y + random.nextGaussian() * (cloud ? 0.7 : 0.35), o.z + Math.sin(a) * d, 0, -Math.sin(a) * fast - Math.cos(a) * 0.05 * d, 0.02, Math.cos(a) * fast - Math.sin(a) * 0.05 * d, 1);
         }
-        if (tickCount % 3 == 0) burst(ParticleTypes.LARGE_SMOKE, o, 5, 2.2, 0.02);
-        if (tickCount % 70 == 0) {
-            var eye = Pack.particle("alexscaves:void_being_eye", ParticleTypes.SMOKE);
-            if (eye != ParticleTypes.SMOKE) for (int i = 0; i < 5; i++) l.sendParticles(eye, o.x, o.y, o.z, 0, Math.cos(i * 1.257) * 2.6, Math.sin(i * 1.257) * 1.6, 0, 1);
-            l.playSound(null, o.x, o.y, o.z, Pack.sound("alexscaves:beholder_idle", SoundEvents.WARDEN_HEARTBEAT), getSoundSource(), 3F, 0.6F);
-        }
+        if (cloud && tickCount % 70 == 0) l.playSound(null, o.x, o.y, o.z, Pack.sound("alexscaves:beholder_idle", SoundEvents.WARDEN_HEARTBEAT), getSoundSource(), 3F, 0.6F);
+    }
+
+    private Vec3 hangs() {
+        return middle().add(0, HANGS, 0);
+    }
+
+    /** Where the eye is: in the star, or up in the middle of the room, or on its way there. The same on both sides. */
+    public Vec3 eye() {
+        return eye(drift, body.now.nose(), tickCount);
+    }
+
+    private Vec3 eye(double d, Vec3 nose, double age) {
+        if (d <= 0) return nose;
+        double q = Gait.ease(d);
+        return nose.lerp(hangs().add(0, 0.2 * Math.sin(age * 0.07), 0), q).add(0, 1.2 * Math.sin(Math.PI * q), 0);
     }
 
     /** Did this land on the eye? Only when that is open. */
     private boolean blinds(DamageSource source) {
-        return scented() && body.now.head != null && (struck() == NOSE || meets(source, body.now.nose(), 0.8));
+        return scented() && body.now.head != null && (struck() == NOSE || meets(source, eye(), 1.0));
     }
 
     @Nullable
@@ -237,7 +253,7 @@ public class DireMole extends Quarry {
 
     private void flows() {
         if (trail.isEmpty() || !(level() instanceof ServerLevel l)) return;
-        Vec3 nose = under() ? position().add(0, 0.8, 0) : body.now.nose();
+        Vec3 nose = drift <= 0 && under() ? position().add(0, 0.8, 0) : eye();
         trail.removeIf(t -> tickCount - t.when >= Scent.LIES + Scent.FLOWS);
         for (Trod t : trail) Scent.drifts(l, t.at, tickCount - t.when, nose, t.colour);
     }
@@ -256,12 +272,14 @@ public class DireMole extends Quarry {
         parts[CHEST].middle(body.now.chest.add(body.now.chestUp.scale(0.5)));
         parts[BELLY].middle(body.now.waist.add(body.now.waistUp.scale(0.7)));
         for (int i = 0; i < 2; i++) parts[HAND + i].middle(body.now.blade(i));
-        parts[NOSE].middle(body.now.nose());
+        parts[NOSE].middle(eye());
     }
 
     @Override
     protected void live(String move, int stage, double t, double n) {
         MoleBody.pose(body, move, stage, t, n, asleep(), scented(), side(), tickCount);
+        driftO = drift;
+        drift = Mth.clamp(drift + (scented() && !dying() && !doing("scent") ? 0.035 : scented() ? 0 : -0.12), 0, 1);
         body.tick(position(), getYRot(), asleep() ? 0 : Mth.wrapDegrees(yHeadRot - getYRot()), this::ground);
         for (int i = 0; i < 2; i++) if ((body.dug >> i & 1) != 0) foot(i, body.now.blade(i), 0.6);
         if (caught() >= 0 && doing("grab") && level().getEntity(caught()) instanceof LivingEntity e) carries(e, body.now.hand[0].add(body.now.hand[1]).scale(0.5).add(body.now.chestWay.scale(0.75)));
@@ -292,7 +310,14 @@ public class DireMole extends Quarry {
     public void draw(float partial, float age, Pieces.Sink out) {
         if (!body.ready()) return;
         frame.between(body.before, body.now, partial);
-        MoleBody.place(frame, age, 0.6, out);
+        double d = Mth.lerp(partial, driftO, drift);
+        MoleBody.place(frame, age, 0.6, d <= 0, out);
+        if (d <= 0 || spied() >= 0) return;                        // whoever looks out of it does not see it
+        Vec3 at = eye(d, frame.nose(), age);
+        net.minecraft.world.entity.player.Player p = level().getNearestPlayer(getX(), getY(), getZ(), 48, false);
+        Vec3 way = p == null ? new Vec3(0, -0.3, 1).normalize() : p.getEyePosition(partial).subtract(at).normalize();
+        double big = MoleBody.SIZE * (1.2 + 0.9 * d) * (1 + 0.04 * Math.sin(age * 0.4)), blink = Math.sin(age * 0.083) > 0.985 ? 0.15 : 1;
+        out.piece("eye", at, way, Pieces.square(way, new Vec3(0, 1, 0)), big * (0.9 + 0.1 * blink), big, blink);
     }
 
     @Override
@@ -377,13 +402,12 @@ public class DireMole extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
-        leads("cuff", "hurl", "pepper", "sink");
+        leads("cuff", "sink", "slam");
         leads("rake", "slam", "toss");
-        leads("grab", "wisps", "trail");
-        leads("maelstrom", "clap", "wisps");
-        leads("wisps", "bore");
+        leads("grab", "maelstrom", "rake");
+        leads("maelstrom", "clap", "bore");
         leads("slam", "rake", "clap");
-        return List.of(new Act<>(this, "topsoil", 0.8, this::choose, this::range, () -> { }), new Act<>(this, "clay", 0.5, this::choose, this::range, () -> startMove(rite)),
+        return List.of(new Act<>(this, "topsoil", 0.8, this::choose, this::range, () -> { }), new Act<>(this, "clay", 0.55, this::choose, this::range, () -> startMove(rite)),
                 new Act<>(this, "bedrock", -1, this::choose, this::range, () -> startMove(rite)));
     }
 
@@ -406,16 +430,12 @@ public class DireMole extends Quarry {
         boolean up = e != null && e.getY() > middle().y + 1.3;         // off the ground, as people are here: it has something for that
         if (flock.size() < 2 && tickCount - called > 420 - 60 * act) return call;
         if (has) {
-            may(wisps, 7);
             may(maelstrom, 6);
-            may(burn, trail.size() > 6 ? 7 : 2);
-            may(bore, 5);
+            may(bore, 6);
             may(warrens, act > 0 ? 4 : 0);
             may(rite, act > 0 && !cloud ? 4 : 0);
             may(rake, 3);
-            may(hurl, 3);
-            may(pepper, 2);
-            may(sink, 2);
+            may(sink, 3);
             may(clap, up && far < 7 ? 8 : 0);
             may(slam, 4);
             return pick();
@@ -424,8 +444,6 @@ public class DireMole extends Quarry {
         may(slam, far < 9 ? 6 : 1);
         may(toss, far < 5 ? 4 : 0);
         may(clap, up && far < 7 ? 12 : far < 5 ? 2 : 0);
-        may(hurl, far > 5 ? 7 : 2);
-        may(pepper, far > 3.5 ? 6 : 1);
         may(sink, far > 9 ? 7 : 2 + act);
         return pick();
     }
@@ -436,7 +454,7 @@ public class DireMole extends Quarry {
 
     @Override
     protected float suffers(DamageSource source, float amount, @Nullable Vec3 from) {
-        if (doing("wake") || under()) return 0;
+        if (doing("wake") || under() && !blinds(source)) return 0;
         if (source.getEntity() != null) {                          // that it felt, wherever it came from
             trace = source.getEntity().position();
             tracedAt = tickCount;
@@ -444,7 +462,7 @@ public class DireMole extends Quarry {
         if (blinds(source)) {
             sore += amount;
             if (sore >= SORE) say(Pack.sound("alexscaves:forsaken_screech", SoundEvents.SNIFFER_DEATH), 3F, 0.9F);
-            burst(new Mote(0xE81C0C, 2.6F, 10), body.now.nose(), 14, 0.3, 0.25);
+            burst(new Mote(0xE81C0C, 2.6F, 10), eye(), 14, 0.3, 0.25);
             say(SoundEvents.SLIME_BLOCK_BREAK, 2F, 0.7F);
             if (sore >= SORE) {
                 lose(true);
@@ -472,19 +490,6 @@ public class DireMole extends Quarry {
             Vec3 d = e.position().subtract(spot);
             if (d.horizontalDistance() < wide && Math.abs(d.y) < 2.6) strike(e, damage, (d.horizontalDistance() < 0.1 ? forward() : d.multiply(1, 0, 1).normalize()).scale(push).add(0, up, 0));
         }
-    }
-
-    /** A boulder out of the floor, flat and fast. Where it lands it bursts, the ground jumps, and the pieces go on. */
-    private void boulder(Vec3 from, Vec3 to, double speed) {
-        Vec3 spot = floor(inside(to, 0.5)), way = spot.subtract(from).multiply(1, 0, 1).normalize();
-        Field.warn(this, spot, 2.3, (int) Math.max(8, spot.subtract(from).horizontalDistance() / speed) + 1);
-        Shot.fire(this, Shot.Kind.CLOD, from, Shot.lob(Shot.Kind.CLOD, from, spot, speed), 10).big(1.9F).lands((s, on) -> {
-            spray(spot.add(0, 0.6, 0), 60, 1, 0.35);
-            level().playSound(null, spot.x, spot.y, spot.z, SoundEvents.GENERIC_EXPLODE, getSoundSource(), 1.8F, 0.9F);
-            lands(spot, 2.5, 11, 1.0, 0.5);
-            Field.ripple(this, spot, 6, 13, glow, 5);
-            for (int i = -1; i <= 1; i += 2) Shot.fire(this, Shot.Kind.CLOD, spot.add(0, 0.8, 0), way.yRot(i * 0.6F).scale(0.5).add(0, 0.38, 0), 5).big(0.75F).bounces(1);
-        });
     }
 
     private final LairMove<DireMole> wake = new LairMove<>(this, "wake", 28, 24, 26, 14) {
@@ -653,67 +658,6 @@ public class DireMole extends Quarry {
                     boss.say(SoundEvents.WARDEN_ATTACK_IMPACT, 4F, 1.2F);
                 }
             }
-        }
-    };
-
-    /** Boulders, hand over hand: one where you are, one where you are going, and so on. */
-    private final LairMove<DireMole> hurl = new LairMove<>(this, "hurl", 18, MoleBody.BEAT * 5, 10, 8) {
-        @Override
-        public void start() {
-            super.start();
-            boss.side(boss.random.nextBoolean() ? 1 : -1);
-        }
-
-        @Override
-        public void windup(int t) {
-            boss.turnTo(prey(), 9);
-            if (t > 6) boss.spray(boss.position().add(boss.forward().scale(2.6)), 6, 1, 0.15);
-            if (t % 5 == 0) boss.say(SoundEvents.SNIFFER_DIGGING, 4F, 0.8F);
-        }
-
-        @Override
-        public void active(int t) {
-            int q = t % MoleBody.BEAT, i = t / MoleBody.BEAT;
-            boss.turnTo(prey(), 5);
-            if (i >= 2 + Math.min(1, boss.phaseIndex())) {
-                boss.nextStage();
-                return;
-            }
-            if (q != 5) return;
-            boss.say(SoundEvents.SHOVEL_FLATTEN, 4F, 0.5F);
-            boss.say(SoundEvents.GENERIC_EXPLODE, 1.2F, 1.4F);
-            Vec3 side = Gait.left(boss.getYRot()), from = boss.position().add(side.scale((i % 2 == 0 ? boss.side() : -boss.side()) * 1.4)).add(boss.forward().scale(1.8)).add(0, 3.6, 0);
-            boss.boulder(from, i % 2 == 0 || lost() ? prey() : ahead(18), 0.85);
-        }
-    };
-
-    /** A whole armful of the floor, thrown like shot: low and high at once, so that jumping is no answer. Being behind it is, or a long way off, or a shield. */
-    private final LairMove<DireMole> pepper = new LairMove<>(this, "pepper", 18, 12, 12, 8) {
-        private Vec3 way = Vec3.ZERO;
-
-        @Override
-        public void windup(int t) {
-            if (t < 11) boss.turnTo(lost() ? prey() : ahead(10), 9);
-            if (t == 2) boss.side(boss.random.nextBoolean() ? 1 : -1);
-            if (t == 11) {
-                way = boss.forward();
-                for (int i = -1; i <= 1; i++) lane(boss.position().add(way.yRot(i * 0.34F).scale(3)), boss.position().add(way.yRot(i * 0.34F).scale(13)), 1.6, 10, 1.2);
-            }
-            if (t > 6) boss.spray(boss.position().add(boss.forward().scale(3)), 5, 0.8, 0.12);
-            if (t % 6 == 5) boss.say(SoundEvents.ROOTED_DIRT_BREAK, 3F, 0.5F);
-        }
-
-        @Override
-        public void active(int t) {
-            if (t != 4) return;
-            boss.say(SoundEvents.SHOVEL_FLATTEN, 4F, 0.5F);
-            boss.say(SoundEvents.GENERIC_EXPLODE, 2F, 1.3F);
-            Vec3 from = boss.position().add(way.scale(2)).add(0, 1.6, 0);
-            for (int i = 0; i < 15; i++) {
-                float a = (i % 5 - 2) * 0.17F + (boss.random.nextFloat() - 0.5F) * 0.08F;
-                Shot.fire(boss, Shot.Kind.CLOD, from, way.yRot(a).scale(1.15 + boss.random.nextDouble() * 0.2).add(0, 0.02 + i / 5 * 0.2, 0), 6).big(0.6F + boss.random.nextFloat() * 0.35F).lives(30);
-            }
-            boss.spray(from, 60, 0.8, 0.5);
         }
     };
 
@@ -919,8 +863,7 @@ public class DireMole extends Quarry {
         @Override
         public void active(int t) {
             LairMove<DireMole> next = switch (special) {             // each time something else to begin with
-                case "bore" -> wisps;
-                case "wisps" -> maelstrom;
+                case "bore" -> maelstrom;
                 default -> bore;
             };
             special = next.id;
@@ -944,7 +887,6 @@ public class DireMole extends Quarry {
         public void active(int t) {
             tunnel(t, t % 50 < 30 ? quarry() : ahead(14), 0.4 + 0.03 * boss.phaseIndex(), 60);
             if (marked != null && t % 2 == 0) boss.burst(new Mote(Scent.of(marked), 2.4F, 12), boss.position().add(0, 0.9, 0), 2, 0.5, 0.05);
-            if (t % 24 == 12) reaches(ahead(20));
         }
 
         @Override
@@ -954,42 +896,16 @@ public class DireMole extends Quarry {
     };
 
     /**
-     * Pieces of the dark come out of the middle of the star, one after another, and each of them has your scent too: they go wide,
-     * and then they come round. An arrow or a blade does for one of them. Better than running.
-     */
-    private final LairMove<DireMole> wisps = new LairMove<>(this, "wisps", 14, 92, 9, 5) {
-        @Override
-        public void windup(int t) {
-            boss.turnTo(quarry(), 9);
-            if (t == 2) boss.say(Pack.sound("alexscaves:beholder_enter", SoundEvents.WARDEN_SONIC_CHARGE), 4F, 0.8F);
-            boss.burst(new Mote(0x0A0608, 3.4F, 10), boss.body.now.nose(), 8, 0.9, 0.02);
-            boss.burst(new Mote(0xE81C0C, 2.4F, 8), boss.body.now.nose(), 3, 0.6, 0.02);
-        }
-
-        @Override
-        public void active(int t) {
-            boss.turnTo(quarry(), 5);
-            int each = 14 - 2 * boss.phaseIndex(), i = t / each;
-            if (i >= 5 + 2 * boss.phaseIndex()) {
-                boss.nextStage();
-                return;
-            }
-            if (t % each != 0) return;
-            Vec3 nose = boss.body.now.nose(), way = quarry().subtract(boss.position()).multiply(1, 0, 1).normalize();
-            Vec3 out = way.yRot((i % 2 == 0 ? 1 : -1) * (0.7F + 0.25F * (i % 3))).add(0, 0.5 + 0.2 * (i % 2), 0).normalize();
-            Shot.fire(boss, Shot.Kind.GLOOM, nose, out.scale(0.46 + 0.05 * boss.phaseIndex()), 7).homes(marked != null ? marked : boss.nearest(), 7.5).lives(120)
-                    .lands((s, on) -> boss.burst(new Mote(0x0A0608, 4F, 14), s.middle(), 16, 0.4, 0.12));
-            boss.say(SoundEvents.SOUL_ESCAPE, 5F, 0.6F);
-            boss.say(SoundEvents.WARDEN_SONIC_BOOM, 0.8F, 1.7F);
-        }
-    };
-
-    /**
      * Draws a circle in the air, and the room begins to turn: pieces of the floor come loose and go round it, and everybody is
      * pulled in, more so whoever has left the ground. One after another the stones let go. Then all of it is thrown outward.
      */
     private final LairMove<DireMole> maelstrom = new LairMove<>(this, "maelstrom", 20, 104, 14, 6) {
         private final List<Shot> stones = new ArrayList<>();
+
+        /** Always what this place is built of, whatever happens to lie under it. */
+        private net.minecraft.world.level.block.state.BlockState stone(int i) {
+            return i % 3 == 0 ? SunkenShrine.other("alexscaves:guanostone_bricks", Blocks.CUT_RED_SANDSTONE) : SunkenShrine.other("alexscaves:guanostone", Blocks.RED_SANDSTONE);
+        }
 
         @Override
         public void start() {
@@ -1012,7 +928,7 @@ public class DireMole extends Quarry {
         @Override
         public void active(int t) {
             boss.turnTo(quarry(), 3);
-            if (t == 0) for (int i = 0; i < 8; i++) stones.add(Shot.fire(boss, Shot.Kind.CLOD, place(i, 0), Vec3.ZERO, 8).big(1.1F).waits(400).lives(500));
+            if (t == 0) for (int i = 0; i < 8; i++) stones.add(Shot.fire(boss, Shot.Kind.CLOD, place(i, 0), Vec3.ZERO, 8).of(stone(i)).big(1.1F).waits(400).lives(500));
             for (int i = 0; i < stones.size(); i++) {
                 Shot s = stones.get(i);
                 if (s == null || s.isRemoved()) continue;
@@ -1020,7 +936,7 @@ public class DireMole extends Quarry {
                 if (t >= 34 && t < 90 && (t - 34) % 7 == 0 && (t - 34) / 7 == i) {
                     Vec3 to = (i % 2 == 0 ? quarry() : ahead(12)).add(0, 0.9, 0), from = s.position();
                     s.discard();
-                    Shot.fire(boss, Shot.Kind.CLOD, from, to.subtract(from).normalize().scale(1.15).add(0, 0.05 * to.subtract(from).horizontalDistance() / 2.3, 0), 8).big(1.1F).lands((shot, on) -> boss.spray(shot.position(), 24, 0.5, 0.3));
+                    Shot.fire(boss, Shot.Kind.CLOD, from, to.subtract(from).normalize().scale(1.15).add(0, 0.05 * to.subtract(from).horizontalDistance() / 2.3, 0), 8).of(stone(i)).big(1.1F).lands((shot, on) -> boss.spray(shot.position(), 24, 0.5, 0.3));
                     boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 3F, 0.6F);
                     stones.set(i, null);
                     continue;
@@ -1053,64 +969,45 @@ public class DireMole extends Quarry {
         }
     };
 
-    /** Everywhere you have been in the last few seconds it can still smell. It goes back over all of that, step by step, faster than you made it, and whatever comes up out of it comes up where you are in the end. */
-    private final LairMove<DireMole> burn = new LairMove<>(this, "trail", 16, 90, 10, 6) {
-        private final List<Vec3> steps = new ArrayList<>();
-        private Vec3 last = Vec3.ZERO;
+    /** What has come out of the storm and is after somebody. */
+    private final List<Shot> hunters = new ArrayList<>();
 
-        @Override
-        public void start() {
-            super.start();
-            steps.clear();
-            for (Trod t : trail) if (steps.isEmpty() || steps.get(steps.size() - 1).distanceTo(t.at) > 0.8) steps.add(t.at);
-            last = steps.isEmpty() ? quarry() : steps.get(steps.size() - 1);
-        }
-
-        @Override
-        public void windup(int t) {
-            boss.turnTo(quarry(), 8);
-            if (t == 1) boss.say(SoundEvents.SNIFFER_SCENTING, 4F, 0.5F);
-            for (Vec3 s : steps) if (boss.random.nextInt(3) == 0) boss.burst(new Mote(0x9C1108, 2.2F, 8), s.add(0, 0.1, 0), 1, 0.15, 0.02);
-        }
-
-        @Override
-        public void active(int t) {
-            Vec3 now = quarry();
-            boss.turnTo(now, 6);
-            if (now.subtract(last).horizontalDistance() > 1.1) steps.add(last = boss.floor(now));       // you are still making more of it
-            if (t < 60 && t < steps.size()) barb(steps.get(t));
-            else if (t < 60 && t % 6 == 0) barb(t % 12 == 0 ? now : ahead(14));
-            if (t == 62) {
-                Vec3 at = ahead(16);
-                for (int i = 0; i < 9; i++) barb(at.add(Gait.forward(i * 40).scale(2.6)));
-            }
-            if (t == 74) barb(quarry());
-            if (t > 80) boss.nextStage();
-        }
-    };
-
-    /** Something black comes up out of the ground there, as high as a house, and goes again. */
-    private void barb(Vec3 to) {
-        Vec3 at = floor(inside(to, 0.3));
-        Field.warn(this, at, 1.0, 11).ends(() -> {
-            for (int i = 0; i <= 14; i++) {
-                double p = i / 14.0;
-                burst(new Mote(i % 4 == 0 ? 0x9C1108 : 0x0A0608, (float) (3.8 - 2.6 * p), 9), at.add(Math.sin(p * 5 + at.x) * 0.3 * p, p * 4.4, Math.cos(p * 5 + at.z) * 0.3 * p), 2, 0.1, 0.01);
-            }
-            spray(at.add(0, 0.2, 0), 10, 0.4, 0.25);
-            if (random.nextInt(2) == 0) level().playSound(null, at.x, at.y, at.z, SoundEvents.WARDEN_ATTACK_IMPACT, getSoundSource(), 1.2F, 0.9F + random.nextFloat() * 0.3F);
-            for (LivingEntity e : challengers()) if (e.position().subtract(at).horizontalDistance() < 1.25 && e.getY() > at.y - 1 && e.getY() < at.y + 4.4) strike(e, 7, new Vec3(0, 0.7, 0));
-        });
+    /** While the eye hangs there the storm round it keeps letting something out, one at a time. Once the dark has been called down there may be two of them. */
+    private void storms() {
+        hunters.removeIf(Entity::isRemoved);
+        for (Shot h : hunters) hunts(h);
+        if (dying() || doing("rite") || spied() >= 0 || drift < 1 || ++storm < (cloud ? 74 : 120) - 10 * phaseIndex() || hunters.size() >= (cloud ? 2 : 1)) return;
+        storm = 0;
+        Vec3 from = eye();
+        hunters.add(Shot.fire(this, Shot.Kind.GLOOM, from, Vec3.ZERO, 6).big(1.7F).lives(200).lands((h, on) -> {
+            burst(new Mote(0x0A0608, 5F, 18), h.middle(), 34, 0.5, 0.2);
+            burst(new Mote(0xE81C0C, 2.4F, 12), h.middle(), 12, 0.3, 0.25);
+            level().playSound(null, h.getX(), h.getY(), h.getZ(), Pack.sound("alexscaves:forsaken_screech", SoundEvents.WARDEN_SONIC_BOOM), getSoundSource(), 2F, 1.3F);
+            if (on != null) on.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 20, 0, false, false));
+        }));
+        level().playSound(null, from.x, from.y, from.z, Pack.sound("alexscaves:watcher_scare", SoundEvents.WITHER_AMBIENT), getSoundSource(), 4F, 0.8F);
+        burst(new Mote(0xE81C0C, 3F, 14), from, 24, 0.6, 0.3);
     }
 
-    /** While it has your scent, whatever it prays to itself is awake in the roof, and keeps reaching down for you: where you are, and then where you are going. Once it has been called down it hardly stops. */
-    private void storms() {
-        if (dying() || doing("rite") || ++storm < (cloud ? 38 - 6 * phaseIndex() : 84 - 10 * phaseIndex())) return;
-        storm = 0;
-        LivingEntity e = marked;
-        if (e == null) return;
-        reaches(random.nextBoolean() ? e.position() : ahead(e, 22));
-        if (cloud) reaches(ahead(e, 30).add((random.nextDouble() - 0.5) * 5, 0, (random.nextDouble() - 0.5) * 5));
+    /** It swims once round the eye, so that everyone has seen it, and then it goes for the one with the scent. It is quick, but it turns like something heavy: let it come, and step aside. An arrow or a blade is the end of it. */
+    private void hunts(Shot h) {
+        int t = h.tickCount;
+        Vec3 at = h.middle(), v = h.getDeltaMovement();
+        if (t < 34) {
+            double a = t * 0.22, wide = 1.4 + t * 0.055;
+            Vec3 to = eye().add(Math.cos(a) * wide, 0.5 * Math.sin(t * 0.25) + 0.4, Math.sin(a) * wide).subtract(at);
+            h.steer(to.length() > 0.6 ? to.normalize().scale(0.6) : to);
+            return;
+        }
+        LivingEntity e = marked != null ? marked : nearest();
+        if (e == null || v.lengthSqr() < 1.0E-4) return;
+        if (t == 34) level().playSound(null, at.x, at.y, at.z, SoundEvents.WARDEN_SONIC_CHARGE, getSoundSource(), 3F, 1.8F);
+        Vec3 want = e.getBoundingBox().getCenter().subtract(at).normalize(), now = v.normalize();
+        double off = Math.acos(Mth.clamp(now.dot(want), -1, 1)), most = Math.toRadians(5.2 + 0.6 * phaseIndex());
+        if (off > 1.0E-3) now = now.lerp(want, Math.min(1, most / off)).normalize();
+        now = now.yRot((float) (Math.sin(t * 0.55) * 0.05));
+        h.steer(now.scale(Math.min(0.62 + 0.03 * phaseIndex(), 0.32 + (t - 34) * 0.02)));
+        if (tickCount % 12 == 0) level().playSound(null, at.x, at.y, at.z, SoundEvents.SOUL_ESCAPE, getSoundSource(), 3F, 0.5F);
     }
 
     /** Four heaps come round you, and only the last is the mole. They all come up. */
@@ -1196,7 +1093,7 @@ public class DireMole extends Quarry {
         m.moveTo(at.x, at.y, at.z, (float) Gait.yawOf(d), 0);
         m.setYBodyRot(m.getYRot());
         m.setYHeadRot(m.getYRot());
-        m.setHealth(Math.min(m.getHealth(), 14));
+        m.setHealth(1);                                            // one blow, and that is that
         level().addFreshEntity(m);
         flock.add(m);
         spray(at.add(0, 0.2, 0), 14, 0.4, 0.2);
@@ -1258,8 +1155,6 @@ public class DireMole extends Quarry {
         possessed = null;
         level().playSound(null, m.blockPosition(), Pack.sound("alexscaves:forsaken_screech", SoundEvents.WITHER_HURT), getSoundSource(), 3F, 1.2F);
         burst(ParticleTypes.LARGE_SMOKE, at.add(0, 0.8, 0), 30, 0.5, 0.1);
-        for (int i = 0; i < 6; i++) barb(at.add(Gait.forward(i * 60).scale(2.2)));
-        barb(at);
         if (m.isAlive()) m.kill();
     }
 
@@ -1327,7 +1222,7 @@ public class DireMole extends Quarry {
         }
 
         private Vec3 over() {
-            return boss.middle().add(0, DARK, 0);
+            return hangs();
         }
 
         @Override
@@ -1375,22 +1270,6 @@ public class DireMole extends Quarry {
             rises();
         }
     };
-
-    /** Something comes down out of the dark there, and takes hold of the ground. */
-    private void reaches(Vec3 to) {
-        Vec3 at = floor(inside(to, 0.5)), top = middle().add(0, DARK, 0);
-        Field.warn(this, at, 1.5, 22).ends(() -> {
-            for (int i = 0; i <= 40; i++) {
-                double p = i / 40.0;
-                Vec3 q = top.lerp(at, p).add(Math.sin(p * 7) * 0.5 * (1 - p), Math.sin(Math.PI * p) * 1.6, Math.cos(p * 7) * 0.5 * (1 - p));
-                burst(new Mote(i % 4 == 0 ? 0x4A0806 : 0x0A0608, (float) (3.4 - 1.8 * p), 12), q, 2, 0.12, 0.01);
-            }
-            burst(new Mote(0x9C1108, 2.6F, 12), at.add(0, 0.3, 0), 22, 0.7, 0.2);
-            spray(at.add(0, 0.3, 0), 16, 0.6, 0.25);
-            level().playSound(null, at.x, at.y, at.z, SoundEvents.WARDEN_ATTACK_IMPACT, getSoundSource(), 2F, 0.6F);
-            for (LivingEntity e : challengers()) if (e.position().subtract(at).horizontalDistance() < 1.8 && e.getY() > at.y - 1) strike(e, 8, new Vec3(0, 0.45, 0));
-        });
-    }
 
     @Override
     @Nullable

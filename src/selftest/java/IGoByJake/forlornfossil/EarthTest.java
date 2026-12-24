@@ -79,13 +79,24 @@ public final class EarthTest {
             int i = D.boss.side() & 3;
             return at(D, 3 + i * 2, 10) > 8 && at(D, 3 + (i ^ 2) * 2, 10) == 0;
         });
-        D.step("enough of that and it is done for, and down comes the head", 60, () -> { }, () -> {
+        D.step("enough of that and it is done for, but its head stays up", 90, () -> { }, () -> {
             if (D.during("slam", 1)) at(D, 3 + (D.boss.side() & 3) * 2, 20);
-            return D.boss.losses() == 1 && D.boss.open() && D.boss.dizzy() != null;
+            if (D.boss.open()) SelfTest.check("driftback: lay down for a flipper", false, "");
+            return D.boss.losses() == 1 && !D.boss.doing("flinch") && !D.boss.doing("slam");
         });
-        D.step("a tenth of its health is enough of that too", 60, () -> { }, () -> {
-            if (D.during("daze", 1) && D.boss.stageTicks() > 11) at(D, 0, 20);
-            return !D.boss.open() && !D.boss.doing("daze");
+        D.step("a sore beak: a tenth of its health ends that", 160, () -> {
+            D.boss.endMove();
+            D.bait(D.d(3, 5));
+            D.make("snap");
+            D.count = 0;
+        }, () -> {
+            if (!D.boss.doing("daze") && D.count == 0) SelfTest.shield(D.prey, D.boss.body.now.head());
+            if (D.during("daze", 1) && D.boss.stageTicks() > 11) {
+                D.count = 1;
+                if (D.boss.dizzy() == null) SelfTest.check("driftback: no stars", false, "");
+                at(D, 0, 20);
+            }
+            return D.count == 1 && !D.boss.open() && !D.boss.doing("daze");
         });
         D.step("the water it throws up can be jumped", 60, () -> {
             D.boss.endMove();
@@ -102,15 +113,17 @@ public final class EarthTest {
             D.bait(D.d(0, 9.5));
             D.make("flip");
         }, () -> D.during("flip", 1) && D.prey.getDeltaMovement().horizontalDistance() > 0.1 && !Fight.hurt(D.prey));
-        D.step("two hands clap", 70, () -> {
+        D.step("the sea comes up through its shell, now here and now there", 200, () -> {
             D.boss.endMove();
             D.boss.setHealth(D.boss.getMaxHealth());
-            D.bait(D.d(2, TurtleBody.claps(2).z));
-            D.make("clap");
-        }, () -> D.during("clap", 1) && Fight.hurt(D.prey));
-        D.step("and once more", 40, () -> D.count = 0, () -> {
-            for (Field f : D.around(Field.class)) if (f.kind() == Field.RIPPLE) D.count = Math.max(D.count, D.boss.stageTicks());
-            return D.count > TurtleBody.AGAIN;
+            D.prey.stopUsingItem();
+            D.bait(D.d(0, 0));
+            D.make("spouts");
+            D.count = 0;
+        }, () -> {
+            D.prey.setPos(D.d(0, 0));
+            for (var r : D.around(IGoByJake.forlornfossil.entity.Ray.class)) if (r.jet() && r.hot()) D.count++;
+            return D.count > 20 && Fight.hurt(D.prey);
         });
         D.step("the tail comes down the middle", 60, () -> {
             D.boss.endMove();
@@ -221,14 +234,30 @@ public final class EarthTest {
         W.generates("wreck_shoals");
         W.step("wakes, wearing a warship", 140, () -> W.bait(W.d(2, 6)), () -> !W.boss.asleep() && W.boss.move() == null && W.boss.hull() == CrabBody.GALLEON);
         W.step("the hull is not part of it", 0, () -> W.bait(W.round(0, 12)), () -> at(W, 2, 10) == 0 && at(W, 0, 10) > 7);
-        W.step("gives you all four guns", 90, () -> {
+        W.step("gives you all four guns: TNT, that lies there before it goes off", 120, () -> {
             W.place(0, 0, 90);
             W.bait(W.d(0, 10));
             W.make("broadside");
             W.count = 0;
         }, () -> {
-            W.count = Math.max(W.count, (int) W.around(Shot.class).stream().filter(s -> s.kind() == Shot.Kind.CANNONBALL).count());
+            var all = W.around(net.minecraft.world.entity.item.PrimedTnt.class);
+            W.count = Math.max(W.count, all.size());
             return W.count >= 4 && Fight.hurt(W.prey);
+        });
+        W.step("and it breaks nothing", 60, () -> { }, () -> W.around(net.minecraft.world.entity.item.PrimedTnt.class).isEmpty() && SelfTest.level.getBlockState(W.centre.offset(0, -1, 10)).isSolid());
+        W.step("ice water across, and then at you", 90, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(3, 7));
+            W.make("froth");
+            W.count = 0;
+        }, () -> {
+            if (Fight.hurt(W.prey)) {
+                W.count |= W.boss.stageTicks() < 26 ? 1 : 2;
+                W.prey.setHealth(W.prey.getMaxHealth());
+                W.prey.invulnerableTime = 0;
+            }
+            return W.count == 3 && W.prey.getTicksFrozen() > 0;
         });
         W.step("runs sideways into a shield, and over it goes", 160, () -> {
             W.boss.endMove();
@@ -277,18 +306,18 @@ public final class EarthTest {
             W.count = 0;
         }, () -> {
             if (W.during("crush", 0) && W.boss.thrown() < 0 && W.prey.getY() > W.centre.getY() + 2.4) W.count = 1;
-            return W.count == 1 && W.during("crush", 1) && W.boss.caught() == W.prey.getId() && W.prey.distanceTo(W.boss) < 6;
+            return W.count == 1 && W.during("crush", 1) && W.boss.caught() == W.prey.getId() && W.prey.distanceTo(W.boss) < 8;
         });
-        W.step("a shield stops that", 90, () -> {
+        W.step("a shield does not stop that", 90, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
             W.bait(W.d(0, 12));
             W.make("harpoon");
             W.count = 0;
         }, () -> {
-            SelfTest.shield(W.prey, W.boss.position());
             if (W.boss.doing("crush")) W.count = 9;
-            return W.count == 0 && W.during("harpoon", 2);
+            if (W.count == 0) SelfTest.shield(W.prey, W.boss.position());
+            return W.count == 9 && !W.prey.isUsingItem();
         });
         W.step("swings the anchor", 110, () -> {
             W.boss.endMove();

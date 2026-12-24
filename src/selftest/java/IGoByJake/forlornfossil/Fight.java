@@ -89,6 +89,7 @@ public class Fight<T extends PhasedBoss> {
         }
         prey.removeAllEffects();
         prey.clearFire();
+        prey.setTicksFrozen(0);
         prey.setHealth(prey.getMaxHealth());
         prey.invulnerableTime = prey.hurtTime = 0;
         prey.setDeltaMovement(Vec3.ZERO);

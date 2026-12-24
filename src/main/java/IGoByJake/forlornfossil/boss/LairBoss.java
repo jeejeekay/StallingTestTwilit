@@ -108,6 +108,16 @@ public abstract class LairBoss extends PhasedBoss {
     public void draw(float partial, float age, Pieces.Sink out) {
     }
 
+    /** Is its skin painted so that one can see through some of it? */
+    public boolean glassy() {
+        return false;
+    }
+
+    /** How much of it can be seen, 0 to 1. */
+    public float solid(float partial) {
+        return 1;
+    }
+
     /** Someone has struck something it threw. True if that did more than break it. */
     public boolean returned(IGoByJake.forlornfossil.entity.Shot shot, LivingEntity by) {
         return false;
@@ -651,7 +661,7 @@ public abstract class LairBoss extends PhasedBoss {
         if (!e.isAlive()) return;
         e.fallDistance = 0;
         if (level().isClientSide ? !(e instanceof Player p && p.isLocalPlayer()) : e instanceof Player) return;
-        e.setPos(at.x, Math.max(getY() + 0.05, at.y - e.getBbHeight() * 0.55), at.z);
+        e.setPos(at.x, Math.max(getY() + 0.05, at.y - e.getBbHeight() * 0.35), at.z);
         e.setDeltaMovement(Vec3.ZERO);
     }
 

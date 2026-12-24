@@ -103,7 +103,7 @@ public class Smeltcoil extends PhasedBoss {
     @Override
     protected List<BossPhase<?>> createPhases() {
         moves = new SmeltMoves(this);
-        return List.of(new Stretch("hunt", 0.8), new Stretch("overheat", 0.5), new Stretch("meltdown", -1));
+        return List.of(new Stretch("hunt", 0.8), new Stretch("overheat", 0.55), new Stretch("meltdown", -1));
     }
 
     @Override
@@ -222,7 +222,7 @@ public class Smeltcoil extends PhasedBoss {
     public void tick() {
         super.tick();
         Vec3 c = centre();
-        if (level().isClientSide && beam() != NO_BEAM) {
+        if (level().isClientSide && beam() == AIMING) {
             sparks(beamStart(), beamEnd(), !firesNow());
         }
         if (doing("thrash") && stage() != BossMove.Stage.RECOVER) body.coil(c, c, floorHere(), tickCount, stage() == BossMove.Stage.ACTIVE ? 1 : 0.4);
@@ -297,6 +297,7 @@ public class Smeltcoil extends PhasedBoss {
             if (side.lengthSqr() > 1.0E-3) way = way.add(side.normalize().scale(Math.sin(tickCount * 0.24) * weave)).add(0, Math.sin(tickCount * 0.17) * weave * 0.35, 0);
             heading = turned(heading, way, turn);
         }
+        heading = body.clear(centre(), heading, left, turn);
         pace = Mth.lerp(0.16, pace, speed);
         glide(centre().add(heading.scale(pace)));
         return left;
@@ -432,12 +433,28 @@ public class Smeltcoil extends PhasedBoss {
     }
 
     /** What is gathering in its mouth while it takes aim. */
-    Vec3 orb() {
+    public Vec3 orb() {
         return centre().add(getLookAngle().scale(1.7));
     }
 
-    /** It goes off where it is, in its own mouth. */
-    private void chokes() {
+    public Vec3 heading() {
+        return heading;
+    }
+
+    /** How big that is, 0 to 1. Also for drawing it. */
+    public double orbSize(float partial) {
+        if (!doing("sweep") || stage() == BossMove.Stage.RECOVER) return 0;
+        if (stage() == BossMove.Stage.ACTIVE) return 1 - 0.35 * stageProgress(partial);
+        return Mth.clamp((stageTicks() + partial - 12) / 30, 0, 1);
+    }
+
+    /** Has somebody just put something into it? */
+    boolean popped() {
+        return orbSize(0) > 0.1 && pops(orb(), 0.6 + orbSize(0) * 0.8) != null;
+    }
+
+    /** It goes off where it is, in its own face: that leaves it lying there. */
+    void chokes() {
         Vec3 at = orb();
         say(SoundEvents.GENERIC_EXPLODE, 4F, 1.1F);
         say(SoundEvents.IRON_GOLEM_HURT, 3F, 0.6F);
@@ -447,8 +464,10 @@ public class Smeltcoil extends PhasedBoss {
         streaks(at, 34, 1.1, 0.6);
         for (LivingEntity e : challengers()) if (e.position().distanceTo(at) < 3.4) strike(e, 6, outward(e.position().subtract(at)).scale(0.9).add(0, 0.4, 0));
         choked = true;
-        startMove(moves.sink);
+        spot = inside(position());
+        invulnerableTime = 0;
         super.hurt(damageSources().generic(), getMaxHealth() * 0.05F);
+        if (!dying() && !isRemoved()) startMove(moves.thrash);
     }
 
     static ParticleOptions stone() {
@@ -534,7 +553,7 @@ public class Smeltcoil extends PhasedBoss {
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        boolean shot = !level().isClientSide && doing("sweep") && stage() == BossMove.Stage.WINDUP && stageTicks() > 4 && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile p && p.getBoundingBox().getCenter().distanceTo(orb()) < 3;
+        boolean shot = !level().isClientSide && orbSize(0) > 0.1 && source.getEntity() instanceof LivingEntity && source.getDirectEntity() != null && source.getDirectEntity().getBoundingBox().getCenter().distanceTo(orb()) < 4.5;
         boolean hit = super.hurt(source, doing("thrash") ? amount * 1.4F : amount);
         if (shot && !dying() && !isRemoved() && doing("sweep")) {
             invulnerableTime = 0;

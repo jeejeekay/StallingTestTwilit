@@ -26,6 +26,11 @@ public final class ClientSetup {
     static final ModelLayerLocation RAT_KING = layer("rat_king", RatKingGeometry::create), SCULK_RAT = layer("sculk_rat", SculkRatGeometry::create), SCULK_SPUR = layer("sculk_spur", SculkSpurGeometry::create);
     static final ModelLayerLocation SMELT_HEAD = layer("smeltcoil_head", SmeltHeadGeometry::create), SMELT_SEGMENT = layer("smeltcoil_segment", SmeltSegmentGeometry::create), SMELT_TAIL = layer("smeltcoil_tail", SmeltTailGeometry::create);
 
+    /** Where the pieces of this one are. */
+    static ModelLayerLocation of(Supplier<? extends EntityType<? extends LairBoss>> type) {
+        return LAIRS.get(type).layer;
+    }
+
     /** The ones that know where their own pieces go. */
     private static final Map<Supplier<? extends EntityType<? extends LairBoss>>, Lair> LAIRS = new LinkedHashMap<>();
 
@@ -64,6 +69,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         LAIRS.forEach((type, l) -> event.registerEntityRenderer(type.get(), c -> new LairRenderer<>(c, l.layer, l.name, l.shadow)));
+        event.registerEntityRenderer(ForlornFossil.MIRAGE.get(), MirageRenderer::new);
         event.registerEntityRenderer(ForlornFossil.SHOT.get(), ThingRenderers::shot);
         event.registerEntityRenderer(ForlornFossil.PROP.get(), ThingRenderers::prop);
         event.registerEntityRenderer(ForlornFossil.CRITTER.get(), ThingRenderers::critter);

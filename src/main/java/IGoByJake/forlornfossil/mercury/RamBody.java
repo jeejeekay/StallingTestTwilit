@@ -135,6 +135,13 @@ public final class RamBody {
         c.jaw = 0;
     }
 
+    /** The same thing laid over: turned about the way it runs, until up is this way in. */
+    public static Vec3 leans(Vec3 v, Vec3 way, Vec3 in, double k) {
+        Vec3 up = new Vec3(0, 1, 0);
+        double a = Math.PI / 2 * k, c = Math.cos(a), s = Math.sin(a), side = v.dot(in), high = v.y;
+        return v.subtract(in.scale(side)).subtract(0, high, 0).add(up.scale(high * c - side * s)).add(in.scale(high * s + side * c));
+    }
+
     // ------------------------------------------------------------------ what it is put together from
 
     /** One piece, where it is and how it lies. */

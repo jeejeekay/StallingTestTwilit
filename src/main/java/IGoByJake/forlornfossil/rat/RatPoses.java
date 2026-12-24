@@ -42,7 +42,7 @@ public final class RatPoses {
                 if (stage == 0) lie(c, 1 - Gait.ease(p), age);
                 else shriek(c, stage == 1 ? 1 : 1 - Gait.ease(p), age);
             }
-            case "shriek", "shed" -> shriek(c, in, age);
+            case "shed" -> shriek(c, in, age);
             case "leap" -> {
                 if (stage == 0) {
                     crouch(c, 1.15 * in);
@@ -70,32 +70,6 @@ public final class RatPoses {
                 c.snap = stage == 1 ? 2.1 : 1.2;
                 c.paw[turn < 0 ? 0 : 1] = stage == 1 ? 0.35 : 0;
             }
-            case "charge" -> {
-                boolean slides = stage == 1 && side < 0;
-                c.head = new Vec3(0, -0.45 * in, 1.15);
-                c.nod = -12 * in;
-                c.jaw = 0.5 * in;
-                if (stage == 0) {                                  // rump up, hind feet scraping, swaying like a cat before it goes
-                    c.fore = 1 - 0.42 * in;
-                    c.hind = 1 + 0.1 * in;
-                    c.swing = Math.sin(t * 0.9) * 16 * in;
-                    c.lash = Math.sin(t * 0.9 + 1) * 2.5 * in;
-                } else if (slides) {                               // hind end out, down on one shoulder
-                    c.fore = 0.7;
-                    c.hind = 0.8;
-                    c.roll = 20;
-                    c.swing = 42;
-                    c.lash = 5;
-                    c.jaw = 0.9;
-                    c.snap = 2;
-                } else if (stage == 1) {
-                    c.bound = 4.4;
-                    c.fore = 0.92;
-                    c.head = new Vec3(0, -0.2, 1.25);
-                    c.lash = Math.sin(age * 0.5) * 1.5;
-                    c.snap = 1.6;
-                }
-            }
             case "furrow" -> {
                 if (stage == 0) {
                     c.head = new Vec3(0, 0.95 * in, 0.75);
@@ -109,15 +83,6 @@ public final class RatPoses {
                     c.snap = t < 6 && stage == 1 ? 2.6 : 1;
                 }
                 c.jaw = 0.8 * in;
-            }
-            case "gnaw" -> {
-                if (stage == 1) {
-                    c.head = new Vec3(Math.sin(t * 0.5) * 0.1, -0.7 + Math.abs(Math.sin(t * 0.45)) * 0.3, 1.05);
-                    c.nod = -46;
-                    c.tilt = Math.sin(t * 0.5) * 20;
-                    c.jaw = 0.3 + Math.abs(Math.sin(t * 0.45)) * 0.6;
-                    c.fore = 0.78;
-                }
             }
             case "scream" -> {
                 if (stage == 0) {                                  // fills himself up with it
@@ -139,12 +104,6 @@ public final class RatPoses {
                 c.fore = 1 - 0.22 * in;
                 c.jaw = 0.5 * in;
                 c.snap = 1.6;
-            }
-            case "ambush" -> {
-                c.fore = stage == 0 ? 1 - 0.6 * in : 1;
-                c.hind = stage == 0 ? 1 - 0.6 * in : 1;
-                c.jaw = stage == 0 ? 0.2 : 1;
-                c.snap = 1.8;
             }
             case "lash" -> {
                 double a = stage == 0 ? -40 * in : stage == 1 ? -40 + 90 * Gait.ease(t / 8) : 50 * in;
@@ -185,13 +144,6 @@ public final class RatPoses {
                 } else if (stage == 2) pant(c, in, age);
                 else crouch(c, 0.55);
             }
-            case "scatter" -> {
-                if (stage == 0) {
-                    c.fore = 1 + Math.sin(t * 2.1) * 0.06;
-                    c.hind = 1 + Math.sin(t * 2.4 + 1) * 0.06;
-                    c.tilt = Math.sin(t * 1.9) * 18;
-                }
-            }
             case "cuff" -> {                                      // the whole front goes round, one paw out
                 double turn = (stage == 0 ? -80 * in : stage == 1 ? -80 + 165 * Gait.ease(t / 4) : 85 * in) * side;
                 c.glance = turn;
@@ -205,17 +157,41 @@ public final class RatPoses {
                 c.lash = -turn / 12;
                 c.snap = 2.3;
             }
-            case "bloom" -> {
-                double up = stage == 0 ? Gait.ease(p) : stage == 1 ? 1 - Gait.ease(t / 3) : 0;
-                c.fore = 0.95 + 0.75 * up - (stage == 0 ? 0 : 0.25 * in);
-                c.hind = 1 - 0.3 * up;
-                c.head = new Vec3(0, 0.6 * up - (stage == 0 ? 0 : 0.4 * in), 0.9);
-                c.nod = 30 * up - (stage == 0 ? 0 : 20 * in);
-                c.jaw = 0.9 * in;
-                c.paw[0] = c.paw[1] = up;
-                c.snap = 1.8;
+            case "dazed" -> {                                      // sits down on it, and his head goes round
+                double w = Math.sin(age * 0.17) * in;
+                c.fore = 1 - 0.14 * in;
+                c.hind = 1 - 0.52 * in;
+                c.roll = 7 * w;
+                c.head = new Vec3(0.28 * w, 0.12 * Math.cos(age * 0.17) * in, 0.95);
+                c.tilt = 22 * w;
+                c.nod = -14 * in + 8 * Math.cos(age * 0.17) * in;
+                c.jaw = 0.4 * in;
+                c.lash = w;
             }
-            case "snapside" -> c.lash = Math.sin(age) * 1.5;
+            case "volley" -> {                                      // nose down, hump up
+                double kick = stage == 1 ? Math.max(0, 1 - t % 13 / 5) * (t < 26 ? 1 : 0) : 0;
+                c.fore = 1 - 0.3 * in;
+                c.hind = 1 - 0.12 * in + 0.1 * kick;
+                c.head = new Vec3(0, -0.3 * in, 0.9);
+                c.nod = -26 * in;
+                c.roll = stage == 0 ? 1.6 * Math.sin(age * 2.7) * in : 0;
+            }
+            case "rain" -> {
+                double kick = stage == 1 && t < 30 ? Math.max(0, 1 - t % 3 / 3) : 0;
+                c.fore = 1 - 0.34 * in - 0.05 * kick;
+                c.hind = 1 - 0.3 * in - 0.05 * kick;
+                c.head = new Vec3(0, -0.2 * in, 0.85);
+                c.nod = -20 * in;
+                c.roll = stage == 0 ? 1.6 * Math.sin(age * 2.7) * in : 0;
+            }
+            case "backs" -> {                                       // looks back over his shoulder at you, and here he comes
+                c.fore = 1 - 0.06 * in;
+                c.hind = 1 + 0.1 * in;
+                c.glance = 62 * in;
+                c.nod = -6 * in;
+                c.lash = Math.sin(age * 0.9) * 1.6 * in;
+                c.roll = stage == 0 ? 1.4 * Math.sin(age * 2.7) * in : 0;
+            }
             case "death" -> {
                 double d = stage == 0 ? 0 : stage == 1 ? Gait.ease(p) : 1;
                 if (stage == 0) shriek(c, 0.7 * in, age);

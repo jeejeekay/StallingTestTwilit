@@ -56,8 +56,10 @@ public class Shot extends Entity {
         /** Off the belly of the ray. It sticks where it falls. */
         STAR("star", 0.7F, 0.05, 1, Turn.SPIN, 0xEAF2FF, SoundEvents.AMETHYST_BLOCK_HIT),
         FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT),
-        /** A piece of the dark with something looking out of it. Nothing but smoke. */
-        GLOOM("", 0.8F, 0.0, 1, Turn.POINT, 0x9C1108, SoundEvents.SOUL_ESCAPE),
+        /** One of the Rat King's. It sticks where it falls, and goes home again. */
+        QUILL("quill", 0.5F, 0.03, 1, Turn.POINT, 0x5FE3DC, SoundEvents.AMETHYST_CLUSTER_HIT),
+        /** Something that swims out of the dark, mostly mouth, with smoke for a tail. */
+        GLOOM("shade", 0.8F, 0.0, 1, Turn.POINT, 0x9C1108, SoundEvents.SOUL_ESCAPE),
         /** A signal light. Nothing but fire and the smoke behind it. */
         FLARE("", 0.6F, 0.045, 0.995, Turn.POINT, 0xFF4A2A, SoundEvents.FIREWORK_ROCKET_BLAST);
 
@@ -171,6 +173,12 @@ public class Shot extends Entity {
         return this;
     }
 
+    /** For a lump of the ground: of this. */
+    public Shot of(net.minecraft.world.level.block.state.BlockState what) {
+        entityData.set(STUFF, net.minecraft.world.level.block.Block.getId(what));
+        return this;
+    }
+
     /** Nothing pulls at it. */
     public Shot free() {
         entityData.set(STUFF, 2);
@@ -269,8 +277,7 @@ public class Shot extends Entity {
                 }
             } else if (k == Kind.GLOOM) {
                 Vec3 m = middle();
-                for (int i = 0; i < 4; i++) level().addParticle(new Mote(i == 0 ? 0x2A0608 : 0x0A0608, 3.6F - i * 0.4F, 12), true, m.x + random.nextGaussian() * 0.16 - v.x * i * 0.3, m.y + random.nextGaussian() * 0.16 - v.y * i * 0.3, m.z + random.nextGaussian() * 0.16 - v.z * i * 0.3, 0, 0.01, 0);
-                level().addParticle(new Mote(0xFF3A1C, 2.6F, 2), true, m.x + aim.x * 0.3, m.y + aim.y * 0.3, m.z + aim.z * 0.3, 0, 0, 0);
+                for (int i = 0; i < 4; i++) level().addParticle(new Mote(i == 0 ? 0x2A0608 : 0x0A0608, 3.6F - i * 0.4F, 12), true, m.x + random.nextGaussian() * 0.14 - aim.x * (0.8 + i * 0.35), m.y + random.nextGaussian() * 0.14 - aim.y * (0.8 + i * 0.35), m.z + random.nextGaussian() * 0.14 - aim.z * (0.8 + i * 0.35), 0, 0.01, 0);
             } else if (k == Kind.FLARE) {
                 Vec3 m = middle();
                 for (int i = 0; i < 3; i++) level().addParticle(new Mote(i == 0 ? 0xFFF0C0 : 0xFF5A2A, 4F - i, 5, i == 0 ? Mote.STAR : Mote.FLAME), true, m.x - v.x * i * 0.3, m.y - v.y * i * 0.3, m.z - v.z * i * 0.3, 0, 0, 0);
@@ -355,9 +362,10 @@ public class Shot extends Entity {
     public void draw(float partial, float age, Pieces.Sink out) {
         Kind k = kind();
         Vec3 at = getPosition(partial).add(0, getBbHeight() / 2, 0), f = aimO.lerp(aim, partial).normalize(), up = Pieces.square(f, new Vec3(0, 1, 0));
-        if (k == Kind.GLOOM || k == Kind.FLARE) return;
+        if (k == Kind.FLARE) return;
         int wait = entityData.get(WAIT);
         double p = Mth.clamp(age / (k == Kind.CLOD ? 9 : Math.max(5, wait)), 0, 1), grow = (wait > 6 ? p * p * (3 - 2 * p) * (1 + 0.12 * Math.sin(age * 0.9) * (1 - p)) : p) * big();
+        if (k == Kind.QUILL) grow = big() * (age < wait ? 1 + 0.12 * Math.sin(age * 0.8) * p : 1);
         if (k == Kind.ACID && age < wait && way.y < 0) {           // a drop, before it lets go
             Vec3 down = new Vec3(0, -1, 0);
             out.piece(k.piece, at.add(0, 0.25 * (1 - p), 0), down, new Vec3(1, 0, 0), grow * (1 - 0.3 * p), grow * (0.6 + 1.1 * p), 1);

@@ -58,6 +58,24 @@ public final class RatBones {
         }
     }
 
+    /** Echo shards, ground to a point, in rows from his neck to his tail; stand = how far they stand out. */
+    public static void quills(Gait.Frame f, double age, double stand, Pieces.Sink out) {
+        if (stand < 0.03) return;
+        Vec3 a = f.chest.add(f.foreWay.scale(0.55)), b = f.hips.add(f.hindWay.scale(-0.45)), m = f.back.scale(2).subtract(a.add(b).scale(0.5));
+        double grown = Mth.clamp(stand, 0, 1), end = Math.max(0, stand - 1) * 2;
+        for (int i = 0; i < 9; i++) {
+            double t = i / 8.0;
+            Vec3 p = Pieces.curve(a, m, b, t), back = Pieces.curve(a, m, b, Math.min(1, t + 0.05)).subtract(Pieces.curve(a, m, b, Math.max(0, t - 0.05))).normalize(), up = Pieces.square(back, f.foreUp.lerp(f.hindUp, t)), l = up.cross(back).normalize();
+            int many = i % 2 == 0 ? 4 : 3;
+            for (int k = 0; k < many; k++) {
+                double r = Math.toRadians((k - (many - 1) / 2.0) * 38 + 3 * Math.sin(age * 0.09 + i + k)) , shake = end > 0.1 ? 0.05 * Math.sin(age * 2.9 + i * 1.7 + k * 2.3) : 0;
+                Vec3 off = up.scale(Math.cos(r)).add(l.scale(Math.sin(r))), way = off.scale(0.5 + 0.55 * end + 0.2 * grown).add(back.scale(0.95 - 0.8 * end)).add(l.scale(shake)).normalize();
+                double size = (0.85 + 0.3 * Math.sin(Math.PI * t) + 0.12 * ((i * 5 + k * 3) % 3)) * grown;
+                out.piece("quill", p.add(off.scale(0.6)), way, Pieces.square(way, off), size, size * (1 + 0.15 * end), 0.7 + 0.3 * end);
+            }
+        }
+    }
+
     /** Two long chisels; they swing out as he opens his mouth, and never go into the floor. */
     private static Vec3 tooth(Gait.Frame f) {
         Vec3 w = f.headWay, u = f.headUp;

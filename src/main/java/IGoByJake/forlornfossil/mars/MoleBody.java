@@ -21,9 +21,7 @@ public final class MoleBody {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** How far the blades of a hand are from its wrist. */
     public static final double BLADE = 1.9 * SIZE;
-    /** Ticks from one throw to the next, digging in a hurry. */
-    static final int BEAT = 12;
-    /** And from one answer to its prayers to the next. */
+    /** Ticks from one answer to its prayers to the next. */
     static final int TOLL = 34;
     /** While they pray it sweeps everyone off this often, and so far into it. */
     static final int WARDS = 24, WARDED = 13, FIRST = 9;
@@ -289,7 +287,7 @@ public final class MoleBody {
         return Mth.clamp((f.sniff - 0.35) / 0.45, 0, 1);
     }
 
-    public static void place(Frame f, double age, double glow, Pieces.Sink out) {
+    public static void place(Frame f, double age, double glow, boolean eye, Pieces.Sink out) {
         out.piece("base", f.base, f.baseUp, Pieces.square(f.baseUp, f.baseWay.scale(-1)), SIZE, SIZE, glow);
         out.piece("belly", f.waist, f.waistUp, Pieces.square(f.waistUp, f.waistWay.scale(-1)), SIZE, SIZE, glow);
         out.piece("chest", f.chest, f.chestUp, Pieces.square(f.chestUp, f.chestWay.scale(-1)), SIZE, SIZE, glow);
@@ -302,7 +300,7 @@ public final class MoleBody {
         Vec3 nose = f.head.add(f.headWay.scale(0.66 * SIZE)).add(f.headUp.scale(0.06 * SIZE));
         double wide = f.sniff, open = open(f), blink = Math.sin(age * 0.083) > 0.985 ? 0.15 : 1;
         out.piece("nose", nose, f.headWay, f.headUp, SIZE, SIZE, glow);
-        if (open > 0.02) out.piece("eye", nose.add(f.headWay.scale((0.02 + 0.16 * open) * SIZE)), f.headWay, Pieces.square(f.headWay, f.headUp), SIZE * (0.5 + 0.7 * open) * (0.9 + 0.1 * blink), SIZE, open * blink * (0.85 + 0.15 * Math.sin(age * 0.4)));
+        if (eye && open > 0.02) out.piece("eye", nose.add(f.headWay.scale((0.02 + 0.16 * open) * SIZE)), f.headWay, Pieces.square(f.headWay, f.headUp), SIZE * (0.5 + 0.7 * open) * (0.9 + 0.1 * blink), SIZE, open * blink * (0.85 + 0.15 * Math.sin(age * 0.4)));
         for (int i = 0; i < ARMS; i++) {
             double a = Math.PI * 2 * (i + 0.5) / ARMS, w = f.wave + i * 2.3, sag = 1 - wide;
             Vec3 ray = l.scale(Math.cos(a)).add(f.headUp.scale(Math.sin(a))), round = l.scale(-Math.sin(a)).add(f.headUp.scale(Math.cos(a)));
@@ -435,19 +433,6 @@ public final class MoleBody {
                     c.both(stage == 0 ? low.add(0, 0.9 * (1 - in), 0) : low.lerp(high, q).add(0, 0, 0.9 * Math.sin(Math.PI * q)), v(-0.15, Mth.lerp(q, -0.55, 1.1), Mth.lerp(q, 0.9, 0.2)), v(0, Mth.lerp(q, -0.6, -0.2), Mth.lerp(q, -0.6, -1)));
                 }
             }
-            case "barrage" -> {                                    // one after the other, like someone digging in a hurry
-                double beat = t % BEAT / (double) BEAT;
-                int hand = (int) (t / BEAT) % 2 == 0 ? h : 1 - h;
-                c.lean = 14 * k;
-                c.snap = 1.7;
-                c.jaw = 0.5 * k;
-                for (int i = 0; i < 2; i++) {
-                    double q = stage != 1 ? 0 : i == hand ? Gait.ease(beat * 1.5) : 1 - Gait.ease(beat * 1.6);
-                    if (stage < 2 || p < 0.4) c.hold(i, v(1.15, 0.4, 2.0).lerp(v(1.3, 3.7, 0.9), q).add(0, 0.9 * (1 - k), 0.7 * Math.sin(Math.PI * q)), v(-0.1, Mth.lerp(q, -0.6, 1), Mth.lerp(q, 0.9, 0.1)), v(0, -0.4, -1));
-                    if (i == hand && stage == 1) c.twist = (i == 0 ? 1 : -1) * Mth.lerp(q, -20, 24);
-                }
-                c.sway = -c.twist * 0.4;
-            }
             case "sink", "bore", "warrens" -> {                    // down after its own hands; and then those are all there is to see, out in front, and they cannot wait
                 boolean up = stage == 2;
                 double q = stage == 0 ? in : up ? out : 1;
@@ -506,26 +491,15 @@ public final class MoleBody {
                 c.jaw = k;
                 if (stage < 2 || p < 0.4) c.both(v(Mth.lerp(q, 3.0, 0.2), Mth.lerp(q, 3.6, 4.4), Mth.lerp(q, 0.8, 2.3)), v(Mth.lerp(q, 0.35, -0.05), 0.9, Mth.lerp(q, 0.1, 0.5)), v(1, 0, 0));
             }
-            case "wisps" -> {                                      // leans out over you, hands flat on the ground, and it comes out of the middle of the star
-                c.rise = 1 + 0.1 * k;
-                c.lean = 22 * k;
-                c.nod = -8 * k;
-                c.sniff = 1;
-                c.jaw = 0.9 * k;
-                c.turn = 0;
-                c.snap = 1.4;
-                c.both(v(2.6, 0.55, 1.6), v(0.3, -0.8, 0.5), v(0.2, 0.6, 0.9));
-            }
-            case "maelstrom", "trail" -> {                         // drawn up tall, one hand drawing a circle in the air and the other following it round
+            case "maelstrom" -> {                         // drawn up tall, one hand drawing a circle in the air and the other following it round
                 double w = t * 0.16 * (stage == 1 ? 1 : 0.5);
-                boolean storm = move.equals("maelstrom");
                 c.rise = 1 + 0.34 * k;
-                c.lean = (storm ? -10 : 8) * k;
-                c.nod = (storm ? 26 : 4) * k;
+                c.lean = -10 * k;
+                c.nod = 26 * k;
                 c.sniff = 1;
                 c.jaw = k * (0.6 + 0.3 * Math.sin(age * 0.4));
-                c.sway = storm ? 10 * Math.sin(w) * k : 0;
-                for (int i = 0; i < 2; i++) c.hold(i, storm ? v(1.9 + 0.5 * Math.cos(w + i * Math.PI), 3.5 + 0.5 * Math.sin(w + i * Math.PI), 1.0 + 0.7 * Math.sin(w + i * Math.PI)) : v(1.5, 2.2 + 0.5 * Math.sin(w * 2 + i * 1.6), 2.2), storm ? v(0.3, 0.9, 0.2) : v(-0.1, -0.35, 0.9), v(0.3, 0.6, -0.4));
+                c.sway = 10 * Math.sin(w) * k;
+                for (int i = 0; i < 2; i++) c.hold(i, v(1.9 + 0.5 * Math.cos(w + i * Math.PI), 3.5 + 0.5 * Math.sin(w + i * Math.PI), 1.0 + 0.7 * Math.sin(w + i * Math.PI)), v(0.3, 0.9, 0.2), v(0.3, 0.6, -0.4));
             }
             case "stunned" -> {                                    // over on its hands, its head going round
                 double s = stage == 0 ? in : stage == 1 ? 1 : out;

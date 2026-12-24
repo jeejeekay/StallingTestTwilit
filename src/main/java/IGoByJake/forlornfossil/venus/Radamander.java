@@ -67,6 +67,7 @@ public class Radamander extends Paired {
     /** On the wall: how far round, how far up. */
     private double round, up;
     private double swell, swellO, melt, meltO;
+    private Streamers gills = new Streamers();
     private Vec3 roam = Vec3.ZERO;
 
     public Radamander(EntityType<? extends Radamander> type, Level level) {
@@ -136,19 +137,22 @@ public class Radamander extends Paired {
             body.landing = this::pad;
             body.stride = Gait.Stride.SPRAWL;
             frame = new Gait.Frame(b);
+            gills = new Streamers();
         }
         boolean air = grip() == AIR;
-        NewtBody.pose(body, air ? "leap" : switch (move) {
-            case "cross", "mount" -> "leap";
+        String does = air ? "leap" : switch (move) {
+            case "mount" -> "leap";
             case "stunned" -> "belly";
             case "swat" -> "tail";
             default -> move;
-        }, air ? 1 : stage, t, n, asleep(), side(), tickCount + (second() ? 40 : 0));
+        };
+        NewtBody.pose(body, does, air ? 1 : stage, t, n, asleep(), side(), tickCount + (second() ? 40 : 0));
         boolean level = grip() == FLOOR;
         if (level && Math.abs(cling.turn.w) < 0.999F && cling.flat.distanceToSqr(position()) > 0.01) body.again();         // down again: its flat world is the real one once more
         cling.tick(position(), entityData.get(HELD), level);
         double floor = cling.flat.y;
         body.tick(cling.flat, getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), level ? this::ground : (x, z, near) -> floor);
+        if (level().isClientSide) gills.tick(body.now, size(), does, air ? 1 : stage, t, n, asleep(), 1 - getHealth() / getMaxHealth(), Cling.back(cling.turn, new Vec3(0, -1, 0)), floor, tickCount);
         swellO = swell;
         swell = Mth.lerp(0.14, swell, move.equals("pulse") || move.equals("split") || move.equals("spit") && stage == 0 ? 1 : act() > 1 ? 0.45 : 0.1);
         spinO = spin;
@@ -170,7 +174,15 @@ public class Radamander extends Paired {
     public void draw(float partial, float age, Pieces.Sink out) {
         if (!body.ready() || small != half()) return;
         frame.between(body.before, body.now, partial);
-        NewtBody.place(frame, size(), age, asleep() ? 0.25 : 0.8, Mth.lerp(partial, swellO, swell), lick(partial), Mth.lerp(partial, meltO, melt), cling.onto(partial, getPosition(partial), spun(Mth.lerp(partial, spinO, spin), out)));
+        Pieces.Sink to = cling.onto(partial, getPosition(partial), spun(Mth.lerp(partial, spinO, spin), out));
+        NewtBody.place(frame, size(), age, asleep() ? 0.25 : 0.8, Mth.lerp(partial, swellO, swell), lick(partial), Mth.lerp(partial, meltO, melt), gills.arrives(partial), to);
+        gills.place(frame, size(), partial, to);
+    }
+
+    /** One can see into it. */
+    @Override
+    public boolean glassy() {
+        return true;
     }
 
     private double spin, spinO;
@@ -356,6 +368,7 @@ public class Radamander extends Paired {
         } else if (grip() == FLOOR && since > (half() ? 300 : 240) && !asleep() && !dying() && !doing("stunned") && (mate() == null || !mate().high)) high = true;
         super.customServerAiStep();
         if (isRemoved() || asleep()) return;
+        if (!loose() && !second() && act() > 0 && !half() && move() == null && !asleep() && !dying()) startMove(split);      // something came between
         if (loose()) showBar(false);
         if (grip() == WALL || grip() == CEILING) {
             held = true;
@@ -433,7 +446,7 @@ public class Radamander extends Paired {
     private void upset(float hurts) {
         if (dying() || doing("split") || doing("wake")) return;
         if (!loose()) first().take(getMaxHealth() * hurts, null);
-        if (dying() || isRemoved() || doing("stunned") || doing("death") || first().dying()) return;
+        if (dying() || isRemoved() || doing("stunned") || doing("death") || doing("split") || first().dying()) return;      // that may have been what it took to split it
         startMove(stunned);
     }
 
@@ -468,7 +481,7 @@ public class Radamander extends Paired {
         leads("snap", "tail");
         leads("tongue", "snap", "skitter");
         leads("spit", "skitter", "pulse");
-        return List.of(new Act<>(this, "whole", loose() ? -1 : 0.67, this::choose, this::slink, () -> { }), new Act<>(this, "halves", 0.34, this::choose, this::slink, () -> {
+        return List.of(new Act<>(this, "whole", loose() ? -1 : 0.8, this::choose, this::slink, () -> { }), new Act<>(this, "halves", 0.5, this::choose, this::slink, () -> {
             if (!second()) startMove(split);
         }), new Act<>(this, "brood", -1, this::choose, this::slink, () -> shed = 0));
     }
@@ -481,7 +494,7 @@ public class Radamander extends Paired {
         }
         if (roam.equals(Vec3.ZERO) || tickCount % 60 == 0) {
             double a = random.nextDouble() * Math.PI * 2;
-            roam = random.nextInt(3) == 0 ? wall(a, 3 + random.nextDouble() * 4) : middle().add(Math.cos(a) * 8.5, GlowPit.ROOF, Math.sin(a) * 8.5);
+            roam = since < 90 && random.nextInt(3) == 0 ? wall(a, 3 + random.nextDouble() * 4) : middle().add(Math.cos(a) * 8.5, GlowPit.ROOF, Math.sin(a) * 8.5);
         }
         if (crawl(roam, 0.3 + 0.03 * act())) roam = Vec3.ZERO;
     }
@@ -494,7 +507,6 @@ public class Radamander extends Paired {
             may(drop, grip() == CEILING ? tired ? 90 : 6 : 0);
             may(spray, grip() == CEILING && !tired ? 9 : 0);
             may(spit, tired ? 1 : 3);
-            may(cross, grip() == WALL && up > 2 ? tired ? 60 : 3 : 0);
             return pick();
         }
         if (high) return null;                                     // on its way up
@@ -590,33 +602,30 @@ public class Radamander extends Paired {
         }
     };
 
-    /** Gobs of it, from wherever it happens to be. The crosses say where they come down; what they hit stays wet. */
-    private final LairMove<Radamander> spit = new LairMove<>(this, "spit", 22, 40, 10, 10) {
+    /** Three gobs of it, quick, from wherever it happens to be: two that come down somewhere round you, and one that does not miss. What they hit stays wet. */
+    private final LairMove<Radamander> spit = new LairMove<>(this, "spit", 12, 22, 7, 8) {
         @Override
         public void windup(int t) {
-            if (grip() == FLOOR) boss.turnTo(prey(), 8);
+            if (grip() == FLOOR) boss.turnTo(prey(), 12);
             else slink();
         }
 
         @Override
         public void active(int t) {
-            if (grip() == FLOOR) boss.turnTo(prey(), 6);
+            if (grip() == FLOOR) boss.turnTo(prey(), 9);
             else slink();
-            if (t % 18 != 4) return;
-            Vec3 from = mouth(), at = soon(10);
-            int fan = 1 + act();
-            for (int i = 0; i < fan; i++) {
-                Vec3 to = boss.floor(boss.inside(at.add(i == 0 ? Vec3.ZERO : new Vec3(5.5, 0, 0).yRot(t + i * 2.4F)), 0.6));
-                double flies = Math.max(10, to.subtract(from).horizontalDistance() / 0.55);
-                warn(to, 1.9, (int) flies + 2);
-                Shot.fire(boss, Shot.Kind.ACID, from, Shot.lob(Shot.Kind.ACID, from, to, 0.55), 8).big(2.2F).lands((s, on) -> {
-                    for (LivingEntity e : near(s.position(), 2, -1)) if (e != on && boss.strike(e, 6, away(e, 0.4, 0.3))) taints(e);
-                    if (on != null) taints(on);
-                    boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, s.position(), 40, 1, 0.3);
-                    pool(s.position(), 2, 100);
-                });
-            }
-            boss.say(SoundEvents.LLAMA_SPIT, 2F, 0.5F);
+            if (t != 0 && t != 6 && t != 13) return;
+            Vec3 from = mouth(), at = t == 13 ? soon(8) : prey().add(new Vec3(2.6 + 2.6 * boss.random.nextDouble(), 0, 0).yRot((float) (boss.random.nextDouble() * Math.PI * 2)));
+            Vec3 to = boss.floor(boss.inside(at, 0.6));
+            double pace = 0.8, flies = Math.max(9, to.subtract(from).horizontalDistance() / pace);
+            warn(to, 1.9, (int) flies + 2);
+            Shot.fire(boss, Shot.Kind.ACID, from, Shot.lob(Shot.Kind.ACID, from, to, pace), 8).big(2.2F).lands((s, on) -> {
+                for (LivingEntity e : near(s.position(), 2, -1)) if (e != on && boss.strike(e, 6, away(e, 0.4, 0.3))) taints(e);
+                if (on != null) taints(on);
+                boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, s.position(), 40, 1, 0.3);
+                pool(s.position(), 2, 80);
+            });
+            boss.say(SoundEvents.LLAMA_SPIT, 2F, t == 13 ? 0.4F : 0.6F);
         }
     };
 
@@ -885,9 +894,9 @@ public class Radamander extends Paired {
 
     /**
      * Along the ceiling with its mouth open: a stream of acid comes straight down and is drawn after you across the floor.
-     * It gathers speed, and soon it is quicker than you can walk; but it cannot turn on the spot. Where it has been the ground stays acid for a while.
+     * It gathers speed, but it is always a little slower than you are, and it cannot turn on the spot. Where it has been the ground stays acid for a while.
      */
-    private final LairMove<Radamander> spray = new LairMove<>(this, "spray", 24, 112, 8, 8) {
+    private final LairMove<Radamander> spray = new LairMove<>(this, "spray", 24, 78, 8, 8) {
         private Vec3 at = Vec3.ZERO, goes = Vec3.ZERO;
 
         @Override
@@ -898,7 +907,7 @@ public class Radamander extends Paired {
                 at = boss.floor(boss.inside(p.subtract((d.lengthSqr() < 0.1 ? boss.forward() : d.normalize()).scale(5)), 1));       // begins behind you
                 boss.say(SoundEvents.FROG_AMBIENT, 5F, 0.4F);
                 Field.warn(boss, at, 1.7, 24);
-                IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("spray") || boss.stage() == BossMove.Stage.RECOVER || boss.grip() != CEILING ? null : new Vec3[]{mouth(), at}, 0.9, 24, 112, glow, 0).through();
+                IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("spray") || boss.stage() == BossMove.Stage.RECOVER || boss.grip() != CEILING ? null : new Vec3[]{mouth(), at}, 1.9, 24, 78, glow, 0).wet().through();
             }
             boss.crawl(new Vec3(at.x, boss.middle().y + GlowPit.ROOF, at.z), 0.34);
             if (t % 5 == 0) sounds(SoundEvents.SLIME_SQUISH, 2F, 0.5F + t * 0.03F);
@@ -907,7 +916,7 @@ public class Radamander extends Paired {
         @Override
         public void active(int t) {
             Vec3 d = prey().subtract(at).multiply(1, 0, 1);
-            double most = Math.min(0.3 + 0.03 * act(), 0.12 + t * 0.006);
+            double most = Math.min(0.2 + 0.015 * act(), 0.1 + t * 0.005);
             goes = goes.scale(0.9).add(d.lengthSqr() < 0.01 ? Vec3.ZERO : d.normalize().scale(0.045));
             if (goes.length() > most) goes = goes.normalize().scale(most);
             at = boss.floor(boss.inside(at.add(goes), 0.4));
@@ -955,52 +964,6 @@ public class Radamander extends Paired {
             since = 0;
             boss.grip(WALL);
             boss.say(SoundEvents.SLIME_BLOCK_FALL, 3F, 0.6F);
-        }
-
-        @Override
-        public void stop() {
-            if (boss.grip() == AIR) boss.lands(boss.inside(boss.position(), 1));
-        }
-    };
-
-    /** Off the wall, through you, and onto the other wall. */
-    private final LairMove<Radamander> cross = new LairMove<>(this, "cross", 30, 30, 6, 10) {
-        private Vec3 from = Vec3.ZERO, by = Vec3.ZERO, to = Vec3.ZERO;
-
-        @Override
-        public void windup(int t) {
-            boss.held = true;
-            if (t != 2) return;
-            from = boss.position();
-            by = boss.floor(soon(6));
-            Vec3 way = by.subtract(from).multiply(1, 0, 1).normalize(), m = boss.middle();
-            Vec3 rel = by.subtract(m).multiply(1, 0, 1);
-            double along = rel.dot(way), far = -along + Math.sqrt(Math.max(0, along * along - rel.lengthSqr() + GlowPit.WALL * GlowPit.WALL));
-            to = rel.add(way.scale(far));
-            lane(by.subtract(way.scale(6)), by.add(way.scale(6)), 3.4, 38, 0.9);
-            Vec3 a = from, b = by.add(0, 1, 0);
-            IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("cross") || boss.stage() != BossMove.Stage.WINDUP ? null : new Vec3[]{a, b}, 0.4, 28, 0, glow, 0).through();
-            boss.say(SoundEvents.FROG_LONG_JUMP, 3F, 0.5F);
-        }
-
-        @Override
-        public void active(int t) {
-            if (t == 0) boss.grip(AIR);
-            boss.held = true;
-            boss.setDeltaMovement(Vec3.ZERO);
-            double p = (t + 1) / 30.0, a = Math.atan2(to.z, to.x), high = 3;
-            Vec3 end = wall(a, high), low = by.add(0, 0.5, 0), mid = low.scale(2).subtract(from.add(end).scale(0.5));          // a curve that touches the cross halfway
-            Vec3 at = Pieces.curve(from, mid, end, p);
-            boss.setPos(at.x, Math.max(boss.middle().y + 0.3, at.y), at.z);
-            boss.entityData.set(HELD, Cling.toward(boss.entityData.get(HELD), p < 0.6 ? new Vec3(0, 1, 0) : new Vec3(-Math.cos(a), 0, -Math.sin(a)), 14));
-            Vec3 own = Cling.back(boss.entityData.get(HELD), end.subtract(from));
-            boss.turnTo(boss.position().add(own.multiply(1, 0, 1)), 16);
-            for (LivingEntity e : boss.challengers()) if (boss.touches(e.getBoundingBox().inflate(0.2)) && boss.strike(e, 10, end.subtract(from).multiply(1, 0, 1).normalize().scale(0.9).add(0, 0.4, 0))) taints(e);
-            if (t != 29) return;
-            round = a;
-            up = high;
-            boss.grip(WALL);
-            since = 0;
         }
 
         @Override

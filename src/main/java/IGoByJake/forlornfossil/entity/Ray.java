@@ -30,6 +30,8 @@ public class Ray extends Entity {
     private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> COLOUR = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> WIDTH = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.FLOAT);
+    /** The other of its two colours; -1 = it is a jet, of water or the like. */
+    private static final EntityDataAccessor<Integer> SECOND = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.INT);
     @Nullable
     private LivingEntity owner;
     /** Where from and where to, asked again every tick; null when it should go out. */
@@ -60,9 +62,38 @@ public class Ray extends Entity {
         r.entityData.set(LIFE, warn + live);
         r.entityData.set(COLOUR, colour);
         r.entityData.set(WIDTH, (float) width);
+        r.entityData.set(SECOND, paler(colour));
         r.follow();
         owner.level().addFreshEntity(r);
         return r;
+    }
+
+    private static int paler(int c) {
+        return (c >> 16 & 255) / 2 + 127 << 16 | (c >> 8 & 255) / 2 + 100 << 8 | (c & 255) / 2 + 100;
+    }
+
+    /** Its second ribbon in this colour. */
+    public Ray and(int colour) {
+        entityData.set(SECOND, colour);
+        return this;
+    }
+
+    /** Not light but a heavy jet of something wet. */
+    public Ray wet() {
+        entityData.set(SECOND, -1);
+        return this;
+    }
+
+    public boolean jet() {
+        return entityData.get(SECOND) == -1;
+    }
+
+    public int second() {
+        return entityData.get(SECOND);
+    }
+
+    public int warns() {
+        return entityData.get(WARN);
     }
 
     /** Goes through walls. */
@@ -152,21 +183,25 @@ public class Ray extends Entity {
         }
     }
 
-    /** Client: a thin white row of motes while it only shows, a thick stream once it burns. */
+    /** Client: a thin white row of motes while it only shows; once it burns, what flies up where it ends. */
     private void show() {
         Vec3 a = position(), d = endN.subtract(a);
         double l = d.length();
         if (l < 0.1) return;
         Vec3 way = d.scale(1 / l);
-        boolean hot = hot();
-        double step = hot ? 0.34 : 0.8, w = width() * 0.35;
-        int n = (int) Math.min(130, l / step);
-        for (int i = 0; i < n; i++) {
-            Vec3 p = a.add(way.scale((i + random.nextDouble()) * l / n));
-            if (!hot) level().addParticle(new Mote(0xFFFFFF, 0.8F, 4), true, p.x, p.y, p.z, way.x * 0.1, way.y * 0.1, way.z * 0.1);
-            else level().addParticle(new Mote(i % 3 == 0 ? 0xFFFFFF : colour(), 1.2F + width() * 1.6F, 3), true, p.x + (random.nextDouble() - 0.5) * w, p.y + (random.nextDouble() - 0.5) * w, p.z + (random.nextDouble() - 0.5) * w, way.x * 0.3, way.y * 0.3, way.z * 0.3);
+        if (!hot()) {
+            int n = (int) Math.min(130, l / 0.8);
+            for (int i = 0; i < n; i++) {
+                Vec3 p = a.add(way.scale((i + random.nextDouble()) * l / n));
+                level().addParticle(new Mote(0xFFFFFF, 0.8F, 4), true, p.x, p.y, p.z, way.x * 0.1, way.y * 0.1, way.z * 0.1);
+            }
+            return;
         }
-        if (hot) for (int i = 0; i < 3; i++) level().addParticle(new Hue(colour()), true, endN.x, endN.y, endN.z, (random.nextDouble() - 0.5) * 0.4, random.nextDouble() * 0.3, (random.nextDouble() - 0.5) * 0.4);
+        for (int i = 0; i < 4; i++) {
+            double r = random.nextDouble() * Math.PI * 2, s = 0.1 + random.nextDouble() * 0.2;
+            if (jet()) level().addParticle(new Mote(i == 0 ? 0xF4FDFF : colour(), 3.4F, 14, i == 0 ? Mote.PUFF : Mote.DROP), true, endN.x, endN.y + 0.2, endN.z, Math.cos(r) * s, 0.12 + s, Math.sin(r) * s);
+            else level().addParticle(new Hue(i % 2 == 0 ? colour() : second()), true, endN.x, endN.y, endN.z, Math.cos(r) * s, random.nextDouble() * 0.3, Math.sin(r) * s);
+        }
     }
 
     @Override
@@ -186,6 +221,7 @@ public class Ray extends Entity {
         entityData.define(LIFE, 20);
         entityData.define(COLOUR, 0xFFFFFF);
         entityData.define(WIDTH, 0.4F);
+        entityData.define(SECOND, 0xFFFFFF);
     }
 
     @Override

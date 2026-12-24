@@ -27,15 +27,6 @@ public final class RatKingTest {
         return F.around(SculkRat.class);
     }
 
-    private static BlockPos lit() {
-        for (int[] c : HOARDS) {
-            BlockPos p = F.centre.offset(c[0], 2, c[1]);
-            var s = SelfTest.level.getBlockState(p);
-            if (s.is(ForlornFossil.RAT_HOARD.get()) && s.getValue(HoardBlock.ECHO)) return p;
-        }
-        return null;
-    }
-
     private static int standing() {
         int n = 0;
         for (int[] c : HOARDS) if (SelfTest.level.getBlockState(F.centre.offset(c[0], 2, c[1])).is(ForlornFossil.RAT_HOARD.get())) n++;
@@ -61,14 +52,14 @@ public final class RatKingTest {
             F.bait(F.round(10, 4));
             return !side && !F.blow(20) && F.boss.getHealth() == F.was && F.boss.worn() == 12;
         });
-        F.step("behind him it goes in, two of them fly off, and he is round", 30, () -> F.bait(F.round(180, 4)), () -> {
+        F.step("behind him it goes in, nobody lets go, and then his tail comes round", 40, () -> F.bait(F.round(180, 4)), () -> {
             if (SelfTest.waited == 0) {
                 unpry();
                 F.was = F.boss.getHealth();
                 F.blow(5);
             }
-            if (SelfTest.waited == 1) check("rat king: it went in, twice as deep", F.was - F.boss.getHealth() > 6 && F.boss.worn() == 10 && loose().size() == 2, (F.was - F.boss.getHealth()) + " " + F.boss.worn());
-            return F.during("cuff", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.45 && Math.abs(F.boss.gap(F.prey.position())) < 60;
+            if (SelfTest.waited == 1) check("rat king: it went in, twice as deep", F.was - F.boss.getHealth() > 6 && F.boss.worn() == 12 && loose().isEmpty(), (F.was - F.boss.getHealth()) + " " + F.boss.worn());
+            return F.boss.doing("lash");
         });
         F.step("when he comes teeth first, they turn blows aside", 60, () -> {
             F.place(0, 0, 0);
@@ -86,35 +77,32 @@ public final class RatKingTest {
             wear(Hide.ALL);
             return in;
         });
-        F.step("a killed rat leaves its echo in a hoard", 60, () -> { }, () -> {
-            if (F.boss.echoes() > 0) return F.boss.echoes() == 1 && lit() != null;
+        F.step("teeth on a shield: down he sits, and all of them come off him", 90, () -> {
             F.boss.endMove();
-            F.bait(F.round(170, 4));
-            if (loose().isEmpty()) {
-                unpry();
-                F.blow(5);
-            } else slay(loose().get(0));
-            return false;
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 4.4));
+            F.make("rake");
+        }, () -> {
+            if (!F.boss.doing("dazed")) SelfTest.shield(F.prey, F.boss.position());
+            return F.during("dazed", 1) && F.boss.dizzy() != null && F.boss.worn() == 0 && loose().size() == 12;
         });
-        F.step("shrieks it up again", 70, () -> {
-            F.bait(F.round(0, 9));
-            F.make("shriek");
-        }, () -> loose().size() >= 1 && F.boss.echoes() == 0 && lit() == null);
-        F.step("a loose rat climbs back on", 700, () -> { }, () -> {
-            F.bait(F.d(0, 14));
-            if (SelfTest.waited % 200 == 0) F.place(0, 0, 0);
-            if (F.boss.doing("scatter")) F.boss.endMove();             // he throws them about
-            return F.boss.worn() == 12 && loose().isEmpty();
+        F.step("they run round him and bite nobody", 80, () -> {
+            F.prey.stopUsingItem();
+            F.bait(F.d(0, 5));
+            F.count = 0;
+        }, () -> {
+            for (SculkRat k : loose()) if (k.state() == SculkRat.PANIC && k.distanceTo(F.boss) < 10 && k.getDeltaMovement().horizontalDistance() > 0.08) F.count++;
+            if (Fight.hurt(F.prey)) check("rat king: bitten in a panic", false, "");
+            return SelfTest.waited > 60 && F.count > 200;
         });
-        F.step("an echo stilled stays still", 30, () -> {
-            F.bait(F.round(170, 4));
-            for (int i = 0; i < 40 && F.boss.worn() == 12; i++) {
-                unpry();
-                F.blow(16);
-            }
-            loose().forEach(RatKingTest::slay);
-            for (BlockPos p = lit(); p != null; p = lit()) SelfTest.level.getBlockState(p).attack(SelfTest.level, p, net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(SelfTest.level));
-        }, () -> SelfTest.waited > 8 && F.boss.worn() == 10 && F.boss.echoes() == 0 && lit() == null);
+        F.step("two of them killed; the rest climb back on, and those two are gone for good", 900, () -> {
+            loose().get(0).hurt(SelfTest.level.damageSources().mobAttack(F.prey), 100);
+            slay(loose().get(1));
+        }, () -> {
+            F.bait(F.d(0, 15));
+            if (!F.boss.doing("dazed") && SelfTest.waited % 3 == 0) F.boss.endMove();
+            return !F.boss.doing("dazed") && loose().isEmpty() && F.boss.worn() == 10;
+        });
         F.step("leaps onto where you stood", 60, () -> {
             F.place(0, -6, 0);
             F.bait(F.d(0, 4));
@@ -129,47 +117,12 @@ public final class RatKingTest {
             F.bait(F.d(0, 4.4));
             F.make("rake");
         }, () -> F.prey.getHealth() < F.prey.getMaxHealth());
-        F.step("the rats on his flank bite", 30, () -> {
-            F.place(0, 0, 0);
-            F.bait(F.d(2.0, 0.3));
-            F.make("snapside");
-        }, () -> F.prey.getHealth() < F.prey.getMaxHealth());
-        F.step("charges a hoard down and goes straight on", 110, () -> {
-            F.place(0, 0, -90);
-            F.bait(F.d(17, 0));
-            F.count = F.boss.worn();
-            F.make("charge");
-        }, () -> {
-            F.prey.setHealth(F.prey.getMaxHealth());
-            return F.boss.doing("charge") && standing() == 5 && F.boss.worn() == F.count && F.boss.pace() > 0.4;
-        });
-        F.step("a sword held up like Quicreate's gilded one stops his teeth, and he is not stunned", 60, () -> {
-            F.place(0, 0, 0);
-            F.bait(F.d(0, 4.4));
-            F.make("rake");
-        }, () -> {
-            SelfTest.shield(F.prey, F.boss.position());
-            return F.boss.move() == null && !Fight.hurt(F.prey);
-        });
         F.step("cuffs away whoever crowds him, and it does not hurt", 40, () -> {
             F.prey.stopUsingItem();
             F.place(0, 0, 0);
             F.bait(F.d(0, 3));
             F.make("cuff");
         }, () -> F.during("cuff", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(F.prey));
-        F.step("three quick blows are enough for that", 60, () -> {
-            F.boss.endMove();
-            F.bait(F.round(170, 4));
-            for (int i = 0; i < 4; i++) {
-                unpry();
-                F.blow(1);
-            }
-        }, () -> F.boss.doing("cuff"));
-        F.step("sculk in rings, each with a gap", 80, () -> {
-            F.place(0, 0, 0);
-            F.bait(F.d(0, 8));
-            F.make("bloom");
-        }, () -> SelfTest.level.getEntitiesOfClass(GroundSpike.class, F.room()).size() >= 60);
         F.step("tears a row of sculk out of the ground", 60, () -> {
             loose().forEach(Entity::discard);
             F.place(0, 0, 0);
@@ -183,68 +136,47 @@ public final class RatKingTest {
             F.blow(18);
             return F.boss.phaseIndex() == 1 && F.during("shed", 1);
         });
-        F.step("two of them come off his back, and die", 90, () -> {
-            check("rat king: hoards still standing", true, "" + standing());
-            for (int[] c : HOARDS) SelfTest.level.setBlockAndUpdate(F.centre.offset(c[0], 2, c[1]), ForlornFossil.RAT_HOARD.get().defaultBlockState());
-            loose().forEach(Entity::discard);
-            wear(Hide.ALL);
-        }, () -> {
-            if (SelfTest.waited % 12 == 8) check("rat king: so far", true, F.boss.worn() + " on him, " + loose().size() + " off, " + F.boss.echoes() + " echoes, " + F.boss.getHealth());
-            if (F.boss.doing("shed")) return false;
-            loose().forEach(RatKingTest::slay);
-            if (F.boss.echoes() >= 2) return true;
-            if (SelfTest.waited % 12 != 6) return false;
-            F.boss.endMove();
-            F.bait(F.round(180, 4));
-            unpry();
-            F.blow(1);
-            return false;
-        });
-        F.step("eats an echo and grows his hide again", 260, () -> {
-            F.bait(F.d(0, 0));
-            F.place(0, -3, 0);
-            F.count = F.boss.worn();
-            F.was = F.boss.getHealth();
-            check("rat king: echoes for him", F.boss.echoes() > 0, "" + F.boss.echoes());
-            F.make("gnaw");
-        }, () -> {
-            F.bait(F.d(0, 0));
-            return F.boss.getHealth() <= F.was && F.boss.worn() > F.count;
-        });
-        F.step("hurt while it eats, it loses its meal", 260, () -> {
-            check("rat king: another echo", F.boss.echoes() > 0, "" + F.boss.echoes());
-            F.make("gnaw");
-        }, () -> {
-            F.bait(F.round(180, 4));
-            if (F.during("gnaw", 1)) {
-                unpry();
-                F.blow(14);
-            }
-            return F.boss.move() == null || !F.boss.doing("gnaw");
-        });
-        F.step("scatters its whole hide as a pack", 60, () -> {
-            for (int[] c : HOARDS) {
-                BlockPos p = F.centre.offset(c[0], 2, c[1]);
-                if (SelfTest.level.getBlockState(p).is(ForlornFossil.RAT_HOARD.get())) SelfTest.level.setBlockAndUpdate(p, ForlornFossil.RAT_HOARD.get().defaultBlockState());
-            }
-            loose().forEach(Entity::discard);
-            wear(Hide.ALL);
-            F.bait(F.d(0, 0));
-            F.make("scatter");
-        }, () -> F.boss.worn() == 0 && loose().size() == 12);
-        F.step("and gathers it again", 520, () -> { }, () -> {
-            F.bait(F.d(0, 0));
-            return F.boss.worn() >= 9;
-        });
-        F.step("ran as a bare rat the while", 0, () -> { }, () -> {
-            check("rat king: turning so far", true, String.format("%.0f degrees over %.0f blocks, %d F.steps, back F.bent up to %.0f, most in one tick %.1f", F.turned, F.travelled, F.steps, F.bent, F.twirl));
-            return F.bent > 18 && F.twirl < 30 && F.steps > 100;
-        });
-        F.step("last third", 400, () -> { }, () -> {
+        F.step("at two fifths he throws all of them off and grows quills", 900, () -> { }, () -> {
             F.bait(F.round(180, 4));
             unpry();
             F.blow(30);
-            return F.boss.phaseIndex() == 2 && F.during("shed", 2);
+            return F.boss.phaseIndex() == 2 && F.during("shed", 2) && F.boss.worn() == 0 && F.boss.quilled() && F.boss.bristle(1) > 0.9;
+        });
+        F.step("his rats run round him, and then they are gone", 260, () -> { }, () -> {
+            F.bait(F.d(0, 16));
+            F.boss.endMove();
+            return loose().isEmpty();
+        });
+        F.step("shoots them all round, they stick, and they come home through you", 140, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 6));
+            F.make("volley");
+            F.count = 0;
+        }, () -> {
+            if (!F.during("volley", 1) || F.boss.stageTicks() < 58) F.bait(F.boss.stageTicks() < 24 || !F.during("volley", 1) ? F.d(0, 6) : F.round(360.0 / 14, 5));          // out of the first one's line, into the next one's
+            var all = SelfTest.level.getEntitiesOfClass(IGoByJake.forlornfossil.entity.Shot.class, F.room());
+            if (F.during("volley", 1) && F.boss.stageTicks() > 40 && F.boss.stageTicks() < 58) F.count = Math.max(F.count, all.size());
+            if (F.boss.stageTicks() < 58) F.prey.setHealth(F.prey.getMaxHealth());
+            return F.count > 18 && F.during("volley", 1) && F.boss.stageTicks() > 60 && Fight.hurt(F.prey);
+        });
+        F.step("or straight up, and down on the crosses", 120, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 8));
+            F.make("rain");
+        }, () -> F.during("rain", 1) && Fight.hurt(F.prey));
+        F.step("comes at you backwards", 90, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 8));
+            F.make("backs");
+        }, () -> F.during("backs", 1) && Fight.hurt(F.prey) && Math.abs(F.boss.gap(F.d(0, 40))) > 140);
+        F.step("and if all he finds is the wall, he is stuck in it", 110, () -> {
+            F.boss.endMove();
+            F.place(0, 8, 0);
+            F.bait(F.d(0, 16));
+            F.make("backs");
+        }, () -> {
+            if (F.during("backs", 1)) F.prey.setPos(F.d(0, 0));
+            return F.during("dazed", 1);
         });
         F.step("screams in one line, through anyone in it", 80, () -> {
             loose().forEach(Entity::discard);
@@ -272,16 +204,6 @@ public final class RatKingTest {
             if (F.during("snare", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.2) F.count = 1;
             return F.count == 1 && F.boss.doing("rake");
         });
-        F.step("sinks into the sculk, and comes up out of it under you", 110, () -> {
-            F.place(0, -8, 0);
-            F.bait(F.d(0, 5));
-            F.make("ambush");
-        }, () -> F.during("ambush", 1) && F.boss.stageTicks() > 45 && Fight.hurt(F.prey) && F.boss.position().distanceTo(F.d(0, 5)) < 4);
-        F.step("and stands on the floor again", 40, () -> { }, () -> {
-            if (F.boss.doing("ambush")) return false;
-            F.boss.endMove();
-            return Math.abs(F.boss.getY() - F.centre.getY()) < 1.2 && !F.boss.noPhysics;
-        });
         F.step("he goes for the last place he heard you", 60, () -> {
             F.place(0, 0, 0);
             F.bait(F.d(0, 9));
@@ -290,7 +212,7 @@ public final class RatKingTest {
             F.make("leap");
         }, () -> F.during("leap", 2) && F.boss.position().distanceTo(F.d(9, 0)) < 4);
         F.step("(on your feet again)", 0, () -> F.prey.setShiftKeyDown(false), () -> true);
-        F.step("crosses three times, and every line sounds again", 160, () -> {
+        F.step("crosses three times", 160, () -> {
             F.place(0, -8, 0);
             F.travelled = 0;
             F.make("crosscut");
