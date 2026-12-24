@@ -83,6 +83,10 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'turtle':   ['#101f1a', '#1c362c', '#2d5342', '#44755a', '#669876', '#92ba96', '#c4dcc0'],
     'sand':     ['#5a4630', '#806644', '#a68a5e', '#c6ab7a', '#dfc898', '#efdfb8', '#fbf4dc'],
     'grass':    ['#16290f', '#264418', '#3a6422', '#54862f', '#74a843', '#9cc864', '#cbe594'],
+    'oldred':   ['#24100c', '#451b13', '#6e2c1c', '#96462a', '#b96a42', '#d39a6c', '#edcfa2'],   # an old shell, rubbed pale at every edge
+    'shieldsteel': ['#14171c', '#272c34', '#3f4751', '#5d6772', '#828d97', '#adb6bd', '#e2e7ea'],
+    'flesh':    ['#3c1420', '#6a2634', '#974048', '#be6460', '#dc8f82', '#f0bcaa', '#fde5d8'],
+    'greystone': ['#1c1a19', '#33302e', '#4e4a46', '#6d6862', '#8e8981', '#b1aca3', '#d9d5cc'],
     'chitin':   ['#2c0d0c', '#521a14', '#80301e', '#ad4c2a', '#d06f3e', '#e89c66', '#f8cda0'],
     'plank':    ['#1a120e', '#2e2019', '#473226', '#634836', '#806149', '#9f7f62', '#c0a284'],
     'sail':     ['#4a4238', '#6e6454', '#938873', '#b6ab93', '#d3c9b0', '#e8e0ca', '#f9f4e4'],
@@ -326,9 +330,41 @@ def cells(rng, w, h, size):
     return d.argmin(0), (o[1] - o[0]) * size, np.array(pts) * size
 
 
+def paint_old(w, h, mat, face, seed):
+    """The hermit crab: a shell with its growth in bands, plates of steel, and flesh in wet folds."""
+    rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w].astype(float); N = smooth_noise; big = min(w, h) >= 8
+    lit = .5 if face == 'top' else -.9 if face == 'bottom' else .7 - 1.5 * y / max(1, h - 1); e = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y))
+    if mat == 'oldred':
+        t = np.full((h, w), 2.9) + lit + (N(rng, w, h, 8) - .5) * 1.5; q = ((y if h >= w else x) + N(rng, w, h, 9) * 5) % 7; t[q < 1.2] -= 1.0; t[(q >= 1.2) & (q < 2.4)] += .55
+        if min(w, h) >= 4: t[e == 0] += .9; t[-1, :] -= 1.2
+        if min(w, h) >= 13 and seed % 3:                    # barnacles
+            for _ in range(max(1, w * h // 420)):
+                cx, cy = 3 + rng.random() * (w - 6), 3 + rng.random() * (h - 6); d = np.hypot(x + .5 - cx, y + .5 - cy); t[(d >= 2.3) & (d < 3.1)] = 1.0; t[d < 2.3] = 5.7; t[d < 1.0] = .5
+        return t
+    if mat == 'shieldsteel':                                # riveted, and scraped by everything it has ever stopped
+        t = np.full((h, w), 3.1) + lit * 1.15 + (N(rng, w, h, 9) - .5) * .9
+        if big:
+            s = w // 2 if w > 14 else -9
+            if s > 0: t[:, s] = 1.0; t[:, min(w - 1, s + 1)] += .9
+            for cx in sorted({2, w - 3} | ({s - 3, s + 4} if s > 0 else set())):
+                for cy in (2, h - 3):
+                    if 0 < cx < w - 1 and 0 < cy < h - 1: t[cy, cx] = 5.6; t[cy + 1, cx] = 1.4; t[cy, cx + 1] = 4.4
+            for _ in range(max(1, w * h // 150)):
+                px, py, l = rng.integers(0, w), rng.integers(0, h), rng.integers(3, 8)
+                for j in range(l):
+                    if px + j < w and py + j // 2 < h: t[py + j // 2, px + j] = max(t[py + j // 2, px + j], 5.0)
+        if min(w, h) >= 4: t[e == 0] += 1.1; t[-1, :] -= 1.6
+        return t
+    if mat == 'flesh':
+        f = ((y if h >= w else x) + N(rng, w, h, 7) * 3) % 6 / 6; t = 2.6 + 1.7 * np.sin(np.pi * f) + lit * .8 + (N(rng, w, h, 8) - .5) * .6; t[f < .12] = 1.1; t[(f > .42) & (f < .56)] += .8
+        return t
+    t = np.full((h, w), 2.8) + lit + (N(rng, w, h, 5) - .5) * 1.8; t[e == 0] += .5; return t
+
+
 def paint_face(w, h, mat, style, face, seed, cracks):
     """Between noisy and flat: every face has a broad light and shadow on it, soft patches, and the marks its material is
     known by, drawn as shapes. No pixel is speckled on its own. Tones may lie between two colours of a ramp (shade)."""
+    if mat in ('oldred', 'shieldsteel', 'flesh', 'greystone'): return paint_old(w, h, mat, face, seed)
     rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w]; side = face not in ('top', 'bottom'); big = min(w, h) >= 6
     base = {'top': 4.5, 'front': 4.0, 'back': 3.4, 'minx': 3.6, 'maxx': 3.6, 'bottom': 2.3}[face]
     t = np.full((h, w), base) + (smooth_noise(rng, w, h, 6) - .5) * 1.5
