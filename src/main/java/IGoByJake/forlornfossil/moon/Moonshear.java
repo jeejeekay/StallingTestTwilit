@@ -338,6 +338,7 @@ public class Moonshear extends Quarry {
     /** It never goes long without the orb: that is what the fight is about. */
     private BossMove<?> choose() {
         boolean clear = challengers().stream().noneMatch(e -> e.position().subtract(position()).horizontalDistance() < CLOSE);
+        if (!clear && tickCount >= flung + AGAIN) return fling;
         if (since >= (act() == 0 ? 2 : 3) && clear) {
             since = 0;
             return ball;

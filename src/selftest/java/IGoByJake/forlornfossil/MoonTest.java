@@ -60,7 +60,7 @@ public final class MoonTest {
             return S.was - S.boss.getHealth() > 13;
         });
         S.step("the next time it has learned: it sends it back once", 420, () -> {
-            S.boss.endMove();
+            S.place(0, 0, 0);
             S.bait(S.d(0, 10));
             S.make("orb");
             sent = 0;
@@ -76,7 +76,7 @@ public final class MoonTest {
             return S.was - S.boss.getHealth() < 6;
         });
         S.step("come close and it throws you off, and it does not hurt", 60, () -> {
-            S.boss.endMove();
+            S.place(0, 0, 0);
             S.bait(S.round(40, 3.4));
         }, () -> S.prey.getDeltaMovement().horizontalDistance() > 0.4 && !Fight.hurt(S.prey));
         for (double[] at : new double[][]{{0, 8}, {-7, 6}, {9, -5}}) S.step("it closes on where you stand, " + (int) at[0] + " " + (int) at[1], 40, () -> {

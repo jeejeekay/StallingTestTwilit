@@ -374,7 +374,7 @@ public final class ShearBody {
     }
 
     private static double gleam(Frame f, double i) {
-        return 0.05 + 0.4 * reach(f, i);
+        return 0.05 + 0.16 * reach(f, i);
     }
 
     public static void place(Frame f, double age, Pieces.Sink out) {
