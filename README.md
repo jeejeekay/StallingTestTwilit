@@ -13,7 +13,7 @@ A Minecraft **Forge 1.20.1** mod of boss fights in phases, made for a modpack wi
 | Ferrox and Azur | under Mercury, in the Lode Yard | `arena lodeyard` |
 | The Dredge | not in the world yet | `arena smeltcoil` |
 | Moonshear | not in the world yet; meant for the Moon | `arena crater` |
-| Crescent Ray | not in the world yet; meant for the sky over the Moon | `arena mare` |
+| Crescent Ray | goes by over the plains of the Moon now and then, high up | its spawn egg |
 
 Every `arena` command starts with `/forlornfossil`. Build them in open space, and well away from anything you want to keep. `/locate structure forlornfossil:` finds the ones in the world. `/forlornfossil phase 2` skips ahead. There is a spawn egg for each.
 
@@ -54,14 +54,12 @@ It drops the **Herd Horn** (blow it: old bones come up out of the ground where y
 ## The Sculk Rat King
 A rat the size of a horse, crowned with sculk, with twelve of his people riding on his back. He hears you better than he sees you: **sneak, and he goes for the last place he heard you.**
 
-**His people are his armour.** From the front and the sides they turn aside whatever hits where one of them sits. **Behind him nobody covers him: there it goes in, twice as deep.** Two of them fly off in an arc and come for you, and he whips round and knocks you away. Coming at you teeth first he cannot be hurt from in front.
+He is fat and slow to come round. **His people are his armour.** From the front and the sides they turn aside whatever hits where one of them sits. **Behind him nobody covers him: there it goes in, twice as deep**, but he answers with his tail.
 
-- **Dead rats leave an echo in a hoard.** Hit or touch the hoard to still it, or the rat comes back.
+- **Teeth against a shield.** Meet his rake or his leap with one and it is he who is stunned: every rat falls off him and runs round him in a panic. Kill what you can, because those that live climb back on.
 - **A knot of tails** comes along the ground at you, and whoever it winds in is under his teeth. Step off the strip.
-- **He sinks into the sculk** and it runs for you: he comes up where the big mark is, the small ones are only sound.
-- **He is never helpless.** A raised shield stops a rake. When he charges he goes past, slides round and comes back, two or three times. He also grows sculk in rings, each with a gap.
-- **From four fifths** he eats echoes to grow his hide again. Hurt him to stop it.
-- **In the last half** they can all let go at once and hunt as a pack, and he screams in one straight line that goes through shields. A hoard stops it, once.
+- **He screams** in one straight line that goes through shields. A hoard stops it, once.
+- **At two fifths he throws them all off for good, and out come his quills.** He shoots them all round, and they stick in the floor and fly home to him, through whoever stands in between. He shoots them up, and they come down on the crosses. And he runs at you backwards, quills first: have a wall behind you, and he stuns himself on it.
 
 **Or put down a block of cheese.** The fight is over that moment, he is your friend, and he keeps shop. He wants **cheese** for everything. (What he sells: `data/forlornfossil/rat_king_trades/moon.json`; which blocks end the fight: the block tag `forlornfossil:rat_king_cheese`.)
 
@@ -74,23 +72,23 @@ A snapping turtle that has been mistaken for an island. At sea it is a green hum
 
 - **A flipper comes over the side and slaps the deck**, and a ring of water runs right across. Jump it. Then the flipper lies there flat out for a good while, with its soft place shining: go and hit it. The others go on meanwhile, each from its own side.
 - **They do not always keep time.** Sometimes two come close together, sometimes the first one hangs in the air until you have jumped too soon. The strip on the deck is full exactly when it lands.
-- It also claps two flippers together, twice, and brings its tail down along the middle.
-- **Each part has only so much in it.** When a flipper or the tail is done for it slides back into the sea for good, and the head comes crashing down on the deck: hit that.
-- **It bites once, and you can see it coming.** Hold up a shield and it is the turtle that lies there afterwards. Otherwise it tosses you in the air.
-- **The water cannon:** a jet along the deck from one side to the other, with a wall of water behind it, too high to jump. The three holes it breathes through start to bubble: stand on one, and it blows you up over it.
+- It also brings its tail down along the middle, and it spouts: jets of water come up through the deck in a pattern, one row after another. They are not after you; walk where they are not.
+- **Each part has only so much in it.** When a flipper or the tail is done for it slides back into the sea for good, and it flinches.
+- **It bites once, and you can see it coming.** Hold up a shield and it is the turtle that lies there afterwards. Nothing else stuns it. Otherwise it tosses you in the air.
+- **The water cannon:** a heavy jet low along the deck, once, from one side to the other, too high to jump. The three holes it breathes through start to bubble: stand on one, and it blows you up over it.
 - **It leans over** until everything slides (crouching helps), and a small wave comes aboard. The wave does nothing. The crabs in it do.
 - **Late in the fight** it stretches its neck over you and pours the sea on you, and the floor runs out in rings round where it hits.
 
 It drops the **Tide Shell**, and there is only sea again.
 
 ## The Wreckhermit
-A hermit crab that wears ships, block by block. **Break the one it has on and it runs for the next, soft end showing.** A warship has broadsides and mortars, a whaler a harpoon and an anchor, a lightship its lamp, its horn, signal flares and the lighthouse itself, which it brings down on you like a hammer; and without any it is all claws.
+A hermit crab that wears ships, block by block. **Break the one it has on and it runs for the next, soft end showing.** A warship has broadsides of lit TNT (it breaks no blocks) and mortars that go off where they land, a whaler a harpoon and an anchor, a lightship its lamp, its horn, signal flares and the lighthouse itself, which it brings down on you like a hammer; and without any it is all claws.
 
-- **The long claw** reaches far and goes straight: step to the side. **The heavy one** comes down close by and wide: get back. Without a ship it also throws that one: it opens like a boomerang, goes round in a long loop and comes home, and until then there is nothing for the crab to hide behind. **If it catches you it brings you back, crushes you and throws you away.** A shield stops it, and so do enough blows on the crab while it has you. **The harpoon does the same:** if it hits you, it pulls you in to the claw.
+- **The long claw** reaches far and goes straight: step to the side. **The heavy one** comes down close by and wide: get back. Without a ship it also throws that one: it opens like a boomerang, goes round in a long loop and comes home, and until then there is nothing for the crab to hide behind. **If it catches you it brings you back, crushes you and throws you away.** No shield stops it, it tears that out of your hand; enough blows on the crab while it has you do. **The harpoon does the same:** if it hits you, it pulls you in to the claw.
 - **The middle of the heavy claw** turns blades and arrows aside, with a ring. Its edges do not. Aim past it, or go round.
 - **A new ship is shown off at once**, so expect its own weapons first.
 - **The ship is not part of it.** Hit the crab.
-- **Froth** turns the sand to ice. The lamp goes round and round while the crab goes on pinching, until you **shoot the lantern** on top of the lightship.
+- **Ice water** in one long jet, first across and then at you: it freezes you, and the sand turns to ice. The lamp goes round and round while the crab goes on pinching, until you **shoot the lantern** on top of the lightship.
 - **Hold a shield up to its sideways run** and it goes over on its back.
 
 It drops the **Deck Gun**.
@@ -98,24 +96,26 @@ It drops the **Deck Gun**.
 ## Dire Mole
 What the underzealots of the Forlorn Hollows pray to: black, hooded, red at every hem, sunk in the ground to its waist, with no face but a mouth and a wreath of arms. Its cave is their shrine.
 - **It feels footsteps.** Its hands go where it last felt you, so sneak or stand still and it digs in the wrong place. Not for long.
-- **Then it smells for you, and keeps the scent.** Your footprints glow in a colour of your own, and after a moment they lift off the ground and run to its nose. The arms stand open, and there is an eye between them. Now it always knows where you are, something keeps reaching down out of the dark for you, and it does its real magic: pieces of the dark that come after you by your scent (**shoot them down, or cut them**), a whirl of stones, fire along your own tracks.
+- **Then it smells for you, and keeps the scent.** Your footprints glow in a colour of your own, and after a moment they lift off the ground and run to its eye. The eye has left it: it hangs over the altar in the middle with a storm round it. Now the mole always knows where you are.
+- **Something swims out of the storm**, one at a time. It goes once round the eye, so that you have seen it, and then it comes. It turns badly: step aside, shoot it or cut it. If it gets you, you see nothing for a second.
 - **Strike the eye** and that stops, and so does the mole. It has to do without its nose for a good while.
 - **When it digs after you**, an eye in the middle of the roof shows you yourself from above, and its two hands coming at you out of the ground, fingers going. Get out of the way. **If it gets hold of you** you watch it bite you three times and throw you at the wall; hurt it enough and it lets go.
-- **Its people fight for it.** Underzealots (the real ones, when Alex's Caves is installed) come when it calls, one of them possessed.
-- **In the rite they kneel in a ring** for three and a half seconds, and it sweeps away whoever comes near. Kill them all in that time and nothing comes of it. Otherwise the dark comes down over the room and keeps reaching for you, until you strike the eye.
-- The floor runs out in waves where its hands come down: jump. In the air it claps at you.
+- **Its people fight for it.** Underzealots (the real ones, when Alex's Caves is installed) come when it calls, one of them possessed. One blow is enough for any of them.
+- **In the rite they kneel in a ring** for three and a half seconds, and it sweeps away whoever comes near. Kill them all in that time and nothing comes of it. Otherwise the dark comes down over the room and two at a time come out of the storm, until you strike the eye.
+- The floor runs out in waves where its hands come down: jump. In the air it claps at you. And it whirls the stones of its own shrine round itself.
 
 It drops the **Star Nose**.
 
 ## The Radamander
-A salamander that goes where it likes: over the floor, up the wall, across the ceiling, and down on top of you.
+A salamander that goes where it likes: over the floor, up the wall, across the ceiling, and down on top of you. There is moss on its back, and its belly is like glass: you see its bones, and its stomach, and that shines.
 
+- **Watch its gills.** Six long streamers. They trail behind it while it is calm. **When light runs up them from the tips to its throat, it is about to let something go.** They lie flat back before it spits, stand round its head like a wheel before the acid runs out in rings, and rattle before it rolls.
 - **Drums stand about its pit, and they blow up.** Lead it into one and it lies on its back, seeing stars. They are back after a while.
 - **Its tail goes right round it.** It runs in at you first, so standing beside it does not help: get out of the ring, or jump.
 - **From the ceiling** it pours acid that follows you, faster and faster, but it cannot turn on the spot. The floor stays acid behind it. It cannot stay up there long.
-- It gathers itself before everything it does: rump down for a lunge, looks over its shoulder for the tail. **When it coils up it is about to go along the strip spinning, like a crocodile**, kick off the wall and come back at you, two to four times.
-- **From two thirds there are two of it**, one high, one low, with one life between them.
-- **From one third it sheds young ones** that bite, never more than four. Hit one, however lightly, and it goes over on its back, tail over head, and bursts where it stops: into a drum, or into its mother.
+- It gathers itself before everything it does: rump down for a lunge, looks over its shoulder for the tail. **When it coils up it is about to go along the strip spinning, like a crocodile**, two to four times.
+- **From four fifths there are two of it**, one high, one low, with one life between them.
+- **From half it sheds young ones** that bite, never more than four. Hit one, however lightly, and it goes over on its back, tail over head, and bursts where it stops: into a drum, or into its mother.
 - Everything of its own is radioactive, and it adds up.
 
 It drops the **Radamander Gland**. Smaller ones live loose in the caves of Venus (and in the Toxic Caves), one at a time.
@@ -123,20 +123,22 @@ It drops the **Radamander Gland**. Smaller ones live loose in the caves of Venus
 ## Ferrox and Azur
 Twin rams, the two ends of a magnet, one life between them. There is nothing in them but iron, held in the air round a core that shines. The wall of their yard is blue neodymium; the spire in the middle is red.
 
-- **The blue one has the wall.** It rolls along it as a wheel and comes in at you, and the wall throws it back, again and again. It lays itself round you as a noose that runs in and out (jump it; its core is in the middle, for whoever dares). And it hangs over the spire as a thundercloud: marks are single bolts, a strip is a whole row of them.
+- **The blue one has the wall.** It rolls along it as a wheel and comes in at you, and the wall throws it back, again and again. It lays itself round you as a noose that runs in and out (jump it; its core is in the middle, for whoever dares). And it hangs over the spire as a thundercloud: marks are single bolts, a strip is a whole row of them. **First a ball grows in it: shoot that**, and there is no storm, only a dazed ram.
 - **The red one has the spire.** From up there it throws everyone out to the wall. Then it takes aim and comes down head first, very fast. **If all it hits is the blue wall it sticks there**, seeing stars. It is also a hammer that comes down three times.
+- **They run round the wall together**, on opposite sides, up and down, with a line of lightning between them. Over it or under it.
 - **From four fifths they are one wheel** twice as large, from wall to wall, and the floor jumps every time.
 - **Get them to run into each other.** That stops them too.
 
 They drop the **Twin Poles**.
 
 ## The Dredge
-A foundry machine grown into a snake, asleep in the lava under a crust of basalt. Walk out over the middle and it wakes.
+A dragon that is also a machine, long as a snake, asleep in the lava under a crust of basalt. Walk out over the middle and it wakes.
 
 - **It dives**, from above through the crust and from the crust into the lava. **Hold a shield up to any of its dives** and it writhes there on the crust, seeing stars. Hit it.
 - **It hunts you from below.** When the teeth come up under you, move.
 - Fall down a hole and the lava throws you out again. It hurts.
-- **It comes up with its jaws open and something growing between them.** Then a beam goes round over all of the red slice, as high as your knee: jump. Three of them, one after another, and between them they cover the whole crust. **Shoot what it has in its mouth before a beam**, and it goes off there. From then on it dares only one.
+- **It comes up with its head to the sky and something growing over its jaws.** Then three beams go out from that and turn together: go round with them, or jump. **Shoot the ball**, before the beams or while they turn, and it goes off in its face, and there it writhes.
+- After that it comes up another way: it throws everyone back, and a quick beam goes where you are going, once, twice or three times.
 - **From four fifths** it sends a false trail (the real one has embers), spits slag over old holes, and stitches through the crust.
 - **In the last half** it closes a ring round you with its whole body. Slip through behind the tail.
 
@@ -149,24 +151,24 @@ An antlion as long as a dune worm, with something of the bobbit worm in it, and 
 - **Close to it there is no staying.** It whips round itself and throws you off, which does not hurt, and steel does it only half as much as it should. Arrows do what they always do. The slope round the crater is no way out: it goes up there too.
 - **The little moon is how you beat it.** The first time it makes one it leaves its jaws open: **shoot it there**, and it goes off in its face, and down comes the head where you can get at it. It never leaves them open again. But it still has to throw the thing: **strike it as it comes to you** and it goes back, with the same end. After the first time it parries it once, so be ready to strike again.
 - **The gate:** jaws wide open, flat along the floor and across the crater. Jump it. **Under the sand:** a heap comes toward you, two points show, and then the rest; an arrow down there stops it. **From hole to hole:** it leaps over the crater and lives in the other hole from then on. And it snips at you.
-- **Two blades of light** go out on either side of you, meet where you are going and come home round the outside. Stand between them, or jump.
 - **It throws the Moon at you**, a jawful at a time, each lump a little further along the way you are going. The last is the largest: jump what runs out from it.
-- **From two thirds: three crystals** round where you stand, light from one to the next, and they close in. Over the light, or break a crystal: then it all goes back into its face.
+- **When it throws you, three crystals fly after you** and stand round where you land, light from one to the next, and they close in. Over the light, or break a crystal: then it all goes back into its face.
 
 It drops the **Moon Pearl**.
 
 ## The Crescent Ray
-What a phantom becomes if it lives long enough: dark above, and below it is the night sky, stars and all, so look twice. Asleep it lies flat on the floor in a ring of standing stones, under a little dust.
+What a phantom becomes if it lives long enough. It is as clear as glass, it comes and goes, and the only solid thing about it are the stars that run through it. It has no lair. Now and then one goes by over the plains of the Moon, high up, and leaves you alone unless you are right under it or shoot at it. The fight goes on round you, wherever you go; get far enough away and it loses interest.
 
-- **It dives**, along one strip at a time. Step off it. Or **hold up a shield, and it breaks its nose on it; or have a standing stone behind you, and it does the same on that.** Either way it lies there. Later it comes two and three times, each time from another side.
-- **It throws the light off its wings:** flat ones you jump, upright ones you step past, and two at once that come round again from behind you.
-- **It goes on edge** and cuts once right across the room, through where you will be.
-- **It shakes the stars off its belly.** They come down where you are going, and stick in the floor. **Hit one and it flies back up into it, and brings it down.**
-- **It claps its wings together** low over the floor. Jump what runs out from it, and then go: it lies there out of breath.
-- **It puts on the night.** There is nothing to be seen but a few stars too many and, late, two eyes behind you. An arrow between them before it sets off, and it does not come.
-- From two thirds of its health on it also calls its young: ordinary phantoms.
+**It fights with its own reflections.** They stand round you, going round, and one after another each has its turn: it lights up, a strip shows, and it comes.
 
-More of the edge of its wings is lit the longer it goes on: a crescent, a half, a full moon. It cannot bear cats. It drops the **Crescent**.
+- **An arrow breaks one. A blow, or a raised shield, sends it into the next one.** Break them all and there is nothing left for the ray to hide behind: it falls.
+- **Or pick out the real one** and hit that. Its stars run from its head to its tail; in a reflection they run the wrong way. And only the real one has a shadow on the dust.
+- **It dives at you by itself, too**, later on with one reflection and then two, all at once. The real one breaks its nose on a shield.
+- **It sends its light round by them:** a beam from one to the next, and down on you. All of the way shows first, in white. **Break any of them before it burns** and the light goes back where it came from.
+- **It goes out altogether.** Then it is there, behind you, with a cry. An arrow into it there, and it does not come.
+- It calls its young: ordinary phantoms.
+
+It cannot bear cats. It drops the **Crescent**.
 
 ## The bag
 `bag/` holds bosses and moves that have been taken out for now, with their code, pictures and notes: see `bag/README.md`. Nothing in there is part of the mod.

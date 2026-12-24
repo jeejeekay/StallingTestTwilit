@@ -445,7 +445,7 @@ public class CrescentRay extends Quarry {
         leads("hunt", "swoop", "glints");
         leads("buffet", "swoop", "glints");
         leads("brood", "hunt");
-        return List.of(new Act<>(this, "first", 0.67, this::choose, this::soars, this::waxes), new Act<>(this, "second", 0.34, this::choose, this::soars, this::waxes), new Act<>(this, "third", -1, this::choose, this::soars, this::waxes));
+        return List.of(new Act<>(this, "first", 0.8, this::choose, this::soars, this::waxes), new Act<>(this, "second", 0.5, this::choose, this::soars, this::waxes), new Act<>(this, "third", -1, this::choose, this::soars, this::waxes));
     }
 
     private int act() {

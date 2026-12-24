@@ -22,10 +22,16 @@ What has been taken out of the mod but not thrown away: the code as it was, its 
 | **Satellites** | Perigee, `launch`, `downlink` | Three things that look at you and burn what they see. |
 | **Tears out the floor** | Perigee, `grab`, `hurl` | Takes a piece of the arena and throws it. |
 | **Shorter legs each time** | Hoodoo Strider, `topple` | A boss that gets lower and faster as it is broken. |
+| **Light off its wings** | the first Crescent Ray, `crescent_ray/`: `slices`, `loop`, `scythe`, `clap` | Flat crescents to jump and upright ones to step past; two that go round and come back; a cut across the whole room. |
+| **Stars that stick, and fly back** | the first Crescent Ray, `starfall`, `touched` | They come down where you are going and stay in the floor; hit one and it goes back up into its owner. |
 | **Goes under with you on it** | Driftback, `driftback/` | The arena fills with still water a layer at a time. Good for a boss that swims well; this one did not. |
 
 ## The bosses
 **Cratersting** (Moon, `cratersting/`). A scorpion of moon rock and amethyst. *Bagged in 0.12.0:* it struck mostly at the air, the leaping from star to star did nothing for the fight, and the Moon is a place of crabs and starfish: what lives there now is the Moonshear, which eats them. Its body maths (`Rig`, `Poses`) and its trophy's picture are here; its models are in `models.py`, its checks in `test-steps.txt`.
+
+**The first Crescent Ray** (Moon, `crescent_ray/`). A dark ray with the night sky on its belly, asleep in a ring of standing stones, whose wings lit up from a crescent to a full moon as the fight went on. *Bagged in 0.14.0:* it did not look right, and it did too many things. The new one is clear and fights with its reflections. `CrescentRay.java`, `RayBody.java` (its poses) and `QuietMare.java` (its place).
+
+**The black Radamander** (Venus, `radamander_0.13.py`). Only its look: patches, stiff fronds, glands. *Bagged in 0.14.0* for the one with moss on its back and streamers.
 
 **Gustwright** (Mars). A weaver bird that tied storms into knots: spears, walls of whirlwinds, a nest nothing got through. Cut the knots and it fell. *Bagged:* too noisy, too many boxes, the knots did not look as if they mattered, and the stun was too short.
 

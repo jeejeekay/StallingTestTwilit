@@ -128,7 +128,7 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
             VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e)));
             for (Placed p : hard) draw(p, pose, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, false, 1);
             out = buffers.getBuffer(RenderType.eyes(glow(e)));
-            for (Placed p : hard) draw(p, pose, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, true, 0.8F);
+            for (Placed p : hard) draw(p, pose, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, true, 0.4F);
         }
         for (boolean glowing : new boolean[]{false, true}) {
             VertexConsumer out = buffers.getBuffer(glowing ? RenderType.eyes(glow(e)) : solid < 0.995F ? RenderType.entityTranslucent(getTextureLocation(e)) : look(e, getTextureLocation(e)));
