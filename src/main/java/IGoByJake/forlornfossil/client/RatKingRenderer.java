@@ -34,21 +34,21 @@ public class RatKingRenderer extends LooseRenderer<RatKing> {
         frame.between(e.gait.before, e.gait.now, partial);
         double glow = e.asleep() ? 0.12 : e.doing("scream") ? 0.6 + 0.4 * Math.abs(Math.sin(age * 0.9)) : 0.75;
         RatBones.place(frame, age, glow, out);
+        RatBones.quills(frame, age, e.bristle(partial), out);
     }
 
     /** Each clings on in its own way, breathes out of step with the others, and looks about. */
     @Override
     protected void more(RatKing e, Vec3 origin, float partial, float age, PoseStack pose, MultiBufferSource buffers, int lit) {
-        boolean shaking = e.doing("scatter") && e.stage().ordinal() == 0 || e.doing("shed");
+        boolean shaking = e.doing("shed");
         for (boolean glowing : new boolean[]{false, true}) {
             VertexConsumer out = buffers.getBuffer(glowing ? RenderType.eyes(SculkRatRenderer.GLOW) : RenderType.entityCutoutNoCull(SculkRatRenderer.TEXTURE));
             for (int i = 0; i < Hide.SEATS; i++) {
                 if ((e.bound() >> i & 1) == 0) continue;
                 Hide.Seat s = Hide.seat(frame, i);
-                boolean snaps = e.doing("snapside") && ((Hide.LEFT | Hide.RIGHT) >> i & 1) == 1;
-                Vec3 at = s.at().add(s.out().scale(13 / 16.0 + (snaps ? 0.25 * Math.max(0, Mth.sin(age * 1.6F)) : 0)));
+                Vec3 at = s.at().add(s.out().scale(13 / 16.0));
                 if (shaking) at = at.add(s.out().scale(0.08 * Mth.sin(age * 2.6F + i)));
-                rat.cling(i, age, e.asleep() || e.friend(), snaps);
+                rat.cling(i, age, e.asleep() || e.friend(), false);
                 draw(put(rat.root(), at.subtract(origin), s.way(), s.out(), 1, 1, e.asleep() ? 0.1 : 0.9), pose, out, lit, OverlayTexture.NO_OVERLAY, glowing);
             }
         }

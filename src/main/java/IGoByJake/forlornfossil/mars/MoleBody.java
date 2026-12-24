@@ -21,8 +21,7 @@ public final class MoleBody {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** How far the blades of a hand are from its wrist. */
     public static final double BLADE = 1.9 * SIZE;
-    /** Ticks from one throw to the next, digging in a hurry. */
-    /** And from one answer to its prayers to the next. */
+    /** Ticks from one answer to its prayers to the next. */
     static final int TOLL = 34;
     /** While they pray it sweeps everyone off this often, and so far into it. */
     static final int WARDS = 24, WARDED = 13, FIRST = 9;

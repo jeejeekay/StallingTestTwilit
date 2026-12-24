@@ -21,6 +21,7 @@ def things():
     r.part('mote').box(-4, -4, -4, 8, 8, 8, 'moonlit')
     r.part('earth').box(-8, -6, -8, 16, 12, 16, 'soil').part('er_turn', (1, -1, 1), (24, 38, 16)).box(-7, -7, -7, 14, 14, 14, 'soil').box(4, -9, -4, 6, 6, 7, 'mars')
     r.part('acid').box(-4, -4, -4, 8, 8, 8, 'toxic')
+    q = r.part('quill'); q.part('ql_a', rot=(0, 0, 45)).box(-1.7, -1.7, -6, 3.4, 3.4, 14, 'echo'); q.part('ql_b', (0, 0, -5), (0, 0, 45)).box(-1.1, -1.1, -7, 2.2, 2.2, 8, 'echo'); q.part('ql_c', (0, 0, -11), (0, 0, 45)).box(-.6, -.6, -6, 1.2, 1.2, 7, 'catalyst')
     q = r.part('shade')                                          # swims out of the dark: mostly mouth, and its tail is smoke
     q.box(-5, -3, -4, 10, 8, 11, 'dark').box(-3.5, -2, 7, 7, 6, 6, 'dark').box(-2, -1, 13, 4, 4, 5, 'dark')
     u = q.part('sh_up', (0, 2, -3), (-16, 0, 0)); u.box(-5.5, -1, -9, 11, 5, 10, 'dark').box(-4.5, -1.6, -8.4, 9, 1, 8, 'gullet')

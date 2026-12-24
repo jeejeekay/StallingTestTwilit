@@ -28,7 +28,7 @@ import java.util.List;
  * and when it has had enough it runs back and climbs onto its old place. Killed, its echo goes to a hoard.
  */
 public class SculkRat extends Monster {
-    public static final int DAZED = 0, CIRCLING = 1, DARTING = 2, RETURNING = 3;
+    public static final int DAZED = 0, CIRCLING = 1, DARTING = 2, RETURNING = 3, PANIC = 4;
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(SculkRat.class, EntityDataSerializers.INT);
     /** How long it stays off before it makes for the King again. */
     private static final int STAYS_OFF = 300;
@@ -81,6 +81,29 @@ public class SculkRat extends Monster {
         if (state() == CIRCLING) state(DARTING);
     }
 
+    /** It has lost its head: round and round the King, as fast as it can, and it bites nobody. */
+    void panics() {
+        state(PANIC);
+        flying = 0;
+    }
+
+    private void runs() {
+        if (boss == null) {
+            state(CIRCLING);
+            return;
+        }
+        angle += (getId() % 2 == 0 ? 0.17 : 0.13) * (getId() % 5 == 0 ? -1 : 1);
+        double r = 4.2 + getId() % 4 * 0.9;
+        Vec3 to = boss.position().add(Math.cos(angle + 0.6) * r, 0, Math.sin(angle + 0.6) * r);
+        if (tickCount % 3 == 0) getNavigation().moveTo(to.x, boss.getY(), to.z, 1.9);
+        if (onGround() && random.nextInt(14) == 0) setDeltaMovement(getDeltaMovement().add(0, 0.3, 0));
+        if (tickCount % 17 == getId() % 17) playSound(SoundEvents.SCULK_CLICKING, 1.2F, 1.8F);
+        if (!boss.quilled() || since < 90 + getId() % 5 * 8) return;
+        IGoByJake.forlornfossil.entity.Harm.burst(level(), new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.SCULK.defaultBlockState()), position().add(0, 0.3, 0), 24, 0.3, 0.15);
+        playSound(SoundEvents.SCULK_BLOCK_BREAK, 1.5F, 0.8F);      // it has had enough: into the ground with it
+        discard();
+    }
+
     /** Thrown at someone: bites the first it touches on the way, and is on its feet at once. */
     void thrown() {
         state(DAZED);
@@ -90,7 +113,7 @@ public class SculkRat extends Monster {
     private int flying;
 
     void comeBack() {
-        if (state() != DAZED) state(RETURNING);
+        state(RETURNING);
     }
 
     @Override
@@ -126,6 +149,7 @@ public class SculkRat extends Monster {
             }
             case CIRCLING -> circle(prey);
             case DARTING -> dartAt(prey);
+            case PANIC -> runs();
             default -> goBack();
         }
         if (boss != null && state() == CIRCLING && off > STAYS_OFF && boss.takesBack()) state(RETURNING);
@@ -177,12 +201,6 @@ public class SculkRat extends Monster {
             if (far < 1.3 || since > 200) boss.take(this);
             else if (onGround()) setDeltaMovement((to.x - getX()) * 0.22, 0.42, (to.z - getZ()) * 0.22);
         }
-    }
-
-    @Override
-    public void die(DamageSource source) {
-        super.die(source);
-        if (!level().isClientSide && boss != null) boss.lost(this);
     }
 
     @Override

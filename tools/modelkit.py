@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
+    'catalyst': ['#51635c', '#83917f', '#b3b89c', '#d6d4b6', '#eae6cb', '#f7f4e2', '#ffffff'],      # the pale crust of a sculk catalyst
     'bone':  ['#2b2230', '#4a3b44', '#6f5a58', '#96806f', '#b9a689', '#d6c8a6', '#ece3c6'],
     'mask':  ['#33262f', '#574347', '#806a5f', '#a99379', '#cdbb97', '#e6dab6', '#f8f1d8'],
     'old':   ['#1f1a26', '#362c38', '#51434a', '#6e5d5b', '#8b7970', '#a69584', '#bfb09a'],

@@ -59,7 +59,7 @@ import java.util.Map;
  * <p>
  * His people are his armour. A blow lands on whoever is nearest on that side: while a rat sits there it takes most of it,
  * and is knocked off, a real {@link SculkRat}; where the hide is bare it glows, and a blow there hurts him in full. He is
- * never stunned. Each part of the hide is also what lets him do
+ * stunned only by his own teeth on a shield. Each part of the hide is also what lets him do
  * something ({@link Hide}). He hears rather than sees: whoever sneaks is where he last heard them.
  * And he can be bought: a block of cheese ends the fight at once, and he keeps shop from then on.
  */
@@ -72,8 +72,8 @@ public class RatKing extends BeastBoss implements Merchant {
     public static final float GRIP = 8;
 
     private final float[] grip = new float[Hide.SEATS];
-    /** Hoards with an echo in them, and whose it is. */
-    private final Map<BlockPos, Integer> echoes = new LinkedHashMap<>();
+    /** How far his quills stand out: 0 = he has none, 1 = they lie as they grow, more = on end. The same on both sides. */
+    private double bristle, bristleO;
     private final List<BlockPos> hoards = new ArrayList<>();
     private int pryWait;
     /** Where he last heard someone. */
@@ -130,12 +130,13 @@ public class RatKing extends BeastBoss implements Merchant {
     protected List<BossPhase<?>> createPhases() {
         moves = new RatMoves(this);
         leads("snare", "rake");
-        leads("cuff", "snare", "leap", "charge");
+        leads("cuff", "snare", "leap", "furrow");
         leads("leap", "rake", "lash");
-        leads("charge", "leap", "bloom", "furrow");
-        leads("ambush", "rake", "bloom");
-        leads("bloom", "scream", "charge");
-        return List.of(new Stretch("hide", 0.8), new Stretch("pack", 0.5), new Stretch("bare", -1));
+        leads("furrow", "leap", "snare");
+        leads("volley", "rake", "backs");
+        leads("rain", "snare", "leap");
+        leads("backs", "volley", "rain");
+        return List.of(new Stretch("hide", 0.8), new Stretch("pack", 0.4), new Stretch("bare", -1));
     }
 
     @Override
@@ -208,7 +209,7 @@ public class RatKing extends BeastBoss implements Merchant {
 
     @Override
     protected int turnWeight() {
-        return 5;
+        return 11;                                                 // that belly takes some turning
     }
 
     @Override
@@ -237,13 +238,11 @@ public class RatKing extends BeastBoss implements Merchant {
     @Override
     protected void settle() {
         kin().forEach(Entity::discard);
-        for (BlockPos p : new ArrayList<>(echoes.keySet())) dark(p);
         super.settle();
     }
 
     @Override
     protected void settled() {
-        echoes.clear();
         entityData.set(BOUND, Hide.ALL);
         Arrays.fill(grip, GRIP);
         heard = null;
@@ -252,7 +251,6 @@ public class RatKing extends BeastBoss implements Merchant {
     @Override
     protected void customServerAiStep() {
         if (pryWait > 0) pryWait--;
-        if (tickCount % 5 == 0) echoes.keySet().removeIf(p -> !lit(p));              // someone put it out: that rat stays dead
         LivingEntity e = asleep() ? null : nearest();
         if (e != null && (heard == null || !quiet(e))) heard = e.position();
         if (friend()) showBar(false);
@@ -274,6 +272,9 @@ public class RatKing extends BeastBoss implements Merchant {
     public void tick() {
         super.tick();
         if (isRemoved() || asleep()) return;
+        bristleO = bristle;
+        boolean up = (doing("volley") || doing("rain") || doing("backs")) && stage() != BossMove.Stage.RECOVER;
+        bristle += Mth.clamp((!quilled() || doing("shed") && stageTicks() < 6 && stage() != BossMove.Stage.RECOVER ? 0 : up ? 1.5 : 1) - bristle, -0.08, doing("shed") ? 0.05 : 0.12);
         Gait.Frame f = gait.now;
         if (!level().isClientSide) {
             if (friend() || dying()) return;
@@ -284,7 +285,7 @@ public class RatKing extends BeastBoss implements Merchant {
                 Vec3 at = f.hips.add(f.hindWay.scale(-0.75));
                 level().addParticle(new Mote(0x29DFEB, 3, 14, Mote.WISP), at.x + (random.nextDouble() - 0.5) * 0.9, at.y + (random.nextDouble() - 0.3) * 0.9, at.z + (random.nextDouble() - 0.5) * 0.9, -f.hindWay.x * 0.04, 0.04, -f.hindWay.z * 0.04);
             }
-            for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 0 && (tickCount + i * 5) % 6 == 0) {                     // bare: here is where it hurts
+            if (!quilled()) for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 0 && (tickCount + i * 5) % 6 == 0) {                     // bare: here is where it hurts
                 Hide.Seat seat = Hide.seat(f, i);
                 Vec3 at = seat.at().add(seat.out().scale(0.35));
                 level().addParticle(new Mote(0x29DFEB, 2, 12), at.x + (random.nextDouble() - 0.5) * 0.4, at.y + (random.nextDouble() - 0.5) * 0.4, at.z + (random.nextDouble() - 0.5) * 0.4, seat.out().x * 0.05, 0.02 + seat.out().y * 0.05, seat.out().z * 0.05);
@@ -317,8 +318,13 @@ public class RatKing extends BeastBoss implements Merchant {
         entityData.set(AIM, at.toVector3f());
     }
 
-    public int echoes() {
-        return echoes.size();
+    /** Nobody sits on him any more, and he has grown something better. */
+    public boolean quilled() {
+        return phaseIndex() == 2 && !friend();
+    }
+
+    public double bristle(float partial) {
+        return Mth.lerp(partial, bristleO, bristle);
     }
 
     /** He has had his cheese. */
@@ -330,6 +336,12 @@ public class RatKing extends BeastBoss implements Merchant {
     @Nullable
     protected BossMove<?> makesRoom() {
         return asleep() || friend() ? null : moves.cuff;
+    }
+
+    @Override
+    @Nullable
+    public Vec3 dizzy() {
+        return gait.ready() && doing("dazed") && stage() == BossMove.Stage.ACTIVE ? gait.now.head.add(0, 1.6, 0) : null;
     }
 
     @Override
@@ -378,8 +390,6 @@ public class RatKing extends BeastBoss implements Merchant {
     void eaten() {
         if (cheese != null && level().getBlockState(cheese).is(ForlornFossil.RAT_KING_CHEESE)) level().destroyBlock(cheese, false);
         cheese = null;
-        for (BlockPos p : new ArrayList<>(echoes.keySet())) dark(p);
-        echoes.clear();
         mess.restore(level());
         kin().forEach(Entity::discard);
         entityData.set(BOUND, Hide.ALL);
@@ -485,7 +495,7 @@ public class RatKing extends BeastBoss implements Merchant {
 
     /** Whether a loose rat may climb back on now. */
     boolean takesBack() {
-        return friend() || !asleep() && !dying() && !(doing("scatter") && stage() != BossMove.Stage.RECOVER) && !doing("shed") && !doing("leap") && !doing("charge");
+        return friend() || !asleep() && !dying() && !quilled() && !(doing("dazed") && stage() != BossMove.Stage.RECOVER) && !doing("shed") && !doing("leap");
     }
 
     void take(SculkRat k) {
@@ -517,19 +527,6 @@ public class RatKing extends BeastBoss implements Merchant {
         say(SoundEvents.SCULK_SHRIEKER_BREAK, 2F, 0.7F);
     }
 
-    /** The rats still on, nearest this point first. */
-    private List<Integer> nearestTo(Vec3 from) {
-        List<Integer> all = new ArrayList<>();
-        for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 1) all.add(i);
-        all.sort((a, b) -> Double.compare(seatAt(a).distanceToSqr(from), seatAt(b).distanceToSqr(from)));
-        return all;
-    }
-
-    void loosenNear(Vec3 from, int count, double force) {
-        List<Integer> all = nearestTo(from);
-        for (int i = 0; i < Math.min(count, all.size()); i++) loosen(all.get(i), force);
-    }
-
     /** The place on his body a blow from here would land. */
     public int seatFacing(Vec3 from) {
         int best = 0;
@@ -537,69 +534,10 @@ public class RatKing extends BeastBoss implements Merchant {
         return best;
     }
 
-    /** One of his rats was killed: its echo goes to the nearest hoard that has none. */
-    void lost(SculkRat k) {
-        if (friend() || k.seat() < 0) return;
-        BlockPos best = null;
-        for (BlockPos p : hoards) {
-            if (!level().getBlockState(p).is(ForlornFossil.RAT_HOARD.get()) || echoes.containsKey(p)) continue;
-            if (best == null || p.distToCenterSqr(k.position()) < best.distToCenterSqr(k.position())) best = p;
-        }
-        if (best == null) return;
-        echoes.put(best, k.seat());
-        level().setBlockAndUpdate(best, level().getBlockState(best).setValue(HoardBlock.ECHO, true));
-        Vec3 from = k.position().add(0, 0.5, 0), way = Vec3.atCenterOf(best).subtract(from);
-        for (int i = 0; i < 14; i++) burst(ParticleTypes.SCULK_SOUL, from.add(way.scale(i / 13.0)).add(0, Math.sin(i / 13.0 * Math.PI) * 1.5, 0), 2, 0.05, 0.01);
-        level().playSound(null, best, SoundEvents.SCULK_CATALYST_BLOOM, getSoundSource(), 3F, 0.7F);
-    }
-
-    private boolean lit(BlockPos p) {
-        BlockState s = level().getBlockState(p);
-        return s.is(ForlornFossil.RAT_HOARD.get()) && s.getValue(HoardBlock.ECHO);
-    }
-
-    /** Calls every echo's rat up out of its hoard. */
-    int raise() {
-        int n = 0;
-        for (Map.Entry<BlockPos, Integer> e : new ArrayList<>(echoes.entrySet())) {
-            if (!lit(e.getKey()) || !(level() instanceof ServerLevel server)) continue;
-            SculkRat k = ForlornFossil.SCULK_RAT.get().create(server);
-            k.belongs(this, e.getValue());
-            Vec3 in = middle().subtract(Vec3.atCenterOf(e.getKey())).multiply(1, 0, 1).normalize();
-            Vec3 at = Vec3.atBottomCenterOf(e.getKey()).add(in.scale(2.2));
-            k.moveTo(at.x, ground(at.x, at.z, getY()), at.z, (float) Gait.yawOf(in), 0);
-            server.addFreshEntity(k);
-            burst(soil(), at, 30, 0.5, 0.15);
-            echo(at.add(0, 0.5, 0), 12, 0.4, 1);
-            dark(e.getKey());
-            n++;
-        }
-        return n;
-    }
-
-    /** Takes the echo out of a hoard. */
-    void dark(BlockPos p) {
-        echoes.remove(p);
-        if (lit(p)) level().setBlockAndUpdate(p, level().getBlockState(p).setValue(HoardBlock.ECHO, false));
-    }
-
-    @Nullable
-    BlockPos nearestEcho() {
-        BlockPos best = null;
-        for (BlockPos p : echoes.keySet()) if (lit(p) && (best == null || p.distToCenterSqr(position()) < best.distToCenterSqr(position()))) best = p;
-        return best;
-    }
-
-    /** Eats what is in this hoard: up to this many bare places are covered again. */
-    void feast(BlockPos p, int count) {
-        dark(p);
-        for (int i = 0; i < Hide.SEATS && count > 0; i++) {
-            int seat = i;
-            if ((bound() >> i & 1) == 1 || kin().stream().anyMatch(k -> k.seat() == seat) || echoes.containsValue(i)) continue;
-            entityData.set(BOUND, bound() | 1 << i);
-            grip[i] = GRIP;
-            count--;
-        }
+    /** All of them come off at once, and lose their heads. */
+    void throwsOff(double force) {
+        for (int i = 0; i < Hide.SEATS; i++) loosen(i, force);
+        kin().forEach(SculkRat::panics);
     }
 
     /** The standing hoard he would run into, if any. */
@@ -617,7 +555,6 @@ public class RatKing extends BeastBoss implements Merchant {
 
     /** Runs a hoard down: rubbish everywhere, and whatever echoed in it is gone. */
     void smash(BlockPos hoard) {
-        dark(hoard);
         for (BlockPos p : BlockPos.betweenClosed(hoard.offset(-2, -2, -2), hoard.offset(2, 2, 2))) {
             if (p.getY() >= middle().y && level().getBlockState(p).is(ForlornFossil.RAT_KING_BREAKS)) mess.set(level(), p.immutable(), Blocks.AIR.defaultBlockState());
         }
@@ -631,7 +568,7 @@ public class RatKing extends BeastBoss implements Merchant {
 
     /** Coming at you teeth first, there is nothing but teeth to hit from in front. */
     boolean parries(Vec3 from) {
-        return (doing("rake") || doing("charge") || doing("crosscut")) && stage() == BossMove.Stage.ACTIVE && Math.abs(Mth.wrapDegrees(gap(from) - glance())) < 40;
+        return (doing("rake") || doing("crosscut")) && stage() == BossMove.Stage.ACTIVE && Math.abs(Mth.wrapDegrees(gap(from) - glance())) < 40;
     }
 
     @Override
@@ -654,7 +591,8 @@ public class RatKing extends BeastBoss implements Merchant {
             turnsAside(source, gait.now.head.add(gait.now.headWay.scale(1.2)));
             return false;
         }
-        if (behind(from)) return fromBehind(source, amount);
+        if (doing("dazed")) return wounded(source, amount * 1.5F);
+        if (behind(from) && !quilled()) return fromBehind(source, amount);
         int seat = seatFacing(from);
         if ((bound() >> seat & 1) == 0) return wounded(source, amount);
         turnsAside(source, seatAt(seat).add(Hide.seat(gait.now, seat).out().scale(0.4)));      // whoever sits there has teeth
@@ -673,17 +611,13 @@ public class RatKing extends BeastBoss implements Merchant {
         return Math.abs(Mth.wrapDegrees((float) (Mth.atan2(from.z - getZ(), from.x - getX()) * Mth.RAD_TO_DEG) - 90F - getYRot())) > 118;
     }
 
-    /** Where the tails begin he has nobody to cover him. It goes in, two of them come off in a high arc and go for whoever did it, and he is round in a moment. */
+    /** Where the tails begin he has nobody to cover him. It goes in; and sooner or later his tail comes round. */
     private boolean fromBehind(DamageSource source, float amount) {
         if (!wounded(source, amount * 2)) return false;
-        if (pryWait <= 0) {
-            pryWait = 10;
-            loosenNear(gait.now.hips, 2, 0.75);
-        }
-        boolean busy = doing("shed") || doing("wake") || doing("cuff") || doing("ambush") || stage() == BossMove.Stage.ACTIVE && (doing("leap") || doing("charge") || doing("crosscut") || doing("scatter"));
-        if (!dying() && !isRemoved() && !busy && tickCount > whipped + 26) {
+        boolean busy = doing("shed") || doing("wake") || doing("lash") || doing("dazed") || stage() == BossMove.Stage.ACTIVE && (doing("leap") || doing("crosscut") || doing("backs"));
+        if (!dying() && !isRemoved() && !busy && tickCount > whipped + 50) {      // he cannot turn fast, but he has a tail
             whipped = tickCount;
-            startMove(moves.cuff);
+            startMove(moves.lash);
         }
         return true;
     }
@@ -704,7 +638,6 @@ public class RatKing extends BeastBoss implements Merchant {
 
     void end() {
         for (SculkRat k : kin()) k.kill();
-        for (BlockPos p : new ArrayList<>(echoes.keySet())) dark(p);
         mess.restore(level());
         finish();
     }
@@ -737,14 +670,7 @@ public class RatKing extends BeastBoss implements Merchant {
         super.addAdditionalSaveData(tag);
         tag.putInt("Bound", bound());
         tag.putBoolean("Friend", friend());
-        ListTag lit = new ListTag(), all = new ListTag();
-        echoes.forEach((p, seat) -> {
-            CompoundTag t = new CompoundTag();
-            t.putLong("P", p.asLong());
-            t.putInt("Seat", seat);
-            lit.add(t);
-        });
-        tag.put("Echoes", lit);
+        ListTag all = new ListTag();
         hoards.forEach(p -> all.add(NbtUtils.writeBlockPos(p)));
         tag.put("Hoards", all);
     }
@@ -754,9 +680,7 @@ public class RatKing extends BeastBoss implements Merchant {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Bound")) entityData.set(BOUND, tag.getInt("Bound"));
         entityData.set(FRIEND, tag.getBoolean("Friend"));
-        echoes.clear();
         hoards.clear();
-        for (Tag t : tag.getList("Echoes", Tag.TAG_COMPOUND)) echoes.put(BlockPos.of(((CompoundTag) t).getLong("P")), ((CompoundTag) t).getInt("Seat"));
         for (Tag t : tag.getList("Hoards", Tag.TAG_COMPOUND)) hoards.add(NbtUtils.readBlockPos((CompoundTag) t));
     }
 }
