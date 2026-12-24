@@ -13,10 +13,10 @@ public final class LodeYard extends Arena {
     private static final int ROOF = 15;
     /** How high the spire is, how far out its foot reaches, and how far out the wall is. */
     public static final int TALL = 5;
-    public static final double SPIRE = 2.6, WALL = 22;
+    public static final double SPIRE = 2.6, WALL = 17;
 
     public LodeYard() {
-        super("lodeyard", 28, -4, ROOF + 4, "lode_yard");
+        super("lodeyard", 23, -4, ROOF + 4, "lode_yard");
     }
 
     @Override
@@ -81,19 +81,20 @@ public final class LodeYard extends Arena {
     public BlockState at(int x, int y, int z) {
         double r = Math.sqrt(x * x + z * z), a = Math.atan2(z, x), wall = WALL + 0.9;
         if (r > out - 0.5) return null;
-        double top = ROOF - Math.pow(r / 25, 4) * 7;
+        double top = ROOF - Math.pow(r / 20, 4) * 7;
         if (y > top + 4) return null;
         boolean door = z > 0 && Math.abs(x) < 3 && y < 5 && y >= 0;
         if (y < 0) {
-            if (y < -1 || r > 23.5) return galena(x, y, z);
-            if (r < 4.6 || r > 11 && r < 12.2) return other("alexscaves:galena_pillar", Blocks.POLISHED_DEEPSLATE);
-            return r > 20 ? galena(x, y, z) : other("alexscaves:galena_bricks", Blocks.DEEPSLATE_BRICKS);
+            if (y < -1 || r > 18.5) return galena(x, y, z);
+            if (r < 4.6 || r > 9 && r < 10.2) return other("alexscaves:galena_pillar", Blocks.POLISHED_DEEPSLATE);
+            return r > 15.5 ? galena(x, y, z) : other("alexscaves:galena_bricks", Blocks.DEEPSLATE_BRICKS);
         }
         if (y > top || r > wall && !door) {
             if (y <= 5 && r < wall + 1.6) return y == 5 || y == 0 || y == 3 || Math.floorMod((int) Math.round(a * WALL), 7) < 2 ? edge(-1) : block(-1);
             return galena(x, y, z);
         }
         int dx = Math.abs(x), dz = Math.abs(z);
+        if (y == TALL - 1 && dx + dz <= 3 && Math.max(dx, dz) <= 2) return dx + dz == 3 ? galena(x, y, z) : dx + dz == 2 ? edge(1) : block(1);      // a head on it, for four feet
         if (y < TALL && dx <= 1 && dz <= 1 || y < 2 && dx + dz <= 3 && Math.max(dx, dz) <= 2) return y == TALL - 2 && dx + dz == 1 ? block(1) : dx + dz == 2 && y > 0 && y < TALL - 1 || dx + dz > 2 ? galena(x, y, z) : edge(1);
         return lit(x, y, z, 4, 15);
     }

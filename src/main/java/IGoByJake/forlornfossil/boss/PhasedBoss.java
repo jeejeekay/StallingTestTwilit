@@ -765,11 +765,38 @@ public abstract class PhasedBoss extends Monster {
 
     /** Hurts a challenger and throws them. */
     public final boolean strike(LivingEntity who, float damage, Vec3 push) {
-        if (!who.hurt(damageSources().mobAttack(this), damage)) return false;
+        if (!who.hurt(damageSources().mobAttack(this), damage * eased())) return false;
         meets();
         who.setDeltaMovement(push);
         who.hurtMarked = true;
         return true;
+    }
+
+    /** What all its blows are multiplied by. */
+    protected float eased() {
+        return 1;
+    }
+
+    /** Something round that it has in the making: where, how large, and in which two colours. The same on both sides, for drawing it. */
+    public record Orb(Vec3 at, double size, int one, int two) { }
+
+    @Nullable
+    public Orb brews(float partial) {
+        return null;
+    }
+
+    /** Has somebody just put an arrow, or anything else that flies, into this ball? */
+    @Nullable
+    public final net.minecraft.world.entity.projectile.Projectile pops(Vec3 middle, double r) {
+        AABB ball = AABB.ofSize(middle, r * 2, r * 2, r * 2);
+        for (net.minecraft.world.entity.projectile.Projectile p : level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class, ball.inflate(5))) {
+            if (p.getOwner() == this || p.getOwner() == null) continue;
+            Vec3 at = p.getBoundingBox().getCenter(), on = at.add(p.getDeltaMovement());
+            if (!ball.contains(at) && ball.clip(at, on).isEmpty()) continue;
+            p.discard();
+            return p;
+        }
+        return null;
     }
 
     public final void burst(ParticleOptions type, Vec3 at, int count, double spread, double speed) {

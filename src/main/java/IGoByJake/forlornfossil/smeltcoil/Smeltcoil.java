@@ -450,17 +450,7 @@ public class Smeltcoil extends PhasedBoss {
 
     /** Has somebody just put something into it? */
     boolean popped() {
-        double r = 0.6 + orbSize(0) * 0.8;
-        if (orbSize(0) < 0.1) return false;
-        AABB ball = AABB.ofSize(orb(), r * 2, r * 2, r * 2);
-        for (net.minecraft.world.entity.projectile.Projectile p : level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class, ball.inflate(5))) {
-            if (p.getOwner() == this || p.getOwner() == null) continue;
-            Vec3 at = p.getBoundingBox().getCenter(), on = at.add(p.getDeltaMovement());
-            if (!ball.contains(at) && ball.clip(at, on).isEmpty()) continue;
-            p.discard();
-            return true;
-        }
-        return false;
+        return orbSize(0) > 0.1 && pops(orb(), 0.6 + orbSize(0) * 0.8) != null;
     }
 
     /** It goes off where it is, in its own face: that leaves it lying there. */

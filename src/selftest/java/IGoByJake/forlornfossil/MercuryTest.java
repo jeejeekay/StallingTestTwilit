@@ -59,7 +59,7 @@ public final class MercuryTest {
         R.step("off the wall it is the other way round at once, and on its way back", 200, () -> {
             R.boss.endMove();
             twin().endMove();
-            twin().setPos(R.d(0, -16));
+            twin().setPos(R.d(0, -13));
             R.place(-15, 6, -90);
             R.bait(R.d(0, 6));
             R.make("dash");
@@ -94,7 +94,7 @@ public final class MercuryTest {
         for (String how : new String[]{"roll", "hammer", "noose", "storm", "volley", "pull"}) R.step("it is only iron, and can be put together otherwise: " + how, 220, () -> {
             R.boss.endMove();
             twin().endMove();
-            twin().setPos(R.d(0, -16));
+            twin().setPos(R.d(0, -13));
             R.place(-8, 8, -90);
             R.bait(R.d(2, 8));
             R.make(how);
@@ -112,11 +112,45 @@ public final class MercuryTest {
         R.step("a line of sparks between them", 260, () -> {
             R.boss.endMove();
             twin().endMove();
-            R.place(-14, 3, 0);
-            twin().setPos(R.d(14, -3));
+            R.place(-12, 3, 0);
+            twin().setPos(R.d(12, -3));
             R.bait(R.d(0, 8));
             R.make("arc");
         }, () -> R.during("arc", 1) && twin().doing("arc") && Fight.hurt(R.prey));
+        R.step("they run on the wall, and the line leans", 200, () -> {
+            R.boss.endMove();
+            twin().endMove();
+            R.place(-12, 3, 0);
+            twin().setPos(R.d(12, -3));
+            R.bait(R.d(0, 5));
+            R.make("arc");
+            R.count = 0;
+        }, () -> {
+            R.prey.invulnerableTime = 20;
+            R.prey.setHealth(R.prey.getMaxHealth());
+            double far = R.boss.position().subtract(R.boss.middle()).horizontalDistance(), other = twin().position().subtract(R.boss.middle()).horizontalDistance();
+            if (R.during("arc", 1) && far > LodeYard.WALL && other > LodeYard.WALL && Math.abs(R.boss.getY() - twin().getY()) > 3) R.count++;
+            return R.count > 10 && !R.boss.doing("arc") && R.boss.position().subtract(R.boss.middle()).horizontalDistance() < LodeYard.WALL - 1.5;
+        });
+        R.step("shoot what Azur is charging, and down he comes", 90, () -> {
+            R.boss.endMove();
+            twin().endMove();
+            R.place(-8, 5, 0);
+            twin().setPos(R.d(8, 0));
+            R.bait(R.d(0, 10));
+            Fight.start(twin(), "storm");
+            R.was = R.boss.getHealth();
+        }, () -> {
+            R.boss.endMove();
+            if (twin().doing("storm") && twin().stageTicks() == 40) {
+                var o = twin().brews(0);
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(SelfTest.level, o.at().x + 4, o.at().y, o.at().z);
+                arrow.setOwner(R.prey);
+                arrow.setDeltaMovement(-1.5, 0, 0);
+                SelfTest.level.addFreshEntity(arrow);
+            }
+            return twin().doing("dazed") && twin().open();
+        });
         R.step("nobody sits on top of the spire", 80, () -> R.bait(LodeYard.top(R.d(0, 0))), () -> {
             R.boss.endMove();
             twin().endMove();
@@ -135,7 +169,7 @@ public final class MercuryTest {
         });
         R.step("and comes after them, into the blue, which holds it", 90, () -> { }, () -> {
             twin().endMove();
-            R.prey.setPos(R.d(0, 14).add(0, 8, 0));
+            R.prey.setPos(R.d(0, 11).add(0, 8, 0));
             return R.boss.doing("dazed") && LodeYard.pole(R.boss.position().add(R.boss.forward().scale(2)).subtract(R.boss.middle())) == -1;
         });
         R.step("both of them one wheel", 160, () -> {
@@ -143,7 +177,7 @@ public final class MercuryTest {
             twin().endMove();
             R.place(4, 9, 0);
             twin().setPos(R.d(-4, 9));
-            R.bait(R.d(0, 14));
+            R.bait(R.d(0, 12));
             R.make("great");
         }, () -> R.during("great", 1) && twin().doing("great") && Fight.hurt(R.prey) && R.boss.distanceTo(twin()) < 0.6);
         R.step("horns locked, round they go", 200, () -> {

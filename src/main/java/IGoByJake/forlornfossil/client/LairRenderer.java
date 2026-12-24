@@ -38,4 +38,11 @@ public class LairRenderer<T extends LairBoss> extends LooseRenderer<T> {
     protected void pieces(T e, float partial, float age, Pieces.Sink out) {
         e.draw(partial, age, out);
     }
+
+    @Override
+    public void render(T e, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        super.render(e, yaw, partial, pose, buffers, light);
+        IGoByJake.forlornfossil.boss.PhasedBoss.Orb o = e.brews(partial);
+        if (o != null) Beams.orb(pose, buffers, o.at().subtract(e.getPosition(partial)), o.size(), o.one(), o.two(), e.tickCount + partial);
+    }
 }
