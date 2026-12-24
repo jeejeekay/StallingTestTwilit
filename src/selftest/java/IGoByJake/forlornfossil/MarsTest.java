@@ -80,6 +80,14 @@ public final class MarsTest {
             if (M.boss.move() != null) M.boss.endMove();
             return SelfTest.waited > 150 && M.boss.scented() && !M.boss.lost() && M.boss.body.now.sniff > 0.6 && M.boss.prey().distanceTo(M.prey.position()) < 0.5;
         });
+        M.step("the eye has gone up into the middle of the room", 60, () -> { }, () -> M.boss.eye().distanceTo(M.d(0, 0).add(0, 5.8, 0)) < 0.6);
+        M.step("something swims out of the storm, goes for you and blinds you for a second", 400, () -> M.bait(M.d(0, 12)), () -> {
+            M.bait(M.d(0, 12));
+            M.prey.setHealth(M.prey.getMaxHealth());
+            if (M.boss.move() != null) M.boss.endMove();
+            var blind = M.prey.getEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
+            return blind != null && blind.getDuration() <= 20;
+        });
         M.step("a blow anywhere else leaves it that", 0, () -> {
             M.place(0, 0, 0);
             M.bait(M.round(180, 4));
@@ -88,8 +96,8 @@ public final class MarsTest {
             return M.boss.scented();
         });
         M.step("a blow to the eye ends it", 20, () -> { }, () -> {
-            Vec3 n = M.boss.body.now.nose();
-            M.bait(n.add(M.boss.body.now.headWay.scale(1.2)).add(0, -M.prey.getEyeHeight(), 0));
+            Vec3 n = M.boss.eye();
+            M.bait(n.add(1.2, -M.prey.getEyeHeight(), 0));
             M.blow(12);
             return !M.boss.scented() && M.boss.doing("stunned");
         });
@@ -137,16 +145,6 @@ public final class MarsTest {
             M.make("bore");
         }, () -> M.during("bore", 1) && M.boss.spied() == M.prey.getId() && M.boss.eyeInRoof().y > M.centre.getY() + 10);
         M.step("and not any longer than that", 220, () -> { }, () -> !M.boss.doing("bore") && !M.boss.doing("grab") && M.boss.spied() == -1);
-        M.step("hurls pieces of the floor", 120, () -> {
-            fresh(M.d(0, 11));
-            M.make("hurl");
-        }, () -> Fight.hurt(M.prey) && M.around(Field.class).stream().anyMatch(f -> f.kind() == Field.RIPPLE));
-        M.step("a whole armful at once, and jumping is no answer", 60, () -> {
-            fresh(M.d(0, 6));
-            M.bait(M.d(0, 6).add(0, 1.5, 0));
-            M.boss.feels(M.d(0, 6), M.prey);
-            M.make("pepper");
-        }, () -> Fight.hurt(M.prey));
         M.step("claps whoever hangs in the air down again", 60, () -> {
             fresh(M.d(0, 3.5));
             M.bait(M.d(0, 3.5).add(0, 3.6, 0));
@@ -161,7 +159,7 @@ public final class MarsTest {
             fresh(M.d(0, 4));
             M.make("cuff");
         }, () -> M.during("cuff", 1) && M.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(M.prey));
-        for (String magic : new String[]{"wisps", "maelstrom", "trail"}) M.step("with the eye open: " + magic, 200, () -> {
+        for (String magic : new String[]{"maelstrom"}) M.step("with the eye open: " + magic, 200, () -> {
             fresh(M.d(0, 9));
             Fight.set(DireMole.class, M.boss, "marked", M.prey);
             M.make(magic);
@@ -198,13 +196,13 @@ public final class MarsTest {
             M.boss.endMove();
             M.make("rite");
         }, () -> M.boss.clouded() && !M.boss.doing("rite") && flock().size() == 4 && flock().stream().noneMatch(net.minecraft.world.entity.Mob::isNoAi));
-        M.step("it stays, and reaches down for you", 160, () -> M.prey.setHealth(M.prey.getMaxHealth()), () -> {
+        M.step("it stays, and more comes out of it", 400, () -> M.prey.setHealth(M.prey.getMaxHealth()), () -> {
             M.boss.endMove();
             return M.boss.clouded() && Fight.hurt(M.prey);
         });
         M.step("until the eye is struck", 20, () -> { }, () -> {
-            Vec3 n = M.boss.body.now.nose();
-            M.bait(n.add(M.boss.body.now.headWay.scale(1.2)).add(0, -M.prey.getEyeHeight(), 0));
+            Vec3 n = M.boss.eye();
+            M.bait(n.add(1.2, -M.prey.getEyeHeight(), 0));
             M.blow(12);
             return !M.boss.clouded();
         });

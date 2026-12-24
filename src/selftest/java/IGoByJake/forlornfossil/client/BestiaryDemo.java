@@ -24,8 +24,6 @@ final class BestiaryDemo {
         s.act("13_rake", 0, "rake", at.apply(near), near, s.d(-6, 5, 7), s.d(0, 1.5, 2), 10, 5, 5);
         s.act("14_slam", 0, "slam", at.apply(near), near, s.d(-7, 4, 6), s.d(0, 2.2, 2), 14, 7, 5);
         s.act("15_toss", 0, "toss", at.apply(s.d(0, 0, 3.4)), s.d(0, 0, 3.4), s.d(-7, 4, 6), s.d(0, 2.2, 2), 12, 5, 5);
-        s.act("16_hurl", 1, "hurl", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-13, 6, 8), s.d(0, 2, 6), 22, 5, 8);
-        s.act("16_pepper", 1, "pepper", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-11, 5, 8), s.d(0, 2, 5), 18, 4, 4);
         s.act("17_clap", 0, "clap", at.apply(near), s.d(0, 3, 3.5), s.d(-8, 5, 7), s.d(0, 3.4, 2), 10, 5, 4);
         s.act("17_cuff", 0, "cuff", at.apply(near), near, s.d(-7, 5, 7), s.d(0, 2, 1), 5, 3, 3);
         s.act("18_bore", 0, "bore", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-10, 5, 10), s.d(0, 1.5, 5), 12, 9, 10);
@@ -37,9 +35,10 @@ final class BestiaryDemo {
         }, s.d(0, 0, 4), s.d(-6, 4, 7), s.d(0, 2.6, 1.5), 20, 5, 11);
         s.then("18_grab_z", 2, p -> s.bait.setInvulnerable(true));
         java.util.function.Consumer<DireMole> eyed = b -> { b.endMove(); IGoByJake.forlornfossil.Fight.set(DireMole.class, b, "marked", s.bait); b.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Boolean>) IGoByJake.forlornfossil.Fight.get(DireMole.class, null, "SCENTED"), true); };
-        s.act("19_wisps", 1, "wisps", eyed, mid8, s.d(-11, 7, 13), s.d(0, 1, 3), 24, 7, 8);
+        s.act("19_eye", 0, "", eyed, mid8, s.d(-9, 4, 13), s.d(0, 3.6, 2), 30, 12, 4);
+        s.then("19_hunter", 2, p -> IGoByJake.forlornfossil.Fight.set(DireMole.class, s.boss, "storm", 118));
+        for (int i = 0; i < 12; i++) s.then("19_hunter_" + i, 7, p -> s.boss.endMove());
         s.act("19_maelstrom", 1, "maelstrom", eyed, mid8, s.d(-13, 8, 12), s.d(0, 2, 1), 30, 16, 6);
-        s.act("19_trail", 1, "trail", eyed, mid8, s.d(-9, 6, 16), s.d(0, 1.5, 5), 26, 10, 6);
         s.act("19_call", 1, "call", eyed, mid8, s.d(-9, 5, 16), s.d(0, 1, 6), 26, 16, 4);
         s.then("19_roof", 40, p -> Demo.look(p, s.d(2, 13, 3), s.d(0, 0, 6)));
         s.act("20_warrens", 1, "warrens", b -> { b.endMove(); at.apply(mid8).accept(b); }, mid8, s.d(-13, 9, 15), s.d(0, 0.5, 6), 40, 24, 7);

@@ -21,6 +21,13 @@ def things():
     r.part('mote').box(-4, -4, -4, 8, 8, 8, 'moonlit')
     r.part('earth').box(-8, -6, -8, 16, 12, 16, 'soil').part('er_turn', (1, -1, 1), (24, 38, 16)).box(-7, -7, -7, 14, 14, 14, 'soil').box(4, -9, -4, 6, 6, 7, 'mars')
     r.part('acid').box(-4, -4, -4, 8, 8, 8, 'toxic')
+    q = r.part('shade')                                          # swims out of the dark: mostly mouth, and its tail is smoke
+    q.box(-5, -3, -4, 10, 8, 11, 'dark').box(-3.5, -2, 7, 7, 6, 6, 'dark').box(-2, -1, 13, 4, 4, 5, 'dark')
+    u = q.part('sh_up', (0, 2, -3), (-16, 0, 0)); u.box(-5.5, -1, -9, 11, 5, 10, 'dark').box(-4.5, -1.6, -8.4, 9, 1, 8, 'gullet')
+    l = q.part('sh_lo', (0, -1, -3), (24, 0, 0)); l.box(-5, -2.6, -9, 10, 3, 10, 'dark').box(-4, .2, -8.4, 8, 1, 8, 'gullet')
+    for i in range(4): u.box(-4.6 + i * 2.7, -4, -9, 1.2, 3.2, 1.2, 'ivory'); l.box(-3.6 + i * 2.1, 0, -8.8, 1.1, 3, 1.1, 'ivory')
+    for s, n in SIDES: u.box(s * 5 - 1.2, .4, -5.4, 2.4, 2.4, 3, 'evileye'); q.part(f'sh_f{n}', (s * 4, 0, 1), (0, s * -38, s * 14)).box(0 if s > 0 else -9, -.6, -2, 9, 1.2, 6, 'dark').box(5 if s > 0 else -11, -.6, 2, 6, 1.2, 5, 'dark')
+    q.part('sh_top', (0, 4, 2), (30, 0, 0)).box(-.6, 0, -3, 1.2, 6, 7, 'dark')
     q = r.part('moonorb')
     for i, a in enumerate(((0, 0, 0), (45, 20, 0), (20, 45, 30))): q.part(f'mo_{i}', rot=a).box(-7, -7, -7, 14, 14, 14, 'moonlit' if i else 'spot')
     q = r.part('slice')                                          # a crescent of light, lying flat, its back to the way it flies
