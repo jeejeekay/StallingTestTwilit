@@ -36,7 +36,7 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
     private final Map<String, ModelPart> parts = new HashMap<>();
     private final ResourceLocation skin, glow;
 
-    protected record Placed(ModelPart part, Matrix4f at, Matrix3f normal, float glow) {
+    protected record Placed(ModelPart part, Matrix4f at, Matrix3f normal, float glow, int tint) {
     }
 
     protected LooseRenderer(EntityRendererProvider.Context context, ModelLayerLocation layer, String texture, float shadow) {
@@ -102,7 +102,8 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
                 return;
             }
             // no two faces quite in one plane, so nothing flickers
-            all.add(put(parts.computeIfAbsent(name, root::getChild), at.subtract(origin).add(up.scale(all.size() % 5 * 0.0015)), forward, up, wide * (1 + all.size() % 6 * 0.006), along * (1 + all.size() % 7 * 0.004), g));
+            int dye = name.indexOf(';');                                   // and a colour it is dyed, if there is one behind its name
+            all.add(put(parts.computeIfAbsent(dye < 0 ? name : name.substring(0, dye), root::getChild), dye < 0 ? 0xFFFFFF : Integer.parseInt(name.substring(dye + 1)), at.subtract(origin).add(up.scale(all.size() % 5 * 0.0015)), forward, up, wide * (1 + all.size() % 6 * 0.006), along * (1 + all.size() % 7 * 0.004), g));
         });
         int overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(e instanceof LivingEntity l && l.hurtTime > 0)), lit = light(e);
         for (boolean glowing : new boolean[]{false, true}) {
@@ -148,11 +149,15 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
     }
 
     protected static Placed put(ModelPart part, Vec3 at, Vec3 f, Vec3 up, double wide, double along, double glow) {
+        return put(part, 0xFFFFFF, at, f, up, wide, along, glow);
+    }
+
+    protected static Placed put(ModelPart part, int tint, Vec3 at, Vec3 f, Vec3 up, double wide, double along, double glow) {
         Vec3 l = up.cross(f).normalize(), u = f.cross(l);
         // model: x to its left, y down, z behind
         Matrix3f turn = new Matrix3f((float) l.x, (float) l.y, (float) l.z, (float) -u.x, (float) -u.y, (float) -u.z, (float) -f.x, (float) -f.y, (float) -f.z);
         Matrix4f m = new Matrix4f().translation((float) at.x, (float) at.y, (float) at.z).mul(new Matrix4f(turn)).scale((float) wide, (float) wide, (float) along);
-        return new Placed(part, m, turn, (float) Mth.clamp(glow, 0.04, 1));
+        return new Placed(part, m, turn, (float) Mth.clamp(glow, 0.04, 1), tint);
     }
 
     protected static void draw(Placed p, PoseStack pose, VertexConsumer out, int light, int overlay, boolean glowing) {
@@ -160,7 +165,7 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
         pose.last().pose().mul(p.at);
         pose.last().normal().mul(p.normal);
         float g = glowing ? p.glow : 1;
-        p.part.render(pose, out, glowing ? LightTexture.FULL_BRIGHT : light, glowing ? OverlayTexture.NO_OVERLAY : overlay, g, g, g, 1);
+        p.part.render(pose, out, glowing ? LightTexture.FULL_BRIGHT : light, glowing ? OverlayTexture.NO_OVERLAY : overlay, g * (p.tint >> 16 & 255) / 255F, g * (p.tint >> 8 & 255) / 255F, g * (p.tint & 255) / 255F, 1);
         pose.popPose();
     }
 

@@ -53,7 +53,7 @@ public final class Demo {
                 String only = System.getProperty("forlornfossil.demo");
                 java.util.Map<String, Runnable> all = new java.util.LinkedHashMap<>();
                 all.put("smeltcoil", Demo::smeltcoil);
-                all.put("cratersting", Demo::cratersting);
+                all.put("moonshear", MoonDemo::moonshear);
                 all.put("rat", RatKingDemo::script);
                 all.put("fossil", FossilDemo::script);
                 all.put("mole", BestiaryDemo::mole);
@@ -192,81 +192,5 @@ public final class Demo {
             coil.startMove(coilMove("death"));
             look(p, s(-8, 6, 14), s(-5, 8, -2));
         });
-    }
-
-    private static IGoByJake.forlornfossil.cratersting.Cratersting scorpion;
-
-    private static Vec3 k(double x, double y, double z) {
-        return Vec3.atBottomCenterOf(new BlockPos(8, -30, 808)).add(x, y, z);
-    }
-
-    private static void sting(String id) {
-        try {
-            var f = IGoByJake.forlornfossil.boss.PhasedBoss.class.getDeclaredField("moves");
-            f.setAccessible(true);
-            for (Object o : (List<?>) f.get(scorpion)) if (((BossMove<?>) o).id.equals(id)) {
-                scorpion.startMove((BossMove<?>) o);
-                return;
-            }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-        throw new IllegalStateException(id);
-    }
-
-    /** Starts a move with it in the middle, facing south, its prey at this place; then so many pictures, so far apart. */
-    private static void act(String name, String move, Vec3 prey, Vec3 from, Vec3 to, int first, int apart, int count) {
-        shot(name + "_0", first, p -> {
-            scorpion.endMove();
-            scorpion.moveTo(k(0, 0, 0));
-            scorpion.face(0);
-            scorpion.setHealth(scorpion.getMaxHealth());
-            bait.moveTo(prey);
-            scorpion.setTarget(bait);
-            sting(move);
-            look(p, from, to);
-        });
-        for (int i = 1; i < count; i++) shot(name + "_" + i, apart, p -> { });
-    }
-
-    private static void cratersting() {
-        shot("60_crater", 120, p -> {
-            p.setGameMode(GameType.SPECTATOR);
-            p.serverLevel().setDayTime(6000);
-            look(p, k(0, 17, 33), k(0, 0, 0));
-            if (p.serverLevel().getEntitiesOfClass(IGoByJake.forlornfossil.cratersting.Cratersting.class, AABB.ofSize(k(0, 0, 0), 80, 60, 80)).isEmpty()) again(p, "cratersting", k(0, 0, 0));
-        });
-        shot("61_asleep", 40, p -> look(p, k(-5, 3, 8), k(0, 0.8, 0)));
-        shot("62_waking_0", 44, p -> {
-            scorpion = p.serverLevel().getEntitiesOfClass(IGoByJake.forlornfossil.cratersting.Cratersting.class, AABB.ofSize(k(0, 0, 0), 80, 60, 80)).get(0);
-            bait = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(p.level());
-            bait.setNoAi(true);
-            bait.setInvulnerable(true);
-            bait.setInvisible(true);
-            bait.moveTo(k(0, 0, 8));
-            p.level().addFreshEntity(bait);
-            scorpion.setTarget(bait);
-            look(p, k(-6, 3.5, 9), k(0, 1.6, 0));
-        });
-        for (int i = 1; i < 5; i++) shot("62_waking_" + i, 14, p -> { });
-        shot("63_front", 50, p -> look(p, k(0, 2.6, 10.5), k(0, 2.2, 0)));
-        Vec3 high = k(-6, 9, 8), mid = k(0, 1.2, 0);
-        act("64_pivot", "pivot", k(2, 0, -8), high, mid, 8, 5, 9);
-        act("65_maul", "maul", k(0, 0, 5), k(-9, 4, 6), k(0, 1.5, 4), 20, 6, 4);
-        act("66_swipe", "swipe", k(0, 0, 4), k(-6, 5, 9), k(0, 1.5, 1.5), 13, 5, 4);
-        act("67_sting", "sting", k(0, 0, 5), k(-10, 3.5, 3), k(0, 2.5, 0.5), 20, 6, 3);
-        act("68_vault", "vault", k(0, 0, 5), k(-12, 4, 5), k(0, 2.5, 4), 16, 7, 5);
-        act("69_guard", "guard", k(0, 0, 6), k(-4, 3, 9), k(0, 1.5, 1), 30, 6, 1);
-        act("69_hurl", "hurl", k(0, 0, 4), high, mid, 5, 3, 3);
-        act("69_pelt", "pelt", k(0, 0, 9), k(-8, 5, 11), k(0, 1.2, 4), 20, 9, 3);
-        act("70_stars", "constellation", k(3, 0, 6), k(-9, 9, 15), k(0, 1, 2), 30, 9, 9);
-        act("71_brood", "brood", k(0, 0, 8), k(-5, 3, 8), k(0, 0.8, 2), 30, 12, 3);
-        shot("72_shell_off", 60, p -> {
-            scorpion.setPhase(2);
-            look(p, k(-6, 6, 8), k(0, 1.5, 0));
-        });
-        act("73_waltz", "waltz", k(2, 0, 12), k(-10, 12, 10), k(0, 0.5, 4), 20, 8, 8);
-        act("74_collapse", "collapse", k(0, 0, 9), k(-6, 6, -7), mid, 50, 6, 1);
-        act("75_death", "death", k(0, 0, 9), k(-6, 5, 8), mid, 60, 26, 3);
     }
 }

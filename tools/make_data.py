@@ -27,6 +27,9 @@ BESTIARY = {
     'dire_mole': ('Dire Mole', ('star_nose', 'Star Nose', 'The scent of everything alive nearby, and it slows them'), [('minecraft:red_candle', (2, 4)), ('minecraft:rooted_dirt', (16, 32)), ('minecraft:amethyst_shard', (6, 12))],
         'shrine', 'sunken_shrine', 'Sunken Shrine', 'It knows you by your footsteps', air(0x1C1214, 0x1A1012, 0x4A2A30, 0x100A0C, 0x5A4038, 'ash', 0.004, 'ambient.crimson_forest.loop', 0.6),
         lies('buried', 46, ['?alexscaves:forlorn_hollows', '?ad_astra:martian_wastelands'], 32, 275190438), ('Follow Your Nose', 'Bring down the Dire Mole')),
+    'moonshear': ('Moonshear', ('moon_pearl', 'Moon Pearl', 'Throws a little moon at whatever you look at'), [('minecraft:amethyst_shard', (16, 32)), ('minecraft:amethyst_block', (4, 8)), ('minecraft:ghast_tear', (2, 4))],
+        'crater', 'still_crater', 'Still Crater', 'Something has been catching crabs here', air(0x05050C, 0x0C0B18, 0x4B4E86, 0x0C0B18, 0x7F7F92, 'white_ash', 0.004, None, 0.0),
+        None, ('Game, Set, Match', 'Play the Moonshear at its own game')),
     'radamander': ('Radamander', ('radamander_gland', 'Radamander Gland', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
         'pit', 'glow_pit', 'Glow Pit', 'Look up', air(0x1C2A10, 0x182410, 0x4A7A20, 0x10200A, 0x6A9A30, 'warped_spore', 0.01, 'ambient.warped_forest.loop', 0.8),
         lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring down the Radamander, however many of it there are')),
@@ -71,16 +74,16 @@ for b, name in ALL.items():
     put(f'{A}/models/item/{b}.json', {'parent': T(b)}); ENGLISH[f'block.{M}.{b}'] = name
 
 # ------------------------------------------------------------------ items: name, English, how it is held, what the tooltip says
-ITEMS = {'mask_fragment': ('Mask Fragment', 'generated', None), 'weld_lens': ('Weld Lens', 'generated', None), 'lodestar_sting': ('Lodestar Sting', 'generated', None),
+ITEMS = {'mask_fragment': ('Mask Fragment', 'generated', None), 'weld_lens': ('Weld Lens', 'generated', None),
          'herd_horn': ('Herd Horn', 'generated', 'Blow it: old bones come up out of the ground where you look'), 'echo_tooth': ('Echo Tooth', 'handheld', 'Use it on the ground: a row of sculk spurs')}
 ITEMS.update({BESTIARY[b][1][0]: (BESTIARY[b][1][1], 'generated', BESTIARY[b][1][2]) for b in BESTIARY})
 for i, (name, how, tip) in ITEMS.items():
     put(f'{A}/models/item/{i}.json', {'parent': f'item/{how}', 'textures': {'layer0': f'{M}:item/{i}'}}); ENGLISH[f'item.{M}.{i}'] = name
 
 # ------------------------------------------------------------------ creatures: name, English, has an egg
-CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('Smeltcoil', 1), 'cratersting': ('Cratersting', 1), 'star_mite': ('Star Mite', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
+CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('Smeltcoil', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
              **{b: (BESTIARY[b][0], 1) for b in READY},
-             'young_radamander': ('Young Radamander', 1), 'slag_glob': ('Slag', 0), 'star_spike': ('Star Spike', 0), 'star_seed': ('Diamond', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
+             'young_radamander': ('Young Radamander', 1), 'slag_glob': ('Slag', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
              'shot': ('Projectile', 0), 'field': ('Hazard', 0), 'ray': ('Beam', 0), 'prop': ('Thing', 0), 'critter': ('Small Fry', 0)}
 for i, (name, egg) in CREATURES.items():
     ENGLISH[f'entity.{M}.{i}'] = name
@@ -96,8 +99,6 @@ more = [{'function': 'minecraft:looting_enchant', 'count': {'min': 0, 'max': 1}}
 def loot(who, *pools): put(f'{D}/loot_tables/entities/{who}.json', {'type': 'minecraft:entity', 'pools': list(pools)})
 loot('forlorn_fossil', drop(f'{M}:herd_horn'), drop(f'{M}:mask_fragment', (5, 9)), drop('minecraft:bone_block', (12, 24)), drop('minecraft:diamond', (2, 5)))
 loot('smeltcoil', drop(f'{M}:weld_lens'), drop('minecraft:magma_cream', (6, 12)), drop('minecraft:iron_ingot', (12, 24)), drop('minecraft:copper_ingot', (12, 24)))
-loot('cratersting', drop(f'{M}:lodestar_sting'), drop('minecraft:amethyst_shard', (16, 32)), drop('minecraft:diamond', (4, 8)))
-loot('star_mite', drop('minecraft:amethyst_shard', (0, 1), more))
 loot('rat_king', drop(f'{M}:echo_tooth'), drop(f'{M}:rat_hoard', (2, 4)), drop('minecraft:echo_shard', (4, 8)), drop('minecraft:sculk', (12, 24)), drop('minecraft:diamond', (2, 5)))
 for b in READY: loot(b, drop(f'{M}:{BESTIARY[b][1][0]}'), *[drop(i, n) for i, n in BESTIARY[b][2]], drop('minecraft:diamond', (3, 6)))
 loot('young_radamander', drop('minecraft:slime_ball', (1, 4), more), drop('minecraft:glow_ink_sac', (0, 1), more))
@@ -116,7 +117,7 @@ tag(f'{M}/tags/blocks/rat_king_cheese', ['?ad_astra:cheese_block', '?#forge:stor
 tag('minecraft/tags/blocks/mineable/pickaxe', [f'{M}:{b}' for b in ALL if b != 'rat_hoard'])
 tag('minecraft/tags/blocks/mineable/hoe', [f'{M}:rat_hoard'])
 # Ad Astra: these are at home where there is no air
-SPACE = ['critter', 'young_radamander', *READY, 'rat_king', 'sculk_rat', 'smeltcoil', 'cratersting', 'star_mite', 'forlorn_fossil']
+SPACE = ['critter', 'young_radamander', *READY, 'rat_king', 'sculk_rat', 'smeltcoil', 'forlorn_fossil']
 for t in ('can_survive_in_space', 'lives_without_oxygen', 'can_survive_extreme_cold', 'can_survive_extreme_heat'): tag(f'ad_astra/tags/entity_types/{t}', [f'{M}:{e}' for e in SPACE])
 
 # ------------------------------------------------------------------ what the Rat King sells: an item more or less is one line in rat_king_trades/moon.json
@@ -128,7 +129,6 @@ put(f'{D}/rat_king_trades/moon.json', {'trades': [{'cost': CHEESE(c), 'result': 
 # ------------------------------------------------------------------ arenas: name, English, biome, what the command says, where it generates
 ARENAS = {
     'smeltcoil': ('cinder_shelf', 'Cinder Shelf', 'Something sleeps under the middle of it', air(0x5A3A34, 0x4A2C26, 0x4C6559, 0x1A1410, 0x6B5A3C, 'ash', 0.045, 'ambient.basalt_deltas.loop', 2.0), None),
-    'cratersting': ('still_crater', 'Still Crater', 'That is not a boulder in the middle', air(0x05050C, 0x0C0B18, 0x4B4E86, 0x0C0B18, 0x7F7F92, 'white_ash', 0.004, None, 0.0), None),
     'boneyard': ('boneyard', 'Boneyard', 'Mind the heap', air(0x3A2E24, 0x2A2019, 0x5C5138, 0x1A140C, 0x7A6A45, 'white_ash', 0.008, None, 0.8),
                  dict(name='boneyard', biomes=['#minecraft:is_overworld'], where='buried', depth=52, tunnel=False, spacing=36, separation=14, salt=734120951)),
     'warren': ('sculk_warren', 'Sculk Warren', 'He is only asleep. They all are', air(0x0A1518, 0x0A1A1E, 0x1E5A5C, 0x061214, 0x2E5A52, 'warped_spore', 0.003, 'ambient.warped_forest.loop', 0.3),
@@ -154,11 +154,10 @@ def adv(name, icon, title, says, crit, parent='root', frame='challenge'):
     put(f'{D}/advancements/{name}.json', {**({'parent': f'{M}:{parent}'} if parent else {}), 'display': d, 'criteria': {'done': crit}})
     ENGLISH[f'advancements.{M}.{name}.title'] = title; ENGLISH[f'advancements.{M}.{name}.description'] = says
 kill = lambda who: {'trigger': 'minecraft:player_killed_entity', 'conditions': {'entity': {'type': f'{M}:{who}'}}}
-bosses = ['forlorn_fossil', 'smeltcoil', 'cratersting', 'rat_king', *READY]
+bosses = ['forlorn_fossil', 'smeltcoil', 'rat_king', *READY]
 put(f'{D}/tags/entity_types/bosses.json', {'replace': False, 'values': [f'{M}:{b}' for b in bosses]})
 adv('root', f'{M}:mask_fragment', 'Forlorn Fossil', 'Hurt something far bigger than you', {'trigger': 'minecraft:player_hurt_entity', 'conditions': {'entity': {'type': f'#{M}:bosses'}}}, None, 'task')
 adv('win', f'{M}:herd_horn', 'Laid to Rest', 'Choke the Forlorn Fossil, break its face and put out the amber', kill('forlorn_fossil'))
-adv('crater', f'{M}:lodestar_sting', 'Not a Leg to Stand On', 'Bring down the Cratersting', kill('cratersting'))
 adv('smelt', f'{M}:weld_lens', 'Gone Cold', 'Break up the Smeltcoil', kill('smeltcoil'))
 adv('rat', f'{M}:echo_tooth', 'Uneasy Lies the Head', 'Bring down the Sculk Rat King', kill('rat_king'))
 for b in READY: adv(b, f'{M}:{BESTIARY[b][1][0]}', *BESTIARY[b][9], kill(b))

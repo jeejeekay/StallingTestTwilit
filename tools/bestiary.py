@@ -20,6 +20,9 @@ def things():
     r.part('mote').box(-4, -4, -4, 8, 8, 8, 'moonlit')
     r.part('earth').box(-8, -6, -8, 16, 12, 16, 'soil').part('er_turn', (1, -1, 1), (24, 38, 16)).box(-7, -7, -7, 14, 14, 14, 'soil').box(4, -9, -4, 6, 6, 7, 'mars')
     r.part('acid').box(-4, -4, -4, 8, 8, 8, 'toxic')
+    q = r.part('moonorb')
+    for i, a in enumerate(((0, 0, 0), (45, 20, 0), (20, 45, 30))): q.part(f'mo_{i}', rot=a).box(-7, -7, -7, 14, 14, 14, 'moonlit' if i else 'spot')
+    r.part('crystal').box(-3, -3, -9, 6, 6, 18, 'star').part('ct_b', (2, 1, 0), (0, 14, 20)).box(-2, -2, -6, 5, 5, 11, 'geode')
     r.part('filing').box(-1.5, -1.5, -12, 3, 3, 24, 'iron')
     # ---- planted: these point up, so their height is along -z
     r.part('egg').box(-7, -6, -16, 14, 12, 16, 'eggshell').box(-5, -4, -18, 10, 8, 2, 'eggshell')
@@ -237,8 +240,32 @@ def wreckhermit():
     return m
 
 
-ALL = {things: 'ThingsGeometry', dire_mole: 'DireMoleGeometry', radamander: 'RadamanderGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry'}
+BLADES = ((15, 13, 4, ((.3, 4), (.6, 4), (.9, 4))), (15, 15, 3.6, ((.2, 5), (.5, 5), (.8, 5))), (14, 12, 3.2, ((.2, 5), (.5, 4.4), (.8, 4))), (11, 8, 2.8, ((.3, 3.6), (.7, 3))))      # long, wide, thick, teeth: how far along, how long
+def moonshear():
+    """An antlion as long as a dune worm, with something of the bobbit worm. Everything called 'pearl' is nearly white and gets its colour in the game (moon/ShearBody)."""
+    m = Model('moonshear', (512, 256)); r = m.root; P = 'pearl'
+    r.part('seg').box(-11, -9, -28, 22, 18, 30, P); r.part('seg_back').box(-7, -11, -27, 14, 4, 27, P); r.part('spot').box(-3, -2.6, -1, 6, 5.2, 2, 'spot')
+    r.part('head').box(-18, -6, -12, 36, 12, 24, P)
+    q = r.part('head_back'); q.box(-16, -9, -10, 32, 5, 20, P).part('hb_b', (0, -7, -10), (16, 0, 0)).box(-12, -1, -9, 24, 4, 11, P)
+    q = r.part('mouth'); q.box(-8, -4, -13, 16, 8, 3, 'gullet').box(-6, -2, -13.6, 12, 4, 2, 'dark')
+    for i in range(5): x = (i - 2) * 3; q.part(f'mt_{i}', (x, -3.4, -13), (24, 0, -x)).box(-1.2, 0, -1.5, 2.4, 5 - abs(i - 2) * .8, 2.4, 'ivory')
+    q = r.part('lip'); q.box(-7, 0, -8, 14, 3, 9, 'gullet')
+    for i in range(4): x = (i - 1.5) * 3; q.part(f'lt_{i}', (x, .5, -7), (-20, 0, x)).box(-1, -4, -1, 2, 5, 2, 'ivory')
+    r.part('palp_a').box(-1.6, -1.6, -9, 3.2, 3.2, 10, 'clear'); r.part('palp_b').box(-1.2, -1.2, -7, 2.4, 2.4, 8, 'clear'); r.part('palp_c').box(-.8, -.8, -4, 1.6, 1.6, 5, 'ivory')
+    r.part('feeler_a').box(-1.2, -1.2, -7, 2.4, 2.4, 8, P); r.part('feeler_b').box(-1, -1, -7, 2, 2, 8, 'clear'); r.part('feeler_c').box(-.7, -.7, -7, 1.4, 1.4, 8, 'clear')
+    for s, n in SIDES:                                         # two saws, one lies over the other
+        for j, (L, w, t, teeth) in enumerate(BLADES):
+            q = r.part(f'blade{j}_{n}'); q.box(-w / 2, -t / 2, -L, w, t, L + 1.5, 'blade')
+            for z, l in teeth: q.part(f'bt{n}{j}{int(z * 10)}', (-s * w * .42, 0, -L * z), (0, s * 66, 0)).box(-l * .16, -l * .18, -l, l * .32, l * .36, l + 1, 'ivory')
+            e = r.part(f'edge{j}_{n}'); e.box(-w / 2 if s < 0 else w / 2 - 2.4, -t / 2 - .8, -L + 1, 2.4, t + 1.6, L - 1, P)
+            if j == 0: e.box(-w * .62, -t * .66, -4, w * 1.24, t * 1.32, 8, P)
+        q = r.part(f'point_{n}'); q.box(-2.7, -1, -6, 5.4, 2, 7, 'ivory').part(f'pt_{n}', (0, 0, -5.5), (0, s * 14, 0)).box(-1.6, -.6, -6.6, 3.2, 1.2, 7.6, 'ivory')
+    q = r.part('charm'); q.box(-7, -7, -7, 14, 14, 14, P).part('ch_a', rot=(45, 20, 0)).box(-7, -7, -7, 14, 14, 14, 'spot')
+    return m
+
+
+ALL = {things: 'ThingsGeometry', dire_mole: 'DireMoleGeometry', radamander: 'RadamanderGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry', moonshear: 'MoonshearGeometry'}
 SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture
-CHARMS = {'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'radamander': (35, 24, .82, (0, 0, 0), 0)}
+CHARMS = {'moonshear': (24, 20, .8, (0, 0, 0), 0), 'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'radamander': (35, 24, .82, (0, 0, 0), 0)}

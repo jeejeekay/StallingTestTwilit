@@ -3,6 +3,7 @@ package IGoByJake.forlornfossil.world;
 import IGoByJake.forlornfossil.mars.SunkenShrine;
 import IGoByJake.forlornfossil.venus.GlowPit;
 import IGoByJake.forlornfossil.mercury.LodeYard;
+import IGoByJake.forlornfossil.moon.StillCrater;
 import IGoByJake.forlornfossil.earth.DriftIsle;
 import IGoByJake.forlornfossil.earth.Shoals;
 
@@ -14,6 +15,7 @@ import java.util.Map;
 public final class Arenas {
     private static final Map<String, Arena> ALL = new LinkedHashMap<>();
     public static final Arena BONEYARD = add(new BoneyardPlan()), WARREN = add(new WarrenPlan());
+    public static final Arena CRATER = add(new StillCrater());
     public static final Arena SHRINE = add(new SunkenShrine());
     public static final Arena PIT = add(new GlowPit());
     public static final Arena LODEYARD = add(new LodeYard());

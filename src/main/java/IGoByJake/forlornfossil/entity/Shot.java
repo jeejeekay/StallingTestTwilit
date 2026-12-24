@@ -46,6 +46,9 @@ public class Shot extends Entity {
         MOTE("mote", 0.5F, 0.0, 0.99, Turn.UPRIGHT, 0xDDE4FF, SoundEvents.AMETHYST_BLOCK_CHIME),
         CLOD("earth", 1.2F, 0.05, 0.995, Turn.TUMBLE, 0x8A6A50, SoundEvents.ROOTED_DIRT_BREAK),
         ACID("acid", 0.6F, 0.05, 0.99, Turn.TUMBLE, 0x9CFF3A, SoundEvents.SLIME_SQUISH),
+        /** A little moon. It is meant to be sent back. */
+        MOON("moonorb", 1.1F, 0.0, 1, Turn.TUMBLE, 0xDDEBFF, SoundEvents.AMETHYST_CLUSTER_BREAK),
+        CRYSTAL("crystal", 0.6F, 0.05, 0.99, Turn.TUMBLE, 0xB08CFF, SoundEvents.AMETHYST_CLUSTER_BREAK),
         FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT),
         /** A piece of the dark with something looking out of it. Nothing but smoke. */
         GLOOM("", 0.8F, 0.0, 1, Turn.POINT, 0x9C1108, SoundEvents.SOUL_ESCAPE);
@@ -191,6 +194,11 @@ public class Shot extends Entity {
         tickCount = 1;
     }
 
+    /** Bends it another way, for one that steers it itself. */
+    public void steer(Vec3 to) {
+        way = to;
+    }
+
     @Nullable
     public LivingEntity owner() {
         return owner;
@@ -331,6 +339,7 @@ public class Shot extends Entity {
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide || isRemoved() || !(source.getEntity() instanceof LivingEntity by) || by == owner) return false;
         if (owner instanceof LairBoss b && b.returned(this, by)) return true;
+        if (kind() == Kind.MOON && !(owner instanceof LairBoss)) return false;              // on its way back already
         if (kind().size > 0.95F && amount < 6) return false;
         end(null);
         return true;
