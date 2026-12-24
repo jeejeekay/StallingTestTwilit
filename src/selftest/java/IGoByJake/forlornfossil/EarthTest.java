@@ -234,14 +234,30 @@ public final class EarthTest {
         W.generates("wreck_shoals");
         W.step("wakes, wearing a warship", 140, () -> W.bait(W.d(2, 6)), () -> !W.boss.asleep() && W.boss.move() == null && W.boss.hull() == CrabBody.GALLEON);
         W.step("the hull is not part of it", 0, () -> W.bait(W.round(0, 12)), () -> at(W, 2, 10) == 0 && at(W, 0, 10) > 7);
-        W.step("gives you all four guns", 90, () -> {
+        W.step("gives you all four guns: TNT, that lies there before it goes off", 120, () -> {
             W.place(0, 0, 90);
             W.bait(W.d(0, 10));
             W.make("broadside");
             W.count = 0;
         }, () -> {
-            W.count = Math.max(W.count, (int) W.around(Shot.class).stream().filter(s -> s.kind() == Shot.Kind.CANNONBALL).count());
+            var all = W.around(net.minecraft.world.entity.item.PrimedTnt.class);
+            W.count = Math.max(W.count, all.size());
             return W.count >= 4 && Fight.hurt(W.prey);
+        });
+        W.step("and it breaks nothing", 60, () -> { }, () -> W.around(net.minecraft.world.entity.item.PrimedTnt.class).isEmpty() && SelfTest.level.getBlockState(W.centre.offset(0, -1, 10)).isSolid());
+        W.step("ice water across, and then at you", 90, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(3, 7));
+            W.make("froth");
+            W.count = 0;
+        }, () -> {
+            if (Fight.hurt(W.prey)) {
+                W.count |= W.boss.stageTicks() < 26 ? 1 : 2;
+                W.prey.setHealth(W.prey.getMaxHealth());
+                W.prey.invulnerableTime = 0;
+            }
+            return W.count == 3 && W.prey.getTicksFrozen() > 0;
         });
         W.step("runs sideways into a shield, and over it goes", 160, () -> {
             W.boss.endMove();
@@ -292,16 +308,16 @@ public final class EarthTest {
             if (W.during("crush", 0) && W.boss.thrown() < 0 && W.prey.getY() > W.centre.getY() + 2.4) W.count = 1;
             return W.count == 1 && W.during("crush", 1) && W.boss.caught() == W.prey.getId() && W.prey.distanceTo(W.boss) < 6;
         });
-        W.step("a shield stops that", 90, () -> {
+        W.step("a shield does not stop that", 90, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
             W.bait(W.d(0, 12));
             W.make("harpoon");
             W.count = 0;
         }, () -> {
-            SelfTest.shield(W.prey, W.boss.position());
+            if (W.count == 0) SelfTest.shield(W.prey, W.boss.position());
             if (W.boss.doing("crush")) W.count = 9;
-            return W.count == 0 && W.during("harpoon", 2);
+            return W.count == 9 && !W.prey.isUsingItem();
         });
         W.step("swings the anchor", 110, () -> {
             W.boss.endMove();

@@ -36,13 +36,13 @@ final class EarthDemo {
         s.act("10_walk", 0, "", null, s.d(0, 0, 8), s.d(-9, 5, 11), mid, 30, 16, 4);
         s.act("11_pinch", 0, "pinch", null, s.d(0, 0, 6), s.d(-9, 5, 8), s.d(0, 1.6, 3), 12, 7, 12);
         s.act("11_bulwark", 0, "bulwark", null, s.d(0, 0, 7), s.d(-7, 4, 11), s.d(0, 1.6, 2), 26, 12, 7);
-        s.act("12_broadside", 0, "broadside", null, s.d(0, 0, 10), s.d(-9, 6, 12), s.d(0, 2, 3), 24, 6, 7);
+        s.act("12_broadside", 0, "broadside", null, s.d(0, 0, 10), s.d(-10, 6, 14), s.d(0, 1.6, 6), 32, 7, 10);
         s.act("13_mortar", 0, "mortar", null, s.d(0, 0, 11), s.d(-11, 7, 13), s.d(0, 3, 4), 30, 12, 5);
         s.act("14_scuttle", 0, "scuttle", null, s.d(12, 0, 0), s.d(6, 6, 14), s.d(5, 1.5, 0), 22, 6, 5);
         s.act("15_flick", 0, "flick", null, s.d(0, 0, 4), s.d(-7, 4, 8), mid, 5, 3, 3);
         s.act("15_tipped", 0, "tipped", null, s.d(0, 0, 9), s.d(-7, 4, 8), mid, 26, 12, 2);
         s.act("16_burrow", 0, "burrow", null, s.d(0, 0, 9), s.d(-9, 5, 11), s.d(0, 1, 4), 26, 12, 6);
-        s.act("17_froth", 0, "froth", null, s.d(0, 0, 10), s.d(-8, 5, 10), s.d(0, 1.8, 3), 24, 14, 4);
+        s.act("17_froth", 0, "froth", null, s.d(0, 0, 10), s.d(-9, 7, 13), s.d(0, 1, 5), 20, 6, 10);
         s.then("18_house_0", 24, p -> {
             s.boss.endMove();
             s.boss.setPhase(1);
