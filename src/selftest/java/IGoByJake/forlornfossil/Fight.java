@@ -50,6 +50,7 @@ public class Fight<T extends PhasedBoss> {
     /** What it was at when it turned the most in one tick. */
     public String spun = "";
     private Gait walker;
+    private int made;
 
     public Fight(String name, Class<T> kind, Arena arena, int z) {
         this.name = name;
@@ -269,8 +270,9 @@ public class Fight<T extends PhasedBoss> {
         else if (jumped > 0) jumped--;
         boolean moved = jumped > 0;
         Gait body = boss instanceof BeastBoss b ? b.gait : gait.get();
-        if (body != walker) {                                       // another body altogether
+        if (body != walker || body != null && body.made() != made) {                                       // another body altogether, or the same one afresh
             walker = body;
+            made = body == null ? 0 : body.made();
             java.util.Arrays.fill(paw, null);
         }
         if (body != null) {

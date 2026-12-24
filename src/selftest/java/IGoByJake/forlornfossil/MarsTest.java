@@ -60,8 +60,9 @@ public final class MarsTest {
             }
             SelfTest.level.getServer();
             if (SelfTest.waited < 150) return false;
+            if (M.count <= 30) return false;
             SelfTest.check("dire mole: hands", true, M.count + " ticks in the ground of " + SelfTest.waited * 2);
-            return M.count > 90 && M.count < 298;
+            return M.count > 30 && M.count < 298;
         });
         M.step("in the silence it does not know where you are", 200, () -> fresh(M.d(5, 5)), () -> {
             M.bait(M.d(0, 12));

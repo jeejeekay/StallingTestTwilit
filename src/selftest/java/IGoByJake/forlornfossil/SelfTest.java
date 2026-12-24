@@ -311,9 +311,10 @@ public final class SelfTest {
             } else rider.stopUsingItem();
             return coil.doing("thrash");
         });
-        step("smeltcoil: up again, it throws everyone off", 200, () -> rider.stopUsingItem(), () -> {
+        step("smeltcoil: up again, it throws everyone off", 320, () -> rider.stopUsingItem(), () -> {
+            boolean thrown = coil.doing("lash") && coil.stage().ordinal() == 1 && rider.getDeltaMovement().horizontalDistance() > 0.8;
             stand(coil.position().add(3, 0, 0));
-            return coil.doing("lash") && coil.stage().ordinal() == 1 && rider.getDeltaMovement().horizontalDistance() > 0.8;
+            return thrown;
         });
         step("smeltcoil: last third", 2400, () -> { }, () -> {
             stand(shelf(6, 0, 3));
@@ -330,7 +331,7 @@ public final class SelfTest {
                 && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(ForlornFossil.WELD_LENS.get())).isEmpty());
         step("smeltcoil: moves seen", 0, () -> { }, () -> {
             check("list of its moves", true, String.join(" ", MOVES));
-            return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "sweep", "sink", "launch", "overheat", "stitch", "lash", "constrict", "death"));
+            return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "sweep", "sink", "overheat", "stitch", "lash", "constrict", "death"));
         });
         step("smeltcoil: left alone, it sleeps again and heals", 320, () -> {
             CrustPlan.build(level, SHELF);

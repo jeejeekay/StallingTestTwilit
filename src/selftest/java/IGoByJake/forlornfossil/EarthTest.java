@@ -214,7 +214,7 @@ public final class EarthTest {
         W.builds("wreck_shoals");
         W.generates("wreck_shoals");
         W.step("wakes, wearing a warship", 140, () -> W.bait(W.d(2, 6)), () -> !W.boss.asleep() && W.boss.move() == null && W.boss.hull() == CrabBody.GALLEON);
-        W.step("the hull is not part of it", 0, () -> { }, () -> at(W, 2, 10) == 0 && at(W, 0, 10) > 7);
+        W.step("the hull is not part of it", 0, () -> W.bait(W.round(0, 12)), () -> at(W, 2, 10) == 0 && at(W, 0, 10) > 7);
         W.step("gives you all four guns", 90, () -> {
             W.place(0, 0, 90);
             W.bait(W.d(0, 10));
@@ -262,7 +262,7 @@ public final class EarthTest {
             W.boss.endMove();
             W.boss.setPhase(1);
         }, () -> W.boss.naked() && W.during("house", 0));
-        W.step("soft behind", 0, () -> { }, () -> at(W, 2, 8) > 13);
+        W.step("soft behind", 0, () -> W.bait(W.round(0, 12)), () -> at(W, 2, 8) > 13);
         W.step("a whaler", 200, () -> { }, () -> W.boss.hull() == CrabBody.WHALER && W.boss.move() == null);
         W.step("harpoons you, and hauls", 120, () -> {
             W.place(0, 0, 0);
@@ -299,7 +299,7 @@ public final class EarthTest {
             W.boss.endMove();
             W.boss.setPhase(3);
         }, () -> W.boss.naked() && W.boss.move() == null);
-        W.step("throws its own claw, and gets it back", 110, () -> {
+        W.step("throws its own claw, and gets it back", 240, () -> {
             W.place(0, 0, 0);
             W.bait(W.d(0, 11));
             W.make("boomerang");

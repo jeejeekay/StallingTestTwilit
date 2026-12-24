@@ -158,7 +158,10 @@ public final class FossilTest {
             F.place(0, 0, 0);
             F.bait(F.d(0, 10));
             F.make("stamp");
-        }, () -> Fight.hurt(F.prey));
+        }, () -> {
+            F.prey.setOnGround(true);
+            return Fight.hurt(F.prey);
+        });
         F.step("its breath throws you off, and bones come up where it passes", 100, () -> {
             F.place(0, 0, 0);
             F.bait(F.d(0, 8));

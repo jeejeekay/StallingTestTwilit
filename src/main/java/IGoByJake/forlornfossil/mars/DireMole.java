@@ -995,7 +995,7 @@ public class DireMole extends Quarry {
 
     /** While it has your scent, whatever it prays to itself is awake in the roof, and keeps reaching down for you: where you are, and then where you are going. */
     private void storms() {
-        if (doing("rite") || ++storm < 58 - 10 * phaseIndex()) return;
+        if (dying() || doing("rite") || ++storm < 58 - 10 * phaseIndex()) return;
         storm = 0;
         LivingEntity e = marked;
         if (e == null) return;

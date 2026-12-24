@@ -64,10 +64,10 @@ public final class VenusTest {
             H.make("spit");
         }, () -> H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL) && Fight.hurt(H.prey));
         H.step("it runs into a drum, and lies on its back", 90, () -> {
-            H.place(0, 0, -40);
-            H.bait(H.d(12, 14));
+            H.place(0, 0, -54);
+            H.bait(H.d(16, 11.6));
             H.make("skitter");
-        }, () -> H.boss.doing("stunned") && SelfTest.level.getBlockState(H.centre.offset(6, 0, 7)).isAir());
+        }, () -> H.boss.doing("stunned") && SelfTest.level.getBlockState(H.centre.offset(11, 0, 8)).isAir());
         H.step("from two thirds on there are two of it", 160, () -> H.boss.setPhase(1), () -> H.boss.half() && mate() != null && mate().half() && !mate().leads() && H.bodies().size() == 1);
         H.step("and a blow to either is a blow to both", 60, () -> { }, () -> {
             if (H.boss.doing("split") || mate().doing("split")) return false;

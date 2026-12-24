@@ -41,7 +41,7 @@ import java.util.List;
 
 
 /**
- * The Radamander (its own name for itself is not known; the first ones to dig it up called it Radamander, and so does the code):
+ * The Radamander (its own name for itself is not known):
  * a salamander that has lived in the wrong pool, and goes where it likes: over the floor, up the wall, across the ceiling
  * and down again on top of you.
  * <p>
@@ -465,12 +465,12 @@ public class Radamander extends Paired {
     private BossMove<?> choose() {
         double far = prey().subtract(position()).horizontalDistance();
         if (grip() != FLOOR) {
-            if (since < 30) return null;
+            if (since < (grip() == WALL ? 70 : 30)) return null;     // it was on its way up
             boolean tired = since > 130;                           // it cannot stay up there for ever
             may(drop, grip() == CEILING ? tired ? 90 : 6 : 0);
             may(spray, grip() == CEILING && !tired ? 9 : 0);
             may(spit, tired ? 1 : 3);
-            may(cross, grip() == WALL && up > 2 ? tired ? 60 : 5 : 0);
+            may(cross, grip() == WALL && up > 2 ? tired ? 60 : 3 : 0);
             return pick();
         }
         if (high) return null;                                     // on its way up

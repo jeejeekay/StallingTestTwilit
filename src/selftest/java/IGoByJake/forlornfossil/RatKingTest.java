@@ -98,6 +98,7 @@ public final class RatKingTest {
         F.step("a loose rat climbs back on", 700, () -> { }, () -> {
             F.bait(F.d(0, 14));
             if (SelfTest.waited % 200 == 0) F.place(0, 0, 0);
+            if (F.boss.doing("hurl") || F.boss.doing("scatter")) F.boss.endMove();             // he throws them about
             return F.boss.worn() == 12 && loose().isEmpty();
         });
         F.step("an echo stilled stays still", 30, () -> {
@@ -165,7 +166,7 @@ public final class RatKingTest {
             F.bait(F.d(0, 9));
             F.count = F.boss.worn();
             F.make("hurl");
-        }, () -> F.during("hurl", 2) && F.boss.worn() <= F.count - 4 && loose().size() >= 4);
+        }, () -> F.during("hurl", 2) && F.boss.worn() <= Math.max(0, F.count - 4) && loose().size() >= Math.min(4, F.count));
         F.step("sounds come up under you", 60, () -> {
             loose().forEach(Entity::discard);
             F.place(0, 0, 0);

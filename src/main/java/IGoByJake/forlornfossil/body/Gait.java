@@ -178,6 +178,7 @@ public final class Gait {
     public final Cues cues = new Cues();
     public Landing landing = (leg, at, force) -> { };
     private boolean started;
+    private int made;
     private Vec3 pos = Vec3.ZERO, going = Vec3.ZERO, hipSpot = Vec3.ZERO, headAt = Vec3.ZERO, headWay = new Vec3(0, 0, 1);
     /** When in the bound each foot comes down, and what share of it the foot stays down. */
     private static final double[] BEAT = {0.6, 0.45, 0.1, 0};
@@ -218,6 +219,11 @@ public final class Gait {
         return started;
     }
 
+    /** How often it has been put together afresh. */
+    public int made() {
+        return made;
+    }
+
     /** The next tick puts it together afresh, wherever it is then. */
     public void again() {
         started = false;
@@ -242,6 +248,7 @@ public final class Gait {
         boolean fresh = !started || at.distanceToSqr(pos) > 100;
         if (fresh) {
             started = true;
+            made++;
             pos = at;
             yaw = face;
             going = Vec3.ZERO;
