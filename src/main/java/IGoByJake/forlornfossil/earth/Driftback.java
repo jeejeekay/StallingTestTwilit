@@ -526,7 +526,7 @@ public class Driftback extends Quarry {
     /** Under the flat of it. */
     private void slaps(int i, double strong) {
         Vec3 at = deck(TurtleBody.slap(i)), hand = deck(TurtleBody.shoulder(i));
-        for (LivingEntity e : challengers()) if (LairMove.off(at.add(at.subtract(hand).normalize()), hand, e.position()) < 2.2 && Math.abs(e.getY() - at.y) < 3) {
+        for (LivingEntity e : challengers()) if (off(at.add(at.subtract(hand).normalize()), hand, e.position()) < 2.2 && Math.abs(e.getY() - at.y) < 3) {
             Vec3 out = e.position().subtract(at).multiply(1, 0, 1);
             strike(e, 13, (out.length() < 0.1 ? new Vec3(0, 0, 1) : out.normalize()).add(0, 0.5, 0));
         }
