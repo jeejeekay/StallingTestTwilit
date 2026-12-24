@@ -14,7 +14,7 @@ def things():
     r.part('cannonball').box(-5, -5, -5, 10, 10, 10, 'iron')
     r.part('anchor').box(-2, -2, -14, 4, 4, 26, 'iron').box(-10, -2, -16, 20, 4, 4, 'iron').box(-6, -2, 8, 12, 4, 3, 'iron')
     r.part('harpoon').box(-1, -1, -16, 2, 2, 34, 'plank').box(-3, -1, -20, 6, 2, 6, 'iron')
-    r.part('claw').box(-4, -3, -9, 8, 7, 18, 'chitin')
+    r.part('claw').box(-4, -3, -9, 8, 7, 18, 'oldred')
     r.part('froth').box(-6, -6, -6, 12, 12, 12, 'frost').part('fr_a', rot=(38, 24, 20)).box(-6, -6, -6, 12, 12, 12, 'frost').box(2, -9, 0, 7, 7, 7, 'frost').box(-9, 1, -3, 7, 7, 7, 'frost')
     q = r.part('reef'); q.box(-11, -9, -11, 22, 18, 22, 'shellrock').part('rf_a', rot=(30, 40, 12)).box(-10, -10, -10, 20, 20, 20, 'shellrock'); q.box(-6, -13, -6, 9, 5, 9, 'turtle').box(7, -3, -13, 6, 8, 7, 'turtle')
     r.part('mote').box(-4, -4, -4, 8, 8, 8, 'moonlit')
@@ -26,7 +26,15 @@ def things():
     # ---- small fry
     q = r.part('crablet'); q.box(-5, -7, -4, 10, 5, 8, 'chitin').box(-3, -9, -4, 2, 3, 2, 'dark').box(1, -9, -4, 2, 3, 2, 'dark').box(-8, -6, -8, 4, 4, 5, 'chitin').box(4, -6, -8, 4, 4, 5, 'chitin'); r.part('crablet_limb').box(-.5, -.5, -5, 1, 1, 6, 'chitin')
     for n in ('crablet', 'crablet_limb'): next(k for k in r.kids if k.name == n).old = True
-    r.part('newt').box(-3, -5, -10, 6, 4, 18, 'slime').box(-1, -6, -6, 2, 1, 12, 'toxic').box(-1.5, -4, 8, 3, 3, 9, 'slime'); r.part('newt_limb').box(-1, -1, -5, 2, 2, 5, 'slime')
+    # young salamanders: all head and tail
+    r.part('newt').box(-4, -5, -4, 8, 4, 10, 'slime').box(-3, -6, -3, 6, 1, 8, 'slime').box(-1, -6.6, -4, 2, 1, 10, 'toxic').box(-3, -1.4, -3, 6, 1, 8, 'gill')
+    q = r.part('newt_head'); q.box(-5, -4, -8, 10, 4, 9, 'slime').box(-4, -5, -6, 8, 1, 6, 'slime').box(-4, -.2, -7.6, 8, 1, 1, 'ivory')
+    for s, n in SIDES:
+        q.box(4.2 if s > 0 else -6.2, -6, -5, 2, 3, 3, 'dark').box(4.6 if s > 0 else -5.6, -6.6, -5.4, 1, 2, 2, 'toxic')
+        for k in range(3): q.part(f'ng_{n}{k}', (s*5, -3 + k, 0), (0, s*-28, s*(-34 + k*30))).box(0 if s > 0 else -6, -.5, -.5, 6, 1, 2, 'gill')
+    r.part('newt_jaw').box(-4.4, 0, -7.4, 9, 1.6, 8, 'slime').box(-3.4, -.6, -6.6, 7, 1, 6, 'gill')
+    r.part('newt_tail').box(-2, -2, -5, 4, 4, 6, 'slime').box(-.5, -4, -5, 1, 3, 6, 'toxic')
+    r.part('newt_limb').box(-1, -1, -4, 2, 2, 5, 'slime').box(-2, -1.5, -5.4, 4, 1, 2, 'slime')
     return m
 
 

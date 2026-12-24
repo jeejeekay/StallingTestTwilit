@@ -57,12 +57,13 @@ public final class NewtBody {
                     c.snap = 2;
                 }
             }
-            case "tail" -> {
-                c.swing = side * (stage == 0 ? -46 * in : stage == 1 ? 70 * Math.sin(Math.min(1, t / 7) * Math.PI / 2) : 60 * in);
-                c.lash = side * (stage == 0 ? -4 * in : stage == 1 ? 7 : 2 * in);
-                c.hind = 1 + 0.5 * in;
+            case "tail" -> {                                        // drawn round to one side, and then straight out behind it, for the whole of it is going round
+                c.swing = side * (stage == 0 ? 40 * in : stage == 1 ? 40 * (1 - Math.min(1, t / 4)) - 12 : 0);
+                c.lash = side * (stage == 0 ? 4 * in : stage == 1 ? -3 : 0);
+                c.hind = 1 + 0.35 * in;
                 c.fore = 1 - 0.3 * in;
-                c.glance = side * -60 * in;                          // looks at you over its shoulder
+                c.glance = side * 30 * in;
+                c.jaw = 0.4 * in;
                 c.snap = stage == 1 ? 2 : 1.2;
             }
             case "tongue" -> {

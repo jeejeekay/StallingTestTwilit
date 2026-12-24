@@ -56,7 +56,7 @@ public class Radamander extends Paired {
     private static final EntityDataAccessor<Quaternionf> HELD = SynchedEntityData.defineId(Radamander.class, EntityDataSerializers.QUATERNION);
     private static final EntityDataAccessor<Integer> GRIP = SynchedEntityData.defineId(Radamander.class, EntityDataSerializers.INT);
     public static final int FLOOR = 0, WALL = 1, CEILING = 2, AIR = 3;
-    public static final double ARENA = 20;
+    public static final double ARENA = 15.2;
     private static final double LICK = 8;
 
     public Gait body = new Gait(Gait.Build.NEWT);
@@ -90,7 +90,7 @@ public class Radamander extends Paired {
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return PhasedBoss.attributes().add(Attributes.MAX_HEALTH, 340).add(Attributes.ARMOR, 2);
+        return PhasedBoss.attributes().add(Attributes.MAX_HEALTH, 560).add(Attributes.ARMOR, 2);
     }
 
     // ------------------------------------------------------------------ body
@@ -458,7 +458,7 @@ public class Radamander extends Paired {
         }
         if (roam.equals(Vec3.ZERO) || tickCount % 60 == 0) {
             double a = random.nextDouble() * Math.PI * 2;
-            roam = random.nextInt(3) == 0 ? wall(a, 4 + random.nextDouble() * 5) : middle().add(Math.cos(a) * 11, GlowPit.ROOF, Math.sin(a) * 11);
+            roam = random.nextInt(3) == 0 ? wall(a, 3 + random.nextDouble() * 4) : middle().add(Math.cos(a) * 8.5, GlowPit.ROOF, Math.sin(a) * 8.5);
         }
         if (crawl(roam, 0.3 + 0.03 * act())) roam = Vec3.ZERO;
     }
@@ -476,7 +476,7 @@ public class Radamander extends Paired {
         }
         if (high) return null;                                     // on its way up
         boolean behind = Math.abs(gap(prey())) > 80;
-        may(tail, far < 5 ? behind ? 12 : 4 : 0);
+        may(tail, behind ? 12 : 6);
         may(snap, far < 8 && !behind ? 8 : 1);
         may(tongue, far > 4 && far < 9 && !behind ? 4 : 0);
         may(spit, far > 5 ? 4 : 1);
@@ -598,7 +598,7 @@ public class Radamander extends Paired {
     };
 
     /** A lunge onto the cross; then another, then another. */
-    private final LairMove<Radamander> snap = new LairMove<>(this, "snap", 22, 13, 9, 10) {
+    private final LairMove<Radamander> snap = new LairMove<>(this, "snap", 18, 13, 7, 6) {
         private int more;
 
         @Override
@@ -612,7 +612,7 @@ public class Radamander extends Paired {
             if (t < 6) boss.turnTo(more % 2 == 0 ? soon(12) : prey(), 16);
             else boss.dash(boss.forward().scale(-0.07));             // draws itself back first
             if (t == 6) {
-                lane(boss.position().add(boss.forward().scale(1.4)), boss.position().add(boss.forward().scale(7 * size() + 1)), 2, 17, 1.2);
+                lane(boss.position().add(boss.forward().scale(1.4)), boss.position().add(boss.forward().scale(7 * size() + 1)), 2, 13, 1.2);
                 boss.say(SoundEvents.FROG_AMBIENT, 3F, 0.5F);
             }
         }
@@ -626,27 +626,56 @@ public class Radamander extends Paired {
             if (t < 7) for (LivingEntity e : at(mouth(), 1.6 * size())) if (boss.strike(e, half() ? 7 : 10, away(e, 0.6, 0.3))) taints(e);
             if (t == 12 && --more > 0) boss.startMove(this);
         }
-    };
+    }.suits(0, 9.5, 0, 75);
 
-    private final LairMove<Radamander> tail = new LairMove<>(this, "tail", 20, 12, 12, 8) {
+    /** In at you, and then all of it goes round, with its tail out behind it like a flail: once, and the other way about, the older it gets the more often. Over it, or a long way off. */
+    private final LairMove<Radamander> tail = new LairMove<>(this, "tail", 17, 18, 6, 5) {
+        private static final double FLAIL = 5.6;
+        private int more;
+        private boolean again;
+
         @Override
         public void start() {
             super.start();
-            boss.side(boss.gap(prey()) > 0 ? 1 : -1);
+            if (!again) {
+                more = 1 + act();
+                boss.side(boss.gap(prey()) > 0 ? 1 : -1);
+            }
+            again = false;
         }
 
         @Override
         public void windup(int t) {
-            if (t == 1) for (int i = 0; i < 3; i++) warn(boss.position().add(boss.forward().scale(-1).yRot((float) (boss.side() * (1.5 - i * 0.75))).scale(3.4 * size())), 1.3 * size(), 20 + i * 2);
+            Vec3 to = ahead(6);
+            double off = to.subtract(boss.position()).horizontalDistance() - 2.6 * size();
+            if (t < 13 && off > 0) boss.dash(to.subtract(boss.position()).multiply(1, 0, 1).normalize().scale(Math.min(0.55, off * 0.22)));       // it wants you well inside of it
+            if (t == 3) boss.say(SoundEvents.AXOLOTL_ATTACK, 3F, 0.5F);
+            if (t == 5) fan(boss.position().add(boss.getDeltaMovement().multiply(1, 0, 1).scale(6)), boss.forward(), 180, FLAIL * size(), 13);
         }
 
         @Override
         public void active(int t) {
-            if (t == 2) boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 3F, 0.6F);
-            if (t < 2 || t > 8) return;
-            for (int i = 3; i < 10; i += 2) hit(at(cling.place(boss.body.now.tail[i]), 1.0 * size()), half() ? 6 : 9, 1.1, 0.4);
+            boss.dash(Vec3.ZERO);
+            boss.face(boss.getYRot() + boss.side() * 21);
+            if (t % 5 == 1) boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 3F, 0.6F);
+            Vec3 out = boss.forward().scale(-1);
+            boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, boss.position().add(out.scale(FLAIL * 0.8 * size())).add(0, 0.4, 0), 6, 0.4, 0.15);
+            for (LivingEntity e : boss.challengers()) {
+                Vec3 d = e.position().subtract(boss.position());
+                double far = d.horizontalDistance();
+                if (far > FLAIL * size() || d.y > 1.1 || d.y < -1.5 || far > 0.6 && d.multiply(1, 0, 1).normalize().dot(out) < 0.8) continue;
+                if (boss.strike(e, half() ? 7 : 11, d.multiply(1, 0, 1).normalize().scale(1.4).add(0, 0.45, 0))) taints(e);
+            }
         }
-    };
+
+        @Override
+        public void recover(int t) {
+            if (t != 1 || --more <= 0) return;
+            again = true;
+            boss.side(-boss.side());
+            boss.startMove(this);
+        }
+    }.suits(0, 8, 0, 180);
 
     /** Straight out and back. It stings, and it leaves you glowing. */
     private final LairMove<Radamander> tongue = new LairMove<>(this, "tongue", 22, 15, 8, 10) {
@@ -706,10 +735,10 @@ public class Radamander extends Paired {
     };
 
     /** Lights up three times; each time it runs out along the ground. Jump. */
-    private final LairMove<Radamander> pulse = new LairMove<>(this, "pulse", 26, 52, 10, 12) {
+    private final LairMove<Radamander> pulse = new LairMove<>(this, "pulse", 20, 52, 7, 6) {
         @Override
         public void windup(int t) {
-            if (t == 1) warn(boss.position(), 2.6, 29);
+            if (t == 1) warn(boss.position(), 2.6, 23);
             boss.burst(new Mote(glow, 2.2F, 10), cling.place(boss.body.now.back), 4 + t / 3, 0.9, 0.05);
         }
 
@@ -776,31 +805,35 @@ public class Radamander extends Paired {
     };
 
     /**
-     * Along the ceiling with its mouth open: a stream of acid comes straight down and is drawn after you across the floor,
-     * no faster than a walk. Where it has been the ground stays acid for a while.
+     * Along the ceiling with its mouth open: a stream of acid comes straight down and is drawn after you across the floor.
+     * It gathers speed, and soon it is quicker than you can walk; but it cannot turn on the spot. Where it has been the ground stays acid for a while.
      */
-    private final LairMove<Radamander> spray = new LairMove<>(this, "spray", 26, 104, 10, 14) {
-        private Vec3 at = Vec3.ZERO;
+    private final LairMove<Radamander> spray = new LairMove<>(this, "spray", 24, 112, 8, 8) {
+        private Vec3 at = Vec3.ZERO, goes = Vec3.ZERO;
 
         @Override
         public void windup(int t) {
             if (t == 0) {
                 Vec3 p = prey(), d = p.subtract(boss.position()).multiply(1, 0, 1);
+                goes = Vec3.ZERO;
                 at = boss.floor(boss.inside(p.subtract((d.lengthSqr() < 0.1 ? boss.forward() : d.normalize()).scale(5)), 1));       // begins behind you
                 boss.say(SoundEvents.FROG_AMBIENT, 5F, 0.4F);
-                Field.warn(boss, at, 1.7, 26);
-                IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("spray") || boss.stage() == BossMove.Stage.RECOVER || boss.grip() != CEILING ? null : new Vec3[]{mouth(), at}, 0.9, 26, 104, glow, 0).through();
+                Field.warn(boss, at, 1.7, 24);
+                IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("spray") || boss.stage() == BossMove.Stage.RECOVER || boss.grip() != CEILING ? null : new Vec3[]{mouth(), at}, 0.9, 24, 112, glow, 0).through();
             }
-            boss.crawl(new Vec3(at.x, boss.middle().y + GlowPit.ROOF, at.z), 0.2);
+            boss.crawl(new Vec3(at.x, boss.middle().y + GlowPit.ROOF, at.z), 0.34);
             if (t % 5 == 0) sounds(SoundEvents.SLIME_SQUISH, 2F, 0.5F + t * 0.03F);
         }
 
         @Override
         public void active(int t) {
             Vec3 d = prey().subtract(at).multiply(1, 0, 1);
-            if (d.length() > 0.3) at = boss.floor(boss.inside(at.add(d.normalize().scale(0.15 + 0.015 * act())), 0.4));
+            double most = Math.min(0.3 + 0.03 * act(), 0.12 + t * 0.006);
+            goes = goes.scale(0.9).add(d.lengthSqr() < 0.01 ? Vec3.ZERO : d.normalize().scale(0.045));
+            if (goes.length() > most) goes = goes.normalize().scale(most);
+            at = boss.floor(boss.inside(at.add(goes), 0.4));
             Vec3 over = at.add(boss.position().subtract(at).multiply(1, 0, 1).normalize().scale(4));
-            boss.crawl(new Vec3(over.x, boss.middle().y + GlowPit.ROOF, over.z), 0.3);
+            boss.crawl(new Vec3(over.x, boss.middle().y + GlowPit.ROOF, over.z), 0.42);
             if (t % 7 == 0) sounds(SoundEvents.LAVA_EXTINGUISH, 1.6F, 0.7F);
             boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, at.add(0, 0.2, 0), 8, 0.6, 0.2);
             for (LivingEntity e : near(at.add(0, 1, 0), 1.5, -1)) if (boss.strike(e, 6, away(e, 0.3, 0.2))) taints(e);

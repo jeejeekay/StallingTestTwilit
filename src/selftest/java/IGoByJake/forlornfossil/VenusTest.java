@@ -58,6 +58,12 @@ public final class VenusTest {
             H.bait(H.d(0, 6));
             H.make("tongue");
         }, () -> H.during("tongue", 1) && Fight.hurt(H.prey));
+        H.step("its tail goes right round, and there is no standing beside it", 60, () -> {
+            H.boss.endMove();
+            H.place(0, 0, 0);
+            H.bait(H.d(3.4, 1));
+            H.make("tail");
+        }, () -> H.during("tail", 1) && Fight.hurt(H.prey));
         H.step("acid stays where it lands", 100, () -> {
             H.place(0, 0, 0);
             H.bait(H.d(0, 9));
@@ -65,9 +71,9 @@ public final class VenusTest {
         }, () -> H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL) && Fight.hurt(H.prey));
         H.step("it runs into a drum, and lies on its back", 90, () -> {
             H.place(0, 0, -54);
-            H.bait(H.d(16, 11.6));
+            H.bait(H.d(12, 9));
             H.make("skitter");
-        }, () -> H.boss.doing("stunned") && SelfTest.level.getBlockState(H.centre.offset(11, 0, 8)).isAir());
+        }, () -> H.boss.doing("stunned") && SelfTest.level.getBlockState(H.centre.offset(8, 0, 6)).isAir());
         H.step("from two thirds on there are two of it", 160, () -> H.boss.setPhase(1), () -> H.boss.half() && mate() != null && mate().half() && !mate().leads() && H.bodies().size() == 1);
         H.step("and a blow to either is a blow to both", 60, () -> { }, () -> {
             if (H.boss.doing("split") || mate().doing("split")) return false;
@@ -84,10 +90,19 @@ public final class VenusTest {
             H.bait(H.d(0, 6));
             return !H.around(Critter.class).isEmpty();
         });
-        H.step("struck down, one bounces away and still goes off", 60, () -> {
+        H.step("and they bite", 160, () -> {
+            H.boss.endMove();
+            H.prey.setHealth(H.prey.getMaxHealth());
+        }, () -> {
+            H.bodies().forEach(b -> ((Radamander) b).endMove());
+            if (mate() != null) mate().endMove();
+            H.bait(H.d(0, 6));
+            return Fight.hurt(H.prey);
+        });
+        H.step("struck, however lightly, one bounces away and goes off", 60, () -> {
             H.around(Critter.class).stream().skip(1).forEach(net.minecraft.world.entity.Entity::discard);
             young = H.around(Critter.class).get(0);
-            young.hurt(SelfTest.level.damageSources().mobAttack(H.prey), 50);
+            young.hurt(SelfTest.level.damageSources().mobAttack(H.prey), 1);
             H.count = young.isAlive() ? 1 : 0;
         }, () -> H.count == 1 && young.isRemoved() && H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL));
         H.everyMove(Set.of("wake", "death", "split", "drop", "spray", "cross", "mount"), H.d(3, 7), 4200);
