@@ -38,7 +38,7 @@ public final class TurtleBody {
     public static final class Frame {
         public final Vec3[] neck = new Vec3[NECK + 1], tail = new Vec3[TAIL + 1], tip = new Vec3[4], elbow = new Vec3[4];
         public Vec3 headWay = new Vec3(0, 0, 1), headUp = new Vec3(0, 1, 0);
-        public double jaw, lure, shown;
+        public double jaw, shown, loose;
 
         public Vec3 head() {
             return neck[NECK];
@@ -50,7 +50,7 @@ public final class TurtleBody {
             headWay = a.headWay.lerp(b.headWay, t).normalize();
             headUp = a.headUp.lerp(b.headUp, t).normalize();
             jaw = Mth.lerp(t, a.jaw, b.jaw);
-            lure = Mth.lerp(t, a.lure, b.lure);
+            loose = Mth.lerp(t, a.loose, b.loose);
             shown = Mth.lerp(t, a.shown, b.shown);
         }
     }
@@ -61,7 +61,7 @@ public final class TurtleBody {
     private double tailTurn, tailV, tailHigh = -3;
     // what the move wants
     private Vec3 want, look;
-    private double jaw, lure, snap, tilt, sweep, high, tailSnap;
+    private double jaw, loose, snap, tilt, sweep, high, tailSnap;
     private final Vec3[] tips = new Vec3[4];
     private final double[] haste = new double[4];
 
@@ -103,18 +103,27 @@ public final class TurtleBody {
 
     /** Ticks of one slap in a round of them, and into it at which it lands. */
     public static final int SLAP = 24, LANDS = 15;
-    /** One round of what it does under water, and into it: when it has picked its mark and draws breath, and when it darts. */
-    public static final int SWIM = 116, DRAWS = 40, DARTS = 60;
+    /** From one third of the deck jumping up to the next. */
+    public static final int RANK = 26;
+    /** Its plates skim over the deck in three rounds, three to a round: so long is a round, and so far into it they let go of the rim. */
+    public static final int ROUND = 44, FLIES = 22;
+
+    /** Where a plate of this round (0 to 2) and row (0 to 2) is, so many ticks after it let go; from the middle of the deck. way = the first round's. */
+    public static Vec3 skims(int round, int row, double t, Vec3 way) {
+        Vec3 w = round == 0 ? way : round == 1 ? way.scale(-1) : new Vec3(-way.z, 0, way.x), across = new Vec3(-w.z, 0, w.x);
+        double q = Mth.clamp(t / (ROUND - FLIES), 0, 1), far = RIM * SIZE;
+        return w.scale(mix(-far, far, q)).add(across.scale((row * 2 + round % 2 - 2) * 4.1)).add(0, 0.35 - 1.6 * Math.pow(Math.abs(q * 2 - 1), 6), 0);
+    }
 
     /**
-     * @param spot where the move is aimed; prey where the one it is after is; side which way or which flipper; sunk how far under it is, 0 to 1
+     * @param spot where the move is aimed; prey where the one it is after is; side which way or which flipper
      */
-    public void pose(String move, int stage, double t, double n, boolean asleep, Vec3 spot, Vec3 prey, int side, double sunk, double age) {
+    public void pose(String move, int stage, double t, double n, boolean asleep, Vec3 spot, Vec3 prey, int side, double age) {
         spot = spot.scale(1 / SIZE);
         prey = prey.scale(1 / SIZE);
         double p = Mth.clamp(t / Math.max(1, n), 0, 1), in = stage == 0 ? Gait.ease(p) : stage == 1 ? 1 : 1 - Gait.ease(p);
         jaw = 0.06;
-        lure = 0;
+        loose = 0;
         snap = 1;
         tilt = 5 * Math.sin(age * 0.03);
         sweep = 24 * Math.sin(age * 0.025);
@@ -127,7 +136,7 @@ public final class TurtleBody {
         }
         Vec3 way = prey.subtract(v(0, 0, RIM)).multiply(1, 0, 1);
         double lead = Mth.clamp(prey.x * 0.7, -10, 10);
-        want = v(lead + 2.4 * Math.sin(age * 0.021), 5.4 + 0.7 * Math.sin(age * 0.05) + 2 * sunk, RIM + 3.2);
+        want = v(lead + 2.4 * Math.sin(age * 0.021), 5.4 + 0.7 * Math.sin(age * 0.05), RIM + 3.2);
         look = prey.add(0, 0.8, 0);
         if (asleep) {
             want = v(0, -9, RIM + 4);
@@ -165,13 +174,44 @@ public final class TurtleBody {
                     if (p > 0.82) want = want.add(d.scale(5)).add(0, 4.4, 0);
                 }
             }
-            case "gape" -> {                                        // the oldest trick it has
-                Vec3 lip = v(spot.x * 0.6, 1.25, RIM - 3.6);
-                want = stage == 0 ? want.lerp(lip, in) : lip;
-                look = v(spot.x * 0.6, 1.7, 0);
-                jaw = stage == 1 ? 1.25 + 0.05 * Math.sin(age * 0.2) : stage == 0 ? 1.25 * in : 0;
-                lure = stage == 1 ? 1 : in;
-                snap = stage == 2 ? 2.6 : 1.2;
+            case "stuck" -> {                                       // its beak has gone into the edge of a plate, and will not come out
+                Vec3 d = NAPE.subtract(spot).multiply(1, 0, 1).normalize();
+                double tug = stage == 1 ? Math.max(0, Math.sin(age * 0.42)) : 0;
+                want = spot.add(d.scale(2.2 + 0.9 * tug)).add(0.5 * Math.sin(age * 0.3), stage == 2 ? 6 * (1 - in) + 2.4 : 2.4 + 0.3 * tug, 0);
+                look = spot.add(d.scale(-4)).add(0, 1.6, 0);
+                tilt = stage == 1 ? 16 * Math.sin(age * 0.3) : 0;
+                jaw = 0.35;
+                snap = stage == 0 ? 3 : 2;
+                for (int i = 0; i < 2; i++) {                      // and it pushes with both hands
+                    tips[i] = down(i).add(0, 0.5 * tug, 0);
+                    haste[i] = 1.4;
+                }
+            }
+            case "heave", "ranks", "seams", "flip" -> {            // shoulders up, everything pressed down: and the deck jumps
+                double beat = move.equals("ranks") && stage == 1 ? Math.max(0, Math.sin(t / RANK * Math.PI * 2 - 1)) : in;
+                want = want.add(0, 3.2 * beat, -1.5 * beat);
+                jaw = 0.55 * in;
+                tilt = 9 * Math.sin(age * 0.5) * in;
+                snap = 1.6;
+                for (int i = 0; i < 4; i++) {
+                    tips[i] = tips[i].add(0, mix(2.6, -3.4, beat), 0);
+                    haste[i] = 1.6;
+                }
+            }
+            case "shed" -> {                                        // draws itself in; the edge of its shell comes off and goes round
+                want = v(0, 3.4, RIM + 1.4);
+                look = v(0, 2, 0);
+                loose = stage == 1 ? 1 : 0;
+                for (int i = 0; i < 4; i++) {
+                    tips[i] = SHOULDER[i].add(SHOULDER[i].multiply(1, 0, 1).normalize().scale(6)).add(0, -5, 0);
+                    haste[i] = 0.8;
+                }
+            }
+            case "flood" -> {                                       // stretches right up over the deck and lets it all out
+                want = v(spot.x * 0.55, mix(5.4, 12.5, in), mix(RIM + 3.2, Math.min(8.5, spot.z * 0.5 + 7), in));
+                look = spot;
+                jaw = stage == 1 ? 1.15 : 0.8 * in;
+                snap = 1.5;
             }
             case "jet" -> {
                 double a = stage == 0 ? -1 : stage == 1 ? sweeps(t) : -1;                // across, and back
@@ -204,7 +244,7 @@ public final class TurtleBody {
                 high = stage == 0 ? mix(-3.4, 3.4, in) : stage == 1 ? 0.75 : mix(-3.4, 2.4, in);
                 tailSnap = stage == 1 ? 2.6 : 1.4;
             }
-            case "spout", "boarders" -> {
+            case "boarders" -> {
                 want = want.add(0, 1.6 * in, 0);
                 jaw = 0.5 * in;
                 tilt = 12 * Math.sin(age * 0.3) * in;
@@ -215,37 +255,6 @@ public final class TurtleBody {
                 tilt = side * 24 * a;
                 for (int i = 0; i < 4; i++) tips[i] = tips[i].add(0, (i % 2 == 0 ? 1 : -1) * side * 5 * a, 0);
             }
-            case "dive" -> {
-                int q = stage == 1 ? (int) t % SWIM : 0;
-                double a = age * 0.028 * side, swimsHigh = mix(3, 7.5, sunk);
-                Vec3 round = v(12.5 * Math.sin(a), swimsHigh + 2.2 * Math.sin(age * 0.05), 6 + 8.5 * Math.cos(a));
-                want = round;
-                look = v(12.5 * Math.sin(a + 0.6 * side), swimsHigh, 6 + 8.5 * Math.cos(a + 0.6 * side));
-                jaw = 0.15;
-                snap = 0.9;
-                if (stage == 1 && q >= DRAWS && q < DARTS) {        // rears back off its mark, mouth open
-                    Vec3 d = headAt == null ? v(0, 0, 1) : headAt.subtract(spot);
-                    want = spot.add(d.lengthSqr() < 0.1 ? v(0, 0, 8) : d.normalize().scale(9.5));
-                    look = spot;
-                    jaw = 1.15 * Gait.ease((q - DRAWS) / 8.0);
-                    snap = 1.5;
-                } else if (stage == 1 && q >= DARTS && q < DARTS + 7) {
-                    want = spot;
-                    look = spot.add(headWay.scale(8));
-                    jaw = q < DARTS + 3 ? 1.1 : 0;
-                    snap = 4;
-                } else if (stage == 1 && q >= DARTS + 7) {          // out of breath, and hanging where it ended up
-                    want = spot.add(0, 0.5 * Math.sin(age * 0.12), 0);
-                    look = want.add(headWay.multiply(1, 0, 1).normalize().scale(6)).add(2 * Math.sin(age * 0.1), -2.5, 0);
-                    jaw = 0.4 + 0.15 * Math.sin(age * 0.3);
-                    tilt = 16 * Math.sin(age * 0.13);
-                    snap = 1;
-                }
-                for (int i = 0; i < 4; i++) {
-                    tips[i] = tips[i].add(0, 3.4 * Math.sin(age * 0.11 + (i < 2 ? 0 : 1.6)), 0);
-                    haste[i] = 0.8;
-                }
-            }
             case "breach" -> {
                 double up = stage == 0 ? -2.5 * in : stage == 1 ? 5 * Math.sin(Math.min(1, t / 34) * Math.PI) : 0;
                 want = want.add(0, up * 1.4, 0);
@@ -255,13 +264,6 @@ public final class TurtleBody {
                     tips[i] = tips[i].add(0, up * 2, 0);
                     haste[i] = 1.2;
                 }
-            }
-            case "daze" -> {
-                want = v(2.4 * side + 0.6 * Math.sin(age * 0.07), mix(5.4, 0.95, in) + 0.08 * Math.sin(age * 0.2), mix(RIM + 3.2, 7, in));
-                look = want.add(1.6 * Math.sin(age * 0.05), -0.2, -6);
-                tilt = 14 * Math.sin(age * 0.09) * in;
-                jaw = 0.4 * in;
-                snap = 1.5;
             }
             case "death" -> {
                 double d = stage == 0 ? 0 : 1;
@@ -306,7 +308,7 @@ public final class TurtleBody {
         double a = Math.toRadians(tilt);
         now.headUp = u.scale(Math.cos(a)).add(l.scale(Math.sin(a))).normalize();
         now.jaw = fresh ? jaw : Mth.lerp(0.4, now.jaw, jaw);
-        now.lure = fresh ? lure : Mth.lerp(0.12, now.lure, lure);
+        now.loose = fresh ? loose : Mth.lerp(0.3, now.loose, loose);
         now.shown = fresh ? shown ? 1 : 0 : Mth.lerp(0.06, now.shown, shown ? 1 : 0);
         for (int i = 0; i < 4; i++) {
             Vec3 at = fresh ? tips[i] : now.tip[i].subtract(c).scale(1 / SIZE);
@@ -316,7 +318,7 @@ public final class TurtleBody {
             if (d.length() > (UPPER + PADDLE) * 0.97) at = SHOULDER[i].add(d.normalize().scale((UPPER + PADDLE) * 0.97));
             else if (d.length() < PADDLE - UPPER + 0.6) at = SHOULDER[i].add(d.normalize().scale(PADDLE - UPPER + 0.6));
             now.tip[i] = c.add(at.scale(SIZE));
-            now.elbow[i] = c.add(bend(SHOULDER[i], at).scale(SIZE));
+            now.elbow[i] = c.add(bend(i, SHOULDER[i], at).scale(SIZE));
         }
         tailV = tailV * 0.72 + Mth.wrapDegrees(sweep - tailTurn) * 0.055 * tailSnap;
         tailTurn = fresh ? sweep : tailTurn + tailV;
@@ -328,25 +330,32 @@ public final class TurtleBody {
         if (fresh) before.between(now, now, 0);
     }
 
-    private static Vec3 bend(Vec3 a, Vec3 b) {
+    /** Which side of a flipper is its back when it points this way. It hinges on the edge of the shell, so that goes round with it and never jumps. */
+    private static Vec3 back(int i, Vec3 way) {
+        Vec3 o = SHOULDER[i].multiply(1, 0, 1).normalize(), hinge = o.cross(v(0, 1, 0)), n = way.cross(hinge).scale(-1);
+        return n.lengthSqr() < 1.0E-3 ? v(0, 1, 0) : n.normalize();
+    }
+
+    private static Vec3 bend(int i, Vec3 a, Vec3 b) {
         Vec3 d = b.subtract(a);
         double l = Math.max(0.1, d.length());
         d = d.scale(1 / l);
         double along = Mth.clamp((UPPER * UPPER - PADDLE * PADDLE + l * l) / (2 * l), -UPPER, UPPER), off = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
-        Vec3 side = v(0, 1, 0).subtract(d.scale(d.y));
-        side = side.lengthSqr() < 1.0E-3 ? a.multiply(1, 0, 1).normalize() : side.normalize();
-        return a.add(d.scale(along)).add(side.scale(off));
+        return a.add(d.scale(along)).add(back(i, d).scale(off));
     }
 
     /** How big its pieces are drawn, against how they were made. */
     private static final double BIG = 2, K = BIG * SIZE;
 
-    public static void place(Frame f, Vec3 c, double age, double glow, Pieces.Sink out) {
+    /** @param shed which round of its plates is out, how long, and which way they went first; null if they are where they belong */
+    public static void place(Frame f, Vec3 c, double age, double glow, @javax.annotation.Nullable Shed shed, Pieces.Sink out) {
+        Vec3 back = v(0, -1, 0.35);                                  // starts under water with its keel up, comes over, and so has it on top at the head
         for (int i = 0; i < NECK; i++) {
             Vec3 a = f.neck[i], d = f.neck[i + 1].subtract(a);
             double l = Math.max(0.1, d.length());
             d = d.scale(1 / l);
-            Vec3 up = Pieces.square(d, v(0, 0.4, 1).normalize().lerp(f.headUp, Gait.ease((i + 0.5) / NECK)));       // it turns over evenly from the shoulders to the head
+            back = Pieces.square(d, back);
+            Vec3 up = Pieces.square(d, back.lerp(f.headUp, 0.6 * Gait.ease((i + 0.5) / NECK - 0.3)));
             out.piece("neck", a, d, up, K * (1.08 - 0.035 * i), BIG * l / VERTEBRA * 1.08, glow);
         }
         Vec3 w = f.headWay, u = f.headUp, h = f.head();
@@ -355,15 +364,10 @@ public final class TurtleBody {
         Vec3 jw = w.scale(Math.cos(open)).subtract(u.scale(Math.sin(open))), ju = u.scale(Math.cos(open)).add(w.scale(Math.sin(open)));
         Vec3 hinge = h.add(u.scale(-0.62 * SIZE)).add(w.scale(-0.7 * SIZE));
         out.piece("jaw", hinge, jw, ju, K, K, glow);
-        if (f.lure > 0.05) for (int i = 0; i < 3; i++) {           // it wriggles
-            double a = Math.sin(age * 0.35 - i * 1.1) * 0.7;
-            Vec3 at = hinge.add(jw.scale((1.4 + i * 0.42) * SIZE)).add(ju.scale(0.42 * SIZE)), side = ju.cross(jw).normalize(), way = jw.scale(Math.cos(a)).add(side.scale(Math.sin(a))).add(ju.scale(0.25)).normalize();
-            out.piece("lure", at.add(side.scale(0.18 * Math.sin(age * 0.35 - i * 1.1))), way, ju, K * f.lure * 0.9, K * f.lure * 0.9, 1);
-        }
         for (int i = 0; i < 4; i++) {
-            Vec3 s = c.add(SHOULDER[i].scale(SIZE)), way = f.tip[i].subtract(f.elbow[i]).normalize(), o = SHOULDER[i].multiply(1, 0, 1).normalize();
-            Pieces.bone("flipper_arm", s, f.elbow[i], v(0, 1, 0), UPPER / BIG, K, glow, out);
-            out.piece(i % 2 == 0 ? "flipper_l" : "flipper_r", f.elbow[i], way, Pieces.square(way, v(0, 1, 0).add(o.scale(-0.2))), K, K, glow);
+            Vec3 s = c.add(SHOULDER[i].scale(SIZE)), way = f.tip[i].subtract(f.elbow[i]).normalize(), arm = f.elbow[i].subtract(s).normalize();
+            Pieces.bone("flipper_arm", s, f.elbow[i], back(i, arm), UPPER / BIG, K, glow, out);
+            out.piece(i % 2 == 0 ? "flipper_l" : "flipper_r", f.elbow[i], way, Pieces.square(way, back(i, way)), K, K, glow);
         }
         for (int i = 0; i < TAIL; i++) {
             Vec3 a = f.tail[i], d = f.tail[i + 1].subtract(a);
@@ -374,9 +378,18 @@ public final class TurtleBody {
         // the edge of the shell, once it has stopped pretending
         if (f.shown > 0.02) for (int i = 0; i < 18; i++) {
             double a = Math.PI * 2 * (i + 0.5) / 18, rise = Math.min(1, f.shown * 1.6 - 0.03 * (i % 6));
+            if (f.loose > 0.4 && i % 2 == 0) rise -= (f.loose - 0.4) * 1.8;                     // these are out on the deck
             if (rise <= 0) continue;
             Vec3 o = v(Math.sin(a), 0, Math.cos(a)), way = o.add(0, -0.42, 0).normalize();
             out.piece(i % 3 == 1 ? "scute_horn" : "scute", c.add(o.scale((RIM - 1.6) * SIZE)).add(0, (-1.5 - 2.4 * (1 - rise)) * SIZE, 0), way, Pieces.square(way, v(0, 1, 0)), K, K, glow);
         }
+        if (shed != null) for (int row = 0; row < 3; row++) {
+            Vec3 at = skims(shed.round, row, shed.t, shed.way);
+            if (at.y < -1) continue;
+            double a = shed.t * 0.55 + row * 2;
+            out.piece("scute", c.add(at).subtract(Math.sin(a) * 1.0, 0, Math.cos(a) * 1.0), v(Math.sin(a), 0, Math.cos(a)), v(0, 1, 0), 0.95, 0.95, glow);
+        }
     }
+
+    public record Shed(int round, double t, Vec3 way) { }
 }

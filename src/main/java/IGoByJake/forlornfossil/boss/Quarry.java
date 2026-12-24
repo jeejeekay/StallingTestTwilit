@@ -58,9 +58,9 @@ public abstract class Quarry extends LairBoss {
 
     // ------------------------------------------------------------------ choosing
 
-    /** Puts a move into the bag so many times; fewer if it was the last one. */
+    /** Puts a move into the bag so many times: fewer the less long ago it did it, so that it goes through all it can do. */
     protected final void may(BossMove<?> move, double times) {
-        if (move.id.equals(lastMove())) times /= 4;
+        times *= 3 * fresh(move.id);
         for (int i = 0; i < times; i++) bag.add(move);
     }
 
@@ -70,6 +70,12 @@ public abstract class Quarry extends LairBoss {
         BossMove<?> m = bag.isEmpty() ? null : bag.get(random.nextInt(bag.size()));
         bag.clear();
         return m;
+    }
+
+    /** Where whoever it is after will be in so many ticks, on the floor and inside the arena. */
+    public Vec3 ahead(double ticks) {
+        LivingEntity e = nearest();
+        return e == null ? prey() : inside(ahead(e, ticks), 0.5);
     }
 
     /** Where it thinks whoever it is after is. */
@@ -109,7 +115,7 @@ public abstract class Quarry extends LairBoss {
 
     /** The ground trembles: a ring runs out from here. */
     public final void quake(Vec3 at, double reach, float damage) {
-        IGoByJake.forlornfossil.entity.Field.ring(this, at, reach, (int) (reach * 2.2), glow, damage);
+        IGoByJake.forlornfossil.entity.Field.ripple(this, at, reach, (int) (reach * 2.2), glow, damage);
         burst(soil(), at, 50, 0.9, 0.3);
         say(SoundEvents.GENERIC_EXPLODE, 1.6F, 0.7F);
         shake(false);

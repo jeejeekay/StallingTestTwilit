@@ -51,7 +51,20 @@ final class MercuryDemo {
         }, s.d(0, 0, 9), s.d(0, 7, 20), s.d(0, 1, 9), 46, 4, 5);
         s.then("14_pincer_9", 14, p -> s.bait.moveTo(s.d(0, 0, -12)));
         s.act("16_volley", 0, "volley", beside, s.d(0, 0, 17), s.d(-8, 5, 15), s.d(0, 1.5, 10), 26, 9, 4);
-        s.act("17_turn", 2, "turn", apart, s.d(4, 0, 9), s.d(4, 5, 12), s.d(4, 1.5, 0), 24, 9, 4);
+        s.act("17_flip", 1, "dash", b -> {
+            apart.accept(b);
+            Vec3 at = s.d(12, 0, 6);
+            b.moveTo(at.x, at.y, at.z);
+        }, s.d(17, 0, 6), s.d(12, 4, 14), s.d(17, 1.5, 6), 21, 2, 12);
+        s.act("17_roll", 1, "roll", beside, s.d(3, 0, 16), s.d(-7, 4, 15), s.d(0, 1.5, 10), 12, 6, 6);
+        s.act("17_drop", 1, "drop", beside, s.d(3, 0, 14), s.d(-9, 5, 18), s.d(1, 4, 11), 12, 16, 7);
+        s.act("17_arc", 1, "arc", b -> {
+            if (b.other() == null) return;
+            b.other().endMove();
+            Vec3 at = s.d(-14, 0, 3), me = s.d(14, 0, -3);
+            b.moveTo(me.x, me.y, me.z);
+            b.other().moveTo(at.x, at.y, at.z);
+        }, s.d(0, 0, 9), s.d(0, 12, 21), s.d(0, 0, 2), 70, 14, 4);
         s.act("18_whirl", 2, "whirl", b -> {
             if (b.other() == null) return;
             b.other().endMove();

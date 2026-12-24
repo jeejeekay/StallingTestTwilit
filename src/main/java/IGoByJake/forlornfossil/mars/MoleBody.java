@@ -67,6 +67,8 @@ public final class MoleBody {
         public Vec3 at = Vec3.ZERO, base, waist, chest, head, baseUp, waistUp, chestUp, baseWay, waistWay, chestWay, headWay, headUp;
         public final Vec3[] shoulder = new Vec3[2], elbow = new Vec3[2], hand = new Vec3[2], point = new Vec3[2], back = new Vec3[2];
         public double jaw, sniff, heap, rise, going;
+        /** How far the arms of the star have waved. It only ever goes on: faster or slower, but never back or by a leap. */
+        public double wave;
 
         public void between(Frame a, Frame b, double t) {
             at = a.at.lerp(b.at, t);
@@ -94,6 +96,7 @@ public final class MoleBody {
             heap = Mth.lerp(t, a.heap, b.heap);
             rise = Mth.lerp(t, a.rise, b.rise);
             going = Mth.lerp(t, a.going, b.going);
+            wave = Mth.lerp(t, a.wave, b.wave);
         }
 
         /** Where the star of its nose is. */
@@ -175,6 +178,7 @@ public final class MoleBody {
         f.jaw = jaw;
         f.sniff = sniff;
         f.heap = heap;
+        f.wave = now.wave + 0.07 + 0.09 * sniff;
         f.going = Mth.lerp(0.3, now.going, speed);
         double lift = (rise - 1) * TALL;
         f.base = f.at.add(0, lift - SINK, 0).subtract(going.scale(1.5));
@@ -270,7 +274,7 @@ public final class MoleBody {
 
     // ------------------------------------------------------------------ drawing
 
-    private static final int CLODS = 9, ARMS = 8;
+    private static final int ARMS = 8;
 
     /** The eye in the star is out this far: 0 = the arms are closed over it. */
     public static double open(Frame f) {
@@ -292,10 +296,10 @@ public final class MoleBody {
         out.piece("nose", nose, f.headWay, f.headUp, SIZE, SIZE, glow);
         if (open > 0.02) out.piece("eye", nose.add(f.headWay.scale((0.02 + 0.16 * open) * SIZE)), f.headWay, Pieces.square(f.headWay, f.headUp), SIZE * (0.5 + 0.7 * open) * (0.9 + 0.1 * blink), SIZE, open * blink * (0.85 + 0.15 * Math.sin(age * 0.4)));
         for (int i = 0; i < ARMS; i++) {
-            double a = Math.PI * 2 * (i + 0.5) / ARMS, w = age * (0.09 + 0.16 * wide) + i * 2.3, sag = 1 - wide;
+            double a = Math.PI * 2 * (i + 0.5) / ARMS, w = f.wave + i * 2.3, sag = 1 - wide;
             Vec3 ray = l.scale(Math.cos(a)).add(f.headUp.scale(Math.sin(a))), round = l.scale(-Math.sin(a)).add(f.headUp.scale(Math.cos(a)));
-            Vec3 one = f.headWay.scale(0.42 - 0.12 * wide).add(ray.scale(0.5 + 0.5 * wide)).add(0, -0.85 * sag, 0).add(round.scale(0.22 * Math.sin(w))).normalize();
-            Vec3 two = one.scale(0.55).add(f.headWay.scale(0.25 + 0.6 * wide * Math.sin(w * 0.7 + 1))).add(0, -0.9 * sag, 0).add(round.scale(0.55 * Math.sin(w - 1.1))).normalize();
+            Vec3 one = f.headWay.scale(0.42 - 0.12 * wide).add(ray.scale(0.5 + 0.5 * wide)).add(0, -0.85 * sag, 0).add(round.scale(0.16 * Math.sin(w))).normalize();
+            Vec3 two = one.scale(0.55).add(f.headWay.scale(0.25 + 0.35 * wide * Math.sin(w + 1))).add(0, -0.9 * sag, 0).add(round.scale(0.34 * Math.sin(w - 1.1))).normalize();
             Vec3 at = nose.add(ray.scale(0.27 * SIZE)), joint = at.add(one.scale(0.66 * SIZE));
             out.piece("feeler", at, one, Pieces.square(one, f.headWay), SIZE, SIZE, glow);
             out.piece("feeler_tip", joint, two, Pieces.square(two, f.headWay), SIZE, SIZE * (0.8 + 0.25 * wide), glow);
@@ -306,18 +310,9 @@ public final class MoleBody {
             Pieces.bone("fore", f.elbow[i], f.hand[i], bend, FORE, SIZE, glow, out);
             out.piece("hand", f.hand[i], f.point[i], f.back[i], SIZE * 1.12, SIZE * 1.12, glow);
         }
-        // the earth it has pushed up round itself; when it is all under, that is all there is to see of it
-        double under = Mth.clamp(1.15 - f.rise, 0, 1), far = (1.95 - 0.8 * under) * SIZE;
-        Vec3 way = f.baseWay, left = UP.cross(way);
-        for (int i = 0; i < CLODS && f.heap > 0.02; i++) {
-            boolean inner = i % 3 == 2;
-            double a = i * Math.PI * 2 / CLODS + 0.3 * Math.sin(i * 2.4), r = far * (inner ? 0.45 : 0.98 + 0.12 * Math.sin(i * 5.1)), stir = Math.min(1, f.going * 4);
-            double high = (inner ? 0.05 + 0.5 * under : -0.2 + 0.1 * Math.sin(i * 3.3) + 0.12 * under) + stir * 0.16 * Math.sin(age * 0.9 + i * 2.2);
-            Vec3 at = f.at.add(way.scale(Math.cos(a) * r * (1 + 0.25 * stir))).add(left.scale(Math.sin(a) * r)).add(0, (high * f.heap - 0.5 * (1 - f.heap)) * SIZE, 0);
-            double y = i * 1.7 + (stir > 0.05 ? age * 0.12 * (i % 2 == 0 ? 1 : -1) * stir : 0);
-            Vec3 w = way.scale(Math.cos(y)).add(left.scale(Math.sin(y))).add(0, 0.25 * Math.sin(i * 1.3), 0).normalize();
-            out.piece("clod", at, w, Pieces.square(w, UP), SIZE, SIZE, 0);
-        }
+        // the ground it has pushed up round itself: the very blocks it stands in, leaning away from it; when it is all under, one mound with nothing to see in it
+        double under = Mth.clamp(1.2 - f.rise, 0, 1), ring = 1.95 * SIZE, lift = Mth.clamp(f.heap, 0, 1.6);
+        Pieces.lifts(f.at, 0, ring + 1.6, d -> lift * (0.42 * (1 - under) * Math.exp(-Math.pow((d - ring) / 0.62, 2)) + 0.72 * under * Math.exp(-d * d / 3.4)), out);
     }
 
     // ------------------------------------------------------------------ poses
@@ -451,12 +446,42 @@ public final class MoleBody {
                 c.jaw = stage == 0 ? 0 : k;
                 if (stage < 2 || p < 0.5) c.both(v(stage == 0 ? 0.45 : 0.45 + 0.9 * q, 4.3, 0.5), v(stage == 0 ? -0.15 : 0.35 * q, 1, 0.1), v(0.5, 0, -1));
             }
-            case "hush" -> {                                       // a bell, but not a bad one: it flinches from it
-                double q = Math.sin(Math.PI * Mth.clamp((stage + p) / 3, 0, 1));
-                c.lean = -12 * q;
-                c.tilt = 16 * q * side;
-                c.turn = 20 * q * side;
-                c.nod = -10 * q;
+            case "cuff" -> {                                       // both hands together, and apart: whatever was in front is a long way off
+                double q = stage == 0 ? 0 : stage == 1 ? Gait.ease(t / 3) : 1;
+                c.snap = 2.4;
+                c.lean = stage == 0 ? -6 * in : 14 * k;
+                c.jaw = 0.6 * k;
+                if (stage < 2 || p < 0.5) c.both(v(Mth.lerp(q, 0.25, 3.0), Mth.lerp(q, 1.9, 1.7), Mth.lerp(q, 1.9, 1.0)), v(Mth.lerp(q, 0, 0.75), 0.05, Mth.lerp(q, 0.8, 0.6)), v(1, 0.2, 0.2));
+            }
+            case "clap" -> {                                       // up as high as it goes, arms wide, and the hands come together over your head
+                double q = stage == 0 ? 0 : stage == 1 ? Gait.ease(t / 4) : 1;
+                c.snap = stage == 1 ? 2.4 : 1.4;
+                c.rise = 1 + 0.42 * k;
+                c.lean = -8 * k + 20 * q * k;
+                c.nod = 34 * k;
+                c.jaw = k;
+                if (stage < 2 || p < 0.4) c.both(v(Mth.lerp(q, 3.0, 0.2), Mth.lerp(q, 3.6, 4.4), Mth.lerp(q, 0.8, 2.3)), v(Mth.lerp(q, 0.35, -0.05), 0.9, Mth.lerp(q, 0.1, 0.5)), v(1, 0, 0));
+            }
+            case "gaze" -> {                                       // leans out over you, hands flat on the ground, everything it has pointed at you
+                c.rise = 1 + 0.1 * k;
+                c.lean = 22 * k;
+                c.nod = -8 * k;
+                c.sniff = 1;
+                c.jaw = 0.9 * k;
+                c.turn = 0;
+                c.snap = 1.4;
+                c.both(v(2.6, 0.55, 1.6), v(0.3, -0.8, 0.5), v(0.2, 0.6, 0.9));
+            }
+            case "maelstrom", "trail" -> {                         // drawn up tall, one hand drawing a circle in the air and the other following it round
+                double w = t * 0.16 * (stage == 1 ? 1 : 0.5);
+                boolean storm = move.equals("maelstrom");
+                c.rise = 1 + 0.34 * k;
+                c.lean = (storm ? -10 : 8) * k;
+                c.nod = (storm ? 26 : 4) * k;
+                c.sniff = 1;
+                c.jaw = k * (0.6 + 0.3 * Math.sin(age * 0.4));
+                c.sway = storm ? 10 * Math.sin(w) * k : 0;
+                for (int i = 0; i < 2; i++) c.hold(i, storm ? v(1.9 + 0.5 * Math.cos(w + i * Math.PI), 3.5 + 0.5 * Math.sin(w + i * Math.PI), 1.0 + 0.7 * Math.sin(w + i * Math.PI)) : v(1.5, 2.2 + 0.5 * Math.sin(w * 2 + i * 1.6), 2.2), storm ? v(0.3, 0.9, 0.2) : v(-0.1, -0.35, 0.9), v(0.3, 0.6, -0.4));
             }
             case "stunned" -> {                                    // over on its hands, its head going round
                 double s = stage == 0 ? in : stage == 1 ? 1 : out;

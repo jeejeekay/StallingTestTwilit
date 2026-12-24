@@ -16,7 +16,7 @@ import java.util.List;
 /** Everything the Rat King does, and how he picks. Who still rides on him decides what he can do. */
 final class RatMoves {
     private final RatKing boss;
-    final Move wake, leap, rake, charge, lodged, furrow, snapside, shriek, scatter, gnaw, scream, lash, crosscut, stagger, shed, sniff, eat, death;
+    final Move wake, leap, rake, charge, furrow, snapside, shriek, scatter, gnaw, scream, lash, crosscut, cuff, hurl, pulse, bloom, shed, sniff, eat, death;
     private int scattered = -1000;
 
     RatMoves(RatKing boss) {
@@ -25,7 +25,6 @@ final class RatMoves {
         leap = new Leap();
         rake = new Rake();
         charge = new Charge();
-        lodged = new Lodged();
         furrow = new Furrow();
         snapside = new SnapSide();
         shriek = new Shriek();
@@ -36,13 +35,16 @@ final class RatMoves {
         sniff = new Sniff();
         eat = new Eat();
         crosscut = new Crosscut();
-        stagger = new Stagger();
+        cuff = new Cuff();
+        hurl = new Hurl();
+        pulse = new Pulse();
+        bloom = new Bloom();
         shed = new Shed();
         death = new Death();
     }
 
     List<BossMove<?>> all() {
-        return List.of(wake, leap, rake, charge, lodged, furrow, snapside, shriek, scatter, gnaw, scream, lash, crosscut, stagger, shed, sniff, eat, death);
+        return List.of(wake, leap, rake, charge, furrow, snapside, shriek, scatter, gnaw, scream, lash, crosscut, cuff, hurl, pulse, bloom, shed, sniff, eat, death);
     }
 
     @Nullable
@@ -64,12 +66,15 @@ final class RatMoves {
         add(can, scatter, phase >= 1 && boss.worn() >= 4 && boss.tickCount - scattered > 600 ? 9 : 0);
         add(can, gnaw, phase >= 1 && boss.echoes() > 0 && boss.worn() <= 6 ? 7 : 0);
         add(can, scream, phase >= 1 && far > 4 ? phase == 2 ? 6 : 3 : 0);
+        add(can, hurl, boss.worn() >= 4 && far > 4 ? 5 : 0);
+        add(can, pulse, far > 3 ? 4 + phase : 0);
+        add(can, bloom, far < 11 ? 4 : 2);
         add(can, lash, Math.abs(gap) > 95 && far < 7 ? 8 : 0);
         return can.isEmpty() ? null : can.get(boss.getRandom().nextInt(can.size()));
     }
 
     private void add(List<BossMove<?>> to, BossMove<?> move, int times) {
-        if (move.id.equals(boss.lastMove())) times /= 3;
+        times *= 2.5 * boss.fresh(move.id);
         for (int i = 0; i < times; i++) to.add(move);
     }
 
@@ -85,7 +90,7 @@ final class RatMoves {
 
         @Override
         public int rest() {
-            return 30 - 7 * boss.phaseIndex();
+            return 16 - 5 * boss.phaseIndex();
         }
 
         Vec3 prey() {
@@ -108,19 +113,20 @@ final class RatMoves {
                 Vec3 d = e.position().subtract(from).multiply(1, 0, 1);
                 double far = d.length();
                 if (far > reach || Math.abs(e.getY() - boss.getY()) > 3 || far > 1 && d.scale(1 / far).dot(boss.forward()) < cone) continue;
-                if (e.isBlocking() && e.getViewVector(1).multiply(1, 0, 1).normalize().dot(d.scale(-1 / Math.max(0.1, far))) > 0.3) return true;
+                if (RatKing.guards(e, from)) return true;
                 boss.strike(e, damage, d.scale(push / Math.max(0.5, far)).add(0, 0.35, 0));
             }
             return false;
         }
 
-        /** Teeth on shield: it rings through his whole skull, and the rats nearest lose their hold. */
+        /** Teeth on shield: he is thrown back off it, and the rats nearest lose their hold. He does not stop for it. */
         void clash() {
             boss.say(SoundEvents.ANVIL_LAND, 2.5F, 0.6F);
             boss.say(SoundEvents.SHIELD_BLOCK, 2F, 0.5F);
             boss.burst(ParticleTypes.CRIT, boss.gait.now.head.add(boss.gait.now.headWay), 40, 0.5, 0.5);
             boss.loosenNear(boss.gait.now.head, 2, 0.5);
-            boss.startMove(stagger);
+            boss.endMove();
+            boss.dash(boss.forward().scale(-0.9));
         }
 
         @Override
@@ -271,9 +277,12 @@ final class RatMoves {
             boss.run(to, 0.68, 3);
             BlockPos hoard = boss.hoardAhead(2.1);
             if (hoard != null && boss.pace() > 0.25) {
-                boss.smash(hoard);
-                boss.startMove(lodged);
-                return;
+                boss.smash(hoard);                               // straight through it, and what was in it flies on ahead
+                boss.loosenNear(boss.gait.now.chest, 1, 0.6);
+                for (int i = -2; i <= 2; i++) {
+                    Vec3 way = boss.forward().yRot(i * 0.32F);
+                    for (int k = 0; k < 4; k++) GroundSpike.raise(boss, GroundSpike.SCULK, boss.gait.now.head.add(way.scale(2.5 + k * 1.5)), way, 6 + k * 2, 1.1F);
+                }
             }
             AABB front = AABB.ofSize(boss.gait.now.head.add(boss.forward().scale(0.3)).add(0, -0.4, 0), 2, 2.4, 2);
             for (LivingEntity e : boss.challengers()) if (front.intersects(e.getBoundingBox())) boss.strike(e, 10, boss.forward().scale(1.1).add(0, 0.5, 0));
@@ -284,32 +293,6 @@ final class RatMoves {
         @Override
         public void recover(int t) {
             boss.run(boss.position().add(boss.forward().scale(4)), 0.12, 3);
-        }
-    }
-
-    /** Teeth deep in his own rubbish. Everyone on his back hangs loose. */
-    private final class Lodged extends Move {
-        Lodged() {
-            super("lodged", 4, RatKing.STUN, 12);
-        }
-
-        @Override
-        public void start() {
-            super.start();
-            boss.loosenNear(boss.gait.now.chest, 2, 0.6);
-            boss.say(SoundEvents.ANVIL_LAND, 3F, 0.5F);
-        }
-
-        @Override
-        public void active(int t) {
-            if (boss.comesRound()) boss.nextStage();
-            if (t % 12 == 0) boss.say(SoundEvents.RABBIT_ATTACK, 1.5F, 0.45F);
-            if (t % 7 == 0) boss.burst(ParticleTypes.CRIT, boss.gait.now.head.add(boss.gait.now.headWay), 6, 0.4, 0.2);
-        }
-
-        @Override
-        public void recover(int t) {
-            boss.dash(boss.forward().scale(-0.14));
         }
     }
 
@@ -426,7 +409,7 @@ final class RatMoves {
         }
     }
 
-    /** Goes to an echoing hoard and eats what is in it, to grow his hide again. Hurt him enough, or still the echo. */
+    /** Goes to an echoing hoard and eats what is in it, to grow his hide again. Hurt him enough, or still the echo, and he loses his meal. */
     private final class Gnaw extends Move {
         private BlockPos at;
 
@@ -443,7 +426,8 @@ final class RatMoves {
         private boolean spoiled() {
             if (at != null && boss.nearestEcho() != null && boss.level().getBlockState(at).getOptionalValue(IGoByJake.forlornfossil.block.HoardBlock.ECHO).orElse(false) && boss.pain < 20) return false;
             boss.say(SoundEvents.RABBIT_ATTACK, 2.5F, 0.5F);
-            boss.startMove(stagger);
+            boss.endMove();
+            boss.dash(boss.forward().scale(-0.6));
             return true;
         }
 
@@ -631,10 +615,18 @@ final class RatMoves {
         }
     }
 
-    /** Four dashes straight across, each started as the last one's slide runs out. After them he has to breathe. */
+    /** Four dashes straight across, each started as the last one's slide runs out. Then every one of them sounds again, along the line he took. */
     private final class Crosscut extends Move {
         Crosscut() {
-            super("crosscut", 14, RatPoses.DASH * 4, 34);
+            super("crosscut", 14, RatPoses.DASH * 4, 46);
+        }
+
+        private final List<Vec3[]> lines = new ArrayList<>();
+
+        @Override
+        public void start() {
+            super.start();
+            lines.clear();
         }
 
         @Override
@@ -645,7 +637,9 @@ final class RatMoves {
         @Override
         public void active(int t) {
             int k = t % RatPoses.DASH;
-            if (k < 4) boss.turnTo(prey(), 18);
+            if (k < 4) boss.turnTo(t / RatPoses.DASH % 2 == 0 ? prey() : boss.preyAhead(12), 18);
+            if (k == 6) lines.add(new Vec3[]{boss.position(), boss.position()});
+            if (k > 6 && !lines.isEmpty()) lines.get(lines.size() - 1)[1] = boss.position().add(boss.forward().scale(1.6));
             if (k == 4) lane(boss.position().add(boss.forward().scale(2)), boss.forward(), 7, 2.2, 4, 1);
             if (k == 7) {
                 boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2.5F, 0.5F);
@@ -656,7 +650,7 @@ final class RatMoves {
                 AABB front = AABB.ofSize(boss.gait.now.head.add(0, -0.5, 0), 2.4, 2.4, 2.4);
                 for (LivingEntity e : boss.challengers()) {
                     if (!front.intersects(e.getBoundingBox())) continue;
-                    if (e.isBlocking()) {
+                    if (RatKing.guards(e, boss.gait.now.head)) {
                         clash();
                         return;
                     }
@@ -673,18 +667,156 @@ final class RatMoves {
         @Override
         public void recover(int t) {
             if (t == 2) boss.say(SoundEvents.WARDEN_TENDRIL_CLICKS, 3F, 0.5F);
+            for (int i = 0; i < lines.size(); i++) {
+                Vec3 a = lines.get(i)[0], d = lines.get(i)[1].subtract(a).multiply(1, 0, 1);
+                double far = d.length();
+                if (far < 1) continue;
+                d = d.scale(1 / far);
+                if (t == i * 7) lane(a, d, far, 2.4, 16, 100);
+                if (t != i * 7 + 16) continue;
+                boss.say(SoundEvents.WARDEN_SONIC_BOOM, 2.5F, 1.2F + i * 0.1F);
+                for (double at = 0.6; at < far; at += 1.4) boss.burst(ParticleTypes.SONIC_BOOM, a.add(d.scale(at)).add(0, 1, 0), 1, 0, 0);
+                for (LivingEntity e : boss.challengers()) {
+                    Vec3 to = e.position().subtract(a);
+                    double along = to.x * d.x + to.z * d.z;
+                    if (along < -0.6 || along > far + 0.6 || Math.abs(to.y) > 3 || to.multiply(1, 0, 1).subtract(d.scale(along)).length() > 1.4) continue;
+                    boss.strike(e, 7, d.scale(1.1).add(0, 0.45, 0));
+                }
+            }
         }
     }
 
-    private final class Stagger extends Move {
-        Stagger() {
-            super("stagger", 5, RatKing.STUN - 40, 10);
+    /** One swipe of his whole front, quick, round everyone who has got too close. It hurts nobody and sends them all flying. */
+    private final class Cuff extends Move {
+        Cuff() {
+            super("cuff", 6, 6, 8);
+        }
+
+        @Override
+        public void start() {
+            super.start();
+            boss.side(boss.gap(prey()) > 0 ? 1 : -1);
+            boss.say(SoundEvents.WARDEN_ATTACK_IMPACT, 2F, 1.3F);
+        }
+
+        @Override
+        public void windup(int t) {
+            boss.turnTo(prey(), 14);
         }
 
         @Override
         public void active(int t) {
-            if (boss.comesRound()) boss.nextStage();
-            if (t % 14 == 0) boss.say(SoundEvents.RABBIT_ATTACK, 1.5F, 0.5F);
+            if (t != 1) return;
+            boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2.5F, 0.5F);
+            boss.burst(ParticleTypes.SWEEP_ATTACK, boss.gait.now.head.add(boss.forward().scale(1.2)), 5, 1.4, 0);
+            boss.echo(boss.gait.now.chest.add(0, -0.4, 0), 22, 0.9, 0.05);
+            for (LivingEntity e : boss.challengers()) {
+                Vec3 d = e.position().subtract(boss.position()).multiply(1, 0, 1);
+                if (d.length() < 6.5 && Math.abs(e.getY() - boss.getY()) < 4) boss.shove(e, (d.length() < 0.1 ? boss.forward() : d.normalize()).scale(1.5).add(0, 0.42, 0));
+            }
+        }
+
+        @Override
+        public int rest() {
+            return 3;
+        }
+    }
+
+    /** Shakes himself like a wet dog, and the rats on him let go one after another, each thrown at somebody: some where they are, some where they are going. */
+    private final class Hurl extends Move {
+        Hurl() {
+            super("hurl", 16, 36, 10);
+        }
+
+        @Override
+        public void windup(int t) {
+            boss.turnTo(prey(), 9);
+            boss.lookAt = prey();
+            if (t % 5 == 1) boss.say(SoundEvents.RABBIT_ATTACK, 2F, 0.6F + t * 0.02F);
+        }
+
+        @Override
+        public void active(int t) {
+            boss.turnTo(prey(), 5);
+            if (t % 6 != 0) return;
+            Vec3 at = t / 6 % 2 == 0 ? prey() : boss.preyAhead(20);
+            warn(at, 1.3, 16);
+            boss.fling(at);
+            boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2F, 0.8F);
+        }
+    }
+
+    /** Listens, and stamps: the sound comes up out of the ground where you are, and where you will be, over and over. It throws you high. */
+    private final class Pulse extends Move {
+        private final List<Vec3> at = new ArrayList<>();
+
+        Pulse() {
+            super("pulse", 14, 74, 8);
+        }
+
+        @Override
+        public void start() {
+            super.start();
+            at.clear();
+        }
+
+        @Override
+        public void active(int t) {
+            boss.turnTo(prey(), 6);
+            boss.lookAt = prey();
+            int every = 11 - boss.phaseIndex();
+            if (t % every == 0 && t < 58) {
+                Vec3 to = boss.inside(t / every % 3 == 0 ? prey() : boss.preyAhead(t / every % 3 == 1 ? 14 : 22), 0.5);
+                at.add(to);
+                warn(to, 1.8, 16);
+                boss.say(SoundEvents.WARDEN_HEARTBEAT, 4F, 1.2F);
+                boss.echo(boss.gait.now.chest.add(0, -0.6, 0), 8, 0.6, 0.05);
+            }
+            if (t < 16 || (t - 16) % every != 0 || (t - 16) / every >= at.size()) return;
+            Vec3 now = at.get((t - 16) / every);
+            for (int i = 0; i < 4; i++) boss.burst(ParticleTypes.SONIC_BOOM, now.add(0, 0.4 + i * 1.3, 0), 1, 0, 0);
+            boss.echo(now.add(0, 0.2, 0), 12, 0.3, 3);
+            boss.level().playSound(null, now.x, now.y, now.z, SoundEvents.WARDEN_SONIC_BOOM, boss.getSoundSource(), 1.6F, 1.5F);
+            for (LivingEntity e : boss.challengers()) {
+                Vec3 d = e.position().subtract(now);
+                if (d.horizontalDistance() < 1.9 && d.y > -1.5 && d.y < 5.5) boss.strike(e, 7, d.multiply(0.15, 0, 0.15).add(0, 0.85, 0));
+            }
+        }
+    }
+
+    /** Rears up and comes down with both paws. Sculk breaks out in rings, further and further, each with one way through; the way through is not in the same place twice. */
+    private final class Bloom extends Move {
+        Bloom() {
+            super("bloom", 22, 16, 14);
+        }
+
+        @Override
+        public void windup(int t) {
+            boss.turnTo(prey(), 6);
+            if (t == 3) boss.say(SoundEvents.WARDEN_ROAR, 1.6F, 1.5F);
+        }
+
+        @Override
+        public void active(int t) {
+            if (t != 2) return;
+            boss.shake(true);
+            boss.say(SoundEvents.WARDEN_ATTACK_IMPACT, 4F, 0.5F);
+            boss.say(SoundEvents.SCULK_CATALYST_BLOOM, 4F, 0.5F);
+            Vec3 m = boss.gait.now.chest;
+            boss.burst(boss.soil(), new Vec3(m.x, boss.getY(), m.z), 60, 1.2, 0.3);
+            Vec3 d = boss.preyAhead(20).subtract(m);
+            double way = Math.atan2(d.z, d.x) + 0.7;
+            for (int ring = 0; ring < 5 + boss.phaseIndex(); ring++) {
+                double radius = 3 + ring * 2.6, gap = 1.7 / radius + 0.12;
+                way += ring % 2 == 0 ? 1.1 : -0.8;
+                int n = (int) (radius * 3.4);
+                for (int i = 0; i < n; i++) {
+                    double a = i * Math.PI * 2 / n;
+                    if (Math.abs(net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(a - way))) < Math.toDegrees(gap)) continue;
+                    Vec3 at = m.add(Math.cos(a) * radius, 0, Math.sin(a) * radius);
+                    if (at.subtract(boss.middle()).horizontalDistance() < RatKing.ARENA) GroundSpike.raise(boss, GroundSpike.SCULK, at, new Vec3(Math.cos(a), 0, Math.sin(a)), 14 + ring * 8, 0.95F);
+                }
+            }
         }
     }
 

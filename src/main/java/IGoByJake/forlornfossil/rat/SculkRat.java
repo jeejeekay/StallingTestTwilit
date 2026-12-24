@@ -81,6 +81,14 @@ public class SculkRat extends Monster {
         if (state() == CIRCLING) state(DARTING);
     }
 
+    /** Thrown at someone: bites the first it touches on the way, and is on its feet at once. */
+    void thrown() {
+        state(DAZED);
+        flying = 30;
+    }
+
+    private int flying;
+
     void comeBack() {
         if (state() != DAZED) state(RETURNING);
     }
@@ -94,6 +102,18 @@ public class SculkRat extends Monster {
     protected void customServerAiStep() {
         since++;
         off++;
+        if (flying > 0 && boss != null) {
+            flying--;
+            for (LivingEntity e : boss.challengers()) if (e.getBoundingBox().inflate(0.4).intersects(getBoundingBox())) {
+                boss.strike(e, 5, getDeltaMovement().multiply(0.6, 0, 0.6).add(0, 0.25, 0));
+                flying = 0;
+                break;
+            }
+            if (flying < 26 && onGround()) {
+                flying = 0;
+                state(DARTING);
+            }
+        }
         if (boss == null && seat >= 0 && tickCount % 20 == 1) {               // after a reload: finds its beast again
             List<RatKing> all = level().getEntitiesOfClass(RatKing.class, getBoundingBox().inflate(64));
             if (!all.isEmpty()) boss = all.get(0);

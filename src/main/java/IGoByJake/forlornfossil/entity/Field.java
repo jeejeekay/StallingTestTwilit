@@ -31,7 +31,7 @@ import java.util.function.Consumer;
  * everybody (client/Warning), on whatever surface it lies; all the rest are particles.
  */
 public class Field extends Entity {
-    public static final int RING = 0, MARK = 1, POOL = 2, COLUMN = 3, HEAP = 4;
+    public static final int RING = 0, MARK = 1, POOL = 2, COLUMN = 3, HEAP = 4, RIPPLE = 5;
     /** What a ring, a pool or a column is made of besides its light: the ground it runs over, spray, flames. */
     public static final int GROUND = 0, SPRAY = 1, FIRE = 2, LIGHT = 3;
     private static final EntityDataAccessor<Integer> STUFF = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
@@ -76,6 +76,13 @@ public class Field extends Entity {
     /** Runs out to this radius in so many ticks. Whoever is off the ground when it passes is spared. */
     public static Field ring(LivingEntity owner, Vec3 at, double radius, int ticks, int colour, float damage) {
         Field f = make(owner, RING, at, radius, 1.1, ticks, colour);
+        f.damage = damage;
+        return f;
+    }
+
+    /** The same, and the ground itself is the wave: every block of it is lifted as it passes. */
+    public static Field ripple(LivingEntity owner, Vec3 at, double radius, int ticks, int colour, float damage) {
+        Field f = make(owner, RIPPLE, at, radius, 1.1, ticks, colour);
         f.damage = damage;
         return f;
     }
@@ -196,7 +203,8 @@ public class Field extends Entity {
         float r = reach(), h = height();
         boolean last = tickCount >= entityData.get(LIFE);
         int kind = kind();
-        double now = kind == RING ? r * done(0) : r;
+        boolean ring = kind == RING || kind == RIPPLE;
+        double now = ring ? r * done(0) : r;
         if (kind == MARK && side() != Direction.UP) {              // on a wall or overhead: whoever is up against it
             Vec3 n = Vec3.atLowerCornerOf(side().getNormal());
             if (last && (damage > 0 || touch != null)) for (LivingEntity e : Harm.foes(owner, level(), AABB.ofSize(position(), r * 2 + 1, r * 2 + 1, r * 2 + 1))) if (e.getBoundingBox().getCenter().distanceTo(position()) < r + 0.8) on(e, n.scale(0.5).add(0, 0.2, 0));
@@ -204,7 +212,7 @@ public class Field extends Entity {
             Vec3 d = e.position().subtract(position()).multiply(1, 0, 1);
             double far = d.length();
             Vec3 away = far < 0.01 ? Vec3.ZERO : d.scale(1 / far);
-            if (kind == RING) {
+            if (ring) {
                 if (Math.abs(far - now) < 0.75 + r / entityData.get(LIFE) && e.getY() < getY() + 0.6 && e.onGround() && hit.add(e)) on(e, away.scale(0.6).add(0, 0.4, 0));
             } else if (far < now + e.getBbWidth() / 2 && (kind == MARK || tickCount % every == 0)) on(e, kind == MARK ? away.scale(0.5).add(0, 0.5, 0) : away.scale(0.1));
         }
@@ -231,14 +239,14 @@ public class Field extends Entity {
         float r = reach(), h = height();
         double y = getY() + 0.12;
         if (kind == HEAP) {
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 2; i++) {
                 double a = random.nextDouble() * Math.PI * 2, x = getX() + Math.cos(a) * r, z = getZ() + Math.sin(a) * r;
                 ParticleOptions dirt = ground(x, z);
                 if (dirt != null) puff(dirt, x, y + 0.3, z, Math.cos(a) * 0.12, 0.25, Math.sin(a) * 0.12);
             }
-        } else if (kind == RING) {
+        } else if (kind == RING || kind == RIPPLE) {
             double now = r * done(0);
-            int n = (int) Math.max(8, Math.PI * 2 * now * 1.5);
+            int n = (int) Math.max(8, Math.PI * 2 * now * (kind == RIPPLE ? 0.7 : 1.5));
             for (int i = 0; i < n; i++) {
                 double a = Math.PI * 2 * (i + random.nextDouble()) / n, x = getX() + Math.cos(a) * now, z = getZ() + Math.sin(a) * now, out = r / entityData.get(LIFE) * 0.5;
                 puff(new Mote(c, 1.7F, 7), x, y + random.nextDouble() * 0.25, z, Math.cos(a) * out, 0.05 + random.nextDouble() * 0.06, Math.sin(a) * out);
@@ -272,16 +280,16 @@ public class Field extends Entity {
         }
     }
 
-    /** A heap is lumps of earth that turn over one another. */
+    /** A heap and a ripple are the blocks of the floor, lifted. */
     public void draw(float partial, float age, IGoByJake.forlornfossil.body.Pieces.Sink out) {
-        if (kind() != HEAP) return;
-        double r = reach(), up = Math.min(1, Math.min(age / 5, (1 - done(partial)) * 8));
         Vec3 at = getPosition(partial);
-        for (int i = 0; i < 9; i++) {
-            boolean inner = i > 5;
-            double a = i * 2.4 + age * 0.09, far = r * (inner ? 0.35 : 0.85), high = (inner ? 0.28 : -0.12) + 0.14 * Math.sin(age * 0.8 + i * 2);
-            Vec3 w = new Vec3(Math.cos(a * 1.7), 0.25 * Math.sin(i), Math.sin(a * 1.7)).normalize();
-            out.piece("earth", at.add(Math.cos(a) * far, high * r * up - 0.6 * (1 - up), Math.sin(a) * far), w, IGoByJake.forlornfossil.body.Pieces.square(w, new Vec3(0, 1, 0)), r * 0.85, r * 0.85, 0);
+        double r = reach();
+        if (kind() == HEAP) {
+            double up = Math.min(1, Math.min(age / 5, (1 - done(partial)) * 8));
+            IGoByJake.forlornfossil.body.Pieces.lifts(at, 0, r * 1.7, d -> 0.85 * up * Math.exp(-d * d / (r * r * 0.9)), out);
+        } else if (kind() == RIPPLE) {
+            double now = r * done(partial), high = 0.75 * Math.min(1, 2.2 * (1 - done(partial)) + 0.25);
+            IGoByJake.forlornfossil.body.Pieces.lifts(at, Math.max(0, now - 1.5), now + 1.5, d -> high * Math.pow(Math.max(0, Math.cos((d - now) / 1.5 * Math.PI / 2)), 1.5), out);
         }
     }
 

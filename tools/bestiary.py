@@ -26,7 +26,6 @@ def things():
     # ---- small fry
     q = r.part('crablet'); q.box(-5, -7, -4, 10, 5, 8, 'chitin').box(-3, -9, -4, 2, 3, 2, 'dark').box(1, -9, -4, 2, 3, 2, 'dark').box(-8, -6, -8, 4, 4, 5, 'chitin').box(4, -6, -8, 4, 4, 5, 'chitin'); r.part('crablet_limb').box(-.5, -.5, -5, 1, 1, 6, 'chitin')
     for n in ('crablet', 'crablet_limb'): next(k for k in r.kids if k.name == n).old = True
-    r.part('mothling').box(-2, -2, -5, 4, 4, 10, 'chalk').box(-2, -2, -7, 4, 3, 2, 'moonlit'); r.part('mothling_limb').box(-4, -.5, -9, 9, 1, 9, 'dustwing')
     r.part('newt').box(-3, -5, -10, 6, 4, 18, 'slime').box(-1, -6, -6, 2, 1, 12, 'toxic').box(-1.5, -4, 8, 3, 3, 9, 'slime'); r.part('newt_limb').box(-1, -1, -5, 2, 2, 5, 'slime')
     return m
 
@@ -36,43 +35,58 @@ def wing(q, s, back, long, mat, style=None, y=0):
     q.box(0 if s > 0 else -back, y, -long, back, 1, long, mat, style)
 
 
-def selenmoth():
-    """A ball of down with two lamps for eyes, between four wings. 31 boxes."""
-    m = Model('selenmoth', (512, 256)); r = m.root
-    r.part('thorax').box(-10, -9, -13, 20, 18, 26, 'chalk')
-    r.part('ruff').box(-12, -11, -5, 24, 22, 7, 'chalk')
-    q = r.part('head'); q.box(-6, -5, -7, 12, 11, 12, 'chalk')
-    for s, n in SIDES: q.box(3 if s > 0 else -9, -4, -8, 6, 8, 7, 'moonlit')
-    for s, n in SIDES: r.part(f'antenna_{n}').box(-5, 0, -28, 11, 1, 26, 'dustwing', 'bands').box(-.5, -.5, -28, 1, 1, 29, 'chalk')
-    r.part('belly').box(-8, -8, -17, 16, 16, 18, 'chalk')
-    r.part('ring').box(-9, -9, -9, 18, 18, 9, 'dustwing'); r.part('ring_tip').box(-6, -6, -13, 12, 12, 13, 'chalk')
-    r.part('leg').box(-1.5, -1.5, -12, 3, 3, 13, 'dustwing'); r.part('tarsus').box(-1, -1, -7, 2, 2, 8, 'dustwing')
-    for s, n in SIDES:
-        q = r.part(f'fore_arm_{n}'); q.box(-2, -2, -26, 4, 4, 27, 'chalk'); wing(q, s, 36, 26, 'dustwing')
-        q = r.part(f'fore_mid_{n}'); q.box(-1.5, -1.5, -34, 3, 3, 35, 'chalk'); wing(q, s, 42, 34, 'dustwing', 'eyespot')
-        q = r.part(f'fore_tip_{n}'); q.box(-1, -1, -35, 2, 2, 36, 'chalk'); wing(q, s, 34, 16, 'dustwing'); q.box(0 if s > 0 else -20, 0, -32, 20, 1, 16, 'dustwing')
-        q = r.part(f'hind_{n}'); q.box(-20 if s < 0 else -12, 0, -44, 32, 1, 44, 'dustwing', 'eyespot').box(-8 if s < 0 else -2, 0, -62, 10, 1, 18, 'chalk')
-    return m
+HANDS = 'C'         # which of the mock-ups below it wears
+
+
+def mole_hand(q, kind):
+    """Its hand, built round the wrist: -z is where it digs, -y is the back of it, x to the outside."""
+    P, H = 'paw', 'spade'
+    if kind == 'A':                                              # a scoop: one broad curved blade with a worn, stepped edge, and a thumb hooked over the back of it
+        q.box(-9, -6, -9, 18, 11, 13, P).box(-7, -8, -6, 14, 3, 9, 'mole')
+        for i, (x, a) in enumerate(((-8.5, 20), (0, 0), (8.5, -20))): q.part(f'hn_p{i}', (x, -1, -8), (-6, 0, a)).box(-5.5, -2, -22, 11, 4, 23, H).part(f'hn_e{i}', (0, 0, -21), (14, 0, 0)).box(-5, -1.5, -8 - (i == 1)*3, 10, 3, 9 + (i == 1)*3, H)
+        q.part('hn_th', (-10, -3, -5), (24, 34, 0)).box(-2.5, -2.5, -13, 5, 5, 14, H)
+    elif kind == 'B':                                            # three great claws side by side like the blades of a digger, thick at the root, each ending in a point of its own
+        q.box(-11, -6, -9, 22, 12, 13, P).box(-9, -8.5, -6, 18, 4, 10, 'mole')
+        for i, (x, L, a) in enumerate(((-8, 15, 8), (0, 19, 0), (8, 15, -8))):
+            f = q.part(f'hn_f{i}', (x, 0, -8), (-10, a, 0)); f.box(-4, -4.5, -5, 8, 9, 7, P); g = f.part(f'hn_g{i}', (0, -1, -4), (6, 0, 0)); g.box(-3.5, -3.5, -L, 7, 7, L, H).part(f'hn_r{i}', (0, -3, -L*.5), (0, 0, 45)).box(-1.8, -1.8, -L*.45, 4, 4, int(L*.9), H)
+            g.part(f'hn_t{i}', (0, 0, -L), (16, 45, 0)).box(-2.5, -3, -2.5, 5, 6, 5, H); g.part(f'hn_u{i}', (0, 1, -L), (20, 0, 0)).box(-1.5, -2, -9, 3, 4, 10, H)
+    elif kind == 'C':                                            # what a mole really has: a huge bare palm turned out, wider than long, and five flat broad claws fanned right round it, edge to edge like one ragged shovel
+        q.box(-11, -5, -11, 22, 10, 15, P).part('hn_m', (0, .5, -6), (0, 45, 0)).box(-9, -4.5, -9, 18, 9, 18, P); q.box(-8, -7, -4, 16, 3, 8, 'mole').box(-7, 4.5, -10, 14, 2, 10, 'pawpad')
+        for i, a in enumerate((66, 33, 0, -33, -66)):
+            f = q.part(f'hn_f{i}', (-math.sin(math.radians(a))*10, 0, -6 - math.cos(math.radians(a))*7), (0, a, 0)); f.box(-4, -4, -5, 8, 8, 7, P); L = (11, 14, 16, 14, 11)[i]
+            g = f.part(f'hn_c{i}', (0, -1, -4), (10, 0, 0)); g.box(-4, -2.5, -L, 8, 5, L, H).part(f'hn_e{i}', (0, 0, -L), (10, 45, 0)).box(-2.8, -2, -2.8, 6, 4, 6, H)
+    elif kind == 'D':                                            # hooks: four long picks that curl down and in, for pulling the ground apart
+        q.box(-10, -6, -8, 20, 11, 12, P).box(-8, -8, -5, 16, 3, 9, 'mole')
+        for i, (x, a) in enumerate(((-8, 14), (-2.7, 5), (2.7, -5), (8, -14))):
+            L = 13 if i in (0, 3) else 16; f = q.part(f'hn_f{i}', (x, -1, -7), (-20, a, 0)); f.box(-2.5, -3.5, -9, 5, 7, 11, P); g = f.part(f'hn_g{i}', (0, -1, -8), (24, 0, 0)); g.box(-2.2, -3, -L, 4, 6, L, H); h = g.part(f'hn_h{i}', (0, 0, -L), (34, 0, 0)); h.box(-1.7, -2.5, -11, 3, 5, 12, H).part(f'hn_i{i}', (0, 0, -10), (24, 0, 0)).box(-1, -1.5, -7, 2, 3, 8, H)
 
 
 def dire_mole():
     """What the underzealots pray to. A black trunk standing out of the ground in three tiers like a robe, red at every hem; a
-    hood, and in the hood nothing but a mouth and a wreath of arms round one eye; and hands that are shovels. 20 boxes: all
-    the rest is painted on (modelkit.cult). Tiers stand on their end: -z is up, -y is its back."""
-    m = Model('dire_mole', (512, 256)); r = m.root; F = 'mole'
-    r.part('base').box(-27, -24, -30, 54, 48, 33, F, 'cult_eyes')
-    r.part('belly').box(-25, -22, -23, 50, 43, 27, F, 'cult_hem7_sign_eyes')
-    q = r.part('chest'); q.box(-22, -18, -16, 44, 34, 21, F, 'cult_hem8_eyes').part('ch_hump', (0, -8, -12), (-22, 0, 0)).box(-19, -9, -10, 38, 22, 20, F, 'cult_eyes')
-    q = r.part('head'); q.box(-15, -9, -10, 30, 17, 20, F).box(-19, -13, -6, 38, 22, 18, F, 'cult_hood')
-    for s, n in SIDES: q.box(s*3 - 2.5, 5, -11, 5, 7, 2, 'goldtooth')
-    r.part('jaw').box(-11, 0, -9, 22, 5, 13, F).box(-8, -2, -8.6, 16, 2, 2, 'goldtooth')
-    r.part('nose').box(-5, -5, -2, 10, 10, 5, 'tentacle')
+    hood, and in the hood nothing but a mouth and a wreath of arms round one eye; and hands to move mountains with. About as many
+    boxes as a warden has twice over: enough for round shoulders and a ruff, few enough that its outline does the work. What it
+    is painted with is modelkit.cult. Tiers stand on their end: -z is up, -y is its back."""
+    m = Model('dire_mole', (512, 512)); r = m.root; F = 'mole'
+    q = r.part('base'); q.box(-26, -23, -30, 52, 46, 33, F, 'cult_eyes').part('bs_t', (0, 0, 0), (0, 0, 45)).box(-22, -22, -29, 44, 44, 31, F)
+    q = r.part('belly'); q.box(-24, -21, -23, 48, 41, 27, F, 'cult_hem7_sign_eyes').part('by_t', (0, -8, 0), (0, 0, 45)).box(-20, -20, -22, 40, 40, 25, F, 'cult_hem7')
+    q = r.part('chest'); q.box(-21, -17, -16, 42, 32, 21, F, 'cult_hem8_eyes').part('ch_hump', (0, -8, -12), (-22, 0, 0)).box(-18, -9, -10, 36, 22, 20, F, 'cult_eyes')
+    for s, n in SIDES:
+        q.part(f'ch_s{n}', (s*19, -2, -11), (0, s*24, s*10)).box(-7, -11, -8, 14, 22, 17, F, 'cult_hem')                      # shoulders
+        for i in range(2): q.part(f'ch_r{n}{i}', (s*(8 + i*8), 11 - i*5, -15 - i), (-28 + i*10, s*(8 + i*16), 0)).box(-4, -3, -9, 8, 6, 11, F)      # the ruff: tufts that stand up round its neck
+    q.part('ch_rb', (0, -12, -21), (24, 0, 0)).box(-10, -3, -9, 20, 6, 11, F)
+    q = r.part('head'); q.box(-14, -9, -10, 28, 17, 20, F).box(-17, -12, -5, 34, 20, 17, F, 'cult_hood'); q.part('hd_br', (0, -9, -8), (18, 0, 0)).box(-13, -4, -5, 26, 7, 12, F)
+    q.part('hd_pk', (0, -11, 8), (-26, 0, 0)).box(-9, -6, -5, 18, 10, 14, F)
+    for s, n in SIDES:
+        q.part(f'hd_c{n}', (s*14, 2, -4), (0, s*-18, s*8)).box(-4, -7, -6, 8, 13, 14, F)
+        for i in range(2): q.part(f'hd_t{n}{i}', (s*(3 + i*5), 6, -9.5 + i), (-6, 0, s*-6*i)).box(-1.8, 0, -1, 4 - i, 8 - i*2, 2, 'goldtooth')
+    q = r.part('jaw'); q.box(-11, 0, -9, 22, 5, 13, F).box(-8, -1.5, -8.6, 16, 2, 9, 'tentacle')
+    for s, n in SIDES: q.part(f'jw_{n}', (s*7, 0, -8), (8, 0, s*8)).box(-1.5, -6, -1, 3, 7, 2, 'goldtooth')
+    r.part('nose').box(-5, -5, -2, 10, 10, 5, 'tentacle').part('ns_t', rot=(0, 0, 45)).box(-4.5, -4.5, -2.6, 9, 9, 4, 'tentacle')
     r.part('eye').box(-3.5, -3.5, -2, 7, 7, 3, 'evileye').box(-1, -3, -2.6, 2, 6, 2, 'dark')
-    r.part('feeler').box(-2, -2, -11, 4, 4, 12, 'tentacle'); r.part('feeler_tip').box(-1.5, -1.5, -11, 3, 3, 12, 'tentacle')
-    r.part('upper').box(-8, -8, -21, 16, 16, 25, F); r.part('fore').box(-9, -8, -17, 18, 16, 20, F, 'cult_hood')
-    q = r.part('hand'); q.box(-10, -5, -11, 20, 10, 14, 'paw')
-    for i, (x, L, a, c) in enumerate(((-7, 19, 9, 16), (0, 25, 0, 0), (7, 19, -9, -16))): q.part(f'hn_{i}', (x, -1 + (i != 1)*1.4, -8), (-4, a, c)).box(-4.5, -2.5, -L, 9, 5, L, 'spade')
-    r.part('clod').box(-8, -6, -8, 16, 12, 16, 'soil')
+    r.part('feeler').box(-2, -2, -11, 4, 4, 12, 'tentacle').box(-1.4, 1.4, -9, 3, 1, 8, 'membrane'); r.part('feeler_tip').box(-1.5, -1.5, -7, 3, 3, 8, 'tentacle').box(-1, -1, -12, 2, 2, 6, 'tentacle')
+    r.part('upper').box(-8, -8, -21, 16, 16, 25, F).part('up_t', (0, 0, -6), (0, 0, 45)).box(-7, -7, -9, 14, 14, 18, F)
+    q = r.part('fore'); q.box(-7, -7, -18, 14, 14, 21, F).box(-9, -8.5, -10, 18, 17, 11, F, 'cult_hood')                       # a sleeve, and out of it the arm
+    mole_hand(r.part('hand'), HANDS)
     return m
 
 
@@ -83,9 +97,9 @@ def limb(r, name, long, w1, w2, mat, over=1):
     return q
 
 
-def halflife():
+def radamander():
     """The Radamander: a broad, wet, black salamander with a coat of bright patches, a fan of gills and a keel of a tail."""
-    m = Model('halflife', (512, 256)); r = m.root; S, T, P = 'slime', 'toxic', 'patched'
+    m = Model('radamander', (512, 256)); r = m.root; S, T, P = 'slime', 'toxic', 'patched'
     q = r.part('chest'); q.box(-10, -7, -12, 20, 13, 25, S, P).box(-7, -9, -10, 14, 4, 22, S).box(-2, -10, -9, 4, 2, 20, T); q.box(-8, 5, -11, 16, 2, 22, 'membrane')
     for s, n in SIDES: q.part(f'ch_s{n}', (s*9, -1, -6), (0, s*12, s*18)).box(-3, -4, -5, 6, 9, 11, S, P)
     q = r.part('hips'); q.box(-9, -6.5, -13, 18, 12, 25, S, P).box(-6, -8.5, -11, 12, 4, 21, S).box(-2, -9.5, -10, 4, 2, 19, T)
@@ -115,31 +129,25 @@ def halflife():
 
 
 def ferrox_azur():
-    """All shoulder: a fleece of iron filings on four posts, plated in front, behind a very large pair of horns."""
-    m = Model('ferrox_azur', (512, 256)); r = m.root; H, W, G = 'ferro', 'filing', 'gunmetal'
-    q = r.part('chest'); q.box(-15, -15, -16, 30, 28, 30, W).box(-11, -20, -13, 22, 7, 24, W).box(-11, -7, -20, 22, 17, 6, G)
-    for s, n in SIDES:
-        p = q.part(f'ch_p{n}', (s*14, -11, -3), (0, 0, s*-14)); p.box(-3, -5, -12, 7, 17, 23, G).box(-1 if s > 0 else -2, 9, -9, 4, 6, 17, H)
-        for i in range(2): p.part(f'ch_s{n}{i}', (s*3, -2, -7 + i*11), (0, 0, s*66)).box(-2.5, -9, -2.5, 5, 10, 5, G)
-    q = r.part('hips'); q.box(-12, -12, -13, 24, 23, 25, W).box(-9, -15, -10, 18, 5, 19, W)
-    for s, n in SIDES: q.part(f'hp_p{n}', (s*11, -7, 1), (0, 0, s*-12)).box(-2, -4, -9, 5, 13, 18, G)
-    r.part('spine').box(-13, -13, -7, 26, 24, 14, W).box(-5, -15, -6, 10, 4, 12, G)
-    r.part('neck').box(-9, -11, -10, 18, 21, 14, W)
-    q = r.part('head'); q.box(-8, -8, -9, 16, 14, 16, H).box(-6, -4, -18, 12, 10, 10, H).box(-9, -11, -11, 18, 6, 14, G).box(-4, -7, -17, 8, 4, 8, G).part('hd_b', (0, 5, -12), (16, 0, 0)).box(-4, 0, -3, 8, 11, 6, W)
-    for s, n in SIDES: q.box(6.4 if s > 0 else -9.4, -4.6, -8, 3, 3, 5, 'poleN').box(1.5 if s > 0 else -4.5, -1, -18.6, 3, 3, 2, 'dark')
-    r.part('jaw').box(-5, -1, -15, 10, 5, 17, H); r.part('ear').box(-2.5, -1, -10, 5, 2, 11, H)
-    # a horn: five lengths round a curl, ribbed, the end of it bare pole
-    for s, n in SIDES:
-        q = r.part(f'horn_{n}').part(f'hr_0{n}', (0, 0, 0), (-30, 0, s*78))
-        for i, (w, L, a) in enumerate(((13, 13, 46), (12, 13, 54), (10, 13, 58), (8, 12, 54), (6, 10, 0))):
-            q.box(-w/2, -L, -w/2, w, L + 2, w, 'poleN' if i == 4 else G)
-            if i < 4: q.box(-w/2 - 1, -L*.6, -w/2 - 1, w + 2, 3, w + 2, H)
-            if i < 4: q = q.part(f'hr_{i+1}{n}', (0, -L + 1.5, 0), (a, 0, s*(-16, -10, 6, 20)[i]))
-    r.part('bristle').box(-1.5, -1.5, -10, 3, 3, 12, G).box(-1, -1, -15, 2, 2, 6, 'poleN')
-    q = limb(r, 'arm', 1.0, 14, 11, W); q = limb(r, 'forearm', .95, 9, 9, H); q.box(-5.5, -7, -5, 11, 5, 9, G)
-    limb(r, 'thigh', .98, 15, 11, W); limb(r, 'shin', .92, 9, 8, H); limb(r, 'hock', .6, 7, 7, H)
-    for nm, h in (('hoof', 5), ('hind_hoof', 2)): r.part(nm).box(-6, -5, -7, 5, 5, 12, G).box(1, -5, -7, 5, 5, 12, G).box(-5, -7, -5, 10, 4, 10, H).box(-3.5, -h - 5, -3, 7, h + 1, 7, H)
-    r.part('tail').box(-3, -3, -5, 6, 6, 6, W); r.part('tail_tip').box(-4, -3, -6, 8, 7, 7, W)
+    """A ram that is held together by nothing but its magnet: a core that shines, and round it plates and blocks of iron that keep
+    their places in the air. No piece touches the next. Each is built round its own middle."""
+    m = Model('ferrox_azur', (512, 256)); r = m.root; H, W, G, P = 'ferro', 'filing', 'gunmetal', 'poleN'
+    q = r.part('core'); q.box(-5, -5, -5, 10, 10, 10, P).part('co_t', rot=(45, 0, 45)).box(-4.5, -4.5, -4.5, 9, 9, 9, P)
+    q = r.part('chest'); q.box(-11, -5, -11, 22, 8, 21, G).box(-8, -8, -8, 16, 4, 16, H).part('ch_f', (0, 6, -12), (12, 0, 0)).box(-9, -8, -3, 18, 17, 6, H).box(-4, -5, -4, 8, 8, 2, P)
+    q = r.part('plate'); q.box(-3, -10, -9, 5, 20, 18, G).box(1, -7, -6, 2, 14, 12, H).box(2.4, -2, -4, 1, 4, 8, P)
+    q = r.part('hips'); q.box(-10, -6, -9, 20, 12, 18, G).box(-7, -9, -7, 14, 4, 13, H).box(-3, -1, 8, 6, 6, 2, P)
+    r.part('spine').box(-5, -3, -3.5, 10, 6, 7, H).box(-2, -6, -2, 4, 4, 4, G)
+    r.part('neck').box(-6, -6, -5, 12, 12, 9, W).box(-7, -3, -3, 14, 6, 5, G)
+    q = r.part('head'); q.box(-7, -7, -7, 14, 13, 14, G).box(-8, -9, -8, 16, 5, 11, H).box(-5, -3, -16, 10, 8, 9, H).box(-4, -5, -14, 8, 3, 8, G)
+    for s_, n in SIDES: q.box(5.4 if s_ > 0 else -8.4, -3.6, -6, 3, 3, 4, P).box(1.4 if s_ > 0 else -3.4, -1.2, -16.6, 2, 2, 1, 'dark')
+    r.part('jaw').box(-4, -1.5, -11, 8, 4, 12, G)
+    for i, (w, L) in enumerate(((9, 12), (9, 12), (8, 11), (7, 10), (5, 11))):       # a horn in five lengths, the last of them bare pole
+        q = r.part(f'horn{i}'); q.box(-w/2, -w/2, -L/2, w, w, L, P if i == 4 else G)
+        if i < 4: q.box(-w/2 - 1, -w/2 - 1, -1.5, w + 2, w + 2, 3, H)
+    r.part('thigh').box(-5.5, -5.5, -7, 11, 11, 14, G).box(-6.5, -4, -4, 13, 8, 7, H)
+    r.part('shin').box(-4, -4, -6, 8, 8, 12, G).box(-2, -5, -4, 4, 2, 8, P)
+    r.part('hoof').box(-6, -6, -7, 5, 6, 12, G).box(1, -6, -7, 5, 6, 12, G).box(-5, -9, -5, 10, 4, 9, H)
+    r.part('tail').box(-3, -3, -3.5, 6, 6, 7, H)
     q = r.part('charm'); q.box(-8, -2, -2, 16, 5, 5, G).box(-8, -9, -2, 5, 7, 5, 'poleN').box(3, -9, -2, 5, 7, 5, 'poleS')
     return m
 
@@ -162,7 +170,6 @@ def driftback():
     for i in range(3): q.part(f'hd_cr{i}', (0, -11, -2 + i*7), (-30, 0, 0)).box(-2, -6 + i, -2, 4, 8, 4, S)
     q = r.part('jaw'); q.box(-9, -1, -25, 18, 6, 32, T).box(-7, -2.4, -24, 14, 2, 24, 'blood').part('jw_hook', (0, -1, -24), (-26, 0, 0)).box(-3, -5, -3, 6, 7, 5, 'ivory')
     for s, n in SIDES: q.box(6.6 if s > 0 else -8.6, -3.4, -24, 2, 3, 18, 'ivory'); q.part(f'jw_b{n}', (s*5, 5, -8), (30, 0, s*-12)).box(-1, 0, -1, 2, 8, 2, T)
-    r.part('lure').box(-2, -2, -6, 4, 4, 8, 'lantern')
     q = r.part('neck'); q.box(-8, -8, -15, 16, 16, 17, T).part('nk_o', rot=(0, 0, 45)).box(-8, -8, -14, 16, 16, 15, T); q.box(-5, -11, -12, 10, 4, 9, S).part('nk_s', (0, -10, -7), (-28, 0, 0)).box(-2, -7, -2, 4, 8, 4, S)
     for s, n in SIDES: q.part(f'nk_f{n}', (s*8, 4, -7), (0, 0, s*-20)).box(-2, 0, -4, 4, 8, 7, T)
     q = r.part('flipper_arm'); q.box(-7, -7, -40, 14, 14, 43, T).part('fa_o', rot=(0, 0, 45)).box(-7, -7, -38, 14, 14, 40, T)
@@ -171,7 +178,9 @@ def driftback():
         q = r.part(f'flipper_{n}'); q.box(-6, -4, -30, 12, 8, 32, T); q.box(-5, -2.5, -74, 10, 5, 46, T)
         a = (5, 16) if s > 0 else (-16, -5)      # the blade trails behind the bone
         q.box(a[0], -2, -36, 11, 4, 34, T).box(a[0], -1.5, -60, 9, 3, 25, T).box(a[0] if s > 0 else -11, -1, -72, 6, 2, 13, T)
-        for i in range(5): q.part(f'fl_p{n}{i}', (0, -4.4 + i*.4, -4 - i*13), (7, 0, 0)).box(-8 + i*.6, -3, -14, 16 - i, 4, 16, S).box(-2, -6, -10, 4, 4, 8, S)
+        for i in range(5):                                       # plated above and below: whichever way it comes down, it looks the same
+            q.part(f'fl_p{n}{i}', (0, -4.4 + i*.4, -4 - i*13), (7, 0, 0)).box(-8 + i*.6, -3, -14, 16 - i, 4, 16, S).box(-2, -6, -10, 4, 4, 8, S)
+            q.part(f'fl_q{n}{i}', (0, 4.4 - i*.4, -4 - i*13), (-7, 0, 0)).box(-8 + i*.6, -1, -14, 16 - i, 4, 16, S)
         for i in range(3): q.part(f'fl_b{n}{i}', (s*10, -1.6, -20 - i*14), (0, s*-8, 0)).box(-6, -2, -7, 12, 5, 13, S)
         for i in range(3): q.part(f'fl_c{n}{i}', (s*-5, 0, -40 - i*14), (0, s*36, 0)).box(-1.5, -1.5, -9, 3, 3, 10, 'ivory')
     q = r.part('tail'); q.box(-6, -5, -13, 12, 10, 15, T).part('tl_o', rot=(0, 0, 45)).box(-5.4, -5.4, -12, 11, 11, 13, T); q.box(-8, -8, -12, 16, 5, 12, S); q.part('tl_s', (0, -6, -5), (-26, 0, 0)).box(-1.5, -9, -3, 3, 11, 7, S)
@@ -223,8 +232,8 @@ def wreckhermit():
     return m
 
 
-ALL = {things: 'ThingsGeometry', selenmoth: 'SelenmothGeometry', dire_mole: 'DireMoleGeometry', halflife: 'HalflifeGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry'}
+ALL = {things: 'ThingsGeometry', dire_mole: 'DireMoleGeometry', radamander: 'RadamanderGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry'}
 SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture
-CHARMS = {'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'halflife': (35, 24, .82, (0, 0, 0), 0)}
+CHARMS = {'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'radamander': (35, 24, .82, (0, 0, 0), 0)}

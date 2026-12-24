@@ -96,22 +96,18 @@ def warren_art():
 
 
 def later_art():
-    # the globe of a moth lamp, out and lit
     r = np.hypot(X - 7.5, Y - 7.5); n = wrap_noise(91, 4)
-    save('block', 'moth_lamp', 'dustwing', np.clip(5.4 - r * .24 + n * 1.2 - .8, 0, 6)); save('block', 'moth_lamp_lit', 'moonlit', np.clip(6.4 - r * .34 + n * .6, 0, 6))
     t = 2.6 + (wrap_noise(92, 4) - .5) * 2.2 + (np.random.default_rng(93).random((16, 16)) - .5) * .8; ring = np.abs((r * 1.1) % 3 - 1.5) < .4; t[ring] -= 1.2
-    save('block', 'dusk_bell', 'velvet', t + 1.2); save('block', 'dusk_bell_dull', 'velvet', t * .5 + .2)
     # trophies and the bottle: a piece of the boss itself, seen small
     import bestiary as B
     from modelkit import Model, Part
-    for name, model in (('half_life', 'halflife'), ('twin_poles', 'ferrox_azur'), ('tide_shell', 'driftback'), ('deck_gun', 'wreckhermit')):
+    for name, model in (('radamander_gland', 'radamander'), ('twin_poles', 'ferrox_azur'), ('tide_shell', 'driftback'), ('deck_gun', 'wreckhermit')):
         piece = 'charm'; yaw, pitch, zoom, c, turn = B.CHARMS[model]
         m = getattr(B, model)(); m.pack(); tex, _ = m.paint(); keep = [p for p in m.root.kids if p.name == piece]; m.root.kids = keep; keep[0].rot = (0, turn, 0) if pitch > 60 else keep[0].rot
         k = (255, 0, 255); im = np.asarray(m.render(tex, yaw, pitch, zoom, (16, 16), center=c, bg=k)).astype(int); a = ~((im == k).all(2))
         rgb = np.where(a[..., None], np.clip(im * 1.08, 0, 255), 0); edge = a & ~(np.roll(a, 1, 0) & np.roll(a, -1, 0) & np.roll(a, 1, 1) & np.roll(a, -1, 1)); rgb[edge] = rgb[edge] * .62
         Image.fromarray(np.dstack([rgb, a * 255]).astype(np.uint8)).save(f'{A}/item/{name}.png')
     D = {str(i): ('dustwing', i) for i in range(7)}; N = {c: ('moonlit', i) for i, c in enumerate('abcdefg')}; V = {c: ('ivory', i) for i, c in enumerate('hijklmn')}; W = {c: ('straw', i) for i, c in enumerate('opqrstu')}; U = {c: ('sun', i) for i, c in enumerate('ABCDEFG')}; I = {c: ('ice', i) for i, c in enumerate('HIJKLMN')}; O = {c: ('storm', i) for i, c in enumerate('PQRSTUV')}
-    item('moonlit_antenna', ['..........4.6...', '........4.56....', '......4.5.65.4..', '.....5.5.65.4...', '....4.5.65.5.4..', '...4.5.65.5.4...', '....5.65.5.4....', '...4.65.5.4.....', '....65.5.4......', '...65.4.3.......', '...6.3..........', '..56............', '.bdc............', '.dgfb...........', '.bfdb...........', '..bb............'], {**D, **N})
     G = {'g': ('ice', 5), 'h': ('ice', 3), 'i': ('ice', 6), 'w': ('wood', 4), 'v': ('wood', 2)}; S = {str(i): ('storm', i) for i in range(7)}
     E = {c: ('velvet', i) for i, c in enumerate('abcdefg')}; M = {str(i): ('membrane', i) for i in range(7)}
     N = {str(i): ('feeler', i) for i in range(7)}; O = {c: ('nose', i + 1) for i, c in enumerate('abcdef')}; O['B'] = ('dark', 0)

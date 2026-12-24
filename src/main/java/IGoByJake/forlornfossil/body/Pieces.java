@@ -1,5 +1,6 @@
 package IGoByJake.forlornfossil.body;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** For bodies drawn as loose pieces: each is built round its own joint, with -z along the bone and -y its back. */
@@ -29,5 +30,23 @@ public final class Pieces {
         if (l < 1.0E-4) return;
         way = way.scale(1 / l);
         out.piece(name, a, way, square(way, front), wide, l / full, glow);
+    }
+
+    /**
+     * The floor round here, block by block, each lifted by what is said for its distance from the middle and tipped along the slope.
+     * They are always the same blocks in the same places: nothing turns, nothing slides, only the ground goes up and down.
+     */
+    public static void lifts(Vec3 at, double from, double to, java.util.function.DoubleUnaryOperator high, Sink out) {
+        int far = Mth.ceil(to), cx = Mth.floor(at.x), cz = Mth.floor(at.z);
+        for (int x = -far; x <= far; x++) for (int z = -far; z <= far; z++) {
+            double px = cx + x + 0.5, pz = cz + z + 0.5, dx = px - at.x, dz = pz - at.z, d = Math.sqrt(dx * dx + dz * dz);
+            if (d < from || d > to) continue;
+            int h = (cx + x) * 73428767 ^ (cz + z) * 42317861;
+            double up = high.applyAsDouble(d) * (0.8 + (h >>> 13 & 7) / 17.5);
+            if (up < 0.03) continue;
+            double slope = Mth.clamp((high.applyAsDouble(d + 0.4) - high.applyAsDouble(d - 0.4)) / 0.8, -0.7, 0.7), ox = d < 0.05 ? 0 : dx / d, oz = d < 0.05 ? 0 : dz / d;
+            Vec3 top = new Vec3(-ox * slope * 0.7, 1, -oz * slope * 0.7).normalize();
+            out.piece("#", new Vec3(px, at.y - 0.5 + up, pz), square(top, new Vec3(0, 0, 1)), top, 0.999, 0.999, 0);
+        }
     }
 }

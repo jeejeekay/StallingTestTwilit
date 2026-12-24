@@ -40,22 +40,62 @@ public final class DriftIsle extends Arena {
         return 13.9 * Math.sqrt(Math.max(0, 1 - Math.pow((y + 3) / 7.5, 2)));
     }
 
-    /** What is under the grass: plates as wide as a room, with ridges between them. Null above it. */
-    static BlockState shell(int x, int y, int z) {
-        double r = Math.sqrt(x * x + z * z);
-        if (r > girth(y)) return null;
+    /** The six-sided plate this column (from the middle) belongs to: a number that says which. */
+    public static int plate(double x, double z) {
+        int best = 0;
+        double near = 99;
+        for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) {
+            double d = Math.hypot(x - i * 5.2 - (j & 1) * 2.6, z - j * 4.5);
+            if (d < near) {
+                near = d;
+                best = (i + 4) * 9 + j + 4;
+            }
+        }
+        return best;
+    }
+
+    /** The middle of a plate. */
+    public static net.minecraft.world.phys.Vec3 middle(int plate) {
+        int i = plate / 9 - 4, j = plate % 9 - 4;
+        return new net.minecraft.world.phys.Vec3(i * 5.2 + (j & 1) * 2.6, 0, j * 4.5);
+    }
+
+    /** Three kinds of plate, and never two of a kind side by side. */
+    public static int kind(int plate) {
+        int i = plate / 9 - 4, j = plate % 9 - 4;
+        return Math.floorMod(i - Math.floorDiv(j, 2) - j, 3);
+    }
+
+    /** All plates that lie on the deck with more than a corner. */
+    public static java.util.List<Integer> plates() {
+        java.util.List<Integer> all = new java.util.ArrayList<>();
+        for (int p = 0; p < 81; p++) if (middle(p).length() < 10.6) all.add(p);
+        return all;
+    }
+
+    /** In the groove between two plates? */
+    public static boolean seam(double x, double z) {
         double near = 99, next = 99;
-        for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) {          // six-sided plates
-            double cx = i * 5.2 + (j & 1) * 2.6, cz = j * 4.5, d = Math.hypot(x - cx, z - cz);
+        for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) {
+            double d = Math.hypot(x - i * 5.2 - (j & 1) * 2.6, z - j * 4.5);
             if (d < near) {
                 next = near;
                 near = d;
             } else if (d < next) next = d;
         }
-        if (next - near < 0.85) return Blocks.DARK_PRISMARINE.defaultBlockState();
-        if (near < 1.2) return Blocks.PRISMARINE_BRICKS.defaultBlockState();
-        double old = wave(x, 0, z, 4);
-        return (old > 0.42 ? Blocks.MOSS_BLOCK : old > 0.1 ? Blocks.PRISMARINE : roll(x, y, z) < 30 ? Blocks.MOSSY_COBBLESTONE : Blocks.TUFF).defaultBlockState();
+        return next - near < 0.85;
+    }
+
+    /** What is under the grass: plates as wide as a room, with ridges between them. Null above it. */
+    static BlockState shell(int x, int y, int z) {
+        double r = Math.sqrt(x * x + z * z);
+        if (r > girth(y)) return null;
+        if (seam(x, z)) return Blocks.DARK_PRISMARINE.defaultBlockState();
+        return (switch (kind(plate(x, z))) {                       // a plate is all of one kind, so that you can tell where it ends
+            case 0 -> Blocks.PRISMARINE_BRICKS;
+            case 1 -> Blocks.MOSS_BLOCK;
+            default -> Blocks.TUFF;
+        }).defaultBlockState();
     }
 
     @Override

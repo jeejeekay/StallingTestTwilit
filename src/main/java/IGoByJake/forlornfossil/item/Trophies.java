@@ -92,16 +92,12 @@ public final class Trophies {
     /** Every trophy, by the name of its item. */
     public static Map<String, Supplier<Item>> all() {
         Map<String, Supplier<Item>> t = new LinkedHashMap<>();
-        t.put("moonlit_antenna", make(100, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2, p -> {
-            Vec3 left = new Vec3(flat(p).z, 0, -flat(p).x);
-            for (int i = -2; i <= 2; i++) Shot.fire(p, Shot.Kind.MOTE, p.getEyePosition().add(left.scale(i * 0.8)).add(0, 0.8 - 0.2 * Math.abs(i), 0), p.getLookAngle().add(left.scale(i * 0.25)).normalize().scale(0.6), 6).waits(4 + 3 * Math.abs(i)).homes(ahead(p, 24), 9);
-        }));
         t.put("star_nose", make(200, SoundEvents.SNIFFER_SCENTING, 0.6, p -> Field.ring(p, p.position(), 24, 24, 0xEE7C84, 3).touches(1, e -> {
-            for (int i = 0; i < 24; i += 2) IGoByJake.forlornfossil.entity.Scent.drifts(e, p.getEyePosition(), i, 3);
+            if (e.level() instanceof net.minecraft.server.level.ServerLevel l) for (int i = 0; i < IGoByJake.forlornfossil.entity.Scent.FLOWS; i += 2) IGoByJake.forlornfossil.entity.Scent.drifts(l, e.position(), IGoByJake.forlornfossil.entity.Scent.LIES + i, p.getEyePosition(), IGoByJake.forlornfossil.entity.Scent.of(e));
             e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 300, 0, false, false));
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1, false, false));
         })));
-        t.put("half_life", make(120, SoundEvents.SLIME_SQUISH, 0.7, p -> {
+        t.put("radamander_gland", make(120, SoundEvents.SLIME_SQUISH, 0.7, p -> {
             for (int i = 0; i < 2; i++) Shot.fire(p, Shot.Kind.ACID, eye(p), p.getLookAngle().yRot(i == 0 ? 0.12F : -0.12F).scale(1.1).add(0, 0.2, 0), 7).big(1.4F).lands((s, on) -> Field.pool(p, s.position(), 2.6, 120, 0x9CFF3A, 3));
         }));
         t.put("twin_poles", make(100, SoundEvents.CHAIN_BREAK, 0.6, p -> {

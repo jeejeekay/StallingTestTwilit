@@ -19,15 +19,16 @@ final class EarthDemo {
         s.act("11_snap", 0, "snap", null, s.d(1, 0, 4), s.d(-12, 5, 0), s.d(1, 2.5, 7), 20, 5, 7);
         s.act("12_slam", 0, "slam", null, s.d(6, 0, 7), s.d(-9, 6, -4), s.d(6, 3, 8), 22, 5, 6);
         s.act("13_lash", 0, "lash", null, s.d(0, 0, -7), s.d(-6, 7, 9), s.d(0, 1, -11), 24, 6, 6);
-        s.act("14_gape", 0, "gape", null, s.d(2, 0, 3), s.d(-6, 4, -4), s.d(1, 2, 13), 44, 16, 3);
+        s.act("14_heave", 1, "heave", null, s.d(2, 0, 0), s.d(-13, 8, -9), s.d(1, 1, 2), 18, 7, 6);
+        s.act("14_stuck", 0, "stuck", null, s.d(0, 0, -3), s.d(-9, 5, -5), s.d(0, 1.6, 4), 30, 14, 3);
         s.act("15_jet", 0, "jet", null, s.d(0, 0, 0), s.d(-11, 7, -7), s.d(0, 1, 7), 26, 5, 9);
-        s.act("16_spout", 1, "spout", null, s.d(0, 0, 0), s.d(-15, 8, 6), mid, 48, 14, 3);
+        s.act("16_seams", 1, "seams", null, s.d(0, 0, 0), s.d(-13, 10, -10), mid, 26, 10, 7);
+        s.act("16_shed", 1, "shed", null, s.d(0, 0, 0), s.d(-15, 12, -13), mid, 34, 8, 8);
+        s.act("16_flood", 1, "flood", null, s.d(3, 0, -4), s.d(-15, 7, -8), s.d(0, 4, 3), 50, 22, 4);
+        s.act("16_ranks", 1, "ranks", null, s.d(0, 0, 0), s.d(-14, 13, -13), mid, 30, 13, 7);
         s.act("17_roll", 1, "roll", null, s.d(0, 0, 2), far, mid, 50, 16, 4);
-        s.act("18_dive", 1, "dive", null, s.d(3, 3, 3), far, mid, 30, 26, 3);
-        for (int i = 3; i < 9; i++) s.then("18_dive_" + i, 14, p -> Demo.look(p, s.d(-9, 5, -6), s.d(2, 5, 7)));
         s.act("19_drum", 2, "drum", null, s.d(0, 0, 0), s.d(-16, 12, -14), mid, 28, 12, 5);
         s.act("20_breach", 2, "breach", null, s.d(3, 0, 4), far, mid, 40, 10, 6);
-        s.act("21_daze", 1, "daze", null, s.d(0, 0, 0), s.d(-8, 4, 0), s.d(1, 1.5, 9), 40, 20, 2);
         s.act("22_death", 2, "death", null, s.d(0, 0, 0), s.d(-11, 7, 0), s.d(1, 2, 9), 34, 24, 4);
     }
 
@@ -41,6 +42,7 @@ final class EarthDemo {
         s.act("12_broadside", 0, "broadside", null, s.d(0, 0, 10), s.d(-9, 6, 12), s.d(0, 2, 3), 24, 6, 7);
         s.act("13_mortar", 0, "mortar", null, s.d(0, 0, 11), s.d(-11, 7, 13), s.d(0, 3, 4), 30, 12, 5);
         s.act("14_scuttle", 0, "scuttle", null, s.d(12, 0, 0), s.d(6, 6, 14), s.d(5, 1.5, 0), 22, 6, 5);
+        s.act("15_flick", 0, "flick", null, s.d(0, 0, 4), s.d(-7, 4, 8), mid, 5, 3, 3);
         s.act("15_tipped", 0, "tipped", null, s.d(0, 0, 9), s.d(-7, 4, 8), mid, 26, 12, 2);
         s.act("16_burrow", 0, "burrow", null, s.d(0, 0, 9), s.d(-9, 5, 11), s.d(0, 1, 4), 26, 12, 6);
         s.act("17_froth", 0, "froth", null, s.d(0, 0, 10), s.d(-8, 5, 10), s.d(0, 1.8, 3), 24, 14, 4);
@@ -65,7 +67,7 @@ final class EarthDemo {
             Demo.look(p, s.d(-7, 5, 9), s.d(0, 1, 0));
         });
         s.act("25_frenzy", -1, "frenzy", null, s.d(0, 0, 6), s.d(-8, 4, 8), s.d(0, 1.2, 3), 18, 7, 5);
-        s.act("26_boomerang", -1, "boomerang", null, s.d(0, 0, 11), s.d(-9, 5, 10), s.d(0, 1.4, 4), 24, 8, 5);
+        s.act("26_boomerang", -1, "boomerang", null, s.d(0, 0, 11), s.d(-9, 7, 10), s.d(0, 1.4, 6), 28, 7, 7);
         s.act("27_death", -1, "death", null, s.d(0, 0, 9), s.d(-6, 4, 7), s.d(0, 0.8, 0), 40, 26, 3);
     }
 

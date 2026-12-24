@@ -80,6 +80,13 @@ public abstract class LairMove<B extends Quarry> extends BossMove<B> {
         return any;
     }
 
+    /** Sends everyone within reach away without hurting them; true if anyone was. */
+    protected final boolean shove(double reach, double cone, double flat, double up) {
+        List<LivingEntity> all = near(boss.position().add(0, 1.2, 0), reach, cone);
+        for (LivingEntity e : all) boss.shove(e, away(e, flat, up));
+        return !all.isEmpty();
+    }
+
     /** 0 to 1 over so many ticks. */
     protected static double part(int t, double of) {
         return Mth.clamp(t / of, 0, 1);

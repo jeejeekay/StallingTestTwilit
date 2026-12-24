@@ -119,7 +119,6 @@ public final class Wrecks {
         w.set(0, 3, -1, Blocks.WHITE_CONCRETE);
         w.set(0, 4, -1, Blocks.SEA_LANTERN);
         w.set(0, 5, -1, slab(Blocks.CUT_COPPER_SLAB, false));
-        for (Direction d : Direction.Plane.HORIZONTAL) w.set(d.getStepX(), 4, -1 + d.getStepZ(), Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.FACING, d).setValue(TrapDoorBlock.OPEN, true));
         w.set(1, 3, 1, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, false));
         for (int s = -1; s <= 1; s += 2) w.set(2 * s, 2, -3, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH));
         return w.all;

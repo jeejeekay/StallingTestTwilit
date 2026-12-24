@@ -15,7 +15,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "forlornfossil:dusk_bell",
+          "name": "minecraft:red_candle",
           "functions": [
             {
               "function": "minecraft:set_count",

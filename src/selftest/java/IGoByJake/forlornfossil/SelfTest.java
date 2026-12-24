@@ -84,8 +84,7 @@ public final class SelfTest {
                 all.put("rat", RatKingTest::steps);
                 all.put("fossil", FossilTest::steps);
                 all.put("mole", MarsTest::mole);
-                all.put("selenmoth", SkyTest::selenmoth);
-                all.put("halflife", VenusTest::halflife);
+                all.put("radamander", VenusTest::radamander);
                 all.put("rams", MercuryTest::rams);
                 all.put("driftback", EarthTest::driftback);
                 all.put("wreckhermit", EarthTest::wreckhermit);
@@ -146,7 +145,7 @@ public final class SelfTest {
     // ------------------------------------------------------------------ the checks
 
     private static void still() {
-        check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 1, "");
+        check("recipes load", level.getRecipeManager().getRecipes().stream().filter(r -> r.getId().getNamespace().equals(ForlornFossil.MODID)).count() == 0, "");
         check("advancements load", level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("win")) != null && level.getServer().getAdvancements().getAdvancement(ForlornFossil.id("cheese")) != null, "");
         check("Ad Astra is here", net.minecraftforge.fml.ModList.get().isLoaded("ad_astra"), "");
         placed("boneyard", 600, IGoByJake.forlornfossil.fossil.FossilBoss.class);
@@ -159,9 +158,8 @@ public final class SelfTest {
             var all = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             for (var e : all.entrySet()) if (e.getKey().location().getNamespace().equals(ForlornFossil.MODID))
                 check("somewhere for " + e.getKey().location().getPath(), e.getValue().biomes().size() > 0, e.getValue().biomes().stream().map(b -> b.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList().toString());
-            placed("moon", "lamp_garden", 1400, IGoByJake.forlornfossil.moon.Selenmoth.class);
-            placed("mars", "bell_cave", 1400, IGoByJake.forlornfossil.mars.DireMole.class);
-            placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Halflife.class);
+            placed("mars", "sunken_shrine", 1400, IGoByJake.forlornfossil.mars.DireMole.class);
+            placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Radamander.class);
             placed("mercury", "lode_yard", 1000, IGoByJake.forlornfossil.mercury.Ram.class);
         }, () -> true, 0));
     }
@@ -196,6 +194,17 @@ public final class SelfTest {
     }
 
     /** Stands the golem here, healthy; the serpent goes for it. */
+    /** Has it hold up a shield, facing this. */
+    static void shield(net.minecraft.world.entity.Mob who, Vec3 from) {
+        Vec3 d = from.subtract(who.position());
+        float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+        who.setYRot(yaw);
+        who.yHeadRot = who.yBodyRot = yaw;
+        if (who.isUsingItem()) return;
+        who.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+        who.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
     private static void stand(Vec3 at) {
         if (rider == null || rider.isRemoved()) {
             rider = EntityType.IRON_GOLEM.create(level);
@@ -268,19 +277,13 @@ public final class SelfTest {
             if (waited == 39) check("smeltcoil: in the lava", false, rider.position() + " " + rider.getHealth() + " target " + (coil.getTarget() == rider) + " near " + coil.challengers().size());
             return rider.getY() > SHELF.getY() - 0.6 && rider.getHealth() < rider.getMaxHealth();
         });
-        step("smeltcoil: shot in the mouth on the way down, it lies there", 900, () -> { }, () -> {
-            if (coil.doing("stalk") || coil.doing("circle") || coil.doing("rise") || coil.doing("launch") || coil.doing("sink") || coil.doing("sweep") || coil.doing("breach")) {
-                if (!coil.under() || coil.doing("circle")) SelfTest.move(coil, "bomb");
-            }
-            if (coil.doing("bomb") && coil.stage().ordinal() == 1 && !coil.under()) {
-                var a = new net.minecraft.world.entity.projectile.Arrow(level, coil.getX(), coil.getY() + 1, coil.getZ());
-                a.setOwner(rider);
-                coil.invulnerableTime = 0;
-                coil.hurt(level.damageSources().arrow(a, rider), 2);
-            }
+        step("smeltcoil: a shield held up to it on the way down, it lies there", 900, () -> { }, () -> {
+            if (!coil.under() && (coil.doing("circle") || coil.doing("sweep") || coil.doing("snap"))) SelfTest.move(coil, "bomb");
+            shield(rider, coil.centre());
             return sees("thrash");
         });
         step("smeltcoil: thrashing hurts nobody, and any weapon hurts it", 40, () -> {
+            rider.stopUsingItem();
             stand(coil.position().add(2, 0, 0));
             worst = coil.getHealth();
         }, () -> {
@@ -292,24 +295,24 @@ public final class SelfTest {
             return coil.under() && holes() > worst;
         });
         step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
-        step("smeltcoil: sweeps the beam round it", 200, () -> { }, () -> sees("sweep") && coil.beam() == Smeltcoil.FIRING);
+        step("smeltcoil: sweeps the beam round it", 200, () -> { }, () -> sees("sweep") && coil.beam() == Smeltcoil.CROWN);
         step("smeltcoil: four fifths health, it overheats", 1200, () -> { }, () -> {
             stand(shelf(6, 0, 3));
             if (coil.phaseIndex() == 0 && !coil.under()) strikeCoil(30);
             return coil.phaseIndex() == 1 && coil.doing("overheat");
         });
         step("smeltcoil: stitches through the crust", 2400, () -> { }, () -> sees("stitch"));
-        step("smeltcoil: a slag plug wedges it", 2400, () -> { }, () -> {
-            stand(shelf(6, 0, 3));
-            if (coil.doing("breach") && coil.stage().ordinal() == 0) {
-                BlockPos p = BlockPos.containing(coil.position());
-                for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setBlockAndUpdate(SHELF.offset(6 + x, -1, 3 + z), Smeltcoil.SLAG.defaultBlockState());
-            }
-            return coil.doing("wedged") && coil.stage().ordinal() == 1;
+        step("smeltcoil: a shield stops any of its dives", 2400, () -> { }, () -> {
+            if (coil.doing("stitch") || coil.doing("sink") || coil.doing("burrow")) {
+                stand(coil.spot);
+                shield(rider, coil.centre());
+            } else rider.stopUsingItem();
+            return coil.doing("thrash");
         });
-        step("smeltcoil: wedged, it takes half as much again", 3, () -> worst = coil.getHealth(), () -> {
-            strikeCoil(20);
-            return worst - coil.getHealth() > 20;
+        step("smeltcoil: up again, it throws everyone off", 320, () -> rider.stopUsingItem(), () -> {
+            boolean thrown = coil.doing("lash") && coil.stage().ordinal() == 1 && rider.getDeltaMovement().horizontalDistance() > 0.8;
+            stand(coil.position().add(3, 0, 0));
+            return thrown;
         });
         step("smeltcoil: last third", 2400, () -> { }, () -> {
             stand(shelf(6, 0, 3));
@@ -326,7 +329,7 @@ public final class SelfTest {
                 && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(ForlornFossil.WELD_LENS.get())).isEmpty());
         step("smeltcoil: moves seen", 0, () -> { }, () -> {
             check("list of its moves", true, String.join(" ", MOVES));
-            return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "sweep", "sink", "launch", "overheat", "stitch", "wedged", "constrict", "death"));
+            return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "sweep", "sink", "overheat", "stitch", "lash", "constrict", "death"));
         });
         step("smeltcoil: left alone, it sleeps again and heals", 320, () -> {
             CrustPlan.build(level, SHELF);
@@ -475,13 +478,21 @@ public final class SelfTest {
             bait(round(5, 3.6));
             make("swipe");
         }, () -> rider.getHealth() < rider.getMaxHealth());
-        step("cratersting: a sting that finds only ground sticks", 90, () -> {
+        step("cratersting: a sting that misses breaks up the ground, and it is not stunned", 90, () -> {
             bait(round(0, 4));
             make("sting");
         }, () -> {
             if (scorpion.doing("sting")) bait(round(scorpion.stage().ordinal() == 1 && scorpion.stageTicks() % 20 >= 5 ? 60 : 0, scorpion.stageTicks() % 20 >= 5 ? 8 : 4));
-            return during("stuck", 1) && scorpion.open();
+            return during("sting", 2) && !scorpion.open() && level.getEntitiesOfClass(StarSpike.class, new AABB(CRATER).inflate(30)).size() >= 7;
         });
+        step("cratersting: hurls away whoever crowds it, and it does not hurt", 40, () -> {
+            bait(round(150, 4));
+            make("hurl");
+        }, () -> during("hurl", 1) && rider.getDeltaMovement().horizontalDistance() > 0.9 && rider.getHealth() == rider.getMaxHealth());
+        step("cratersting: pelts whoever is out of reach", 90, () -> {
+            bait(round(0, 9));
+            make("pelt");
+        }, () -> rider.getHealth() < rider.getMaxHealth());
         step("cratersting: behind its claws an arrow does nothing and a blow half", 30, () -> {
             bait(round(0, 5));
             make("guard");
@@ -574,7 +585,7 @@ public final class SelfTest {
         });
         step("cratersting: moves seen", 0, () -> { }, () -> {
             check("list of the scorpion's moves", true, String.join(" ", MOVES));
-            return MOVES.containsAll(List.of("wake", "pivot", "swipe", "maul", "sting", "stuck", "guard", "vault", "constellation", "brood", "waltz", "collapse", "rise", "shed", "death"));
+            return MOVES.containsAll(List.of("wake", "pivot", "swipe", "maul", "sting", "hurl", "pelt", "guard", "vault", "constellation", "brood", "waltz", "collapse", "rise", "shed", "death"));
         });
         step("cratersting: chooses for itself, all round the compass", 1500, () -> {
             CraterPlan.build(level, CRATER);

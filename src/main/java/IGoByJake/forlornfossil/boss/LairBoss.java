@@ -160,6 +160,10 @@ public abstract class LairBoss extends PhasedBoss {
         if (peaceful()) alone = 0;
         else if (asleep()) {
             showBar(false);
+            if (tickCount % 40 == 7 && !(this instanceof Paired) && !level().getEntitiesOfClass(getClass(), getBoundingBox().inflate(50), b -> b != this && home.equals(((LairBoss) b).home) && (!b.asleep() || b.getId() > getId())).isEmpty()) {
+                discard();                                           // its room has been built again since, with a new one in it
+                return;
+            }
             for (LivingEntity e : near) if (e.position().distanceToSqr(position()) < wakesAt() * wakesAt()) {
                 rouse();
                 break;
@@ -563,6 +567,18 @@ public abstract class LairBoss extends PhasedBoss {
         for (int i = 0; i < count; i++) {
             double a = Math.PI * 2 * (i + random.nextDouble() * 0.7) / count;
             l.sendParticles(kind, at.x, at.y, at.z, 0, Math.cos(a), lift * (0.3 + random.nextDouble()), Math.sin(a), speed * (0.7 + random.nextDouble() * 0.6));
+        }
+    }
+
+    /**
+     * Pulls at people a little, this tick. Call it on both sides: a player's own game moves the player, so that they can still
+     * walk against it; the server moves everybody else.
+     */
+    protected final void tugs(java.util.function.Function<LivingEntity, Vec3> how) {
+        for (LivingEntity e : level().isClientSide ? level().players() : challengers()) {
+            if (level().isClientSide ? !((Player) e).isLocalPlayer() || e.isSpectator() || ((Player) e).getAbilities().flying : e instanceof Player) continue;
+            Vec3 by = how.apply(e);
+            if (by != null) e.setDeltaMovement(e.getDeltaMovement().add(by));
         }
     }
 

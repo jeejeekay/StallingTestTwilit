@@ -83,8 +83,19 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
         Vec3 origin = e.getPosition(partial);
         float age = e.tickCount + partial;
         List<Placed> all = new ArrayList<>(64);
+        List<Object[]> earth = new ArrayList<>();                            // and what is made of the ground itself: a name with # in front
         Map<String, List<Matrix4f>> built = new HashMap<>();                // what is made of blocks: a name with @ in front
         pieces(e, partial, age, (name, at, forward, up, wide, along, g) -> {
+            if (name.charAt(0) == '#') {
+                net.minecraft.world.level.block.state.BlockState s = ground(e, name, at);
+                if (s == null) return;
+                Vec3 l = up.cross(forward).normalize(), u = forward.cross(l), o = at.subtract(origin);
+                float w = (float) wide, h = (float) along;
+                Matrix4f m = new Matrix4f((float) l.x * w, (float) l.y * w, (float) l.z * w, 0, (float) u.x * h, (float) u.y * h, (float) u.z * h, 0, (float) forward.x * w, (float) forward.y * w, (float) forward.z * w, 0, (float) o.x, (float) o.y, (float) o.z, 1);
+                BlockPos over = BlockPos.containing(at.x, at.y + 0.9, at.z);
+                earth.add(new Object[]{s, m, new Matrix3f((float) l.x, (float) l.y, (float) l.z, (float) u.x, (float) u.y, (float) u.z, (float) forward.x, (float) forward.y, (float) forward.z), LightTexture.pack(Math.max(4, e.level().getBrightness(LightLayer.BLOCK, over)), e.level().getBrightness(LightLayer.SKY, over))});
+                return;
+            }
             if (name.charAt(0) == '@') {
                 Vec3 l = up.cross(forward).normalize(), u = forward.cross(l), o = at.subtract(origin);
                 built.computeIfAbsent(name.substring(1), n -> new ArrayList<>()).add(new Matrix4f((float) l.x, (float) l.y, (float) l.z, 0, (float) u.x, (float) u.y, (float) u.z, 0, (float) forward.x, (float) forward.y, (float) forward.z, 0, (float) o.x, (float) o.y, (float) o.z, 1));
@@ -98,8 +109,27 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
             VertexConsumer out = buffers.getBuffer(glowing ? RenderType.eyes(glow(e)) : look(e, getTextureLocation(e)));
             for (Placed p : all) draw(p, pose, out, lit, overlay, glowing);
         }
-        built.forEach((name, where) -> where.forEach(m -> blocks(name, m, pose, buffers, lit, overlay)));
+        built.forEach((name, where) -> where.forEach(m -> blocks(name, m, pose, buffers, lit, OverlayTexture.NO_OVERLAY)));          // wood does not flash red
+        for (Object[] b : earth) {
+            pose.pushPose();
+            pose.last().pose().mul((Matrix4f) b[1]);
+            pose.last().normal().mul((Matrix3f) b[2]);
+            pose.translate(-0.5, -0.5, -0.5);
+            net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock((net.minecraft.world.level.block.state.BlockState) b[0], pose, buffers, (int) b[3], OverlayTexture.NO_OVERLAY, net.minecraftforge.client.model.data.ModelData.EMPTY, null);
+            pose.popPose();
+        }
         more(e, origin, partial, age, pose, buffers, lit);
+    }
+
+    /** The block this piece is: by its number, or whatever the ground is made of under it. */
+    private static net.minecraft.world.level.block.state.BlockState ground(Entity e, String name, Vec3 at) {
+        if (name.length() > 1) return net.minecraft.world.level.block.Block.stateById(Integer.parseInt(name.substring(1)));
+        BlockPos.MutableBlockPos p = BlockPos.containing(at).mutable();
+        for (int i = 0; i < 3; i++, p.move(0, -1, 0)) {
+            net.minecraft.world.level.block.state.BlockState s = e.level().getBlockState(p);
+            if (s.isCollisionShapeFullBlock(e.level(), p) && !s.hasBlockEntity()) return s;
+        }
+        return null;
     }
 
     /** A wreck, in the blocks it is built of. */
@@ -136,7 +166,7 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
 
     /** Lit by the open air over it, never quite dark. */
     protected static int light(Entity e) {
-        BlockPos p = e.blockPosition().above(2);
+        BlockPos p = e instanceof IGoByJake.forlornfossil.earth.Driftback ? BlockPos.containing(e.getLightProbePosition(1)) : e.blockPosition().above(2);
         return LightTexture.pack(Math.max(6, e.level().getBrightness(LightLayer.BLOCK, p)), e.level().getBrightness(LightLayer.SKY, p));
     }
 }

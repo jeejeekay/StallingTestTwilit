@@ -149,6 +149,24 @@ public final class FossilTest {
             return F.count == 1 && F.boss.getY() < F.centre.getY() + 1 && F.boss.loose(0) > 0.6 && F.around(IGoByJake.forlornfossil.entity.GroundSpike.class).size() > 6;
         });
         F.step("and jumps out of it, whole", 300, () -> { }, () -> !F.boss.doing("dive") && F.boss.loose(0) < 0.1);
+        F.step("shrugs off whoever stands at it, and it does not hurt", 40, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.round(120, 4));
+            F.make("shrug");
+        }, () -> F.during("shrug", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(F.prey));
+        F.step("stamps, and the ring reaches you", 60, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 10));
+            F.make("stamp");
+        }, () -> {
+            F.prey.setOnGround(true);
+            return Fight.hurt(F.prey);
+        });
+        F.step("its breath throws you off, and bones come up where it passes", 100, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 8));
+            F.make("breath");
+        }, () -> Fight.hurt(F.prey) && F.around(IGoByJake.forlornfossil.entity.GroundSpike.class).size() > 3);
         F.everyMove(Set.of("wake", "death", "shatter", "gallop"), F.d(3, 7), 3400);
         F.footing(8, 14);
         F.step("the last third: it hurries", 600, () -> { }, () -> {

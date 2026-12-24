@@ -24,7 +24,7 @@ import java.util.Set;
  */
 final class StingMoves {
     private final Cratersting boss;
-    final Move wake, swipe, maul, sting, stuck, pivot, scuttle, vault, guard, press, constellation, brood, waltz, collapse, rise, shed, death;
+    final Move wake, swipe, maul, sting, hurl, pelt, pivot, scuttle, vault, guard, press, constellation, brood, waltz, collapse, rise, shed, death;
     private final List<StarSeed> seeds = new ArrayList<>();
     /** One leap from diamond to diamond, and how much of that it crouches. */
     static final int HOP = 40, CROUCH = 20;
@@ -37,7 +37,8 @@ final class StingMoves {
         swipe = new Swipe();
         maul = new Maul();
         sting = new Sting();
-        stuck = new Stuck();
+        hurl = new Hurl();
+        pelt = new Pelt();
         pivot = new Pivot();
         scuttle = new Scuttle();
         vault = new Vault();
@@ -53,7 +54,7 @@ final class StingMoves {
     }
 
     List<BossMove<?>> all() {
-        return List.of(wake, swipe, maul, sting, stuck, pivot, scuttle, vault, guard, press, constellation, brood, waltz, collapse, rise, shed, death);
+        return List.of(wake, swipe, maul, sting, hurl, pelt, pivot, scuttle, vault, guard, press, constellation, brood, waltz, collapse, rise, shed, death);
     }
 
     /** What to do about the nearest one, from where they stand. */
@@ -70,6 +71,7 @@ final class StingMoves {
         if (far < 2.3 && !last.equals("press")) return press;
         if (gap > 120) return phase >= 1 && !last.equals("vault") && boss.getRandom().nextInt(100) < 25 ? vault : pivot;
         if (gap > 55) return pivot;
+        if (last.equals("scuttle")) return far < 6 ? boss.getRandom().nextBoolean() ? swipe : sting : boss.getRandom().nextBoolean() ? pelt : vault;     // it came round for a reason
         List<Move> hat = new ArrayList<>();
         if (far < 6) {
             put(hat, swipe, 5);
@@ -77,20 +79,21 @@ final class StingMoves {
             put(hat, sting, 4);
             if (now > guardAgain) put(hat, guard, 3);
         } else {
-            put(hat, sting, far < 9 ? 4 : 1);
-            put(hat, maul, 3);
-            put(hat, scuttle, 5);
-            put(hat, vault, far > 8 ? 3 : 1);
+            put(hat, sting, far < 9 ? 3 : 0);
+            put(hat, maul, far < 8 ? 2 : 0);
+            put(hat, scuttle, 3);
+            put(hat, pelt, 5);
+            put(hat, vault, far > 8 ? 4 : 2);
         }
         if (phase >= 1 && now > starsAgain) put(hat, constellation, 9);
         if (phase >= 1 && boss.young() > 0 && now > broodAgain) put(hat, brood, 5);
         if (phase >= 2) put(hat, waltz, 8);
-        hat.removeIf(m -> m.id.equals(last) && !m.id.equals("scuttle"));
+        hat.removeIf(m -> m.id.equals(last));
         return hat.isEmpty() ? swipe : hat.get(boss.getRandom().nextInt(hat.size()));
     }
 
-    private static void put(List<Move> hat, Move m, int times) {
-        for (int i = 0; i < times; i++) hat.add(m);
+    private void put(List<Move> hat, Move m, int times) {
+        for (int i = 0; i < Math.round(times * 2 * boss.fresh(m.id)); i++) hat.add(m);
     }
 
     /** Takes its stars down. */
@@ -109,12 +112,18 @@ final class StingMoves {
 
         @Override
         public int rest() {
-            return 17 - 5 * boss.phaseIndex();
+            return 8 - 3 * boss.phaseIndex();
         }
 
         Vec3 prey() {
             LivingEntity e = boss.nearest();
             return e == null ? boss.position().add(boss.forward().scale(5)) : e.position();
+        }
+
+        /** Where they will be in so many ticks. */
+        Vec3 ahead(double ticks) {
+            LivingEntity e = boss.nearest();
+            return e == null ? prey() : boss.inside(boss.ahead(e, ticks), 0.5);
         }
 
         double far() {
@@ -244,7 +253,7 @@ final class StingMoves {
         public void windup(int t) {
             if (t < 8) {
                 boss.bear(prey(), 7);
-                if (far() > 4) boss.wish(toPrey().scale(0.24));
+                if (far() > 4) boss.wish(toPrey().scale(0.38));
             }
             if (t == 8) warn(boss.position().add(boss.forward().scale(Mth.clamp(far(), 2.8, 4.4))), 1.9, 12);
             if (t == 2) boss.say(SoundEvents.RAVAGER_ATTACK, 1.5F, 0.6F);
@@ -259,7 +268,7 @@ final class StingMoves {
                 boss.dash(boss.forward().scale(Mth.clamp((far() - 3.6) * 0.28, 0.06, 0.42)));
                 boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2.2F, 0.5F);
             }
-            if (!second && q > 6 && q < 11) boss.bear(prey(), 8);
+            if (!second && q > 6 && q < 11) boss.bear(ahead(8), 9);
             if (!second && q == 11) warn(boss.position().add(boss.forward().scale(Mth.clamp(far(), 2.8, 4.4))), 1.9, 8);
             if (q < 1 || q > 6) return;
             Rig.Frame f = boss.rig.now;
@@ -285,7 +294,7 @@ final class StingMoves {
         @Override
         public void windup(int t) {
             if (t < 6) {
-                boss.bear(prey(), 7);
+                boss.bear(ahead(14), 7);
                 boss.aim(boss.position().add(boss.forward().scale(Mth.clamp(far(), 3.6, 5.2))).add(Rig.left(boss.getYRot()).scale(-0.6)));
             }
             if (t == 3) boss.say(SoundEvents.RAVAGER_STUNNED, 1.8F, 0.5F);
@@ -306,7 +315,7 @@ final class StingMoves {
 
     // ------------------------------------------------------------------ the sting
 
-    /** Three jabs over its own head. The last goes in deep: if it finds only ground, it sticks. */
+    /** Three jabs over its own head. One where you are, one where you are going, and the last goes in deep. */
     private final class Sting extends Move {
         private boolean landed;
 
@@ -315,8 +324,8 @@ final class StingMoves {
         }
 
         /** As near to them as the sting can reach. */
-        private void track() {
-            Vec3 d = prey().subtract(boss.position()).multiply(1, 0, 1);
+        private void track(boolean leads) {
+            Vec3 d = (leads ? ahead(11) : prey()).subtract(boss.position()).multiply(1, 0, 1);
             double l = Mth.clamp(d.length(), 2.2, 4.4);
             Vec3 way = Math.abs(boss.gap(prey())) < 45 ? out(d) : boss.forward();
             boss.aim(boss.position().add(way.scale(l)));
@@ -325,8 +334,8 @@ final class StingMoves {
         @Override
         public void windup(int t) {
             boss.bear(prey(), 6);
-            if (far() > 4) boss.wish(toPrey().scale(0.3));
-            track();
+            if (far() > 4) boss.wish(toPrey().scale(0.42));
+            track(false);
             if (t == 3) boss.say(SoundEvents.SPIDER_AMBIENT, 2.5F, 0.4F);
         }
 
@@ -339,8 +348,8 @@ final class StingMoves {
             }
             if (k < 4) {
                 boss.bear(prey(), 5.5F);
-                if (far() > 4) boss.wish(toPrey().scale(0.3));
-                track();
+                if (far() > 4) boss.wish(toPrey().scale(0.42));
+                track(t / Poses.JAB == 1);
             }
             if (k == 4) warn(boss.aim(), 1.5, Poses.JAB_LANDS - 4);
             if (k == Poses.JAB_LANDS - 3) boss.say(SoundEvents.TRIDENT_THROW, 2.5F, 0.5F);
@@ -354,34 +363,67 @@ final class StingMoves {
                 }
             }
             if (boss.phaseIndex() >= 1) ring(boss.aim(), 1.9, 5, 6);
-            if (t / Poses.JAB == 2 && !landed) boss.startMove(stuck);
+            if (t / Poses.JAB == 2 && !landed) ring(boss.aim(), 3.2, 9, 14);           // deep in: the ground breaks up round it
         }
     }
 
-    /** Stuck fast, all eight legs hauling at it, the star on its back sprung open. */
-    private final class Stuck extends Move {
-        Stuck() {
-            super("stuck", 4, 120, 14);
+    /** Folds up, and throws both claws and its tail out all at once. It hurts nobody, and it clears the space all round it. */
+    private final class Hurl extends Move {
+        Hurl() {
+            super("hurl", 7, 6, 8);
         }
 
         @Override
         public void start() {
-            boss.say(SoundEvents.SHIELD_BREAK, 2.5F, 0.6F);
-            boss.shake(true);
+            boss.say(SoundEvents.SPIDER_HURT, 2.5F, 0.6F);
         }
 
         @Override
         public void active(int t) {
-            if (boss.comesRound()) boss.nextStage();
-            if (t % 11 == 0) {
-                boss.say(SoundEvents.CHAIN_FALL, 1.8F, 0.5F);
-                boss.burst(boss.rock(), boss.aim().add(0, 0.2, 0), 14, 0.3, 0.2);
+            if (t != 1) return;
+            boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 3F, 0.5F);
+            boss.burst(boss.rock(), boss.position().add(0, 0.3, 0), 50, 2.2, 0.3);
+            boss.glints(boss.position().add(0, 0.8, 0), 26, 1.1, 0.05);
+            for (LivingEntity e : boss.challengers()) {
+                Vec3 d = e.position().subtract(boss.position());
+                if (d.horizontalDistance() < 7 && Math.abs(d.y) < 4) boss.shove(e, out(d).scale(1.6).add(0, 0.4, 0));
             }
         }
 
         @Override
-        public void recover(int t) {
-            if (t == 0) boom(boss.aim(), false);
+        public int rest() {
+            return 1;
+        }
+    }
+
+    /** Stabs its tail into the ground beside it again and again, and each time a spike comes up at your feet, or just ahead of them. The last ones close a ring. */
+    private final class Pelt extends Move {
+        Pelt() {
+            super("pelt", 12, 48, 10);
+        }
+
+        @Override
+        public void start() {
+            boss.aim(boss.position().add(boss.forward().scale(2.4)).add(Rig.left(boss.getYRot()).scale(boss.getRandom().nextBoolean() ? 1.9 : -1.9)));
+            boss.say(SoundEvents.SPIDER_AMBIENT, 2.5F, 0.6F);
+        }
+
+        @Override
+        public void windup(int t) {
+            boss.bear(prey(), 6);
+        }
+
+        @Override
+        public void active(int t) {
+            boss.bear(prey(), 3);
+            if (t % 6 != 0) return;
+            boom(boss.aim(), false);
+            Vec3 at = t % 12 == 0 ? prey() : ahead(16);
+            if (t < 42) {
+                spike(at, 14, 1.35F);
+                Vec3 way = out(at.subtract(boss.position()));
+                if (boss.phaseIndex() >= 1) for (int i = -1; i <= 1; i += 2) spike(at.add(Rig.turn(way, 90).scale(i * 1.7)), 18, 1.05F);
+            } else ring(prey(), 2.8, 11, 16);
         }
     }
 
@@ -425,7 +467,7 @@ final class StingMoves {
         private int way = 1;
 
         Scuttle() {
-            super("scuttle", 7, 28, 4);
+            super("scuttle", 5, 24, 1);
         }
 
         @Override
@@ -445,6 +487,7 @@ final class StingMoves {
             double in = Mth.clamp((far() - 4.6) * 0.3, -0.6, 1);
             boss.wish(toPrey().scale(in).add(Rig.turn(toPrey(), way * 90).scale(1 - Math.abs(in) * 0.7)).normalize().scale(0.46 + 0.05 * boss.phaseIndex()));
             boss.bear(prey(), 7.5F);
+            if (t % 8 == 5) spike(ahead(14), 14, 1.2F);
             if (t > 10 && Math.abs(in) < 0.1 && far() < 5.2 && boss.getRandom().nextInt(8) == 0) boss.nextStage();
         }
 
@@ -472,8 +515,8 @@ final class StingMoves {
 
         private void plan() {
             from = boss.position();
-            Vec3 d = toPrey();
-            to = boss.inside(from.add(d.scale(Mth.clamp(far() + 3.4, 6, 9))), 1);
+            Vec3 d = out(ahead(18).subtract(from));
+            to = boss.inside(from.add(d.scale(Mth.clamp(far() + 3.4, 6, 10))), 1);
             boss.aim(from.lerp(to, 0.5));
         }
 
@@ -532,7 +575,7 @@ final class StingMoves {
     /** Claws crossed: nothing from the front gets through. It keeps its face to you as well as its legs let it. */
     private final class Guard extends Move {
         Guard() {
-            super("guard", 8, 90, 12);
+            super("guard", 8, 48, 12);
         }
 
         @Override
@@ -553,7 +596,7 @@ final class StingMoves {
             boss.bear(prey(), 4.6F + boss.phaseIndex() * 0.5F);
             boss.wish(toPrey().scale(far() < 3.8 ? -0.08 : far() > 5.5 ? 0.12 : 0));
             if (boss.flanked >= 2) boss.startMove(pivot);
-            else if (boss.blocked >= 3 || t > 45 && far() < 4.6 && Math.abs(boss.gap(prey())) < 30) boss.nextStage();
+            else if (boss.blocked >= 3 || t > 24 && far() < 4.6 && Math.abs(boss.gap(prey())) < 30) boss.nextStage();
         }
 
         @Override

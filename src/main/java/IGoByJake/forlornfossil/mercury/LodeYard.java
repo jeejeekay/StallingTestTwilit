@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** A hall in the galena. One great red spire stands in the middle of it, and six blue plates are set in the wall all round. (They look like magnets but are not: Alex's own would hold on to anyone in iron.) */
+/** A hall in the galena. One spire of red magnet stands in the middle of it, and six plates are set in the wall all round, red and blue turn about: the real thing, out of the Magnetic Caves. */
 public final class LodeYard extends Arena {
     private static final int ROOF = 15;
     /** How high the spire is, how far out its foot reaches, and how far out the wall is. */
@@ -36,10 +36,10 @@ public final class LodeYard extends Arena {
         return middle.add(0, TALL, 0);
     }
 
-    /** What a spot (measured from the middle) runs into: 1 the red pole, -1 the blue, 0 neither. */
+    /** What a spot (measured from the middle) runs into: 1 the spire, -1 the wall, 0 nothing. */
     public static int pole(Vec3 at) {
         double r = at.horizontalDistance();
-        return r < SPIRE ? 1 : r < WALL - 1.2 ? 0 : plate(Math.atan2(at.z, at.x)) ? -1 : 0;
+        return r < SPIRE ? 1 : r < WALL - 1.2 ? 0 : -1;
     }
 
     /** Which way it throws you off, if you have run into it there. */
@@ -48,19 +48,18 @@ public final class LodeYard extends Arena {
         return (d.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : d.normalize()).scale(d.length() < WALL / 2 ? 1 : -1);
     }
 
-    private static boolean plate(double a) {
+    /** Six stretches of the wall are magnet, a red one and a blue one turn about: 1, -1, or 0 for the rock between. */
+    private static int plate(double a) {
         double part = a / (Math.PI / 3);
-        return Math.abs(part - Math.round(part)) < 0.34;
+        return Math.abs(part - Math.round(part)) < 0.36 ? Math.floorMod(Math.round(part), 2) == 0 ? 1 : -1 : 0;
     }
 
-    /** Where someone going this way from here (measured from the middle) comes to a blue plate; null if it is bare rock there, or the spire is in the way. */
-    @javax.annotation.Nullable
+    /** Where someone going this way from here (measured from the middle) comes to the wall; if the spire is in the way, that. */
     public static Vec3 line(Vec3 from, Vec3 way) {
         from = from.multiply(1, 0, 1);
-        double along = -from.dot(way), near = from.lengthSqr() - along * along, far = along + Math.sqrt(Math.max(0, WALL * WALL - near));
-        if (along > 0 && near < (SPIRE + 1.5) * (SPIRE + 1.5)) return null;
-        Vec3 to = from.add(way.scale(far));
-        return plate(Math.atan2(to.z, to.x)) ? to : null;
+        double along = -from.dot(way), near = from.lengthSqr() - along * along, foot = SPIRE + 0.6;
+        if (along > 0 && near < foot * foot) return from.add(way.scale(Math.max(0, along - Math.sqrt(foot * foot - near))));
+        return from.add(way.scale(along + Math.sqrt(Math.max(0, (WALL - 1.4) * (WALL - 1.4) - near))));
     }
 
     /** The nearest place to this that is not in the spire. */
@@ -81,7 +80,7 @@ public final class LodeYard extends Arena {
     }
 
     private static BlockState block(int colour) {
-        return colour > 0 ? Blocks.REDSTONE_BLOCK.defaultBlockState() : Blocks.LAPIS_BLOCK.defaultBlockState();
+        return colour > 0 ? other("alexscaves:block_of_scarlet_neodymium", Blocks.RED_CONCRETE) : other("alexscaves:block_of_azure_neodymium", Blocks.BLUE_CONCRETE);
     }
 
     @Override
@@ -97,12 +96,12 @@ public final class LodeYard extends Arena {
             return r > 20 ? galena(x, y, z) : other("alexscaves:galena_bricks", Blocks.DEEPSLATE_BRICKS);
         }
         if (y > top || r > wall && !door) {
-            boolean p = plate(a);
-            if (y <= 5 && r < wall + 1.6 && p) return y == 5 ? edge(-1) : y == 0 || Math.floorMod((int) Math.round(a * WALL), 5) == 0 ? edge(-1) : y == 2 && Math.floorMod((int) Math.round(a * WALL), 5) == 2 ? Blocks.SEA_LANTERN.defaultBlockState() : block(-1);
+            int p = plate(a);
+            if (y <= 5 && r < wall + 1.6 && p != 0) return y == 5 || y == 0 ? edge(p) : Math.floorMod((int) Math.round(a * WALL), 6) == 0 ? edge(p) : block(p);
             return galena(x, y, z);
         }
         int dx = Math.abs(x), dz = Math.abs(z);
-        if (y < TALL && dx <= 1 && dz <= 1 || y < 2 && dx + dz <= 3 && Math.max(dx, dz) <= 2) return y >= TALL - 1 || dx + dz > 2 || y == 0 ? edge(1) : y == 2 && dx + dz == 1 ? Blocks.SHROOMLIGHT.defaultBlockState() : block(1);
+        if (y < TALL && dx <= 1 && dz <= 1 || y < 2 && dx + dz <= 3 && Math.max(dx, dz) <= 2) return y >= TALL - 1 || dx + dz > 2 || y == 0 ? edge(1) : block(1);
         return lit(x, y, z, 4, 15);
     }
 }

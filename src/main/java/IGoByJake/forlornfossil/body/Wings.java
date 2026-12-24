@@ -20,7 +20,8 @@ public final class Wings {
      */
     public record Build(double body, double arm, double fore, double hand, double neck, int tail, double tailBone, double thigh, double shin, double feet, double stand,
                         double rate, double beat, double lean, double upright) {
-        public static final Build MOTH = new Build(1.7, 1.6, 2.1, 2.2, 0.7, 4, 0.55, 0.7, 0.8, 0.55, 1.9, 0.42, 0.85, 1.6, 38);
+        /** Hangs upright in the air under a great pair of sails, and beats them slowly. */
+        public static final Build MOTH = new Build(1.3, 1.5, 2.3, 2.1, 0.62, 4, 0.44, 0.7, 0.8, 0.5, 2.0, 0.3, 0.6, 1.6, 62);
         public static final Build VULTURE = new Build(1.9, 1.5, 2.3, 2.7, 1.7, 3, 0.8, 0.9, 1.0, 0.7, 2.5, 0.24, 0.55, 2.2, 22);
         public static final Build WEAVER = new Build(1.6, 1.2, 1.7, 2.2, 0.9, 6, 0.6, 0.8, 0.9, 0.5, 2.1, 0.5, 0.8, 2.6, 34);
         public static final Build BAT = new Build(1.7, 1.7, 2.5, 2.9, 0.8, 3, 0.6, 0.8, 0.9, 0.6, 2.2, 0.38, 0.9, 2.4, 48);

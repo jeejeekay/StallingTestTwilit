@@ -55,60 +55,68 @@ public final class MercuryTest {
             return R.boss.doing("clash") && twin().doing("clash");
         });
         R.step("and lie there", 20, () -> { }, () -> R.boss.open() && twin().open());
-        R.step("a red spire, blue plates, and rock between", 0, () -> { }, () -> {
-            int wall = 0;
-            for (int i = 0; i < 6; i++) if (LodeYard.pole(new Vec3(LodeYard.WALL, 0, 0).yRot((float) (i * Math.PI / 3))) == -1 && LodeYard.pole(new Vec3(LodeYard.WALL, 0, 0).yRot((float) ((i + 0.5) * Math.PI / 3))) == 0) wall++;
-            return LodeYard.pole(Vec3.ZERO) == 1 && LodeYard.pole(new Vec3(8, 0, 0)) == 0 && wall == 6;
-        });
-        R.step("the red one goes round until you are in its line", 260, () -> {
+        R.step("one spire, and a wall all round", 0, () -> { }, () -> LodeYard.pole(Vec3.ZERO) == 1 && LodeYard.pole(new Vec3(8, 0, 0)) == 0 && LodeYard.pole(new Vec3(0, 0, LodeYard.WALL)) == -1);
+        R.step("off the wall it is the other way round at once, and on its way back", 200, () -> {
             R.boss.endMove();
             twin().endMove();
-            R.place(-16, 0, 0);
-            R.bait(R.d(7, 6));
-            R.make("circuit");
+            twin().setPos(R.d(0, -16));
+            R.place(-15, 6, -90);
+            R.bait(R.d(0, 6));
+            R.make("dash");
+            R.was = 0;
+            R.count = 0;
         }, () -> {
             twin().endMove();
-            return R.boss.doing("dash");
+            R.prey.setHealth(R.prey.getMaxHealth());
+            float now = R.boss.getYRot(), by = Math.abs(net.minecraft.util.Mth.wrapDegrees(now - R.was));
+            if (R.during("dash", 1) && by > 120) R.count++;
+            R.was = now;
+            return R.count >= 2 && !R.boss.open();
         });
-        R.step("and goes straight through you", 60, () -> {
+        R.step("and straight through you", 60, () -> {
             R.boss.endMove();
-            R.place(-17, 5, -90);
-            R.bait(R.d(0, 5));
+            R.place(-15, 6, -90);
+            R.bait(R.d(0, 6));
             R.make("dash");
         }, () -> Fight.hurt(R.prey) && R.during("dash", 1));
-        R.step("if you are gone it sticks to the plate", 120, () -> {
+        R.step("both at it at once, they run into each other", 200, () -> {
             R.boss.endMove();
-            R.place(-17, 5, -90);
-            R.bait(R.d(0, 5));
+            twin().endMove();
+            R.place(-12, 7, -90);
+            twin().setPos(R.d(12, 7));
+            R.bait(R.d(0, 7));
             R.make("dash");
+            Fight.start(twin(), "dash");
+        }, () -> {
+            R.prey.setPos(R.d(0, 7).add(0, 6, 0));
+            return R.boss.doing("clash") && twin().doing("clash");
+        });
+        for (String how : new String[]{"roll", "drop", "volley", "pull"}) R.step("it is only iron, and can be put together otherwise: " + how, 220, () -> {
+            R.boss.endMove();
+            twin().endMove();
+            twin().setPos(R.d(0, -16));
+            R.place(-8, 8, -90);
+            R.bait(R.d(2, 8));
+            R.make(how);
         }, () -> {
             twin().endMove();
-            if (R.during("dash", 1)) R.prey.setPos(R.d(0, 0, -12));
-            return R.boss.doing("stunned") && R.boss.position().subtract(R.d(0, 0)).x > 16;
+            return Fight.hurt(R.prey);
         });
-        R.step("the blue one sticks to the spire", 200, () -> {
+        R.step("nobody stands at it", 40, () -> {
             R.boss.endMove();
-            R.place(-17, -5, 0);
             twin().endMove();
-            twin().setPos(R.d(10, 0));
-            R.bait(R.d(-8, 0));
-            Fight.start(twin(), "charge");
-        }, () -> {
+            R.place(8, 0, 0);
+            R.bait(R.d(8, 3));
+            R.make("repel");
+        }, () -> R.during("repel", 1) && R.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(R.prey));
+        R.step("a line of sparks between them", 260, () -> {
             R.boss.endMove();
-            return twin().doing("stunned") && twin().position().subtract(R.d(0, 0)).horizontalDistance() < 7;
-        });
-        R.step("but the wall throws it back", 240, () -> {
             twin().endMove();
-            twin().setPos(R.d(9, 0));
-            R.bait(R.d(18, 0));
-            Fight.start(twin(), "charge");
-            R.was = 0;
-        }, () -> {
-            R.boss.endMove();
-            double far = twin().position().subtract(R.d(0, 0)).horizontalDistance();
-            if (far > 18) R.was = 1;
-            return R.was == 1 && far < 15 && !twin().doing("stunned");
-        });
+            R.place(-14, 3, 0);
+            twin().setPos(R.d(14, -3));
+            R.bait(R.d(0, 8));
+            R.make("arc");
+        }, () -> R.during("arc", 1) && twin().doing("arc") && Fight.hurt(R.prey));
         R.step("nobody sits on top of the spire", 80, () -> R.bait(LodeYard.top(R.d(0, 0))), () -> {
             R.boss.endMove();
             twin().endMove();
@@ -121,11 +129,6 @@ public final class MercuryTest {
             R.bait(R.d(0, 9));
             Fight.start(twin(), "perch");
         }, () -> twin().getY() > R.centre.getY() + LodeYard.TALL - 0.6);
-        R.step("the poles change places", 80, () -> {
-            R.boss.endMove();
-            twin().endMove();
-            R.make("turn");
-        }, () -> !R.boss.red() && twin().red());
         R.step("horns locked, round they go", 200, () -> {
             R.boss.endMove();
             twin().endMove();
@@ -134,11 +137,11 @@ public final class MercuryTest {
             R.bait(R.d(0, 12));
             R.make("whirl");
         }, () -> R.during("whirl", 1) && twin().doing("whirl") && Fight.hurt(R.prey) && R.boss.distanceTo(twin()) < 7);
-        R.everyMove(Set.of("wake", "death", "whirl"), R.d(3, 7), 4600);
+        R.everyMove(Set.of("wake", "death", "whirl", "arc"), R.d(3, 7), 4600);
         R.dies(60, 3, 30, 1200, Fight.trophy("twin_poles"), () -> R.around(Ram.class).isEmpty());
         R.chooses(2400, 6, 8, 80);
         R.settles(() -> R.boss.red() && twin() != null && twin().asleep(), 10);
-        R.footing(8, 21);
+        R.footing(8, 30);
     }
 
 }

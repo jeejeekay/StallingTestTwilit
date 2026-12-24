@@ -6,21 +6,23 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "name": "forlornfossil:radamander_gland"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
           "name": "minecraft:slime_ball",
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
-                "min": 1,
-                "max": 4
-              }
-            },
-            {
-              "function": "minecraft:looting_enchant",
-              "count": {
-                "min": 0,
-                "max": 1
+                "min": 16,
+                "max": 32
               }
             }
           ]
@@ -32,21 +34,52 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:glow_ink_sac",
+          "name": "minecraft:verdant_froglight",
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
-                "min": 0,
-                "max": 1
+                "min": 4,
+                "max": 8
               }
-            },
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "functions": [
             {
-              "function": "minecraft:looting_enchant",
+              "function": "minecraft:set_count",
               "count": {
-                "min": 0,
-                "max": 1
+                "type": "minecraft:uniform",
+                "min": 4,
+                "max": 8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 3,
+                "max": 6
               }
             }
           ]

@@ -31,7 +31,9 @@ final class FossilDemo {
             Vec3 at = s.d(0, 0, -12);
             b.moveTo(at.x, at.y, at.z);
         }, s.d(0, 0, 8), s.d(-14, 6, 9), s.d(0, 2.5, 1), 24, 9, 12);
-        s.act("24_stagger", 1, "stagger", null, s.d(0, 0, 9), quarter, mid, 20, 10, 1);
+        s.act("24_shrug", 0, "shrug", null, s.d(0, 0, 5), quarter, mid, 6, 3, 3);
+        s.act("24_stamp", 0, "stamp", null, s.d(0, 0, 9), quarter, mid, 16, 6, 4);
+        s.act("24_charge", 0, "charge", null, s.d(0, 0, 14), s.d(-10, 3, 2), s.d(0, 1.5, 2), 34, 2, 5);
         s.act("25_death", 2, "death", null, s.d(0, 0, 9), s.d(-7, 5, 13), mid, 24, 14, 8);
         s.then("30_shatter_0", 20, p -> {
             s.arena.build(p.serverLevel(), s.centre);
