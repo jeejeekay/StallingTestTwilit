@@ -1,5 +1,6 @@
 package IGoByJake.forlornfossil.body;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** For bodies drawn as loose pieces: each is built round its own joint, with -z along the bone and -y its back. */

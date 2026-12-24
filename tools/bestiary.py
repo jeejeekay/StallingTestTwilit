@@ -149,31 +149,25 @@ def radamander():
 
 
 def ferrox_azur():
-    """All shoulder: a fleece of iron filings on four posts, plated in front, behind a very large pair of horns."""
-    m = Model('ferrox_azur', (512, 256)); r = m.root; H, W, G = 'ferro', 'filing', 'gunmetal'
-    q = r.part('chest'); q.box(-15, -15, -16, 30, 28, 30, W).box(-11, -20, -13, 22, 7, 24, W).box(-11, -7, -20, 22, 17, 6, G)
-    for s, n in SIDES:
-        p = q.part(f'ch_p{n}', (s*14, -11, -3), (0, 0, s*-14)); p.box(-3, -5, -12, 7, 17, 23, G).box(-1 if s > 0 else -2, 9, -9, 4, 6, 17, H)
-        for i in range(2): p.part(f'ch_s{n}{i}', (s*3, -2, -7 + i*11), (0, 0, s*66)).box(-2.5, -9, -2.5, 5, 10, 5, G)
-    q = r.part('hips'); q.box(-12, -12, -13, 24, 23, 25, W).box(-9, -15, -10, 18, 5, 19, W)
-    for s, n in SIDES: q.part(f'hp_p{n}', (s*11, -7, 1), (0, 0, s*-12)).box(-2, -4, -9, 5, 13, 18, G)
-    r.part('spine').box(-13, -13, -7, 26, 24, 14, W).box(-5, -15, -6, 10, 4, 12, G)
-    r.part('neck').box(-9, -11, -10, 18, 21, 14, W)
-    q = r.part('head'); q.box(-8, -8, -9, 16, 14, 16, H).box(-6, -4, -18, 12, 10, 10, H).box(-9, -11, -11, 18, 6, 14, G).box(-4, -7, -17, 8, 4, 8, G).part('hd_b', (0, 5, -12), (16, 0, 0)).box(-4, 0, -3, 8, 11, 6, W)
-    for s, n in SIDES: q.box(6.4 if s > 0 else -9.4, -4.6, -8, 3, 3, 5, 'poleN').box(1.5 if s > 0 else -4.5, -1, -18.6, 3, 3, 2, 'dark')
-    r.part('jaw').box(-5, -1, -15, 10, 5, 17, H); r.part('ear').box(-2.5, -1, -10, 5, 2, 11, H)
-    # a horn: five lengths round a curl, ribbed, the end of it bare pole
-    for s, n in SIDES:
-        q = r.part(f'horn_{n}').part(f'hr_0{n}', (0, 0, 0), (-30, 0, s*78))
-        for i, (w, L, a) in enumerate(((13, 13, 46), (12, 13, 54), (10, 13, 58), (8, 12, 54), (6, 10, 0))):
-            q.box(-w/2, -L, -w/2, w, L + 2, w, 'poleN' if i == 4 else G)
-            if i < 4: q.box(-w/2 - 1, -L*.6, -w/2 - 1, w + 2, 3, w + 2, H)
-            if i < 4: q = q.part(f'hr_{i+1}{n}', (0, -L + 1.5, 0), (a, 0, s*(-16, -10, 6, 20)[i]))
-    r.part('bristle').box(-1.5, -1.5, -10, 3, 3, 12, G).box(-1, -1, -15, 2, 2, 6, 'poleN')
-    q = limb(r, 'arm', 1.0, 14, 11, W); q = limb(r, 'forearm', .95, 9, 9, H); q.box(-5.5, -7, -5, 11, 5, 9, G)
-    limb(r, 'thigh', .98, 15, 11, W); limb(r, 'shin', .92, 9, 8, H); limb(r, 'hock', .6, 7, 7, H)
-    for nm, h in (('hoof', 5), ('hind_hoof', 2)): r.part(nm).box(-6, -5, -7, 5, 5, 12, G).box(1, -5, -7, 5, 5, 12, G).box(-5, -7, -5, 10, 4, 10, H).box(-3.5, -h - 5, -3, 7, h + 1, 7, H)
-    r.part('tail').box(-3, -3, -5, 6, 6, 6, W); r.part('tail_tip').box(-4, -3, -6, 8, 7, 7, W)
+    """A ram that is held together by nothing but its magnet: a core that shines, and round it plates and blocks of iron that keep
+    their places in the air. No piece touches the next. Each is built round its own middle."""
+    m = Model('ferrox_azur', (512, 256)); r = m.root; H, W, G, P = 'ferro', 'filing', 'gunmetal', 'poleN'
+    q = r.part('core'); q.box(-5, -5, -5, 10, 10, 10, P).part('co_t', rot=(45, 0, 45)).box(-4.5, -4.5, -4.5, 9, 9, 9, P)
+    q = r.part('chest'); q.box(-11, -5, -11, 22, 8, 21, G).box(-8, -8, -8, 16, 4, 16, H).part('ch_f', (0, 6, -12), (12, 0, 0)).box(-9, -8, -3, 18, 17, 6, H).box(-4, -5, -4, 8, 8, 2, P)
+    q = r.part('plate'); q.box(-3, -10, -9, 5, 20, 18, G).box(1, -7, -6, 2, 14, 12, H).box(2.4, -2, -4, 1, 4, 8, P)
+    q = r.part('hips'); q.box(-10, -6, -9, 20, 12, 18, G).box(-7, -9, -7, 14, 4, 13, H).box(-3, -1, 8, 6, 6, 2, P)
+    r.part('spine').box(-5, -3, -3.5, 10, 6, 7, H).box(-2, -6, -2, 4, 4, 4, G)
+    r.part('neck').box(-6, -6, -5, 12, 12, 9, W).box(-7, -3, -3, 14, 6, 5, G)
+    q = r.part('head'); q.box(-7, -7, -7, 14, 13, 14, G).box(-8, -9, -8, 16, 5, 11, H).box(-5, -3, -16, 10, 8, 9, H).box(-4, -5, -14, 8, 3, 8, G)
+    for s_, n in SIDES: q.box(5.4 if s_ > 0 else -8.4, -3.6, -6, 3, 3, 4, P).box(1.4 if s_ > 0 else -3.4, -1.2, -16.6, 2, 2, 1, 'dark')
+    r.part('jaw').box(-4, -1.5, -11, 8, 4, 12, G)
+    for i, (w, L) in enumerate(((9, 12), (9, 12), (8, 11), (7, 10), (5, 11))):       # a horn in five lengths, the last of them bare pole
+        q = r.part(f'horn{i}'); q.box(-w/2, -w/2, -L/2, w, w, L, P if i == 4 else G)
+        if i < 4: q.box(-w/2 - 1, -w/2 - 1, -1.5, w + 2, w + 2, 3, H)
+    r.part('thigh').box(-5.5, -5.5, -7, 11, 11, 14, G).box(-6.5, -4, -4, 13, 8, 7, H)
+    r.part('shin').box(-4, -4, -6, 8, 8, 12, G).box(-2, -5, -4, 4, 2, 8, P)
+    r.part('hoof').box(-6, -6, -7, 5, 6, 12, G).box(1, -6, -7, 5, 6, 12, G).box(-5, -9, -5, 10, 4, 9, H)
+    r.part('tail').box(-3, -3, -3.5, 6, 6, 7, H)
     q = r.part('charm'); q.box(-8, -2, -2, 16, 5, 5, G).box(-8, -9, -2, 5, 7, 5, 'poleN').box(3, -9, -2, 5, 7, 5, 'poleS')
     return m
 
