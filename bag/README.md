@@ -47,4 +47,4 @@ What has been taken out of the mod but not thrown away: the code as it was, its 
 - Drawn lines and swirls. Particles are better.
 - Phases that change when the fight is nearly over.
 
-**Selenmoth** (the Moon). A moth of night sky with a moon on each wing, and a lamp on a crag to bring her down with. *Bagged* in 0.10.0, on the day it was rebuilt: Jake wants a flying boss that plays on the star crawlers instead. The lasers, the leading aim and the trailing ribbons (`body/Ribbon`, still in the mod, like `body/Wings`) are worth keeping.
+**Selenmoth** (the Moon). A moth of night sky with a moon on each wing, and a lamp on a crag to bring her down with. *Bagged* in 0.10.0, on the day it was rebuilt, for a flying boss that plays on the star crawlers instead. The lasers, the leading aim and the trailing ribbons (`body/Ribbon`, still in the mod, like `body/Wings`) are worth keeping.
