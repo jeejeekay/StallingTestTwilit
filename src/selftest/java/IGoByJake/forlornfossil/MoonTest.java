@@ -1,7 +1,10 @@
 package IGoByJake.forlornfossil;
 
 import IGoByJake.forlornfossil.entity.Shot;
+import IGoByJake.forlornfossil.moon.CrescentRay;
 import IGoByJake.forlornfossil.moon.Moonshear;
+import IGoByJake.forlornfossil.moon.QuietMare;
+import IGoByJake.forlornfossil.moon.RayBody;
 import IGoByJake.forlornfossil.moon.ShearBody;
 import IGoByJake.forlornfossil.world.Arenas;
 import net.minecraft.world.phys.Vec3;
@@ -141,5 +144,124 @@ public final class MoonTest {
         S.dies(60, 7, 40, 900, Fight.trophy("moon_pearl"), () -> S.around(Shot.class).isEmpty());
         S.chooses(3400, 7, 8, 200);
         S.settles(() -> S.boss.meals().size() == 1);
+    }
+
+    // ------------------------------------------------------------------ the Crescent Ray
+
+    public static final Fight<CrescentRay> R = new Fight<>("crescent ray", CrescentRay.class, Arenas.MARE, 808 + 3600 * 2);
+
+    /** In the middle of the room, at its usual height, under this moon, with somebody there; and then this. */
+    private static void sky(int moon, Vec3 prey, String move) {
+        R.boss.endMove();
+        R.place(0, -6, 0);
+        R.boss.setPos(R.d(0, 4, -6));
+        R.boss.moon(moon);
+        R.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
+        R.bait(prey);
+        R.make(move);
+    }
+
+    private static net.minecraft.world.entity.animal.Cat cat;
+    private static int spared;
+
+    static void ray() {
+        R.builds("quiet_mare");
+        R.step("a very round rock", 30, () -> R.bait(R.d(0, 14)), () -> SelfTest.waited > 20 && R.boss.asleep() && R.boss.ball() && R.boss.centre().y < R.centre.getY() + 2.2);
+        R.step("which opens, and goes up", 130, () -> R.bait(R.d(0, 6)), () -> R.boss.move() == null && !R.boss.asleep() && !R.boss.ball() && R.boss.getY() > R.centre.getY() + 2.5);
+        R.step("it stays where one can shoot it", 120, () -> { }, () -> {
+            R.boss.endMove();
+            R.bait(R.d(0, 4));
+            if (R.boss.getY() > R.centre.getY() + 8) SelfTest.check("crescent ray: out of reach", false, "" + R.boss.getY());
+            return SelfTest.waited > 100;
+        });
+        R.step("it dives through you", 60, () -> sky(RayBody.CRESCENT, R.d(0, 5), "swoop"), () -> R.boss.doing("swoop") && Fight.hurt(R.prey));
+        R.step("light comes off its wings: a flat one goes under whoever jumps", 80, () -> {
+            sky(RayBody.CRESCENT, R.d(0, 7), "slices");
+            spared = 0;
+        }, () -> {
+            boolean flat = SelfTest.waited < 26;
+            R.prey.moveTo(R.d(0, flat ? 1.5 : 0, 7));
+            if (flat && Fight.hurt(R.prey)) SelfTest.check("crescent ray: cut in the air by a flat one", false, "");
+            if (!flat && spared == 0) spared = 1;
+            return spared == 1 && Fight.hurt(R.prey);
+        });
+        R.step("two of them come round again from behind", 90, () -> sky(RayBody.CRESCENT, R.d(0, 5), "loop"), () -> R.boss.stage().ordinal() != 0 && Fight.hurt(R.prey) && R.around(Shot.class).size() == 2);
+        R.step("half: the lit side is hit", 60, () -> sky(RayBody.HALF, R.d(3, 8), "halves"), () -> R.during("halves", 1) && Fight.hurt(R.prey));
+        R.step("and the dark side is not", 60, () -> {
+            sky(RayBody.HALF, R.d(0, 8), "halves");
+            spared = 0;
+        }, () -> {
+            if (R.during("halves", 1)) R.prey.moveTo(R.d(0, -8));
+            if (Fight.hurt(R.prey)) SelfTest.check("crescent ray: hit on the dark side", false, "");
+            return R.during("halves", 1) && R.boss.stageTicks() == 22;
+        });
+        R.step("a cut right across the room", 70, () -> sky(RayBody.HALF, R.d(3, 5), "scythe"), () -> R.during("scythe", 1) && Fight.hurt(R.prey));
+        R.step("full: a moon comes down on you", 80, () -> sky(RayBody.FULL, R.d(0, 5), "boulder"), () -> R.during("boulder", 1) && R.boss.ball() && Fight.hurt(R.prey));
+        R.step("and rolls after you, stone all round", 90, () -> R.bait(R.d(0, -12)), () -> {
+            R.was = R.boss.getHealth();
+            R.blow(10);
+            return R.was - R.boss.getHealth() < 4 && Fight.hurt(R.prey);
+        });
+        R.step("a stone between it and you, and it breaks open", 260, () -> {
+            sky(RayBody.FULL, R.d(0, 0), "boulder");
+            for (int x = -9; x <= 9; x++) for (int y = 0; y < 4; y++) SelfTest.level.setBlockAndUpdate(R.centre.offset(x, y, 8), Arenas.MARE.at(0, -1, 0));
+        }, () -> {
+            R.prey.setHealth(R.prey.getMaxHealth());
+            R.prey.moveTo(R.d(0, R.boss.doing("boulder") && R.boss.stage().ordinal() == 1 && R.boss.stageTicks() > 8 ? 12 : 0));
+            return R.boss.doing("daze") && !QuietMare.breaks(SelfTest.level.getBlockState(R.centre.offset(0, 1, 8)));
+        });
+        R.step("there it lies, where one can get at it", 60, () -> { }, () -> R.during("daze", 1) && !R.boss.ball() && R.boss.centre().y < R.centre.getY() + 1.4);
+        R.step("and steel hurts it more", 0, () -> { }, () -> {
+            R.was = R.boss.getHealth();
+            R.blow(10);
+            return R.was - R.boss.getHealth() > 12;
+        });
+        R.step("eclipse: in its shadow nothing happens", 120, () -> sky(RayBody.ECLIPSE, R.d(0, 0), "eclipse"), () -> {
+            R.prey.moveTo(new Vec3(R.boss.getX(), R.centre.getY(), R.boss.getZ()));
+            if (Fight.hurt(R.prey)) SelfTest.check("crescent ray: burnt in the shadow", false, "");
+            return R.during("eclipse", 1) && R.boss.stageTicks() > 60;
+        });
+        R.step("and out of it one burns", 40, () -> R.bait(R.boss.position().subtract(R.d(0, 0)).length() > 5 ? R.d(0, 0) : R.d(0, 12)), () -> R.during("eclipse", 1) && Fight.hurt(R.prey));
+        R.step("new: it comes from behind", 90, () -> {
+            sky(RayBody.NEW, R.d(0, 0), "hunt");
+            R.prey.setYRot(0);
+            R.prey.setYHeadRot(0);
+            R.count = 0;
+        }, () -> {
+            if (R.during("hunt", 0) && R.boss.stageTicks() == 32 && R.boss.getZ() < R.prey.getZ() - 5) R.count = 1;
+            return R.count == 1 && R.during("hunt", 1) && Fight.hurt(R.prey);
+        });
+        R.step("not where there is a cat", 90, () -> {
+            sky(RayBody.NEW, R.d(0, 0), "hunt");
+            cat = net.minecraft.world.entity.EntityType.CAT.create(SelfTest.level);
+            cat.setNoAi(true);
+            cat.moveTo(R.d(2, 1));
+            SelfTest.level.addFreshEntity(cat);
+            R.count = 0;
+        }, () -> {
+            if (R.during("hunt", 1)) R.count = 1;
+            if (R.boss.doing("hunt") || SelfTest.waited < 20) return false;
+            cat.discard();
+            return R.count == 0 && SelfTest.waited < 40;
+        });
+        R.step("its young come out of the dark", 60, () -> sky(RayBody.NEW, R.d(0, 6), "brood"), () -> R.boss.young().size() >= 2);
+        R.step("off with whoever crowds it", 40, () -> {
+            R.boss.young().forEach(net.minecraft.world.entity.Entity::discard);
+            sky(RayBody.CRESCENT, R.d(0, -3), "buffet");
+        }, () -> R.prey.getDeltaMovement().horizontalDistance() > 0.3 && !Fight.hurt(R.prey));
+        R.step("the moon goes round", 1500, () -> {
+            R.boss.endMove();
+            R.boss.setPhase(1);
+            R.count = 0;
+        }, () -> {
+            R.bait(R.d(0, 6));
+            R.boss.setHealth(R.boss.getMaxHealth() * 0.6F);
+            R.count |= 1 << R.boss.moon();
+            return R.count == 31;
+        });
+        R.everyMove(Set.of("wake", "death"), R.d(3, 7), 2600);
+        R.dies(60, 3, 40, 900, Fight.trophy("crescent"), () -> R.around(Shot.class).isEmpty() && R.boss.young().isEmpty());
+        R.chooses(3400, 9, 8, 200);
+        R.settles(() -> R.boss.ball() && R.boss.young().isEmpty());
     }
 }

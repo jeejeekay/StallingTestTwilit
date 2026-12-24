@@ -4,6 +4,7 @@ A piece is modelled with its length along -z, its back toward -y and x to its le
 Few and large: a creature here is about as many boxes as a warden or a sniffer has, and its shape has to be plain from its
 outline alone. What was here before (and six more creatures) is in bag/shared/bestiary.py."""
 import math
+import numpy as np
 from modelkit import Model
 SIDES = ((1, 'l'), (-1, 'r'))
 
@@ -22,6 +23,8 @@ def things():
     r.part('acid').box(-4, -4, -4, 8, 8, 8, 'toxic')
     q = r.part('moonorb')
     for i, a in enumerate(((0, 0, 0), (45, 20, 0), (20, 45, 30))): q.part(f'mo_{i}', rot=a).box(-7, -7, -7, 14, 14, 14, 'moonlit' if i else 'spot')
+    q = r.part('slice')                                          # a crescent of light, lying flat, its back to the way it flies
+    for i in range(-4, 5): a = i * 13; q.part(f'sl_{i + 4}', (math.sin(math.radians(a)) * 52, 0, 40 - math.cos(math.radians(a)) * 52), (0, -a, 0)).box(-6.5, -1, -(5 - abs(i)) * .9, 13, 2, max(2, (5 - abs(i)) * 1.8), 'spot')
     r.part('crystal').box(-3, -3, -9, 6, 6, 18, 'star').part('ct_b', (2, 1, 0), (0, 14, 20)).box(-2, -2, -6, 5, 5, 11, 'geode')
     r.part('filing').box(-1.5, -1.5, -12, 3, 3, 24, 'iron')
     # ---- planted: these point up, so their height is along -z
@@ -264,8 +267,33 @@ def moonshear():
     return m
 
 
-ALL = {things: 'ThingsGeometry', dire_mole: 'DireMoleGeometry', radamander: 'RadamanderGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry', moonshear: 'MoonshearGeometry'}
+SPANS = ((14, 13, 13, 7), (14, 11, 12, 6), (14, 9, 10, 5), (13, 6, 8, 4), (11, 4, 5, 3))      # long, chord ahead, chord behind, thick
+def crescent_ray():
+    """A phantom that has grown up: a ray as dark as the sky, with the moon's light along its edge. 'lunar' has no colour of its own; night or day comes from the game (moon/RayBody)."""
+    m = Model('crescent_ray', (512, 256)); r = m.root; L = 'lunar'
+    r.part('torso').box(-9, -8, -12, 18, 14, 26, L).box(-7, -10, -8, 14, 4, 20, L).box(-5, -11, 2, 10, 4, 12, L); r.part('belly').box(-7, 5, -10, 14, 3, 22, L)
+    q = r.part('moon')                                           # as round as boxes get
+    for a, b, c in ((36, 22, 22), (22, 36, 22), (22, 22, 36), (31, 31, 14), (31, 14, 31), (14, 31, 31), (27, 27, 27)): q.box(-a / 2, -b / 2, -c / 2, a, b, c, L)
+    r.part('head').box(-6, -5, -8, 12, 7, 9, L).box(-4.6, -6.4, -6, 9, 3, 7, L); r.part('jaw').box(-5, 0, -8, 10, 2, 8, L).box(-4, -.8, -7.4, 8, 1, 6, 'gullet')
+    r.part('eye').box(-1, -1.3, -2.4, 2, 2.6, 4.8, 'spot')
+    for s, n in SIDES:
+        q = r.part(f'lobe_{n}'); q.box(-1.6, -3, -9, 3.2, 6, 10, L).part(f'lb_{n}', (0, 0, -8.4), (0, s * 22, 0)).box(-1.2, -2.2, -8, 2.4, 4.4, 9, L)
+        for i, (l, a, c, t) in enumerate(SPANS):
+            x = 0 if s > 0 else -l
+            r.part(f'wing{i}_{n}').box(x - 1, -t / 2, -a, l + 2, t, a + c, L).box(x, -t / 2 - 1.2, -a + 1, l, t * .6 + 1, int((a + c) * .5), L)
+            r.part(f'rim{i}_{n}').box(x, -t / 2 + .4, -a - 2.4, l, max(2, t - 2), 3, 'spot')
+            q = r.part(f'stars{i}_{n}'); rng = np.random.default_rng(i * 2 + (s > 0))
+            for k in range(3 if i < 4 else 2): q.box(x + 2 + rng.random() * (l - 4), -t / 2 - 1.6, (rng.random() - .35) * (a + c) * .6, 1 + (k == 0), 1, 1 + (k == 0), 'spot')
+    r.part('tail').box(-2, -2, -14, 4, 4, 15, L)
+    q = r.part('tail_blade')
+    for i in range(-2, 3): a = i * 26; q.part(f'tb_{i + 2}', (math.sin(math.radians(a)) * 12, 0, -14 + math.cos(math.radians(a)) * 12), (0, a, 0)).box(-3.4, -.8, -(3 - abs(i)) * 1.3, 6.8, 1.6, (3 - abs(i)) * 2.6, 'spot')
+    q = r.part('charm')
+    for i in range(-3, 4): a = i * 24; q.part(f'ch_{i + 3}', (math.sin(math.radians(a)) * 9, -math.cos(math.radians(a)) * 9 + 3, 0), (0, 0, a)).box(-2.4, -(4 - abs(i)) * .9, -1.5, 5, (4 - abs(i)) * 1.8, 3, 'spot')
+    return m
+
+
+ALL = {things: 'ThingsGeometry', dire_mole: 'DireMoleGeometry', radamander: 'RadamanderGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry', moonshear: 'MoonshearGeometry', crescent_ray: 'CrescentRayGeometry'}
 SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture
-CHARMS = {'moonshear': (24, 20, .8, (0, 0, 0), 0), 'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'radamander': (35, 24, .82, (0, 0, 0), 0)}
+CHARMS = {'crescent_ray': (0, 0, .75, (0, 0, 0), 0), 'moonshear': (24, 20, .8, (0, 0, 0), 0), 'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'radamander': (35, 24, .82, (0, 0, 0), 0)}

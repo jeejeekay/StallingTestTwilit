@@ -48,6 +48,8 @@ public class Shot extends Entity {
         ACID("acid", 0.6F, 0.05, 0.99, Turn.TUMBLE, 0x9CFF3A, SoundEvents.SLIME_SQUISH),
         /** A little moon. It is meant to be sent back. */
         MOON("moonorb", 1.1F, 0.0, 1, Turn.TUMBLE, 0xDDEBFF, SoundEvents.AMETHYST_CLUSTER_BREAK),
+        /** A crescent of light, five blocks across: flat over the floor, or on edge. */
+        SLICE("slice", 0.7F, 0.0, 1, Turn.POINT, 0xCFE2FF, SoundEvents.AMETHYST_BLOCK_HIT),
         CRYSTAL("crystal", 0.6F, 0.05, 0.99, Turn.TUMBLE, 0xB08CFF, SoundEvents.AMETHYST_CLUSTER_BREAK),
         FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT),
         /** A piece of the dark with something looking out of it. Nothing but smoke. */
@@ -79,7 +81,7 @@ public class Shot extends Entity {
     @Nullable
     private LivingEntity owner, prey;
     private Vec3 way = Vec3.ZERO;
-    private double homes;
+    private double homes, curves;
     private float damage;
     private int life = 120, bounces;
     private boolean pierces, struck;
@@ -154,6 +156,18 @@ public class Shot extends Entity {
     public Shot homes(@Nullable LivingEntity at, double degrees) {
         prey = at;
         homes = Math.toRadians(degrees);
+        return this;
+    }
+
+    /** Goes round in a circle: so far round every tick, in radians. */
+    public Shot curves(double by) {
+        curves = by;
+        return this;
+    }
+
+    /** For a slice: on edge. */
+    public Shot upright() {
+        entityData.set(STUFF, 1);
         return this;
     }
 
@@ -258,12 +272,13 @@ public class Shot extends Entity {
             double off = Math.acos(Mth.clamp(now.dot(to), -1, 1));
             if (off > 1.0E-3) way = now.lerp(to, Math.min(1, homes / off)).normalize().scale(way.length());
         }
+        if (curves != 0) way = way.yRot((float) curves);
         way = way.scale(k.drag).add(0, -k.gravity, 0);
         Vec3 from = middle(), to = from.add(way);
         BlockHitResult wall = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (wall.getType() != HitResult.Type.MISS) to = wall.getLocation();
-        for (LivingEntity e : Harm.foes(owner, level(), getBoundingBox().expandTowards(way).inflate(0.3))) {
-            if (hit.contains(e) || e.getBoundingBox().inflate(0.15 + getBbWidth() / 2).clip(from, to).isEmpty() && !e.getBoundingBox().intersects(getBoundingBox())) continue;
+        for (LivingEntity e : Harm.foes(owner, level(), getBoundingBox().expandTowards(way).inflate(k == Kind.SLICE ? 3 : 0.3))) {
+            if (k == Kind.SLICE ? hit.contains(e) || !cuts(e, from) : hit.contains(e) || e.getBoundingBox().inflate(0.15 + getBbWidth() / 2).clip(from, to).isEmpty() && !e.getBoundingBox().intersects(getBoundingBox())) continue;
             hit.add(e);
             if (damage > 0) Harm.hurt(owner, e, damage, way.multiply(0.7, 0, 0.7).add(0, 0.25, 0));
             if (!pierces) {
@@ -288,6 +303,15 @@ public class Shot extends Entity {
         setPos(position().add(n.scale(0.1)));
         hit.clear();
         playSound(k.land, 0.9F, 0.8F);
+    }
+
+    /** Does this slice go through that one in this tick? It is wide and thin: over a flat one one can jump, past an upright one one can step. */
+    private boolean cuts(LivingEntity e, Vec3 from) {
+        Vec3 d = e.position().subtract(from), w = way.multiply(1, 0, 1).normalize();
+        boolean edge = entityData.get(STUFF) == 1;
+        double on = d.x * w.x + d.z * w.z, off = Math.abs(d.x * w.z - d.z * w.x), wide = 2.7 * big(), half = e.getBbWidth() / 2;
+        if (on < -0.5 - half || on > way.length() + 0.4 + half || off > (edge ? 0.35 : wide) + half) return false;
+        return edge ? d.y < wide && d.y + e.getBbHeight() > -wide : d.y < 0.35 && d.y + e.getBbHeight() > -0.35;
     }
 
     /** It is over, here. */
@@ -323,6 +347,11 @@ public class Shot extends Entity {
             up = new Vec3(0.15 * Math.sin(age * 0.2), 1, 0).normalize();
             f = Pieces.square(up, f);
         }
+        if (k == Kind.SLICE) {
+            if (entityData.get(STUFF) == 1) up = up.cross(f).normalize();
+            out.piece(k.piece, at, f, up, grow, grow, 1);
+            return;
+        }
         if (k == Kind.CLOD) {                                      // three blocks of it grown together
             String n = "#" + entityData.get(STUFF);
             Vec3 l = up.cross(f).normalize();
@@ -340,7 +369,7 @@ public class Shot extends Entity {
         if (level().isClientSide || isRemoved() || !(source.getEntity() instanceof LivingEntity by) || by == owner) return false;
         if (owner instanceof LairBoss b && b.returned(this, by)) return true;
         if (kind() == Kind.MOON && !(owner instanceof LairBoss)) return false;              // on its way back already
-        if (kind().size > 0.95F && amount < 6) return false;
+        if (kind() == Kind.SLICE || kind().size > 0.95F && amount < 6) return false;
         end(null);
         return true;
     }

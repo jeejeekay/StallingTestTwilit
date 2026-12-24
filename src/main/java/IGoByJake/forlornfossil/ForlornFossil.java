@@ -18,6 +18,7 @@ import IGoByJake.forlornfossil.fossil.HerdHornItem;
 import IGoByJake.forlornfossil.mars.DireMole;
 import IGoByJake.forlornfossil.venus.Radamander;
 import IGoByJake.forlornfossil.mercury.Ram;
+import IGoByJake.forlornfossil.moon.CrescentRay;
 import IGoByJake.forlornfossil.moon.Moonshear;
 import IGoByJake.forlornfossil.earth.Driftback;
 import IGoByJake.forlornfossil.earth.Wreckhermit;
@@ -130,6 +131,7 @@ public final class ForlornFossil {
     public static final RegistryObject<EntityType<Radamander>> YOUNG_RADAMANDER = ENTITIES.register("young_radamander", () -> EntityType.Builder.<Radamander>of(Radamander::new, MobCategory.MONSTER).sized(1.6F, 1.0F).clientTrackingRange(8).updateInterval(1).fireImmune().build("young_radamander"));
     public static final RegistryObject<EntityType<Ram>> FERROX_AZUR = boss("ferrox_azur", Ram::new, 1.3F, 1.8F);
     public static final RegistryObject<EntityType<Moonshear>> MOONSHEAR = boss("moonshear", Moonshear::new, 1.8F, 2.0F);
+    public static final RegistryObject<EntityType<CrescentRay>> CRESCENT_RAY = boss("crescent_ray", CrescentRay::new, 2.4F, 1.6F);
     public static final RegistryObject<EntityType<Driftback>> DRIFTBACK = boss("driftback", Driftback::new, 1.0F, 1.0F);
     public static final RegistryObject<EntityType<Wreckhermit>> WRECKHERMIT = boss("wreckhermit", Wreckhermit::new, 2.8F, 2.6F);
 
@@ -157,6 +159,7 @@ public final class ForlornFossil {
     public static final RegistryObject<Item> YOUNG_RADAMANDER_EGG = egg("young_radamander", YOUNG_RADAMANDER, 0x21332A, 0xC2FF78);
     public static final RegistryObject<Item> FERROX_AZUR_EGG = egg("ferrox_azur", FERROX_AZUR, 0x6E2026, 0x1C387A);
     public static final RegistryObject<Item> MOONSHEAR_EGG = egg("moonshear", MOONSHEAR, 0xD9D6EC, 0xE05CC8);
+    public static final RegistryObject<Item> CRESCENT_RAY_EGG = egg("crescent_ray", CRESCENT_RAY, 0x232A4E, 0xEAF2FF);
     public static final RegistryObject<Item> DRIFTBACK_EGG = egg("driftback", DRIFTBACK, 0x2D5342, 0xB2B99C);
     public static final RegistryObject<Item> WRECKHERMIT_EGG = egg("wreckhermit", WRECKHERMIT, 0x473226, 0xD06F3E);
     public static final RegistryObject<Item> SMELTCOIL_EGG = ITEMS.register("smeltcoil_spawn_egg", () -> new ForgeSpawnEggItem(SMELTCOIL, 0x353035, 0xD0261C, new Item.Properties()));
@@ -196,6 +199,7 @@ public final class ForlornFossil {
         event.put(YOUNG_RADAMANDER.get(), Radamander.looseAttributes().build());
         event.put(FERROX_AZUR.get(), Ram.attributes().build());
         event.put(MOONSHEAR.get(), Moonshear.attributes().build());
+        event.put(CRESCENT_RAY.get(), CrescentRay.attributes().build());
         event.put(DRIFTBACK.get(), Driftback.attributes().build());
         event.put(WRECKHERMIT.get(), Wreckhermit.attributes().build());
         event.put(CRITTER.get(), Critter.attributes().build());

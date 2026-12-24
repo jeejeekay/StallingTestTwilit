@@ -101,7 +101,7 @@ def later_art():
     # trophies and the bottle: a piece of the boss itself, seen small
     import bestiary as B
     from modelkit import Model, Part
-    for name, model in (('radamander_gland', 'radamander'), ('twin_poles', 'ferrox_azur'), ('tide_shell', 'driftback'), ('deck_gun', 'wreckhermit'), ('moon_pearl', 'moonshear')):
+    for name, model in (('radamander_gland', 'radamander'), ('twin_poles', 'ferrox_azur'), ('tide_shell', 'driftback'), ('deck_gun', 'wreckhermit'), ('moon_pearl', 'moonshear'), ('crescent', 'crescent_ray')):
         piece = 'charm'; yaw, pitch, zoom, c, turn = B.CHARMS[model]
         m = getattr(B, model)(); m.pack(); tex, _ = m.paint(); keep = [p for p in m.root.kids if p.name == piece]; m.root.kids = keep; keep[0].rot = (0, turn, 0) if pitch > 60 else keep[0].rot
         k = (255, 0, 255); im = np.asarray(m.render(tex, yaw, pitch, zoom, (16, 16), center=c, bg=k)).astype(int); a = ~((im == k).all(2))

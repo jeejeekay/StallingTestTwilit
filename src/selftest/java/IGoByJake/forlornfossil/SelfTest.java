@@ -73,6 +73,7 @@ public final class SelfTest {
                 java.util.Map<String, Runnable> all = new java.util.LinkedHashMap<>();
                 all.put("smeltcoil", SelfTest::smeltcoil);
                 all.put("moonshear", MoonTest::moonshear);
+                all.put("ray", MoonTest::ray);
                 all.put("rat", RatKingTest::steps);
                 all.put("fossil", FossilTest::steps);
                 all.put("mole", MarsTest::mole);

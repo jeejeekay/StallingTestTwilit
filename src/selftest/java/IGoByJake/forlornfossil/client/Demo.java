@@ -54,6 +54,7 @@ public final class Demo {
                 java.util.Map<String, Runnable> all = new java.util.LinkedHashMap<>();
                 all.put("smeltcoil", Demo::smeltcoil);
                 all.put("moonshear", MoonDemo::moonshear);
+                all.put("ray", MoonDemo::ray);
                 all.put("rat", RatKingDemo::script);
                 all.put("fossil", FossilDemo::script);
                 all.put("mole", BestiaryDemo::mole);
