@@ -96,8 +96,9 @@ public final class VenusTest {
         }, () -> {
             H.bodies().forEach(b -> ((Radamander) b).endMove());
             if (mate() != null) mate().endMove();
+            if (Fight.hurt(H.prey)) return true;
             H.bait(H.d(0, 6));
-            return Fight.hurt(H.prey);
+            return false;
         });
         H.step("struck, however lightly, one bounces away and goes off", 60, () -> {
             H.around(Critter.class).stream().skip(1).forEach(net.minecraft.world.entity.Entity::discard);

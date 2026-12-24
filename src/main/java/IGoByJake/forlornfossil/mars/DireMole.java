@@ -889,7 +889,7 @@ public class DireMole extends Quarry {
             if (t % each != 0) return;
             Vec3 nose = boss.body.now.nose(), way = quarry().subtract(boss.position()).multiply(1, 0, 1).normalize();
             Vec3 out = way.yRot((i % 2 == 0 ? 1 : -1) * (0.7F + 0.25F * (i % 3))).add(0, 0.5 + 0.2 * (i % 2), 0).normalize();
-            Shot.fire(boss, Shot.Kind.GLOOM, nose, out.scale(0.46 + 0.05 * boss.phaseIndex()), 7).homes(marked != null ? marked : boss.nearest(), 4.6).lives(120)
+            Shot.fire(boss, Shot.Kind.GLOOM, nose, out.scale(0.46 + 0.05 * boss.phaseIndex()), 7).homes(marked != null ? marked : boss.nearest(), 7.5).lives(120)
                     .lands((s, on) -> boss.burst(new Mote(0x0A0608, 4F, 14), s.middle(), 16, 0.4, 0.12));
             boss.say(SoundEvents.SOUL_ESCAPE, 5F, 0.6F);
             boss.say(SoundEvents.WARDEN_SONIC_BOOM, 0.8F, 1.7F);
