@@ -64,6 +64,8 @@ public class SmeltcoilRenderer extends EntityRenderer<Smeltcoil> {
                     (float) Math.toDegrees(Math.atan2(-way.x, way.z)), (float) -Math.asin(Mth.clamp(way.y, -1, 1)), size, overlay, heat);
         }
         if (e.beam() == Smeltcoil.FIRING) Beams.rope(pose, buffers, centre.subtract(origin).add(e.getViewVector(partial).scale(1.5)), e.beamEnd().subtract(origin), 0.5, 0xFF3A14, 0xFFC24A, age, 0);
+        double orb = e.orbSize(partial);
+        if (orb > 0) Beams.orb(pose, buffers, centre.subtract(origin).add(e.getViewVector(partial).scale(1.7 + 0.35 * orb)), 0.75 * orb * (1 + 0.05 * Mth.sin(age * 1.4F)), 0xFF5A14, 0xFFC24A, age);
         float jaw = jaw(e, partial, age);
         for (int i = 0; i < 3; i++) petals[i].xRot = petals[i].getInitialPose().xRot - jaw * 1.15F;
         for (int i = 0; i < 2; i++) fins[i].zRot = fins[i].getInitialPose().zRot + (i == 0 ? 1 : -1) * (jaw * 0.25F + Mth.sin(age * 0.2F) * 0.06F);

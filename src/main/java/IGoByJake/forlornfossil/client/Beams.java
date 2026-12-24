@@ -66,6 +66,26 @@ final class Beams {
         }
     }
 
+    /** A ball of the same stuff: squares tumbling through each other round something white. */
+    static void orb(PoseStack pose, MultiBufferSource buffers, Vec3 at, double r, int one, int two, float age) {
+        VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+        for (int k = 0; k < 4; k++) {
+            Quaternionf q = new Quaternionf().rotateXYZ(age * (0.11F + 0.05F * k) + k * 1.3F, age * (0.16F - 0.07F * k) + k * 2.1F, k * 0.8F);
+            double h = r * (k == 0 ? 0.74 : 0.62);
+            box(out, pose, at, turned(q, 0, 0, 1), turned(q, 1, 0, 0), turned(q, 0, 1, 0), h, h, h, k == 0 ? 0xFFFFFF : k == 2 ? two : one);
+        }
+        for (int k = 0; k < 7; k++) {                               // bits of it going round
+            double a = age * (0.2 + 0.03 * k) + k * 0.9, b = k * 2.4 + age * 0.05, far = r * (1.25 + 0.2 * Math.sin(age * 0.3 + k));
+            Vec3 w = new Vec3(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)), s = w.cross(new Vec3(0.3, 0.9, 0.2)).normalize();
+            box(out, pose, at.add(w.scale(far)), w, s, s.cross(w), r * 0.09, r * 0.09, r * 0.09, k % 2 == 0 ? two : one);
+        }
+    }
+
+    private static Vec3 turned(Quaternionf q, float x, float y, float z) {
+        Vector3f v = q.transform(new Vector3f(x, y, z));
+        return new Vec3(v.x, v.y, v.z);
+    }
+
     static int mix(int a, int b, float t) {
         int r = (int) Mth.lerp(t, a >> 16 & 255, b >> 16 & 255), g = (int) Mth.lerp(t, a >> 8 & 255, b >> 8 & 255), bl = (int) Mth.lerp(t, a & 255, b & 255);
         return r << 16 | g << 8 | bl;

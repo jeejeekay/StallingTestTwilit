@@ -293,36 +293,50 @@ public final class SelfTest {
                 SelfTest.move(coil, "sweep");
             }
             boolean cuts = coil.doing("sweep") && coil.stage().ordinal() == 1;
-            if (cuts && coil.beam() == Smeltcoil.FIRING && rider.getHealth() < rider.getMaxHealth()) return true;          // before it is healed again
+            if (cuts && rider.getHealth() < rider.getMaxHealth()) return true;          // before it is healed again
             Vec3 off = coil.middle().subtract(coil.spot).multiply(1, 0, 1);
             if (coil.doing("sweep")) stand(new Vec3(coil.spot.x, SHELF.getY(), coil.spot.z).add((off.length() < 1 ? new Vec3(1, 0, 0) : off.normalize()).scale(8)));
             else stand(shelf(6, 0, 3).add(coil.doing("breach") ? 6 : 0, 0, 0));
             rider.invulnerableTime = 0;
             return false;
         });
-        step("smeltcoil: an arrow into what it has in its mouth, and it goes off there; but that does not stun it", 60, () -> {
-            coil.endMove();
-            SelfTest.move(coil, "sweep");
-            worst = coil.getHealth();
-        }, () -> {
-            stand(shelf(-9, 0, -9));
-            if (coil.doing("sweep") && coil.stage().ordinal() == 0 && coil.stageTicks() == 12) {
-                var arrow = new net.minecraft.world.entity.projectile.Arrow(level, coil.getX(), coil.getY(), coil.getZ());
-                arrow.setOwner(rider);
-                coil.invulnerableTime = 0;
-                coil.hurt(level.damageSources().arrow(arrow, rider), 6);
-            }
-            return coil.doing("sink") && coil.getHealth() < worst - 20;
-        });
-        step("smeltcoil: after that it dares only one beam", 90, () -> {
+        step("smeltcoil: puts only its head out, points straight up, and three beams go round at once", 130, () -> {
             coil.endMove();
             beams = 0;
             SelfTest.move(coil, "sweep");
         }, () -> {
             stand(shelf(-9, 0, -9));
             rider.invulnerableTime = 60;
-            if (coil.doing("sweep") && coil.stage().ordinal() == 1 && coil.stageTicks() == 3) beams++;
-            return !coil.doing("sweep") && beams == 1;
+            if (!coil.doing("sweep") || coil.stage().ordinal() != 1) return false;
+            int hot = 0;
+            for (var r : level.getEntitiesOfClass(IGoByJake.forlornfossil.entity.Ray.class, coil.getBoundingBox().inflate(8))) if (r.hot()) hot++;
+            return hot == 3 && coil.heading().y > 0.95 && coil.centre().y < SHELF.getY() + 0.6 && !coil.under();
+        });
+        step("smeltcoil: a shot into the ball over its jaws while the beams burn stuns it", 60, () -> worst = coil.getHealth(), () -> {
+            stand(shelf(-9, 0, -9));
+            rider.invulnerableTime = 60;
+            if (coil.doing("sweep") && waited % 5 == 2) {
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(level, coil.orb().x + 3, coil.orb().y, coil.orb().z);
+                arrow.setOwner(rider);
+                arrow.setDeltaMovement(-1.5, 0, 0);
+                level.addFreshEntity(arrow);
+            }
+            return coil.doing("thrash") && coil.getHealth() < worst - 15;
+        });
+        step("smeltcoil: from then on it comes up higher, throws you off and spits one quick beam", 500, () -> {
+            coil.endMove();
+            beams = 0;
+            SelfTest.move(coil, "stalk");
+        }, () -> {
+            stand(shelf(-9, 0, -9));
+            rider.invulnerableTime = 60;
+            if (coil.doing("sweep")) check("smeltcoil: charged it again", false, "");
+            if (coil.doing("spurt") && coil.beam() == Smeltcoil.FIRING) beams++;
+            return beams > 2 && !coil.doing("spurt");
+        });
+        step("smeltcoil: never through itself", 0, () -> { }, () -> {
+            for (int i = 0; i < SerpentBody.SEGMENTS; i++) for (int j = i + 3; j < SerpentBody.SEGMENTS; j++) if (coil.body.at(i).distanceTo(coil.body.at(j)) < 1.1) return false;
+            return true;
         });
         step("smeltcoil: four fifths health, it overheats", 1200, () -> { }, () -> {
             stand(shelf(6, 0, 3));
@@ -357,7 +371,7 @@ public final class SelfTest {
                 && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(ForlornFossil.WELD_LENS.get())).isEmpty());
         step("smeltcoil: moves seen", 0, () -> { }, () -> {
             check("list of its moves", true, String.join(" ", MOVES));
-            return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "sweep", "sink", "overheat", "stitch", "lash", "constrict", "death"));
+            return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "sweep", "spurt", "sink", "overheat", "stitch", "lash", "constrict", "death"));
         });
         step("smeltcoil: left alone, it sleeps again and heals", 320, () -> {
             CrustPlan.build(level, SHELF);

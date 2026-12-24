@@ -178,11 +178,17 @@ public final class Demo {
         });
         shot("44b_wake", 22, p -> { });
         shot("45_breach_or_near", 34, p -> { });
-        shot("46_sweep", 55, p -> { });
-        for (int i = 0; i < 9; i++) shot("46_sweep_" + i, i == 0 ? 14 : 4, i == 0 ? p -> {
+        shot("46_sweep", 30, p -> {
             coil.startMove(coilMove("sweep"));
-            look(p, coil.spot.add(9, 6, 9), coil.spot.add(0, 1, 0));
-        } : p -> { });
+            look(p, coil.position().add(9, 5, 9), coil.position().add(0, 1, 0));
+        });
+        shot("46_sweep_0", 24, p -> { });
+        for (int i = 1; i < 6; i++) shot("46_sweep_" + i, 8, p -> { });
+        shot("46_spurt", 18, p -> {
+            coil.startMove(coilMove("spurt"));
+            look(p, coil.position().add(9, 7, 9), coil.position().add(0, 3, 0));
+        });
+        for (int i = 1; i < 4; i++) shot("46_spurt_" + i, 4, p -> { });
         shot("47_after", 26, p -> { });
         shot("48_constrict", 95, p -> {
             coil.setPhase(2);
