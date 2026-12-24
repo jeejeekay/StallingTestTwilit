@@ -26,6 +26,8 @@ final class RatKingDemo {
         Consumer<RatKing> all = wears(Hide.ALL), none = wears(0);
         s.act("10_prowl", 0, "", all, s.d(0, 0, 7), s.d(0, 10, -9), s.d(0, 0.5, 4), 20, 7, 6);
         s.act("11_bare", 0, "", none, s.d(0, 0, 9), quarter, mid, 8, 6, 2);
+        s.act("12_snare", 0, "snare", all, s.d(0, 0, 9), side, mid, 14, 4, 7);
+        s.act("12_ambush", 0, "ambush", all, s.d(0, 0, 9), side, mid, 10, 8, 8);
         s.act("12_side", 0, "furrow", all, s.d(0, 0, 9), side, mid, 8, 14, 3);
         s.act("13_leap", 0, "leap", all, s.d(0, 0, 10), s.d(-12, 4, 5), s.d(0, 2, 5), 18, 6, 5);
         s.act("14_rake", 0, "rake", all, s.d(0, 0, 5), s.d(-5, 4, 10), s.d(0, 1.5, 2.5), 14, 5, 4);

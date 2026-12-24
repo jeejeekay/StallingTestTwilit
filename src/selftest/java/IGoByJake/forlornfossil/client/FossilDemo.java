@@ -20,6 +20,7 @@ final class FossilDemo {
         s.act("14_flip", 0, "flip", null, s.d(0, 0, 6.5), s.d(-12, 4, 5), s.d(0, 3.5, 4), 16, 5, 5);
         s.act("15_breath", 0, "breath", null, s.d(0, 0, 11), s.d(-7, 3.5, 12), s.d(0, 2, 4), 30, 14, 4);
         s.act("16_kick", 0, "kick", null, s.d(0, 0, -5), s.d(-10, 3.5, -4), s.d(0, 2, -1), 8, 5, 3);
+        s.act("17_barge", 0, "barge", null, s.d(5, 0, 0), high, mid, 8, 4, 5);
         s.act("17_tail", 0, "tail", null, s.d(5, 0, -3), high, mid, 12, 5, 4);
         s.act("18_rampage", 0, "flinch", null, s.d(0, 0, 9), s.d(-3, 8, -12), s.d(0, 2, 12), 14, 10, 8);
         s.act("20_gore", 1, "gore", null, s.d(0, 0, 8), quarter, s.d(0, 2, 3), 26, 8, 4);
