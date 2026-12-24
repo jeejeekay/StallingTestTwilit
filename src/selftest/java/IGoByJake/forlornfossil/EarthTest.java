@@ -52,65 +52,73 @@ public final class EarthTest {
             D.bait(D.d(3, 5));
             D.make("snap");
         }, () -> D.during("snap", 1) && Fight.hurt(D.prey));
-        D.step("a plate comes up and takes you with it", 90, () -> {
+        D.step("a flipper comes down on you, and there it lies", 90, () -> {
+            D.boss.endMove();
+            D.bait(D.d(TurtleBody.palm(1).x, TurtleBody.palm(1).z));
+            D.make("slam");
+            D.count = 0;
+        }, () -> {
+            if (Fight.hurt(D.prey)) D.count = 1;
+            return D.count == 1 && D.during("slam", 1) && D.boss.stageTicks() > 20 && D.boss.body.now.tip[D.boss.side() & 3].y < D.d(0, 2, 0).y;
+        });
+        D.step("soft, as long as it is there; one that is in the water nobody can hurt", 0, () -> { }, () -> {
+            int i = D.boss.side() & 3;
+            return at(D, 3 + i * 2, 10) > 8 && at(D, 3 + (i ^ 2) * 2, 10) == 0;
+        });
+        D.step("enough of that and it is done for, and down comes the head", 60, () -> { }, () -> {
+            if (D.during("slam", 1)) at(D, 3 + (D.boss.side() & 3) * 2, 20);
+            return D.boss.losses() == 1 && D.boss.open() && D.boss.dizzy() != null;
+        });
+        D.step("a tenth of its health is enough of that too", 60, () -> { }, () -> {
+            if (D.during("daze", 1) && D.boss.stageTicks() > 11) at(D, 0, 20);
+            return !D.boss.open() && !D.boss.doing("daze");
+        });
+        D.step("the water it throws up can be jumped", 60, () -> {
             D.boss.endMove();
             D.bait(D.d(0, 0));
-            D.count = 0;
-            D.make("heave");
-        }, () -> {
-            if (Fight.hurt(D.prey) && D.prey.getDeltaMovement().y > 0.4) D.count = 1;
-            return D.count == 1 && D.boss.raised(D.d(0, 0)) && SelfTest.level.getBlockState(D.centre.offset(0, 2, 0)).isSolid();
-        });
-        D.step("stand behind it, and it bites into its own shell", 90, () -> {
-            D.boss.endMove();
-            D.bait(D.d(0, -3.2));
-            D.make("snap");
-        }, () -> {
-            D.prey.setPos(D.d(0, -3.2));
-            return D.during("stuck", 1) && D.boss.open() && D.boss.dizzy() != null && !Fight.hurt(D.prey);
-        });
-        D.step("there it can be hurt; a flipper hardly", 0, () -> { }, () -> at(D, 0, 10) > 13 && at(D, 3, 10) < 6);
-        D.step("a tenth of its health is enough of that, and the plate is gone", 60, () -> { }, () -> {
-            if (D.during("stuck", 1)) at(D, 0, 20);
-            return !D.boss.doing("stuck") && !D.boss.raised(D.d(0, 0)) && D.prey.getDeltaMovement().y < 5;
-        });
-        D.step("whoever stands at its chin is thrown back to the middle", 30, () -> {
-            D.boss.endMove();
-            D.bait(D.d(0, 9));
-            D.make("flip");
-        }, () -> D.during("flip", 1) && D.prey.getDeltaMovement().z < -0.8 && !Fight.hurt(D.prey));
-        D.step("a third of the deck at a time", 200, () -> {
-            D.boss.endMove();
-            D.bait(D.d(0, 0));
-            D.count = 0;
-            D.make("ranks");
+            D.make("slam");
         }, () -> {
             D.prey.setPos(D.d(0, 0));
-            if (Fight.hurt(D.prey)) D.count = 1;
-            return D.count == 1 && D.boss.up() > 8;
+            D.prey.setOnGround(true);
+            return D.during("slam", 1) && Fight.hurt(D.prey);
         });
-        D.step("and it all comes down again", 460, () -> { }, () -> {
-            D.prey.setPos(D.d(0, 8, 0));
-            if (D.boss.doing("ranks")) return false;
-            if (D.boss.move() != null) D.boss.endMove();
-            for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) for (int y = 0; y < 3; y++) if (D.boss.up() == 0 && SelfTest.level.getBlockState(D.centre.offset(x, y, z)).isSolid()) return false;
-            return D.boss.up() == 0;
-        });
-        D.step("between the plates is no place to be", 90, () -> {
+        D.step("whoever stands at its chin is thrown where it can bite them", 30, () -> {
             D.boss.endMove();
-            D.bait(D.d(3, 0));
-            D.make("seams");
-        }, () -> {
-            D.prey.setPos(D.d(3, 0));
-            return Fight.hurt(D.prey) && D.boss.stageTicks() < 40;
-        });
-        D.step("the edge of its shell skims across", 160, () -> {
+            D.bait(D.d(0, 9.5));
+            D.make("flip");
+        }, () -> D.during("flip", 1) && D.prey.getDeltaMovement().horizontalDistance() > 0.1 && !Fight.hurt(D.prey));
+        D.step("two hands clap", 70, () -> {
             D.boss.endMove();
-            D.bait(D.d(1, 1));
-            D.make("shed");
+            D.boss.setHealth(D.boss.getMaxHealth());
+            D.bait(D.d(2, TurtleBody.claps(2).z));
+            D.make("clap");
+        }, () -> D.during("clap", 1) && Fight.hurt(D.prey));
+        D.step("one is drawn across the deck", 90, () -> {
+            D.boss.endMove();
+            D.bait(D.d(TurtleBody.palm(2).x, TurtleBody.palm(2).z));
+            D.make("rake");
+        }, () -> D.during("rake", 1) && Fight.hurt(D.prey));
+        D.step("the tail comes down the middle", 60, () -> {
+            D.boss.endMove();
+            D.bait(D.d(0, -5));
+            D.make("pound");
+        }, () -> D.during("pound", 1) && Fight.hurt(D.prey));
+        D.step("the sea comes aboard, too high to jump", 100, () -> {
+            D.boss.endMove();
+            D.bait(D.d(0, 0));
+            D.make("tide");
         }, () -> {
-            D.prey.setPos(D.d(1, 1));
-            return Fight.hurt(D.prey);
+            D.prey.setPos(D.d(0, 1.2, 0));
+            return D.during("tide", 1) && Fight.hurt(D.prey);
+        });
+        D.step("but where it breathes, up you go", 100, () -> {
+            D.boss.endMove();
+            D.bait(D.d(0, -6.5));
+            D.make("tide");
+            D.count = 0;
+        }, () -> {
+            if (D.during("tide", 1) && D.prey.getDeltaMovement().y > 0.8 && !Fight.hurt(D.prey)) D.count = 1;
+            return D.count == 1;
         });
         D.step("it leans over you and lets it all out", 170, () -> {
             D.boss.endMove();
@@ -120,11 +128,6 @@ public final class EarthTest {
             D.prey.setPos(D.d(4, -3));
             return Fight.hurt(D.prey) && D.boss.body.now.head().y > D.d(0, 5, 0).y;
         });
-        D.step("a flipper comes over the side", 60, () -> {
-            D.boss.endMove();
-            D.bait(D.d(TurtleBody.slap(1).x, TurtleBody.slap(1).z));
-            D.make("slam");
-        }, () -> D.during("slam", 1) && Fight.hurt(D.prey) && D.boss.body.now.tip[1].y < D.d(0, 4, 0).y);
         D.step("the tail goes across the back", 70, () -> {
             D.boss.endMove();
             D.bait(D.d(0, -7));
@@ -173,6 +176,7 @@ public final class EarthTest {
             D.bait(D.d(0, 6));
             D.boss.rouse();
         }, () -> {
+            D.tally();
             double a = SelfTest.waited * 0.013, r = 7 + 5 * Math.sin(SelfTest.waited * 0.021);
             D.bait(D.d(Math.cos(a) * r, Math.sin(a) * r));
             if (SelfTest.waited % 25 == 0) at(D, 0, 8);
@@ -181,8 +185,9 @@ public final class EarthTest {
             return SelfTest.waited >= 2400;
         });
         D.step("its own choices", 0, () -> { }, () -> {
+            D.tells();
             SelfTest.check("driftback: chosen", true, String.join(" ", D.moves));
-            return D.moves.size() >= 8;
+            return D.moves.size() >= 6;
         });
         D.settles(() -> count(Blocks.JUNGLE_LOG) > 20);
         D.step("at sea it only drifts by, and nothing wakes it", 200, () -> {

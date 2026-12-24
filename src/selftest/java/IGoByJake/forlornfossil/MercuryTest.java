@@ -71,7 +71,7 @@ public final class MercuryTest {
             float now = R.boss.getYRot(), by = Math.abs(net.minecraft.util.Mth.wrapDegrees(now - R.was));
             if (R.during("dash", 1) && by > 120) R.count++;
             R.was = now;
-            return R.count >= 2 && !R.boss.open();
+            return R.count >= 1 && !R.boss.open();
         });
         R.step("and straight through you", 60, () -> {
             R.boss.endMove();

@@ -114,6 +114,11 @@ public class Smeltcoil extends PhasedBoss {
     }
 
     @Override
+    protected boolean flanked() {
+        return false;
+    }
+
+    @Override
     @Nullable
     protected BossMove<?> makesRoom() {
         return asleep() || under() || centre().y > floor() + 7 ? null : moves.lash;
@@ -230,6 +235,16 @@ public class Smeltcoil extends PhasedBoss {
 
     public Vec3 centre() {
         return position().add(0, 1, 0);
+    }
+
+    @Override
+    protected Vec3 roomMiddle() {
+        return middle();
+    }
+
+    @Override
+    protected double roomSize() {
+        return ARENA;
     }
 
     public Vec3 middle() {

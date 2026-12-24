@@ -355,6 +355,16 @@ public class Cratersting extends PhasedBoss {
         entityData.set(YOUNG, n);
     }
 
+    @Override
+    protected Vec3 roomMiddle() {
+        return middle();
+    }
+
+    @Override
+    protected double roomSize() {
+        return ARENA;
+    }
+
     public Vec3 middle() {
         return home == null ? position() : Vec3.atBottomCenterOf(home);
     }

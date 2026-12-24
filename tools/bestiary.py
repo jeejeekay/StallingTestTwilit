@@ -173,15 +173,12 @@ def driftback():
     q = r.part('neck'); q.box(-8, -8, -15, 16, 16, 17, T).part('nk_o', rot=(0, 0, 45)).box(-8, -8, -14, 16, 16, 15, T); q.box(-5, -11, -12, 10, 4, 9, S).part('nk_s', (0, -10, -7), (-28, 0, 0)).box(-2, -7, -2, 4, 8, 4, S)
     for s, n in SIDES: q.part(f'nk_f{n}', (s*8, 4, -7), (0, 0, s*-20)).box(-2, 0, -4, 4, 8, 7, T)
     q = r.part('flipper_arm'); q.box(-7, -7, -40, 14, 14, 43, T).part('fa_o', rot=(0, 0, 45)).box(-7, -7, -38, 14, 14, 40, T)
-    for i in range(3): q.part(f'fa_p{i}', (0, -8, -2 - i*12), (8, 0, 0)).box(-10, -3, -14, 20, 5, 16, S).box(-2.5, -7, -11, 5, 5, 9, S)
+    for i in range(3): q.box(-8 + i, -8 + i*.4, -10 - i*12, 16 - i*2, 3, 6, T)      # folds in the skin, no more
     for s, n in SIDES:
         q = r.part(f'flipper_{n}'); q.box(-6, -4, -30, 12, 8, 32, T); q.box(-5, -2.5, -74, 10, 5, 46, T)
         a = (5, 16) if s > 0 else (-16, -5)      # the blade trails behind the bone
         q.box(a[0], -2, -36, 11, 4, 34, T).box(a[0], -1.5, -60, 9, 3, 25, T).box(a[0] if s > 0 else -11, -1, -72, 6, 2, 13, T)
-        for i in range(5):                                       # plated above and below: whichever way it comes down, it looks the same
-            q.part(f'fl_p{n}{i}', (0, -4.4 + i*.4, -4 - i*13), (7, 0, 0)).box(-8 + i*.6, -3, -14, 16 - i, 4, 16, S).box(-2, -6, -10, 4, 4, 8, S)
-            q.part(f'fl_q{n}{i}', (0, 4.4 - i*.4, -4 - i*13), (-7, 0, 0)).box(-8 + i*.6, -1, -14, 16 - i, 4, 16, S)
-        for i in range(3): q.part(f'fl_b{n}{i}', (s*10, -1.6, -20 - i*14), (0, s*-8, 0)).box(-6, -2, -7, 12, 5, 13, S)
+        q.box(-4, -5, -44, 6, 10, 44, T).box(-5.4, 3, -40, 11, 1.6, 40, 'ivory')      # the bone of it, and a pale palm
         for i in range(3): q.part(f'fl_c{n}{i}', (s*-5, 0, -40 - i*14), (0, s*36, 0)).box(-1.5, -1.5, -9, 3, 3, 10, 'ivory')
     q = r.part('tail'); q.box(-6, -5, -13, 12, 10, 15, T).part('tl_o', rot=(0, 0, 45)).box(-5.4, -5.4, -12, 11, 11, 13, T); q.box(-8, -8, -12, 16, 5, 12, S); q.part('tl_s', (0, -6, -5), (-26, 0, 0)).box(-1.5, -9, -3, 3, 11, 7, S)
     for s, n in SIDES: q.part(f'tl_s{n}', (s*5, -4, -6), (-20, 0, s*46)).box(-1, -5, -2, 2, 7, 4, S)

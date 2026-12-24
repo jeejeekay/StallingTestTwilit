@@ -299,6 +299,11 @@ public abstract class PhasedBoss extends Monster {
 
     private float crowded;
 
+    /** Is it something one can run round, and be behind? */
+    protected boolean flanked() {
+        return true;
+    }
+
     /** Has someone been standing at it and swinging, or running round it close by where it cannot get at them? */
     public final boolean pressed() {
         return crowded >= 2.4F && tickCount > madeRoom + 70;
@@ -394,7 +399,7 @@ public abstract class PhasedBoss extends Monster {
         crowded = Math.max(0, crowded - 0.022F);
         for (LivingEntity e : challengers()) {
             Vec3 off = e.position().subtract(position()).multiply(1, 0, 1);
-            if (off.length() < getBbWidth() / 2 + 4.6 && off.length() > 0.1 && off.normalize().dot(forward()) < 0.35 && Math.abs(e.getY() - getY()) < 3) crowded = Math.min(6, crowded + 0.045F);      // at its flank, or behind it
+            if (flanked() && off.length() < getBbWidth() / 2 + 4.6 && off.length() > 0.1 && off.normalize().dot(forward()) < 0.35 && Math.abs(e.getY() - getY()) < 3) crowded = Math.min(6, crowded + 0.045F);      // at its flank, or behind it
             Vec3[] v = seen.computeIfAbsent(e, k -> new Vec3[]{k.position(), Vec3.ZERO});
             Vec3 by = e.position().subtract(v[0]).multiply(1, 0, 1);
             v[1] = by.length() > 1.5 ? Vec3.ZERO : v[1].lerp(by, 0.3);
