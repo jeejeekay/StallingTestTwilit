@@ -68,6 +68,8 @@ public class Shot extends Entity {
 
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Shot.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> WAIT = SynchedEntityData.defineId(Shot.class, EntityDataSerializers.INT);
+    /** What a lump of the ground is a lump of: the number of a block. */
+    private static final EntityDataAccessor<Integer> STUFF = SynchedEntityData.defineId(Shot.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> BIG = SynchedEntityData.defineId(Shot.class, EntityDataSerializers.FLOAT);
     @Nullable
     private LivingEntity owner, prey;
@@ -93,10 +95,25 @@ public class Shot extends Entity {
         s.entityData.set(KIND, kind.ordinal());
         s.way = way;
         s.damage = damage;
+        if (kind == Kind.CLOD) s.entityData.set(STUFF, net.minecraft.world.level.block.Block.getId(under(owner)));
         s.setPos(from.x, from.y - kind.size / 2, from.z);
         s.setDeltaMovement(way);
         owner.level().addFreshEntity(s);
         return s;
+    }
+
+    /** The ground this one stands on. */
+    private static net.minecraft.world.level.block.state.BlockState under(LivingEntity who) {
+        net.minecraft.core.BlockPos.MutableBlockPos p = net.minecraft.core.BlockPos.containing(who.getX(), who.getY() + 0.3, who.getZ()).mutable();
+        for (int i = 0; i < 5; i++, p.move(0, -1, 0)) {
+            net.minecraft.world.level.block.state.BlockState s = who.level().getBlockState(p);
+            if (s.isCollisionShapeFullBlock(who.level(), p) && !s.hasBlockEntity()) return s;
+        }
+        return net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState();
+    }
+
+    private net.minecraft.world.level.block.state.BlockState stuff() {
+        return net.minecraft.world.level.block.Block.stateById(entityData.get(STUFF));
     }
 
     /** How to throw something with this much gravity so that it comes down there. */
@@ -190,7 +207,7 @@ public class Shot extends Entity {
     }
 
     public ParticleOptions trail() {
-        return new Hue(kind().colour);
+        return kind() == Kind.CLOD ? new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, stuff()) : new Hue(kind().colour);
     }
 
     @Override
@@ -202,7 +219,7 @@ public class Shot extends Entity {
         if (v.lengthSqr() > 1.0E-4) aim = aim.lerp(v.normalize(), 0.6).normalize();
         if (level().isClientSide) {
             int wait = entityData.get(WAIT);
-            if (tickCount < wait) {                                // it is being made: light runs together from all round
+            if (tickCount < wait && k != Kind.CLOD) {                                // it is being made: light runs together from all round
                 Vec3 m = middle();
                 for (int i = 0; i < 2; i++) {
                     Vec3 o = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(0.9 + getBbWidth());
@@ -210,7 +227,7 @@ public class Shot extends Entity {
                 }
             } else if (k == Kind.CLOD) {                           // it comes to pieces as it flies
                 Vec3 m = middle();
-                level().addParticle(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState()), true, m.x + (random.nextDouble() - 0.5) * getBbWidth(), m.y, m.z + (random.nextDouble() - 0.5) * getBbWidth(), 0, 0, 0);
+                level().addParticle(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, stuff()), true, m.x + (random.nextDouble() - 0.5) * getBbWidth(), m.y, m.z + (random.nextDouble() - 0.5) * getBbWidth(), 0, 0, 0);
             } else if (tickCount % 2 == 0) level().addParticle(trail(), getX(), getY() + getBbHeight() / 2, getZ(), -v.x * 0.1, -v.y * 0.1 + 0.01, -v.z * 0.1);
             return;
         }
@@ -273,7 +290,7 @@ public class Shot extends Entity {
         Kind k = kind();
         Vec3 at = getPosition(partial).add(0, getBbHeight() / 2, 0), f = aimO.lerp(aim, partial).normalize(), up = Pieces.square(f, new Vec3(0, 1, 0));
         int wait = entityData.get(WAIT);
-        double p = Mth.clamp(age / Math.max(5, wait), 0, 1), grow = (wait > 6 ? p * p * (3 - 2 * p) * (1 + 0.12 * Math.sin(age * 0.9) * (1 - p)) : p) * big();
+        double p = Mth.clamp(age / (k == Kind.CLOD ? 9 : Math.max(5, wait)), 0, 1), grow = (wait > 6 ? p * p * (3 - 2 * p) * (1 + 0.12 * Math.sin(age * 0.9) * (1 - p)) : p) * big();
         if (k == Kind.ACID && age < wait && way.y < 0) {           // a drop, before it lets go
             Vec3 down = new Vec3(0, -1, 0);
             out.piece(k.piece, at.add(0, 0.25 * (1 - p), 0), down, new Vec3(1, 0, 0), grow * (1 - 0.3 * p), grow * (0.6 + 1.1 * p), 1);
@@ -290,6 +307,14 @@ public class Shot extends Entity {
             f = new Vec3(Math.cos(age * 0.08), 0, Math.sin(age * 0.08));
             up = new Vec3(0.15 * Math.sin(age * 0.2), 1, 0).normalize();
             f = Pieces.square(up, f);
+        }
+        if (k == Kind.CLOD) {                                      // three blocks of it grown together
+            String n = "#" + entityData.get(STUFF);
+            Vec3 l = up.cross(f).normalize();
+            out.piece(n, at, f, up, grow, grow, 0);
+            out.piece(n, at.add(f.scale(0.42 * grow)).add(l.scale(0.3 * grow)).add(up.scale(0.2 * grow)), f.add(l.scale(0.5)).normalize(), Pieces.square(f.add(l.scale(0.5)).normalize(), up), grow * 0.62, grow * 0.62, 0);
+            out.piece(n, at.subtract(f.scale(0.38 * grow)).subtract(l.scale(0.3 * grow)).add(up.scale(-0.22 * grow)), l.add(f.scale(0.3)).normalize(), Pieces.square(l.add(f.scale(0.3)).normalize(), up), grow * 0.66, grow * 0.66, 0);
+            return;
         }
         out.piece(k.piece, at, f, up, grow, grow, 1);
     }
@@ -330,6 +355,7 @@ public class Shot extends Entity {
     protected void defineSynchedData() {
         entityData.define(KIND, 0);
         entityData.define(WAIT, 0);
+        entityData.define(STUFF, 0);
         entityData.define(BIG, 1F);
     }
 

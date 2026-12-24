@@ -54,7 +54,7 @@ public final class ThingRenderers {
         return new Thing<>(c, 0.4F, Critter::draw);
     }
 
-    /** Only a mark and a heap are drawn; everything else about a field is particles. */
+    /** Only a mark and lifted ground are drawn; everything else about a field is particles. */
     public static class Fields extends Thing<Field> {
         public Fields(EntityRendererProvider.Context context) {
             super(context, 0, Field::draw);
@@ -63,7 +63,7 @@ public final class ThingRenderers {
         @Override
         public void render(Field e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
             if (e.kind() == Field.MARK) Warning.draw(e.level(), e.getPosition(partial), e.side(), e.reach(), e.done(partial), e.tickCount, pose, buffers);
-            else if (e.kind() == Field.HEAP) super.render(e, yaw, partial, pose, buffers, light);
+            else if (e.kind() == Field.HEAP || e.kind() == Field.RIPPLE) super.render(e, yaw, partial, pose, buffers, light);
         }
     }
 

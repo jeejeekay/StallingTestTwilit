@@ -1,6 +1,6 @@
 {
   "type": "forlornfossil:arena",
-  "biomes": "#forlornfossil:has_structure/bell_cave",
+  "biomes": "#forlornfossil:has_structure/sunken_shrine",
   "step": "underground_structures",
   "spawn_overrides": {
     "monster": {
@@ -9,7 +9,7 @@
     }
   },
   "terrain_adaptation": "none",
-  "arena": "bells",
+  "arena": "shrine",
   "where": "buried",
   "depth": 46,
   "tunnel": false

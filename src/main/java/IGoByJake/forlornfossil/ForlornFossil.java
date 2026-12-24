@@ -1,7 +1,6 @@
 package IGoByJake.forlornfossil;
 
 import IGoByJake.forlornfossil.block.BoneGateBlock;
-import IGoByJake.forlornfossil.block.DuskBellBlock;
 import IGoByJake.forlornfossil.block.HoardBlock;
 import IGoByJake.forlornfossil.block.MothLampBlock;
 import IGoByJake.forlornfossil.item.Trophies;
@@ -102,8 +101,6 @@ public final class ForlornFossil {
     /** What the Selenmoth cannot leave alone, and what the dire mole cannot bear. */
     public static final RegistryObject<Block> MOTH_LAMP = block("moth_lamp", () -> new MothLampBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.QUARTZ).strength(2.0F, 6.0F).sound(SoundType.LANTERN).lightLevel(s -> s.getValue(MothLampBlock.LIT) ? 15 : 0).noOcclusion().isValidSpawn((s, l, p, t) -> false)));
-    public static final RegistryObject<Block> DUSK_BELL = block("dusk_bell", () -> new DuskBellBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.TERRACOTTA_BROWN).strength(3.0F, 12.0F).sound(SoundType.AMETHYST).requiresCorrectToolForDrops().noOcclusion().isValidSpawn((s, l, p, t) -> false)));
 
     /** A rat's heap of treasures; it sounds, and shines a little, while the echo of a dead one is in it. */
     public static final RegistryObject<Block> RAT_HOARD = block("rat_hoard", () -> new HoardBlock(BlockBehaviour.Properties.of()

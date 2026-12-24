@@ -115,7 +115,7 @@ public abstract class Quarry extends LairBoss {
 
     /** The ground trembles: a ring runs out from here. */
     public final void quake(Vec3 at, double reach, float damage) {
-        IGoByJake.forlornfossil.entity.Field.ring(this, at, reach, (int) (reach * 2.2), glow, damage);
+        IGoByJake.forlornfossil.entity.Field.ripple(this, at, reach, (int) (reach * 2.2), glow, damage);
         burst(soil(), at, 50, 0.9, 0.3);
         say(SoundEvents.GENERIC_EXPLODE, 1.6F, 0.7F);
         shake(false);

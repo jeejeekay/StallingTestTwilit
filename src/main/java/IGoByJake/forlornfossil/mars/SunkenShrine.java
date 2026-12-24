@@ -1,6 +1,5 @@
 package IGoByJake.forlornfossil.mars;
 
-import IGoByJake.forlornfossil.ForlornFossil;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
 import IGoByJake.forlornfossil.world.Arena;
 import net.minecraft.core.BlockPos;
@@ -11,14 +10,16 @@ import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
-/** Where the underzealots pray: a high round cave in the Forlorn Hollows with a great eye laid into its floor of soft droppings, candles, idols, eyes in the walls, six ringing stones, and in the middle of it all a heap of earth that breathes. */
-public final class BellCave extends Arena {
+/** Where the underzealots pray: a high round cave in the Forlorn Hollows with a great eye laid into its floor of soft droppings, candles, idols, eyes in the walls and one great one in the middle of the roof, and under that a heap of earth that breathes. */
+public final class SunkenShrine extends Arena {
     private static final int ROOF = 15;
+    /** How high up the eye in the roof hangs. */
+    public static final int EYE = 14;
     /** Where those kneel who come to pray. */
     public static final double RING = 9;
 
-    public BellCave() {
-        super("bells", 28, -4, ROOF + 5, "bell_cave");
+    public SunkenShrine() {
+        super("shrine", 28, -4, ROOF + 5, "sunken_shrine");
     }
 
     @Override
@@ -60,12 +61,9 @@ public final class BellCave extends Arena {
         boolean gate = z > 0 && Math.abs(x) <= 2 && y <= 3;
         double roof = roof(x, z);
         if (y > roof || r > 24 + wave(x, y, z, 5)) return gate ? air() : y > roof + 4 ? null : rock(x, y, z);
-        for (int i = 0; i < 6; i++) {                              // the bells, each on its own stone
-            double b = Math.PI * 2 * (i + 0.5) / 6;
-            int px = (int) Math.round(Math.cos(b) * 15), pz = (int) Math.round(Math.sin(b) * 15);
-            if (x == px && z == pz && y <= 1) return y == 0 ? Blocks.CHISELED_DEEPSLATE.defaultBlockState() : ForlornFossil.DUSK_BELL.get().defaultBlockState();
-        }
-        for (int i = 0; i < 6; i++) {                              // the idols, on posts between the bells, looking in
+        if (x == 0 && z == 0 && y == EYE) return other("alexscaves:beholder", Blocks.CRYING_OBSIDIAN);          // it sees everything that goes on down there
+        if (Math.abs(x) + Math.abs(z) == 1 && y == EYE + 1 || x == 0 && z == 0 && y > EYE) return other("alexscaves:thornwood_wood", Blocks.DARK_OAK_WOOD);
+        for (int i = 0; i < 6; i++) {                              // the idols, on posts, looking in
             double b = Math.PI * 2 * i / 6;
             int px = (int) Math.round(Math.cos(b) * 20), pz = (int) Math.round(Math.sin(b) * 20);
             Direction in = Math.abs(px) > Math.abs(pz) ? px > 0 ? Direction.WEST : Direction.EAST : pz > 0 ? Direction.NORTH : Direction.SOUTH;

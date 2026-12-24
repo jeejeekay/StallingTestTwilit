@@ -1,7 +1,7 @@
 package IGoByJake.forlornfossil.world;
 
 import IGoByJake.forlornfossil.moon.LampGarden;
-import IGoByJake.forlornfossil.mars.BellCave;
+import IGoByJake.forlornfossil.mars.SunkenShrine;
 import IGoByJake.forlornfossil.venus.GlowPit;
 import IGoByJake.forlornfossil.mercury.LodeYard;
 import IGoByJake.forlornfossil.earth.DriftIsle;
@@ -16,7 +16,7 @@ public final class Arenas {
     private static final Map<String, Arena> ALL = new LinkedHashMap<>();
     public static final Arena BONEYARD = add(new BoneyardPlan()), WARREN = add(new WarrenPlan());
     public static final Arena GARDEN = add(new LampGarden());
-    public static final Arena BELLS = add(new BellCave());
+    public static final Arena SHRINE = add(new SunkenShrine());
     public static final Arena PIT = add(new GlowPit());
     public static final Arena LODEYARD = add(new LodeYard());
     public static final Arena ISLE = add(new DriftIsle());

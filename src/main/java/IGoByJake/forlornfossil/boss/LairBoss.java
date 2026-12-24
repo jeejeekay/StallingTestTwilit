@@ -566,6 +566,18 @@ public abstract class LairBoss extends PhasedBoss {
         }
     }
 
+    /**
+     * Pulls at people a little, this tick. Call it on both sides: a player's own game moves the player, so that they can still
+     * walk against it; the server moves everybody else.
+     */
+    protected final void tugs(java.util.function.Function<LivingEntity, Vec3> how) {
+        for (LivingEntity e : level().isClientSide ? level().players() : challengers()) {
+            if (level().isClientSide ? !((Player) e).isLocalPlayer() || e.isSpectator() || ((Player) e).getAbilities().flying : e instanceof Player) continue;
+            Vec3 by = how.apply(e);
+            if (by != null) e.setDeltaMovement(e.getDeltaMovement().add(by));
+        }
+    }
+
     // ------------------------------------------------------------------ entity plumbing
 
     @Override

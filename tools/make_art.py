@@ -100,7 +100,6 @@ def later_art():
     r = np.hypot(X - 7.5, Y - 7.5); n = wrap_noise(91, 4)
     save('block', 'moth_lamp', 'dustwing', np.clip(5.4 - r * .24 + n * 1.2 - .8, 0, 6)); save('block', 'moth_lamp_lit', 'moonlit', np.clip(6.4 - r * .34 + n * .6, 0, 6))
     t = 2.6 + (wrap_noise(92, 4) - .5) * 2.2 + (np.random.default_rng(93).random((16, 16)) - .5) * .8; ring = np.abs((r * 1.1) % 3 - 1.5) < .4; t[ring] -= 1.2
-    save('block', 'dusk_bell', 'velvet', t + 1.2); save('block', 'dusk_bell_dull', 'velvet', t * .5 + .2)
     # trophies and the bottle: a piece of the boss itself, seen small
     import bestiary as B
     from modelkit import Model, Part

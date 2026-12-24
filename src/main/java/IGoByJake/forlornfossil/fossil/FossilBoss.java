@@ -458,6 +458,10 @@ public class FossilBoss extends BeastBoss {
     @Override
     public void tick() {
         super.tick();
+        if (doing("breath") && stage() == BossMove.Stage.WINDUP) tugs(e -> {                // and draws them in with it
+            Vec3 d = position().subtract(e.position()).multiply(1, 0, 1);
+            return d.length() > 14 || d.length() < 3 || d.normalize().dot(forward()) > -0.5 ? null : d.normalize().scale(e.onGround() ? 0.06 : 0.025);
+        });
         if (!level().isClientSide || isRemoved() || asleep() || dying()) return;
         if (gapes() || !hasFace() && tickCount % 2 == 0) {
             Vec3 at = throat();

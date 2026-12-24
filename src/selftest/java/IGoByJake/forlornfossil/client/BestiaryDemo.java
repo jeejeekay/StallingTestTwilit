@@ -24,27 +24,24 @@ final class BestiaryDemo {
         s.act("11_smell", 0, "smell", at.apply(mid8), mid8, s.d(-10, 5, 9), s.d(0, 3, 3), 26, 18, 3);
         s.act("12_scent", 0, "scent", at.apply(mid8), mid8, s.d(-7, 4, 8), s.d(0, 2.4, 3), 4, 5, 4);
         s.act("12_scented", 0, "", b -> { b.endMove(); IGoByJake.forlornfossil.Fight.start(b, "scent"); }, s.d(0, 0, 7), s.d(-5, 3.5, 6), s.d(0, 2.4, 2), 22, 4, 2);
-        s.act("12_recoil", 0, "recoil", at.apply(mid8), mid8, s.d(-5, 3.5, 7), mid, 8, 8, 3);
         s.act("13_rake", 0, "rake", at.apply(near), near, s.d(-6, 5, 7), s.d(0, 1.5, 2), 10, 5, 5);
         s.act("14_slam", 0, "slam", at.apply(near), near, s.d(-7, 4, 6), s.d(0, 2.2, 2), 14, 7, 5);
         s.act("15_toss", 0, "toss", at.apply(s.d(0, 0, 3.4)), s.d(0, 0, 3.4), s.d(-7, 4, 6), s.d(0, 2.2, 2), 12, 5, 5);
-        s.act("16_shovel", 1, "shovel", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-13, 6, 8), s.d(0, 2, 6), 16, 6, 6);
-        s.act("17_heave", 0, "heave", at.apply(far), far, s.d(-10, 6, 10), s.d(0, 1, 6), 20, 8, 5);
+        s.act("16_hurl", 1, "hurl", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-13, 6, 8), s.d(0, 2, 6), 22, 5, 8);
+        s.act("16_pepper", 1, "pepper", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-11, 5, 8), s.d(0, 2, 5), 18, 4, 4);
+        s.act("17_clap", 0, "clap", at.apply(near), s.d(0, 3, 3.5), s.d(-8, 5, 7), s.d(0, 3.4, 2), 10, 5, 4);
+        s.act("17_cuff", 0, "cuff", at.apply(near), near, s.d(-7, 5, 7), s.d(0, 2, 1), 5, 3, 3);
         s.act("18_bore", 0, "bore", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-10, 5, 10), s.d(0, 1.5, 5), 12, 9, 10);
-        s.act("19_barrage", 1, "barrage", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-13, 6, 8), s.d(0, 2, 6), 24, 9, 5);
+        java.util.function.Consumer<DireMole> eyed = b -> { b.endMove(); IGoByJake.forlornfossil.Fight.set(DireMole.class, b, "marked", s.bait); b.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Boolean>) IGoByJake.forlornfossil.Fight.get(DireMole.class, null, "SCENTED"), true); };
+        s.act("19_gaze", 1, "gaze", eyed, mid8, s.d(-11, 7, 13), s.d(0, 1, 3), 24, 7, 8);
+        s.act("19_maelstrom", 1, "maelstrom", eyed, mid8, s.d(-13, 8, 12), s.d(0, 2, 1), 30, 16, 6);
+        s.act("19_trail", 1, "trail", eyed, mid8, s.d(-9, 6, 16), s.d(0, 1.5, 5), 26, 10, 6);
+        s.act("19_call", 1, "call", eyed, mid8, s.d(-9, 5, 16), s.d(0, 1, 6), 26, 16, 4);
+        s.then("19_roof", 40, p -> Demo.look(p, s.d(2, 13, 3), s.d(0, 0, 6)));
         s.act("20_warrens", 1, "warrens", b -> { b.endMove(); at.apply(mid8).accept(b); }, mid8, s.d(-13, 9, 15), s.d(0, 0.5, 6), 40, 24, 7);
         s.act("20_rite", 1, "rite", b -> b.endMove(), s.d(0, 0, 13), s.d(-15, 9, 17), s.d(0, 3, 2), 50, 22, 6);
         s.act("20_rite_near", 2, "rite", b -> b.endMove(), s.d(0, 0, 13), s.d(-5, 3, 12), s.d(0, 3.5, 0), 60, 20, 3);
         s.act("21_stunned", 0, "stunned", at.apply(mid8), mid8, s.d(-5, 3.5, 6), mid, 30, 14, 3);
-        s.then("22_bell", 60, p -> {
-            s.boss.endMove();
-            s.boss.setHealth(s.boss.getMaxHealth());
-            for (BlockPos b : BlockPos.betweenClosed(s.centre.offset(-18, 0, -18), s.centre.offset(18, 3, 18))) if (p.level().getBlockState(b).is(IGoByJake.forlornfossil.ForlornFossil.DUSK_BELL.get())) {
-                IGoByJake.forlornfossil.Fight.start(s.boss, "smell");
-                Demo.look(p, Vec3.atCenterOf(b).add(Vec3.atCenterOf(b).subtract(s.d(0, 0, 0)).normalize().scale(4)).add(0, 2.5, 0), s.d(0, 2, 0));
-                break;
-            }
-        });
         s.act("23_death", 0, "death", at.apply(mid8), mid8, s.d(-9, 5, 11), s.d(0, 2.5, 0), 20, 16, 7);
     }
 

@@ -160,7 +160,7 @@ public final class SelfTest {
             for (var e : all.entrySet()) if (e.getKey().location().getNamespace().equals(ForlornFossil.MODID))
                 check("somewhere for " + e.getKey().location().getPath(), e.getValue().biomes().size() > 0, e.getValue().biomes().stream().map(b -> b.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList().toString());
             placed("moon", "lamp_garden", 1400, IGoByJake.forlornfossil.moon.Selenmoth.class);
-            placed("mars", "bell_cave", 1400, IGoByJake.forlornfossil.mars.DireMole.class);
+            placed("mars", "sunken_shrine", 1400, IGoByJake.forlornfossil.mars.DireMole.class);
             placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Radamander.class);
             placed("mercury", "lode_yard", 1000, IGoByJake.forlornfossil.mercury.Ram.class);
         }, () -> true, 0));

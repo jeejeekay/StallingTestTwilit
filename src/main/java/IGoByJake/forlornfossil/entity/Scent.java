@@ -20,20 +20,28 @@ public final class Scent {
         return Mth.hsvToRgb(hue, 0.62F + 0.2F * (h >>> 16 & 0xFF) / 255F, 1);
     }
 
-    /** A little of it, on its way from someone to a nose. The whole way is an arc that comes up off them and runs in to it; call every tick. */
-    public static void drifts(Entity from, Vec3 nose, int tick, int strength) {
-        Vec3 a = from.getBoundingBox().getCenter(), d = nose.subtract(a), side = new Vec3(-d.z, 0, d.x).normalize();
-        double far = d.length();
-        int colour = of(from), ways = 3;
-        for (int i = 0; i < strength; i++) {
-            double p = ((tick * 0.045 + i / (double) strength) % 1 + from.level().random.nextDouble() * 0.05) % 1, q = p + 0.03;
-            Vec3 at = along(a, nose, side, far, p, i % ways, tick), next = along(a, nose, side, far, q, i % ways, tick), v = next.subtract(at).scale(0.8);
-            if (from.level() instanceof net.minecraft.server.level.ServerLevel l) l.sendParticles(new Mote(colour, (float) (2.6 - 1.2 * p), 9), at.x, at.y, at.z, 0, v.x, v.y, v.z, 1);
+    /** How long it lies where somebody trod, and how long it takes from there to a nose. */
+    public static final int LIES = 26, FLOWS = 24;
+
+    /** One footprint of it, so many ticks old: first it lies there and glows, then it lifts off the ground and runs to the nose. Call every tick until it is LIES + FLOWS old. */
+    public static void drifts(net.minecraft.server.level.ServerLevel l, Vec3 foot, int age, Vec3 nose, int colour) {
+        if (age < LIES) {
+            if (age % 5 == 0) l.sendParticles(new Mote(colour, 2.4F, 9), foot.x, foot.y + 0.08, foot.z, 2, 0.16, 0.01, 0.16, 0);
+            if (age % 9 == 4) l.sendParticles(new Mote(colour, 1.3F, 14), foot.x, foot.y + 0.1, foot.z, 0, 0, 1, 0, 0.02);
+            return;
         }
+        Vec3 d = nose.subtract(foot), side = new Vec3(-d.z, 0, d.x).normalize();
+        double p = (age - LIES) / (double) FLOWS, q = p + 1.0 / FLOWS;
+        int way = Math.floorMod((int) (foot.x * 7 + foot.z * 13), 3);
+        Vec3 at = along(foot, nose, side, p, way), v = along(foot, nose, side, q, way).subtract(at);
+        l.sendParticles(new Mote(colour, (float) (2.5 - p), 7), at.x, at.y, at.z, 0, v.x, v.y, v.z, 1);
+        l.sendParticles(new Mote(colour, (float) (1.7 - 0.6 * p), 5), at.x + v.x * 0.5, at.y + v.y * 0.5, at.z + v.z * 0.5, 0, v.x, v.y, v.z, 1);
     }
 
-    private static Vec3 along(Vec3 a, Vec3 b, Vec3 side, double far, double p, int way, int tick) {
-        double arc = Math.sin(Math.PI * p), wave = Math.sin(p * 9 + way * 2.1 + tick * 0.05) * arc * 0.55;
-        return a.lerp(b, p * p * (3 - 2 * p)).add(side.scale(wave)).add(0, arc * (0.5 + far * 0.09) + 0.3 * Math.cos(p * 7 + way * 2.1) * arc, 0);
+    /** Low over the ground nearly all the way, and up at the end. */
+    private static Vec3 along(Vec3 a, Vec3 b, Vec3 side, double p, int way) {
+        double e = p * p * (3 - 2 * p), up = Math.pow(p, 3);
+        Vec3 flat = a.lerp(new Vec3(b.x, a.y, b.z), e).add(side.scale(Math.sin(p * 7 + way * 2.1) * Math.sin(Math.PI * p) * 0.5));
+        return new Vec3(flat.x, Mth.lerp(up, a.y + 0.12 + 0.2 * Math.sin(Math.PI * p), b.y), flat.z);
     }
 }

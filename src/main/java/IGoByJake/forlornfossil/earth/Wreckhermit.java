@@ -13,6 +13,7 @@ import IGoByJake.forlornfossil.boss.PhasedBoss;
 import IGoByJake.forlornfossil.boss.Quarry;
 import IGoByJake.forlornfossil.entity.Critter;
 import IGoByJake.forlornfossil.entity.Field;
+import IGoByJake.forlornfossil.entity.Mote;
 import IGoByJake.forlornfossil.entity.Harm;
 import IGoByJake.forlornfossil.entity.Ray;
 import IGoByJake.forlornfossil.entity.Shot;

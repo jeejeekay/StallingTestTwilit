@@ -412,10 +412,6 @@ final class FossilMoves {
                 boss.lookAt = prey();
             }
             if (t % 10 == 2) boss.say(SoundEvents.PHANTOM_FLAP, 4F, 0.4F);
-            if (t % 2 == 0) for (LivingEntity e : ahead(13, 0.5)) {             // and draws them in with it
-                e.setDeltaMovement(e.getDeltaMovement().add(away(e, -0.09, 0)));
-                e.hurtMarked = true;
-            }
         }
 
         @Override
@@ -942,7 +938,7 @@ final class FossilMoves {
             boss.shake(true);
             boss.say(SoundEvents.GENERIC_EXPLODE, 2.5F, 0.6F);
             dust(at, 90, 2.2);
-            IGoByJake.forlornfossil.entity.Field.ring(boss, at, 17, 30, 0xFFB52E, 7);
+            IGoByJake.forlornfossil.entity.Field.ripple(boss, at, 17, 32, 0xFFB52E, 7);
             if (t == 3) for (LivingEntity e : boss.challengers()) if (e.position().subtract(at).horizontalDistance() < 3.4 && Math.abs(e.getY() - boss.getY()) < 3) boss.strike(e, 10, away(e, 1.3, 0.5));
         }
     }
