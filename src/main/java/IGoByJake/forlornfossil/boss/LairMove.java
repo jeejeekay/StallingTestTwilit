@@ -39,12 +39,39 @@ public abstract class LairMove<B extends Quarry> extends BossMove<B> {
         return IGoByJake.forlornfossil.entity.Field.warn(boss, boss.floor(at), radius, ticks);
     }
 
-    /** The same for a run in a straight line: a row of crosses, each full grown as it gets there. */
+    /** The same for a run in a straight line: a strip along the floor, and it is off when the strip is full. */
     protected final void lane(Vec3 from, Vec3 to, double wide, int ticks, double speed) {
         Vec3 d = to.subtract(from).multiply(1, 0, 1);
-        double l = d.length();
-        if (l < 0.5) return;
-        for (double at = wide * 0.5; at < l; at += wide * 1.05) warn(from.add(d.scale(at / l)), wide * 0.5, ticks + (int) (at / speed));
+        if (d.length() < 0.5) return;
+        IGoByJake.forlornfossil.entity.Field.lane(boss, boss.floor(from), boss.floor(from).add(d), wide, ticks, speed);
+    }
+
+    /** The same for a sweep: a slice of the floor, this way, so many degrees to either side. */
+    protected final IGoByJake.forlornfossil.entity.Field fan(Vec3 from, Vec3 way, double half, double reach, int ticks) {
+        return IGoByJake.forlornfossil.entity.Field.fan(boss, boss.floor(from), way, half, reach, ticks);
+    }
+
+    // ---- where it is any good
+
+    private double least = 0, most = 99, from = 0, to = 180;
+
+    /**
+     * Where somebody has to be for this to make sense: so far off, and so far round from straight ahead (0 = in front of it, 180 =
+     * behind it). {@link Quarry#may} does not pick it otherwise. It reckons with where they are going, by the time the wind-up is over.
+     */
+    public final LairMove<B> suits(double least, double most, double from, double to) {
+        this.least = least;
+        this.most = most;
+        this.from = from;
+        this.to = to;
+        return this;
+    }
+
+    public final boolean suited() {
+        if (most >= 99 && least <= 0 && to >= 180 && from <= 0) return true;
+        Vec3 d = boss.ahead(Math.min(12, length(Stage.WINDUP) * 0.5)).subtract(boss.position()).multiply(1, 0, 1);
+        double far = d.length(), round = far < 0.1 ? 0 : Math.toDegrees(Math.acos(Mth.clamp(d.scale(1 / far).dot(boss.forward()), -1, 1)));
+        return far >= least && far <= most && round >= from && round <= to;
     }
 
     protected final double far() {

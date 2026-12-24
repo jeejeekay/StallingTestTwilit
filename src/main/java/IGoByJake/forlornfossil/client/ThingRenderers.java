@@ -63,6 +63,8 @@ public final class ThingRenderers {
         @Override
         public void render(Field e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
             if (e.kind() == Field.MARK) Warning.draw(e.level(), e.getPosition(partial), e.side(), e.reach(), e.done(partial), e.tickCount, pose, buffers);
+            else if (e.kind() == Field.LANE) Warning.lane(e, partial, pose, buffers);
+            else if (e.kind() == Field.FAN) Warning.fan(e, partial, pose, buffers);
             else if (e.kind() == Field.HEAP || e.kind() == Field.RIPPLE) super.render(e, yaw, partial, pose, buffers, light);
         }
     }

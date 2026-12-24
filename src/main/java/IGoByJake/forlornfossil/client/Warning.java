@@ -44,6 +44,110 @@ public final class Warning {
         paint(level, at, side, grown, buffers.getBuffer(look("fangs", radius)), pose, t > 0.82F && (int) age % 2 == 0 ? 0.75F : 1);
     }
 
+    // ------------------------------------------------------------------ strips and slices
+
+    private static final RenderType PLAIN = RenderType.textPolygonOffset(new ResourceLocation(ForlornFossil.MODID, "textures/entity/warning/plain.png"));
+    private static final int RIM = 0x1A0508, RED = 0xE8262C, HOT = 0xFFE0C8;
+
+    /** One corner after the other of a flat piece of floor; each is laid on whatever is under it. */
+    private static final class Floor {
+        private final Level level;
+        private final Vec3 at;
+        private final Matrix4f m;
+        private final VertexConsumer out;
+        private final BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+
+        private Floor(Level level, Vec3 at, PoseStack pose, MultiBufferSource buffers) {
+            this.level = level;
+            this.at = at;
+            this.m = pose.last().pose();
+            this.out = buffers.getBuffer(PLAIN);
+        }
+
+        /** Four corners (x, z from the middle), as high as the floor is under the middle of them. */
+        private void quad(double[] c, int colour, double alpha, int layer) {
+            if (alpha <= 0.01) return;
+            double mx = at.x + (c[0] + c[2] + c[4] + c[6]) / 4, mz = at.z + (c[1] + c[3] + c[5] + c[7]) / 4;
+            double plane = face(level, p, Direction.UP, Direction.Axis.Y, Direction.Axis.X, Direction.Axis.Z, Mth.floor(mx), Mth.floor(mz), at.y, 1);
+            if (Double.isNaN(plane)) return;
+            float y = (float) (plane - at.y + 0.014 + layer * 0.006);
+            int r = colour >> 16 & 255, g = colour >> 8 & 255, b = colour & 255, a = (int) (Mth.clamp(alpha, 0, 1) * 255);
+            for (int turn = 0; turn < 2; turn++) for (int i = 0; i < 4; i++) {
+                int k = (turn == 0 ? i : 3 - i) * 2;
+                out.vertex(m, (float) c[k], y, (float) c[k + 1]).color(r, g, b, a).uv(0.5F, 0.5F).uv2(15728880).endVertex();
+            }
+        }
+    }
+
+    /** Two rails and an arrow at the end; the light runs along it, and when it gets there, so does the boss. */
+    static void lane(IGoByJake.forlornfossil.entity.Field e, float partial, PoseStack pose, MultiBufferSource buffers) {
+        org.joml.Vector3f s = e.shape();
+        double l = Math.hypot(s.x, s.z), age = e.tickCount + partial, ticks = e.life() - s.y, half = e.reach();
+        if (l < 0.5) return;
+        double fx = s.x / l, fz = s.z / l, fills = Mth.clamp(age / Math.max(1, ticks), 0, 1), gone = s.y <= 0 ? 0 : Mth.clamp((age - ticks) / s.y, 0, 1) * l, seen = Math.min(1, age / 3), front = fills * l;
+        Floor floor = new Floor(e.level(), e.getPosition(partial), pose, buffers);
+        double step = 0.5;
+        for (double a = Math.floor(gone / step) * step; a < l - 0.01; a += step) {
+            double b = Math.min(l, a + step), from = Math.max(a, gone);
+            if (from >= b) continue;
+            strip(floor, fx, fz, from, b, -half - 0.09, -half + 0.2, RIM, 0.75 * seen, 0);
+            strip(floor, fx, fz, from, b, half - 0.2, half + 0.09, RIM, 0.75 * seen, 0);
+            strip(floor, fx, fz, from, b, -half, -half + 0.12, RED, seen, 1);
+            strip(floor, fx, fz, from, b, half - 0.12, half, RED, seen, 1);
+            boolean lit = b <= front + 0.01;
+            for (double w = -half + 0.2; w < half - 0.2; w += 1) strip(floor, fx, fz, from, b, w, Math.min(half - 0.2, w + 1), RED, (lit ? 0.36 : 0.12) * seen, 0);
+            if (fills < 1 && front >= a && front < b) for (double w = -half + 0.2; w < half - 0.2; w += 1) strip(floor, fx, fz, a, b, w, Math.min(half - 0.2, w + 1), HOT, 0.85, 2);
+        }
+        double head = half + 0.5;                                   // the arrow it ends in
+        for (double w = 0; w < head; w += 0.5) for (int side = -1; side <= 1; side += 2) {
+            double w1 = Math.min(head, w + 0.5), out0 = l + (head - w) * 0.8, out1 = l + (head - w1) * 0.8;
+            floor.quad(corners(fx, fz, l, side * w, out0, side * w, out1, side * w1, l, side * w1), RED, 0.8 * seen, 1);
+        }
+    }
+
+    private static double[] corners(double fx, double fz, double... at) {
+        double[] c = new double[8];
+        for (int i = 0; i < 4; i++) {
+            c[i * 2] = fx * at[i * 2] - fz * at[i * 2 + 1];
+            c[i * 2 + 1] = fz * at[i * 2] + fx * at[i * 2 + 1];
+        }
+        return c;
+    }
+
+    private static void strip(Floor floor, double fx, double fz, double a, double b, double left, double right, int colour, double alpha, int layer) {
+        floor.quad(corners(fx, fz, a, left, b, left, b, right, a, right), colour, alpha, layer);
+    }
+
+    /** A slice: its rim and its two sides, and the red runs out from the middle to the rim. */
+    static void fan(IGoByJake.forlornfossil.entity.Field e, float partial, PoseStack pose, MultiBufferSource buffers) {
+        org.joml.Vector3f s = e.shape();
+        double r = e.reach(), t = e.done(partial), seen = Math.min(1, (e.tickCount + partial) / 3), way = s.x, half = s.y;
+        Floor floor = new Floor(e.level(), e.getPosition(partial), pose, buffers);
+        int cuts = Math.max(4, (int) Math.ceil(half * 2 * r / 0.9));
+        boolean round = half > Math.PI * 0.98;
+        for (int i = 0; i < cuts; i++) {
+            double a = way - half + 2 * half * i / cuts, b = way - half + 2 * half * (i + 1) / cuts;
+            for (double q = 0; q < r - 0.01; q += 0.8) {
+                double z = Math.min(r, q + 0.8);
+                floor.quad(polar(a, b, q, z), RED, (z <= r * t + 0.4 ? 0.36 : 0.12) * seen, 0);
+            }
+            floor.quad(polar(a, b, r - 0.24, r + 0.09), RIM, 0.75 * seen, 1);
+            floor.quad(polar(a, b, r - 0.12, r), RED, seen, 2);
+            if (t < 1) floor.quad(polar(a, b, Math.max(0, r * t - 0.18), r * t), HOT, 0.8, 2);
+        }
+        if (!round) for (int side = -1; side <= 1; side += 2) {
+            double a = way + side * half, fx = Math.cos(a), fz = Math.sin(a);
+            for (double q = 0; q < r; q += 0.5) {
+                strip(floor, fx, fz, q, Math.min(r, q + 0.5), -0.15, 0.15, RIM, 0.75 * seen, 1);
+                strip(floor, fx, fz, q, Math.min(r, q + 0.5), -0.06, 0.06, RED, seen, 2);
+            }
+        }
+    }
+
+    private static double[] polar(double a, double b, double near, double far) {
+        return new double[]{Math.cos(a) * near, Math.sin(a) * near, Math.cos(a) * far, Math.sin(a) * far, Math.cos(b) * far, Math.sin(b) * far, Math.cos(b) * near, Math.sin(b) * near};
+    }
+
     /** Lays a square of this half width over every block face under it that looks this way. */
     private static void paint(Level level, Vec3 at, Direction side, double r, VertexConsumer out, PoseStack pose, float alpha) {
         Matrix4f m = pose.last().pose();

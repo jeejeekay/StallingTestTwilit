@@ -16,8 +16,15 @@ public abstract class BossMove<B extends PhasedBoss> {
         this.id = id;
         this.windup = windup;
         this.active = active;
-        this.recover = recover;
+        this.recover = recover > 8 && !whole() ? Math.max(8, Math.round(recover * 0.72F)) : recover;                 // nothing drags on
     }
+
+    /** The ones that have to be seen through to the end. */
+    public final boolean whole() {
+        return WHOLE.contains(id);
+    }
+
+    private static final java.util.Set<String> WHOLE = java.util.Set.of("wake", "rise", "death", "shatter", "collapse", "split", "shed", "rite", "pilot");
 
     public final int length(Stage stage) {
         return switch (stage) {

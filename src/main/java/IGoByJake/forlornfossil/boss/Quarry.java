@@ -61,6 +61,7 @@ public abstract class Quarry extends LairBoss {
     /** Puts a move into the bag so many times: fewer the less long ago it did it, so that it goes through all it can do. */
     protected final void may(BossMove<?> move, double times) {
         times *= 3 * fresh(move.id);
+        if (move instanceof LairMove<?> m && !m.suited()) return;            // nobody there to do it to
         for (int i = 0; i < times; i++) bag.add(move);
     }
 

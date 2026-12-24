@@ -101,9 +101,10 @@ final class RatMoves {
             IGoByJake.forlornfossil.entity.Field.warn(boss, new Vec3(at.x, boss.ground(at.x, at.z, boss.middle().y), at.z), radius, ticks);
         }
 
-        /** A row of crosses along the way he will come, each full grown as he gets there. */
+        /** A strip along the way it will come; it is off when the strip is full. */
         void lane(Vec3 from, Vec3 way, double far, double wide, int ticks, double speed) {
-            for (double d = wide * 0.5; d < far; d += wide * 1.05) warn(from.add(way.scale(d)), wide * 0.5, ticks + (int) (d / speed));
+            Vec3 a = new Vec3(from.x, boss.ground(from.x, from.z, boss.middle().y), from.z);
+            IGoByJake.forlornfossil.entity.Field.lane(boss, a, a.add(way.multiply(1, 0, 1).normalize().scale(far)), wide, ticks, speed);
         }
 
         /** Hits everyone in front of its shoulders within reach. True if a raised shield met it. */

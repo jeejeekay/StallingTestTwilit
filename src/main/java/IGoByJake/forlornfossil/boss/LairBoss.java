@@ -504,6 +504,16 @@ public abstract class LairBoss extends PhasedBoss {
         return home == null ? position() : Vec3.atBottomCenterOf(home);
     }
 
+    @Override
+    protected Vec3 roomMiddle() {
+        return middle();
+    }
+
+    @Override
+    protected double roomSize() {
+        return arena();
+    }
+
     public Vec3 inside(Vec3 at, double edge) {
         Vec3 d = at.subtract(middle()).multiply(1, 0, 1);
         if (d.length() > arena() - edge) d = d.normalize().scale(arena() - edge);

@@ -225,7 +225,7 @@ public abstract class PhasedBoss extends Monster {
     public final void endMove() {
         if (move == null) return;
         BossMove<?> old = move;
-        rest = old.rest();
+        rest = Math.min(old.rest(), 7);                          // one thing leads to the next
         move = null;
         old.stop();
         if (move == null) sync();
@@ -277,6 +277,13 @@ public abstract class PhasedBoss extends Monster {
         }
         BossMove<?> now = move;
         BossMove.Stage at = stage;
+        if (at == BossMove.Stage.RECOVER && !now.whole() && !dying && dizzy() == null && pressed()) {          // it does not wait for the end of what it was doing
+            BossMove<?> room = makesRoom();
+            if (room != null && room != now) {
+                makesRoom(room);
+                return;
+            }
+        }
         int t = stageTick++, before = serial;
         if (t < now.length(at)) {
             switch (at) {
@@ -292,9 +299,72 @@ public abstract class PhasedBoss extends Monster {
 
     private float crowded;
 
-    /** Has someone been standing at it and swinging? */
+    /** Has someone been standing at it and swinging, or running round it close by where it cannot get at them? */
     public final boolean pressed() {
-        return crowded >= 3;
+        return crowded >= 2.4F && tickCount > madeRoom + 70;
+    }
+
+    private int madeRoom = -99;
+    private boolean threw;
+
+    /** What it does to someone it has just thrown in front of it. Null = whatever it feels like. */
+    @Nullable
+    protected BossMove<?> punishes() {
+        return null;
+    }
+
+    /** The middle and the size of the room it has to throw people about in, and how far in front of it it wants them. */
+    protected Vec3 roomMiddle() {
+        return position();
+    }
+
+    protected double roomSize() {
+        return 18;
+    }
+
+    protected double likes() {
+        return 11;
+    }
+
+    /**
+     * Where it would have this one land: a good way off in front of it, on open floor, not against a wall and with nothing in
+     * the way. As straight ahead as there is room for.
+     */
+    public final Vec3 landing(LivingEntity e) {
+        Vec3 mid = roomMiddle(), best = null;
+        double most = -1.0E9;
+        for (int k = 0; k < 3; k++) for (int i = 0; i <= 14; i++) {
+            double turn = Math.toRadians((i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * 14), far = likes() * (1 - 0.2 * k);
+            Vec3 p = position().add(forward().yRot((float) turn).scale(far)), off = p.subtract(mid).multiply(1, 0, 1);
+            double edge = roomSize() - off.length(), score = -Math.abs(turn) * 2 - k * 1.2 + Math.min(0, edge - 5) * 3;
+            if (score <= most || !clear(e.position().add(0, 1.1, 0), new Vec3(p.x, e.getY() + 1.1, p.z))) continue;
+            most = score;
+            best = p;
+        }
+        return best == null ? mid.lerp(position(), 0.35) : best;
+    }
+
+    private boolean clear(Vec3 a, Vec3 b) {
+        return level().clip(new net.minecraft.world.level.ClipContext(a, b, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    /** Throws this one so that they come down there: reckons with the air, and with how much the planet pulls. */
+    public final void sends(LivingEntity who, Vec3 to, double up) {
+        Vec3 d = to.subtract(who.position()).multiply(1, 0, 1);
+        double pull = 0.08 * IGoByJake.forlornfossil.entity.Pack.gravity(who), y = 0, v = up, slows = 1, goes = 0;
+        for (int t = 0; t < 70 && (y > 0 || t == 0); t++) {
+            y += v;
+            v = (v - pull) * 0.98;
+            goes += slows;
+            slows *= 0.91;
+        }
+        goes += slows * 1.2;
+        Vec3 push = d.lengthSqr() < 0.01 ? Vec3.ZERO : d.scale(1 / goes);
+        if (push.length() > 3.4) push = push.normalize().scale(3.4);
+        who.setDeltaMovement(push.x, up, push.z);
+        who.hurtMarked = true;
+        who.hasImpulse = true;
+        who.fallDistance = 0;
     }
 
     /** The move it throws people off with when it is crowded: quick, harmless, and it sends them a good way back. Null = it has none, or not now. */
@@ -303,12 +373,12 @@ public abstract class PhasedBoss extends Monster {
         return null;
     }
 
-    /** Sends someone away without hurting them. A shield does not help against it, it only takes the worst off. */
+    /** Sends someone away without hurting them, to where it wants them ({@link #landing}). A shield does not help against it, it only takes some of it off. */
     public final void shove(LivingEntity who, Vec3 push) {
-        double left = guards(who, position()) ? 0.6 : 1;
-        who.setDeltaMovement(push.x * left, push.y, push.z * left);
-        who.hurtMarked = true;
-        who.hasImpulse = true;
+        Vec3 to = landing(who);
+        if (guards(who, position())) to = who.position().lerp(to, 0.7);
+        sends(who, to, Math.max(0.42, push.y));
+        threw = true;
         Vec3 at = who.getBoundingBox().getCenter();
         burst(new IGoByJake.forlornfossil.entity.Mote(0xFFFFFF, 2.4F, 7), at, 7, 0.25, 0.12);
         burst(ParticleTypes.CLOUD, at, 6, 0.3, 0.12);
@@ -321,8 +391,10 @@ public abstract class PhasedBoss extends Monster {
 
     /** Keeps an eye on how everyone moves. A player's own speed is not known on the server, so it is measured. */
     private void watch() {
-        crowded = Math.max(0, crowded - 0.035F);
+        crowded = Math.max(0, crowded - 0.022F);
         for (LivingEntity e : challengers()) {
+            Vec3 off = e.position().subtract(position()).multiply(1, 0, 1);
+            if (off.length() < getBbWidth() / 2 + 4.6 && off.length() > 0.1 && off.normalize().dot(forward()) < 0.35 && Math.abs(e.getY() - getY()) < 3) crowded = Math.min(6, crowded + 0.045F);      // at its flank, or behind it
             Vec3[] v = seen.computeIfAbsent(e, k -> new Vec3[]{k.position(), Vec3.ZERO});
             Vec3 by = e.position().subtract(v[0]).multiply(1, 0, 1);
             v[1] = by.length() > 1.5 ? Vec3.ZERO : v[1].lerp(by, 0.3);
@@ -351,12 +423,26 @@ public abstract class PhasedBoss extends Monster {
         return d.lengthSqr() < 0.3 || look.lengthSqr() < 1.0E-4 || look.normalize().dot(d.normalize()) > 0;
     }
 
+    private void makesRoom(BossMove<?> room) {
+        crowded = 0;
+        madeRoom = tickCount;
+        threw = false;
+        startMove(room);
+    }
+
     private void pick(BossPhase<?> phase) {
         BossMove<?> room = pressed() ? makesRoom() : null;
         if (room != null) {
-            crowded = 0;
-            startMove(room);
+            makesRoom(room);
             return;
+        }
+        if (threw) {
+            threw = false;
+            BossMove<?> next = punishes();
+            if (next != null) {
+                startMove(next);
+                return;
+            }
         }
         BossMove<?> chosen = phase.choose();
         if (chosen != null) {

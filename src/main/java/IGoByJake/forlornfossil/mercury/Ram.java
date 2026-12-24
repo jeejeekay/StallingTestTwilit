@@ -95,8 +95,10 @@ public class Ram extends Paired {
         }, up && !leaps ? t < LEAP ? 0 : 1 : stage, up ? leaps ? t % LEAP - LOOKS : t % LEAP : t, up ? leaps ? LEAP - LOOKS : LOOKS : n, asleep(), side(), tickCount + (second() ? 57 : 0));
         if (flips != entityData.get(FLIPS)) {                        // the other way about, all at once: what it looks like in between is for draw
             flips = entityData.get(FLIPS);
-            if (body.ready()) last.between(body.now, body.now, 0);
-            flippedAt = tickCount;
+            if (body.ready()) {                                       // nobody has seen it yet, so there is nothing to change from: it just is that way round
+                last.between(body.now, body.now, 0);
+                flippedAt = tickCount;
+            }
             if (level().isClientSide) face(entityData.get(FACED));
             yRotO = getYRot();
             body.again();
