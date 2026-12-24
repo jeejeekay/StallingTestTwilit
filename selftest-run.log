@@ -1,0 +1,150 @@
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key block-behavior was corrected from null to its default, SimpleCommentedConfig:{}. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key block-behavior.walking_on_magnets was corrected from null to its default, true. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key block-behavior.amber_monolith_mean_time was corrected from null to its default, 32000. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key block-behavior.nuclear_furnace_blasting_only was corrected from null to its default, true. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key block-behavior.nuclear_furnace_custom_type was corrected from null to its default, false. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key item-behavior was corrected from null to its default, SimpleCommentedConfig:{}. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key item-behavior.only_one_research_needed was corrected from null to its default, false. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key item-behavior.cave_map_search_attempts was corrected from null to its default, 128000. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key item-behavior.cave_map_search_width was corrected from null to its default, 64. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key item-behavior.nuke_max_block_explosion_resistance was corrected from null to its default, 1000. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key item-behavior.nuke_spawn_item_drops was corrected from null to its default, true. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key item-behavior.nuclear_explosion_size_modifier was corrected from null to its default, 3.0. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key item-behavior.totem_of_possession_works_on_players was corrected from null to its default, true. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key item-behavior.darkness_cloak_charge_time was corrected from null to its default, 1000. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key item-behavior.darkness_cloak_fly_time was corrected from null to its default, 200. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key potion-behavior was corrected from null to its default, SimpleCommentedConfig:{}. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key potion-behavior.sugar_rush_slows_time was corrected from null to its default, true. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes was corrected from null to its default, SimpleCommentedConfig:{}. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes.magnetic_tablet_loot_chance was corrected from null to its default, 0.45. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes.primordial_tablet_loot_chance was corrected from null to its default, 0.15. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes.toxic_tablet_loot_chance was corrected from null to its default, 0.5. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes.abyssal_tablet_loot_chance was corrected from null to its default, 0.4. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes.forlorn_tablet_loot_chance was corrected from null to its default, 0.75. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes.candy_cavity_loot_chance was corrected from null to its default, 0.9. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes.cabin_map_loot_chance was corrected from null to its default, 0.15. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes.cartographers_sell_cabin_maps was corrected from null to its default, true. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes.wandering_traders_sell_cabin_maps was corrected from null to its default, true. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes.loot_chest_in_witch_huts was corrected from null to its default, true. 
+[14:44:19] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key vanilla-changes.enchantments_in_loot was corrected from null to its default, false. 
+[14:44:19] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [forge] Starting version check at https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json
+[14:44:19] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [forge] Found status: OUTDATED Current: 47.4.29 Target: 47.4.32
+[14:44:19] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [ad_astra] Starting version check at https://api.modrinth.com/updates/3ufwT9JF/forge_updates.json
+[14:44:19] [Forge Version Check/INFO] [ne.mi.fm.VersionChecker/]: [ad_astra] Found status: UP_TO_DATE Current: 1.15.21 Target: null
+[14:44:22] [main/INFO] [mojang/YggdrasilAuthenticationService]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[14:44:22] [main/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/StallingTestTwilit/StallingTestTwilit/build/moddev/artifacts/forge-1.20.1-47.4.29.jar%23143!/assets/.mcassetsroot' uses unexpected schema
+[14:44:22] [main/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/StallingTestTwilit/StallingTestTwilit/build/moddev/artifacts/forge-1.20.1-47.4.29.jar%23143!/data/.mcassetsroot' uses unexpected schema
+[14:44:23] [main/ERROR] [minecraft/DedicatedServerProperties]: No key layers in MapLike[{}]
+[14:44:25] [main/INFO] [minecraft/RecipeManager]: Loaded 14 recipes
+[14:44:25] [main/INFO] [minecraft/AdvancementList]: Loaded 1991 advancements
+[14:44:27] [Server thread/INFO] [minecraft/DedicatedServer]: Starting minecraft server version 1.20.1
+[14:44:27] [Server thread/INFO] [minecraft/DedicatedServer]: Loading properties
+[14:44:27] [Server thread/INFO] [minecraft/DedicatedServer]: Default game type: SURVIVAL
+[14:44:27] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
+[14:44:27] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on *:25565
+[14:44:27] [Server thread/INFO] [minecraft/ServerConnectionListener]: Using epoll channel type
+[14:44:27] [Server thread/WARN] [minecraft/DedicatedServer]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[14:44:27] [Server thread/WARN] [minecraft/DedicatedServer]: The server will make no attempt to authenticate usernames. Beware.
+[14:44:27] [Server thread/WARN] [minecraft/DedicatedServer]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[14:44:27] [Server thread/WARN] [minecraft/DedicatedServer]: To change this, set "online-mode" to "true" in the server.properties file.
+[14:44:27] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Configuration file ./world/serverconfig/forge-server.toml is not correct. Correcting
+[14:44:27] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server was corrected from null to its default, SimpleCommentedConfig:{}. 
+[14:44:27] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringBlockEntities was corrected from null to its default, false. 
+[14:44:27] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.removeErroringEntities was corrected from null to its default, false. 
+[14:44:27] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.fullBoundingBoxLadders was corrected from null to its default, false. 
+[14:44:27] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBaseSummonChance was corrected from null to its default, 0.1. 
+[14:44:27] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.zombieBabyChance was corrected from null to its default, 0.05. 
+[14:44:27] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.permissionHandler was corrected from null to its default, forge:default_handler. 
+[14:44:27] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.advertiseDedicatedServerToLan was corrected from null to its default, true. 
+[14:44:27] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key server.useItemWithDurationZero was corrected from null to its default, false. 
+[14:44:27] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world"
+[14:44:28] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[14:44:29] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[14:44:29] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[14:44:29] [Worker-Main-1/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 4%
+[14:44:29] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 42%
+[14:44:30] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 91%
+[14:44:30] [Server thread/INFO] [minecraft/LoggerChunkProgressListener]: Time elapsed: 2052 ms
+[14:44:30] [Server thread/INFO] [minecraft/DedicatedServer]: Done (2.959s)! For help, type "help"
+[14:44:30] [Server thread/INFO] [ne.mi.ga.ForgeGameTestHooks/]: Enabled Gametest Namespaces: []
+[14:44:30] [Server thread/INFO] [ne.mi.se.pe.PermissionAPI/]: Successfully initialized permission handler forge:default_handler
+[selftest] PASS recipes load
+[selftest] PASS advancements load
+[selftest] PASS Ad Astra is here
+[14:44:30] [Worker-Main-1/INFO] [citadel/]: merged 6 surface rules with vanilla rule SequenceRuleSource
+[14:44:42] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:boneyard" at 600, 80, 8
+[selftest] PASS moon puts together a boneyard, with one boss in it  ([(600.5, 56.0, 8.5) under 114])
+Finalizing energy block registration
+Finalizing fluid block registration
+[14:44:54] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:sculk_warren" at 900, 80, 8
+[selftest] PASS moon puts together a sculk_warren, with one boss in it  ([(904.5, 72.0, 8.5) under 103])
+[selftest] PASS wreckhermit: arena blocks  (75405)
+[selftest] PASS wreckhermit: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS wreckhermit: the world knows its structure  (0 ticks)
+[selftest] PASS wreckhermit: wakes, wearing a warship  (82 ticks)
+[selftest] PASS wreckhermit: the hull is not part of it  (0 ticks)
+[selftest] PASS wreckhermit: gives you all four guns  (45 ticks)
+Finalizing energy item registration
+Finalizing fluid item registration
+[selftest] PASS wreckhermit: runs sideways into a shield, and over it goes  (43 ticks)
+[selftest] PASS wreckhermit: flicks away whoever stands at it, and it does not hurt  (8 ticks)
+[selftest] PASS wreckhermit: each claw lands where its crosses were  (27 ticks)
+[selftest] PASS wreckhermit: behind the big claw nothing reaches it  (20 ticks)
+[selftest] PASS wreckhermit: comes up under you  (93 ticks)
+[selftest] PASS wreckhermit: without that hull it runs for the next  (0 ticks)
+[selftest] PASS wreckhermit: soft behind  (0 ticks)
+[selftest] PASS wreckhermit: a whaler  (76 ticks)
+[selftest] PASS wreckhermit: harpoons you, and hauls  (35 ticks)
+[selftest] PASS wreckhermit: swings the anchor  (45 ticks)
+[selftest] PASS wreckhermit: a lightship  (90 ticks)
+[selftest] PASS wreckhermit: its lamp goes round  (82 ticks)
+[selftest] PASS wreckhermit: the lamp is still going
+[selftest] PASS wreckhermit: and goes on until the lantern is shot out  (303 ticks)
+[selftest] PASS wreckhermit: and then nothing  (52 ticks)
+[selftest] PASS wreckhermit: throws its big claw, never the small one, and gets it back  (48 ticks)
+[selftest] PASS wreckhermit: whoever it meets it brings home, crushes and throws away  (32 ticks)
+[selftest] PASS wreckhermit: enough blows, and it lets go  (49 ticks)
+[selftest] PASS wreckhermit: every move runs to its end  (2832 ticks)
+[selftest] PASS wreckhermit: it can be killed  (12 ticks)
+[selftest] PASS wreckhermit: it ends, leaves its prize, and its room is put right  (106 ticks)
+[selftest] PASS wreckhermit: chooses for itself, all through the fight  (3200 ticks)
+[selftest] PASS wreckhermit: hits per use  (anchor 0/2  boomerang 12/4  broadside 2/1  crush 9/4  flick 3/10  frenzy 72/3  froth 8/3  harpoon 1/2  house 0/2  lamp 43/1  mortar 2/1  roar 1/1  scuttle 58/3  wake 0/1  )
+[selftest] PASS wreckhermit: chosen  (anchor boomerang broadside crush flick frenzy froth harpoon house lamp mortar roar scuttle wake; 3519 degrees over 347 blocks, back bent up to 0, most in one tick 13.5)
+[selftest] PASS wreckhermit: its own choices  (0 ticks)
+[selftest] PASS wreckhermit: left alone, it goes home, heals and sleeps  (201 ticks)
+[14:45:08] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[14:45:08] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[14:45:08] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[14:45:09] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon_orbit
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars_orbit
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus_orbit
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio_orbit
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:earth_orbit
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury_orbit
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon_orbit): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars_orbit): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus_orbit): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio_orbit): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (earth_orbit): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury_orbit): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[14:45:10] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798123431479.json
+
+BUILD SUCCESSFUL in 1m 20s
+8 actionable tasks: 4 executed, 4 up-to-date

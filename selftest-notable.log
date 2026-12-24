@@ -1,0 +1,40 @@
+107:[14:44:23] [main/ERROR] [minecraft/DedicatedServerProperties]: No key layers in MapLike[{}]
+141:[selftest] PASS recipes load
+142:[selftest] PASS advancements load
+143:[selftest] PASS Ad Astra is here
+145:[14:44:42] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:boneyard" at 600, 80, 8
+146:[selftest] PASS moon puts together a boneyard, with one boss in it  ([(600.5, 56.0, 8.5) under 114])
+149:[14:44:54] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:sculk_warren" at 900, 80, 8
+150:[selftest] PASS moon puts together a sculk_warren, with one boss in it  ([(904.5, 72.0, 8.5) under 103])
+151:[selftest] PASS wreckhermit: arena blocks  (75405)
+152:[selftest] PASS wreckhermit: its arena builds, with it asleep in there  (6 ticks)
+153:[selftest] PASS wreckhermit: the world knows its structure  (0 ticks)
+154:[selftest] PASS wreckhermit: wakes, wearing a warship  (82 ticks)
+155:[selftest] PASS wreckhermit: the hull is not part of it  (0 ticks)
+156:[selftest] PASS wreckhermit: gives you all four guns  (45 ticks)
+159:[selftest] PASS wreckhermit: runs sideways into a shield, and over it goes  (43 ticks)
+160:[selftest] PASS wreckhermit: flicks away whoever stands at it, and it does not hurt  (8 ticks)
+161:[selftest] PASS wreckhermit: each claw lands where its crosses were  (27 ticks)
+162:[selftest] PASS wreckhermit: behind the big claw nothing reaches it  (20 ticks)
+163:[selftest] PASS wreckhermit: comes up under you  (93 ticks)
+164:[selftest] PASS wreckhermit: without that hull it runs for the next  (0 ticks)
+165:[selftest] PASS wreckhermit: soft behind  (0 ticks)
+166:[selftest] PASS wreckhermit: a whaler  (76 ticks)
+167:[selftest] PASS wreckhermit: harpoons you, and hauls  (35 ticks)
+168:[selftest] PASS wreckhermit: swings the anchor  (45 ticks)
+169:[selftest] PASS wreckhermit: a lightship  (90 ticks)
+170:[selftest] PASS wreckhermit: its lamp goes round  (82 ticks)
+171:[selftest] PASS wreckhermit: the lamp is still going
+172:[selftest] PASS wreckhermit: and goes on until the lantern is shot out  (303 ticks)
+173:[selftest] PASS wreckhermit: and then nothing  (52 ticks)
+174:[selftest] PASS wreckhermit: throws its big claw, never the small one, and gets it back  (48 ticks)
+175:[selftest] PASS wreckhermit: whoever it meets it brings home, crushes and throws away  (32 ticks)
+176:[selftest] PASS wreckhermit: enough blows, and it lets go  (49 ticks)
+177:[selftest] PASS wreckhermit: every move runs to its end  (2832 ticks)
+178:[selftest] PASS wreckhermit: it can be killed  (12 ticks)
+179:[selftest] PASS wreckhermit: it ends, leaves its prize, and its room is put right  (106 ticks)
+180:[selftest] PASS wreckhermit: chooses for itself, all through the fight  (3200 ticks)
+181:[selftest] PASS wreckhermit: hits per use  (anchor 0/2  boomerang 12/4  broadside 2/1  crush 9/4  flick 3/10  frenzy 72/3  froth 8/3  harpoon 1/2  house 0/2  lamp 43/1  mortar 2/1  roar 1/1  scuttle 58/3  wake 0/1  )
+182:[selftest] PASS wreckhermit: chosen  (anchor boomerang broadside crush flick frenzy froth harpoon house lamp mortar roar scuttle wake; 3519 degrees over 347 blocks, back bent up to 0, most in one tick 13.5)
+183:[selftest] PASS wreckhermit: its own choices  (0 ticks)
+184:[selftest] PASS wreckhermit: left alone, it goes home, heals and sleeps  (201 ticks)
