@@ -113,6 +113,8 @@ public final class MarsTest {
         });
         M.step("it goes under, and nothing reaches it there", 90, () -> {
             fresh(M.d(0, 13));
+            net.minecraft.world.entity.LivingEntity it = M.prey;
+            Fight.set(DireMole.class, M.boss, "marked", it);      // it knows whom it is after
             M.make("bore");
         }, () -> {
             if (!M.during("bore", 1) || M.boss.stageTicks() < 6) return false;
@@ -120,14 +122,21 @@ public final class MarsTest {
             M.blow(10);
             return M.boss.under() && !M.boss.isPickable() && M.boss.getHealth() == M.was && M.boss.body.now.head.y < M.centre.getY();
         });
-        M.step("and comes up under you", 160, () -> M.prey.setHealth(M.prey.getMaxHealth()), () -> M.boss.doing("erupt") && Fight.hurt(M.prey));
+        M.step("and takes hold of you, and bites", 200, () -> {
+            M.prey.setHealth(M.prey.getMaxHealth());
+            M.count = 0;
+        }, () -> {
+            if (M.boss.caught() == M.prey.getId() && M.prey.getY() > M.centre.getY() + 1) M.count = 1;
+            return M.count == 1 && M.prey.getHealth() < M.prey.getMaxHealth() - 9;
+        });
+        M.step("and then it throws you at the wall", 60, () -> { }, () -> M.boss.caught() < 0 && M.boss.doing("grab") && M.prey.getDeltaMovement().horizontalDistance() > 0.4);
         M.step("while it hunts you from below you are looked at from the roof", 120, () -> {
             fresh(M.d(0, 12));
             net.minecraft.world.entity.LivingEntity p = M.prey;
             Fight.set(DireMole.class, M.boss, "marked", p);
             M.make("bore");
         }, () -> M.during("bore", 1) && M.boss.spied() == M.prey.getId() && M.boss.eyeInRoof().y > M.centre.getY() + 10);
-        M.step("and not any longer than that", 220, () -> { }, () -> !M.boss.doing("bore") && !M.boss.doing("erupt") && M.boss.spied() == -1);
+        M.step("and not any longer than that", 220, () -> { }, () -> !M.boss.doing("bore") && !M.boss.doing("grab") && M.boss.spied() == -1);
         M.step("hurls pieces of the floor", 120, () -> {
             fresh(M.d(0, 11));
             M.make("hurl");

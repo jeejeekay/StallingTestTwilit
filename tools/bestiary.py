@@ -26,9 +26,19 @@ def things():
     q = r.part('slice')                                          # a crescent of light, lying flat, its back to the way it flies
     for i in range(-4, 5): a = i * 13; q.part(f'sl_{i + 4}', (math.sin(math.radians(a)) * 52, 0, 40 - math.cos(math.radians(a)) * 52), (0, -a, 0)).box(-6.5, -1, -(5 - abs(i)) * .9, 13, 2, max(2, (5 - abs(i)) * 1.8), 'spot')
     r.part('crystal').box(-3, -3, -9, 6, 6, 18, 'star').part('ct_b', (2, 1, 0), (0, 14, 20)).box(-2, -2, -6, 5, 5, 11, 'geode')
+    q = r.part('glaive')                                         # two crescents grown back to back, spinning flat
+    for h in (0, 180):
+        for i in range(4): a = h + 18 + i * 34; q.part(f'gl_{h}{i}', (math.sin(math.radians(a)) * 13, 0, math.cos(math.radians(a)) * 13), (0, a, 0)).box(-4.6, -1.2, -(1.6 + i * .9), 9.2, 2.4, 3.2 + i * 1.8, 'spot' if i else 'diamond')
+    q.box(-3, -2, -3, 6, 4, 6, 'diamond')
+    q = r.part('star')                                           # one of its own
+    for i in range(4): a = i * 45; q.part(f'st_{i}', rot=(0, 0, a)).box(-1.4 if i % 2 else -1.8, -(6 if i % 2 else 10), -1.4, 2.8 if i % 2 else 3.6, 12 if i % 2 else 20, 2.8, 'spot' if i % 2 == 0 else 'starlight')
     r.part('filing').box(-1.5, -1.5, -12, 3, 3, 24, 'iron')
     # ---- planted: these point up, so their height is along -z
     r.part('egg').box(-7, -6, -16, 14, 12, 16, 'eggshell').box(-5, -4, -18, 10, 8, 2, 'eggshell')
+    q = r.part('prism'); q.box(-4, -4, -22, 8, 8, 22, 'diamond').part('pr_a', (0, 0, -22), (0, 0, 45)).box(-2.8, -2.8, -8, 5.6, 5.6, 8, 'diamond')     # cut crystal, standing
+    for i in range(3): a = i * 120; q.part(f'pr_{i}', (math.sin(math.radians(a)) * 4, math.cos(math.radians(a)) * 4, 1), (math.cos(math.radians(a)) * -28, math.sin(math.radians(a)) * 28, a)).box(-2.4, -2.4, -11, 4.8, 4.8, 12, 'star')
+    q = r.part('fallen')                                         # the same, stuck in the ground
+    for i in range(4): a = i * 45; q.part(f'fs_{i}', (0, 0, -9), (0, a, 0)).box(-1.4 if i % 2 else -1.8, -1.4, -(6 if i % 2 else 10), 2.8 if i % 2 else 3.6, 2.8, 12 if i % 2 else 20, 'spot' if i % 2 == 0 else 'starlight')
     # ---- small fry
     q = r.part('crablet'); q.box(-5, -7, -4, 10, 5, 8, 'chitin').box(-3, -9, -4, 2, 3, 2, 'dark').box(1, -9, -4, 2, 3, 2, 'dark').box(-8, -6, -8, 4, 4, 5, 'chitin').box(4, -6, -8, 4, 4, 5, 'chitin'); r.part('crablet_limb').box(-.5, -.5, -5, 1, 1, 6, 'chitin')
     for n in ('crablet', 'crablet_limb'): next(k for k in r.kids if k.name == n).old = True
@@ -70,9 +80,13 @@ def mole_hand(q, kind):
             f = q.part(f'hn_f{i}', (-math.sin(math.radians(a))*10, 0, -6 - math.cos(math.radians(a))*7), (0, a, 0)); f.box(-4, -4, -5, 8, 8, 7, P); L = (11, 14, 16, 14, 11)[i]
             g = f.part(f'hn_c{i}', (0, -1, -4), (10, 0, 0)); g.box(-4, -2.5, -L, 8, 5, L, H).part(f'hn_e{i}', (0, 0, -L), (10, 45, 0)).box(-2.8, -2, -2.8, 6, 4, 6, H)
     elif kind == 'D':                                            # hooks: four long picks that curl down and in, for pulling the ground apart
-        q.box(-10, -6, -8, 20, 11, 12, P).box(-8, -8, -5, 16, 3, 9, 'mole')
-        for i, (x, a) in enumerate(((-8, 14), (-2.7, 5), (2.7, -5), (8, -14))):
-            L = 13 if i in (0, 3) else 16; f = q.part(f'hn_f{i}', (x, -1, -7), (-20, a, 0)); f.box(-2.5, -3.5, -9, 5, 7, 11, P); g = f.part(f'hn_g{i}', (0, -1, -8), (24, 0, 0)); g.box(-2.2, -3, -L, 4, 6, L, H); h = g.part(f'hn_h{i}', (0, 0, -L), (34, 0, 0)); h.box(-1.7, -2.5, -11, 3, 5, 12, H).part(f'hn_i{i}', (0, 0, -10), (24, 0, 0)).box(-1, -1.5, -7, 2, 3, 8, H)
+        q.box(-10, -6, -8, 20, 11, 12, P).box(-8, -8, -5, 16, 3, 9, 'mole')                 # the hooks themselves are pieces of their own, so that they can move (mole_finger)
+
+
+def mole_finger(f):
+    """One hook, from its root: it runs out along -z and curls down."""
+    P, H = 'paw', 'spade'; L = 16
+    f.box(-2.5, -3.5, -9, 5, 7, 11, P); g = f.part('fg_g', (0, -1, -8), (24, 0, 0)); g.box(-2.2, -3, -L, 4, 6, L, H); h = g.part('fg_h', (0, 0, -L), (34, 0, 0)); h.box(-1.7, -2.5, -11, 3, 5, 12, H).part('fg_i', (0, 0, -10), (24, 0, 0)).box(-1, -1.5, -7, 2, 3, 8, H)
 
 
 def dire_mole():
@@ -100,7 +114,7 @@ def dire_mole():
     r.part('feeler').box(-2, -2, -11, 4, 4, 12, 'tentacle').box(-1.4, 1.4, -9, 3, 1, 8, 'membrane'); r.part('feeler_tip').box(-1.5, -1.5, -7, 3, 3, 8, 'tentacle').box(-1, -1, -12, 2, 2, 6, 'tentacle')
     r.part('upper').box(-8, -8, -21, 16, 16, 25, F).part('up_t', (0, 0, -6), (0, 0, 45)).box(-7, -7, -9, 14, 14, 18, F)
     q = r.part('fore'); q.box(-7, -7, -18, 14, 14, 21, F).box(-9, -8.5, -10, 18, 17, 11, F, 'cult_hood')                       # a sleeve, and out of it the arm
-    mole_hand(r.part('hand'), HANDS)
+    mole_hand(r.part('hand'), HANDS); mole_finger(r.part('finger'))
     return m
 
 
@@ -189,11 +203,12 @@ def driftback():
     q = r.part('flipper_arm'); q.box(-7, -7, -40, 14, 14, 43, T).part('fa_o', rot=(0, 0, 45)).box(-7, -7, -38, 14, 14, 40, T)
     for i in range(3): q.box(-8 + i, -8 + i*.4, -10 - i*12, 16 - i*2, 3, 6, T)      # folds in the skin, no more
     for s, n in SIDES:
-        q = r.part(f'flipper_{n}'); q.box(-6, -4, -30, 12, 8, 32, T); q.box(-5, -2.5, -74, 10, 5, 46, T)
-        a = (5, 16) if s > 0 else (-16, -5)      # the blade trails behind the bone
-        q.box(a[0], -2, -36, 11, 4, 34, T).box(a[0], -1.5, -60, 9, 3, 25, T).box(a[0] if s > 0 else -11, -1, -72, 6, 2, 13, T)
-        q.box(-4, -5, -44, 6, 10, 44, T).box(-5.4, 3, -40, 11, 1.6, 40, 'ivory')      # the bone of it, and a pale palm
-        for i in range(3): q.part(f'fl_c{n}{i}', (s*-5, 0, -40 - i*14), (0, s*36, 0)).box(-1.5, -1.5, -9, 3, 3, 10, 'ivory')
+        # a paddle, broad and flat, that lies on the deck like a rug: straight along its leading edge, and full behind
+        q = r.part(f'flipper_{n}'); x = lambda a, w: a if s > 0 else -a - w
+        q.box(x(-9, 20), -3, -22, 20, 6, 24, T); q.box(x(-11, 34), -2.5, -58, 34, 5, 38, T); q.box(x(-9, 24), -2, -74, 24, 4, 17, T)
+        q.box(x(-9, 9), -5, -60, 9, 4, 58, T); q.box(x(-9, 30), 2, -56, 30, 1.4, 34, 'ivory')      # the bone along its front, and a pale palm
+        for i in range(3): q.part(f'fl_c{n}{i}', (s*(-4 + i*8), 0, -73), (0, s*(14 - i*14), 0)).box(-1.8, -1.6, -7, 3.6, 3.2, 8, 'ivory')
+        q = r.part(f'soft_{n}'); q.box(x(3, 17), -3.7, -52, 17, 1.6, 26, 'lantern'); q.box(x(6, 11), -3.9, -66, 11, 1.8, 11, 'lantern')      # where it is soft: shown while it lies there
     q = r.part('tail'); q.box(-6, -5, -13, 12, 10, 15, T).part('tl_o', rot=(0, 0, 45)).box(-5.4, -5.4, -12, 11, 11, 13, T); q.box(-8, -8, -12, 16, 5, 12, S); q.part('tl_s', (0, -6, -5), (-26, 0, 0)).box(-1.5, -9, -3, 3, 11, 7, S)
     for s, n in SIDES: q.part(f'tl_s{n}', (s*5, -4, -6), (-20, 0, s*46)).box(-1, -5, -2, 2, 7, 4, S)
     q = r.part('tail_tip'); q.box(-5, -4, -16, 10, 8, 18, T).part('tt_c', (0, 0, -16), (0, 45, 0)).box(-6, -5, -6, 12, 10, 12, S)
@@ -243,7 +258,7 @@ def wreckhermit():
     return m
 
 
-BLADES = ((15, 13, 4, ((.3, 4), (.6, 4), (.9, 4))), (15, 15, 3.6, ((.2, 5), (.5, 5), (.8, 5))), (14, 12, 3.2, ((.2, 5), (.5, 4.4), (.8, 4))), (11, 8, 2.8, ((.3, 3.6), (.7, 3))))      # long, wide, thick, teeth: how far along, how long
+BLADES = ((15, 12, 4.4, ((.75, 4.5),)), (15, 14, 4, ((.25, 6), (.75, 6))), (14, 11, 3.6, ((.25, 5.5), (.75, 5))), (11, 7, 3, ((.45, 4),)))      # long, wide, thick, teeth: how far along, how long
 def moonshear():
     """An antlion as long as a dune worm, with something of the bobbit worm. Everything called 'pearl' is nearly white and gets its colour in the game (moon/ShearBody)."""
     m = Model('moonshear', (512, 256)); r = m.root; P = 'pearl'
@@ -258,22 +273,20 @@ def moonshear():
     r.part('feeler_a').box(-1.2, -1.2, -7, 2.4, 2.4, 8, P); r.part('feeler_b').box(-1, -1, -7, 2, 2, 8, 'clear'); r.part('feeler_c').box(-.7, -.7, -7, 1.4, 1.4, 8, 'clear')
     for s, n in SIDES:                                         # two saws, one lies over the other
         for j, (L, w, t, teeth) in enumerate(BLADES):
-            q = r.part(f'blade{j}_{n}'); q.box(-w / 2, -t / 2, -L, w, t, L + 1.5, 'blade')
-            for z, l in teeth: q.part(f'bt{n}{j}{int(z * 10)}', (-s * w * .42, 0, -L * z), (0, s * 66, 0)).box(-l * .16, -l * .18, -l, l * .32, l * .36, l + 1, 'ivory')
-            e = r.part(f'edge{j}_{n}'); e.box(-w / 2 if s < 0 else w / 2 - 2.4, -t / 2 - .8, -L + 1, 2.4, t + 1.6, L - 1, P)
-            if j == 0: e.box(-w * .62, -t * .66, -4, w * 1.24, t * 1.32, 8, P)
-        q = r.part(f'point_{n}'); q.box(-2.7, -1, -6, 5.4, 2, 7, 'ivory').part(f'pt_{n}', (0, 0, -5.5), (0, s * 14, 0)).box(-1.6, -.6, -6.6, 3.2, 1.2, 7.6, 'ivory')
+            q = r.part(f'blade{j}_{n}'); q.box(-w / 2, -t * .55, -L, w, t * .7, L + 1.5, 'crust').box(-w * .4, t * .15, -L + .6, w * .8, t * .4, L, 'soft')      # an arm of a star crawler: crust above, suckers below
+            if j == 0: q.box(-w * .62, -t * .8, -4, w * 1.24, t * 1.2, 8, 'crust')
+            e = r.part(f'edge{j}_{n}'); e.part(f'dg{n}{j}', (-s * w * .5, -t * .15, 0), (0, 0, 45)).box(-1.9, -1.9, -L + .4, 3.8, 3.8, L, 'diamond')       # and ground to a diamond edge
+            for z, l in teeth: e.part(f'bt{n}{j}{int(z * 100)}', (-s * w * .5, -t * .15, -L * z), (0, s * 62, 0)).part(f'bu{n}{j}{int(z * 100)}', rot=(0, 0, 45)).box(-l * .2, -l * .2, -l, l * .4, l * .4, l + 1, 'diamond')
+        q = r.part(f'point_{n}'); q.part(f'pu_{n}', rot=(0, 0, 45)).box(-2.1, -2.1, -6, 4.2, 4.2, 7, 'diamond'); q.part(f'pt_{n}', (0, 0, -5.5), (0, s * 14, 45)).box(-1.2, -1.2, -7, 2.4, 2.4, 8, 'diamond')
     q = r.part('charm'); q.box(-7, -7, -7, 14, 14, 14, P).part('ch_a', rot=(45, 20, 0)).box(-7, -7, -7, 14, 14, 14, 'spot')
     return m
 
 
 SPANS = ((14, 13, 13, 7), (14, 11, 12, 6), (14, 9, 10, 5), (13, 6, 8, 4), (11, 4, 5, 3))      # long, chord ahead, chord behind, thick
 def crescent_ray():
-    """A phantom that has grown up: a ray as dark as the sky, with the moon's light along its edge. 'lunar' has no colour of its own; night or day comes from the game (moon/RayBody)."""
+    """A phantom that has grown up: a ray, dark above and the night sky below, with the moon's light along its edge. 'lunar' has no colour of its own; that comes from the game (moon/RayBody)."""
     m = Model('crescent_ray', (512, 256)); r = m.root; L = 'lunar'
-    r.part('torso').box(-9, -8, -12, 18, 14, 26, L).box(-7, -10, -8, 14, 4, 20, L).box(-5, -11, 2, 10, 4, 12, L); r.part('belly').box(-7, 5, -10, 14, 3, 22, L)
-    q = r.part('moon')                                           # as round as boxes get
-    for a, b, c in ((36, 22, 22), (22, 36, 22), (22, 22, 36), (31, 31, 14), (31, 14, 31), (14, 31, 31), (27, 27, 27)): q.box(-a / 2, -b / 2, -c / 2, a, b, c, L)
+    r.part('torso').box(-9, -8, -12, 18, 14, 26, L).box(-7, -10, -8, 14, 4, 20, L).box(-5, -11, 2, 10, 4, 12, L); r.part('belly').box(-7, 5, -10, 14, 3, 22, 'starry')
     r.part('head').box(-6, -5, -8, 12, 7, 9, L).box(-4.6, -6.4, -6, 9, 3, 7, L); r.part('jaw').box(-5, 0, -8, 10, 2, 8, L).box(-4, -.8, -7.4, 8, 1, 6, 'gullet')
     r.part('eye').box(-1, -1.3, -2.4, 2, 2.6, 4.8, 'spot')
     for s, n in SIDES:
@@ -282,8 +295,9 @@ def crescent_ray():
             x = 0 if s > 0 else -l
             r.part(f'wing{i}_{n}').box(x - 1, -t / 2, -a, l + 2, t, a + c, L).box(x, -t / 2 - 1.2, -a + 1, l, t * .6 + 1, int((a + c) * .5), L)
             r.part(f'rim{i}_{n}').box(x, -t / 2 + .4, -a - 2.4, l, max(2, t - 2), 3, 'spot')
-            q = r.part(f'stars{i}_{n}'); rng = np.random.default_rng(i * 2 + (s > 0))
-            for k in range(3 if i < 4 else 2): q.box(x + 2 + rng.random() * (l - 4), -t / 2 - 1.6, (rng.random() - .35) * (a + c) * .6, 1 + (k == 0), 1, 1 + (k == 0), 'spot')
+            r.part(f'night{i}_{n}').box(x - .5, t / 2 - .4, -a + .6, l + 1, 1.4, a + c - 1.2, 'starry')      # its belly side is the sky
+            q = r.part(f'stars{i}_{n}'); rng = np.random.default_rng(i * 2 + (s > 0) + 3)
+            for k in range(2): q.box(x + 2 + rng.random() * (l - 5), t / 2 + .7, -a * .7 + (k + rng.random()) * (a + c) * .4, 2 - k, .8, 2 - k, 'spot')
     r.part('tail').box(-2, -2, -14, 4, 4, 15, L)
     q = r.part('tail_blade')
     for i in range(-2, 3): a = i * 26; q.part(f'tb_{i + 2}', (math.sin(math.radians(a)) * 12, 0, -14 + math.cos(math.radians(a)) * 12), (0, a, 0)).box(-3.4, -.8, -(3 - abs(i)) * 1.3, 6.8, 1.6, (3 - abs(i)) * 2.6, 'spot')

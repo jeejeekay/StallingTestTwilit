@@ -93,7 +93,7 @@ final class FossilMoves {
     }
 
     private void add(List<BossMove<?>> to, BossMove<?> move, int times) {
-        times *= 2.5 * boss.fresh(move.id);
+        if (times > 0) times = (int) Math.max(1, times * 2.5 * boss.fresh(move.id));
         for (int i = 0; i < times; i++) to.add(move);
     }
 

@@ -170,12 +170,16 @@ public abstract class LairBoss extends PhasedBoss {
             }
         } else if (near.isEmpty() && !dying()) {
             if (++alone > 200) settle();
-        } else alone = 0;
+        } else {
+            alone = 0;
+            strays(near);
+        }
         if (tickCount % 4 == 0) fades(false);
         ran = held = false;
         lookAt = null;
         super.customServerAiStep();
         if (isRemoved()) return;
+        if (homing > 0) trots();
         float want = lookAt == null ? 0 : Mth.clamp(gap(lookAt), -85, 85);
         glance += Mth.clamp((want - glance) * 0.28F, -11, 11);
         yHeadRot = getYRot() + glance;
@@ -194,9 +198,56 @@ public abstract class LairBoss extends PhasedBoss {
         Vec3 all = slide.add(dash);
         dash = dash.scale(0.78);
         Vec3 out = position().add(all).subtract(middle()).multiply(1, 0, 1);
-        double over = out.length() - arena();
+        double over = out.length() - reach();
         if (over > 0) all = all.subtract(out.normalize().scale(Math.min(over, all.length())));
         go(all);
+    }
+
+    // ---- people who stay outside
+
+    /** Ticks since there was last somebody in its room; since it gave up on them and turned for home. */
+    private int outside, homing;
+
+    /** How far past the edge of its room it goes after somebody who stands out there. 0 = it cannot. */
+    protected double chases() {
+        return 0;
+    }
+
+    /** Does it walk back, when it has had enough? Otherwise it just goes to sleep where it lives. */
+    protected boolean trotsHome() {
+        return false;
+    }
+
+    /** How far from the middle it can go now. */
+    public final double reach() {
+        return arena() + (outside > 30 ? chases() : 0);
+    }
+
+    public final boolean chasing() {
+        return outside > 30 && chases() > 0;
+    }
+
+    /** Somebody who stands outside and shoots: it goes after them if it can. Out of its reach, or for too long, and it goes home and heals. */
+    private void strays(List<LivingEntity> near) {
+        double least = 99;
+        for (LivingEntity e : near) least = Math.min(least, e.position().subtract(middle()).horizontalDistance());
+        if (least < arena() + 3 || dying()) {
+            outside = Math.max(0, outside - 6);
+            if (outside == 0 || homing > 0 && least < arena()) outside = homing = 0;
+            return;
+        }
+        outside++;
+        if (homing == 0 && outside > (chases() > 0 && least < arena() + chases() + 3 ? 400 : 200)) homing = 1;
+    }
+
+    private void trots() {
+        if (!trotsHome() || aloft || ++homing > 160 || position().subtract(bed()).horizontalDistance() < 2) {
+            settle();
+            return;
+        }
+        endMove();
+        waits(5);
+        run(bed(), 0.5, 9);
     }
 
     @Override
@@ -246,7 +297,7 @@ public abstract class LairBoss extends PhasedBoss {
 
     /** Everyone is gone: whole again, the room as it was, asleep at home. */
     protected void settle() {
-        alone = 0;
+        alone = outside = homing = 0;
         endMove();
         stopFlying();
         fades(true);
@@ -329,7 +380,7 @@ public abstract class LairBoss extends PhasedBoss {
         turnTo(from, (float) turn);
         lookAt = from;
         Vec3 way = forward().scale(-1), out = position().subtract(middle()).multiply(1, 0, 1);
-        if (out.length() > arena() - 4 && out.dot(way) > 0) {     // the wall is behind it: along that instead
+        if (out.length() > reach() - 4 && out.dot(way) > 0) {     // the wall is behind it: along that instead
             Vec3 along = new Vec3(-out.z, 0, out.x).normalize();
             way = along.scale(along.dot(way) >= 0 ? 1 : -1).add(out.normalize().scale(-0.25)).normalize();
         }
@@ -458,7 +509,7 @@ public abstract class LairBoss extends PhasedBoss {
     private void glide() {
         if (!ran) wind = wind.scale(0.94);
         Vec3 out = position().add(wind).subtract(middle()).multiply(1, 0, 1);
-        double over = out.length() - arena();
+        double over = out.length() - reach();
         if (over > 0) wind = wind.subtract(out.normalize().scale(Math.min(over, 0.5)));
         if (getY() + wind.y < middle().y + 0.2) wind = new Vec3(wind.x, Math.max(wind.y, middle().y + 0.2 - getY()), wind.z);
         setPos(position().add(wind));
@@ -516,7 +567,7 @@ public abstract class LairBoss extends PhasedBoss {
 
     public Vec3 inside(Vec3 at, double edge) {
         Vec3 d = at.subtract(middle()).multiply(1, 0, 1);
-        if (d.length() > arena() - edge) d = d.normalize().scale(arena() - edge);
+        if (d.length() > reach() - edge) d = d.normalize().scale(reach() - edge);
         return new Vec3(middle().x + d.x, middle().y, middle().z + d.z);
     }
 
@@ -590,6 +641,18 @@ public abstract class LairBoss extends PhasedBoss {
             Vec3 by = how.apply(e);
             if (by != null) e.setDeltaMovement(e.getDeltaMovement().add(by));
         }
+    }
+
+    /**
+     * Whoever it has hold of goes where its hand goes. Call it on both sides every tick: a player's own game moves the player, so that it
+     * is smooth; the server moves everybody else.
+     */
+    protected final void carries(LivingEntity e, Vec3 at) {
+        if (!e.isAlive()) return;
+        e.fallDistance = 0;
+        if (level().isClientSide ? !(e instanceof Player p && p.isLocalPlayer()) : e instanceof Player) return;
+        e.setPos(at.x, Math.max(getY() + 0.05, at.y - e.getBbHeight() * 0.55), at.z);
+        e.setDeltaMovement(Vec3.ZERO);
     }
 
     // ------------------------------------------------------------------ entity plumbing

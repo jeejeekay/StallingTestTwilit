@@ -38,6 +38,7 @@ public final class SelfTest {
     static final BlockPos SHELF = new BlockPos(8, -30, 408);
     private static Smeltcoil coil;
     private static double worst;
+    private static int beams;
     private static boolean begun, done;
     static ServerLevel level;
     private static IronGolem rider;
@@ -312,6 +313,16 @@ public final class SelfTest {
                 coil.hurt(level.damageSources().arrow(arrow, rider), 6);
             }
             return coil.doing("sink") && coil.getHealth() < worst - 20;
+        });
+        step("smeltcoil: after that it dares only one beam", 90, () -> {
+            coil.endMove();
+            beams = 0;
+            SelfTest.move(coil, "sweep");
+        }, () -> {
+            stand(shelf(-9, 0, -9));
+            rider.invulnerableTime = 60;
+            if (coil.doing("sweep") && coil.stage().ordinal() == 1 && coil.stageTicks() == 3) beams++;
+            return !coil.doing("sweep") && beams == 1;
         });
         step("smeltcoil: four fifths health, it overheats", 1200, () -> { }, () -> {
             stand(shelf(6, 0, 3));

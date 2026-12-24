@@ -535,14 +535,15 @@ final class SmeltMoves {
 
     /**
      * Comes up with its jaws already open and something growing between them, puts its head down on the floor beside its hole, and
-     * lets it go: one beam, as high as your knee, and a third of the way round before you have breathed in. Jump. Or put an arrow into what
-     * it has in its mouth before it is ready: that goes off where it is.
+     * lets it go: a beam as high as your knee, a third of the way round before you have breathed in; then the next third, and the
+     * next, until it has been all the way round. Each has a short charge of its own. Jump. Or put an arrow into what it has in its mouth
+     * before it is ready: that goes off where it is, and from then on it dares only one.
      */
     private final class Sweep extends Move {
         private static final int CHARGES = 24, CUTS = 10;
         private static final double HALF = Math.PI * 135 / 360;
         private double mid;
-        private int way = 1, more;
+        private int way = 1, more, charge = CHARGES;
 
         Sweep() {
             super("sweep", CHARGES, CUTS + 1, 5);
@@ -550,10 +551,18 @@ final class SmeltMoves {
 
         @Override
         public void start() {
-            if (!boss.lastMove().equals("sweep") || more <= 0) more = 1 + Math.min(1, boss.phaseIndex());
-            way = boss.getRandom().nextBoolean() ? 1 : -1;
-            aims();
+            if (!again) more = boss.choked ? 1 : 3;
+            charge = again ? 13 : CHARGES;
+            if (again) mid += way * HALF * 2;
+            else {
+                way = boss.getRandom().nextBoolean() ? 1 : -1;
+                aims();
+            }
+            starts = again;
+            again = false;
         }
+
+        private boolean again, starts;
 
         private void aims() {
             Vec3 d = aheadOrMiddle(8).subtract(boss.position());
@@ -568,24 +577,25 @@ final class SmeltMoves {
             boss.heading = Smeltcoil.turned(boss.heading, new Vec3(Math.cos(a), 0.05, Math.sin(a)), 26);
             boss.glide(boss.centre().lerp(along(a, 2.2, 1.35), 0.3));
             boss.pace(0.1);
-            boss.lookAt = along(a, 24, 0.95);
+            boss.lookAt = along(a, 28, 0.95);
         }
 
         @Override
         public void windup(int t) {
-            if (t < 8) aims();
-            lies(mid - way * HALF * Mth.clamp((t - 7) / 10.0, 0, 1));
+            if (t < 8 && !starts) aims();
+            lies(mid - way * HALF * (starts ? 1 : Mth.clamp((t - 7) / 10.0, 0, 1)));
             if (t == 1) boss.say(SoundEvents.IRON_TRAPDOOR_OPEN, 4F, 0.5F);
             if (t == 3) boss.say(SoundEvents.BEACON_POWER_SELECT, 4F, 0.7F);
-            if (t == 8) IGoByJake.forlornfossil.entity.Field.fan(boss, boss.at(boss.spot, 0), new Vec3(Math.cos(mid), 0, Math.sin(mid)), 67.5, 22, CHARGES - 8);
+            if (t == (starts ? 0 : 8)) IGoByJake.forlornfossil.entity.Field.fan(boss, boss.at(boss.spot, 0), new Vec3(Math.cos(mid), 0, Math.sin(mid)), 67.5, 26, charge - (starts ? 0 : 8));
             Vec3 at = boss.orb();
-            double big = t / (double) CHARGES;
-            boss.burst(new IGoByJake.forlornfossil.entity.Mote(0xFFE8B0, (float) (2 + 8 * big), 3), at, 3, 0.05 + 0.1 * big, 0);
-            boss.burst(new IGoByJake.forlornfossil.entity.Mote(0xFF5A18, (float) (2 + 5 * big), 5), at, 6, 0.15 + 0.35 * big, 0.01);
+            double big = Math.min(1, (t + 1) / (double) charge);
+            boss.burst(new IGoByJake.forlornfossil.entity.Mote(0xFFE8B0, (float) (4 + 10 * big), 3), at, 2, 0.03, 0);          // a ball of it, white hot, and what licks round it
+            boss.burst(new IGoByJake.forlornfossil.entity.Mote(0xFF6A1E, (float) (3 + 4 * big), 5, IGoByJake.forlornfossil.entity.Mote.FLAME), at, 5, 0.2 + 0.35 * big, 0.01);
             if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (int i = 0; i < 5; i++) {
                 Vec3 o = new Vec3(boss.getRandom().nextGaussian(), boss.getRandom().nextGaussian(), boss.getRandom().nextGaussian()).normalize().scale(2.6);
-                l.sendParticles(new IGoByJake.forlornfossil.entity.Mote(0xFF9A40, 2F, 9), at.x + o.x, at.y + o.y, at.z + o.z, 0, -o.x, -o.y, -o.z, 0.11);
+                l.sendParticles(new IGoByJake.forlornfossil.entity.Mote(0xFF9A40, 2.4F, 9, IGoByJake.forlornfossil.entity.Mote.EMBER), at.x + o.x, at.y + o.y, at.z + o.z, 0, -o.x, -o.y, -o.z, 0.11);
             }
+            if (t >= charge - 1) boss.nextStage();
         }
 
         @Override
@@ -597,13 +607,13 @@ final class SmeltMoves {
             double p = Math.min(1, (t + 1) / (double) CUTS), a = mid + way * HALF * (2 * p - 1);
             boss.heading = new Vec3(Math.cos(a), 0.05, Math.sin(a));
             boss.glide(along(a, 2.2, 1.35));
-            boss.lookAt = along(a, 24, 0.95);
-            boss.beam(Smeltcoil.FIRING, along(a, 24, 0.95));
+            boss.lookAt = along(a, 28, 0.95);
+            boss.beam(Smeltcoil.FIRING, along(a, 28, 0.95));
             double was = mid + way * HALF * (2 * Math.max(0, p - 1.0 / CUTS) - 1);                  // it is quick: whatever it passed over in this tick counts
             for (LivingEntity e : boss.challengers()) {
                 Vec3 d = e.position().subtract(boss.spot);
                 double at = Math.atan2(d.z, d.x), from = Mth.wrapDegrees(Math.toDegrees(at - was)) * way, to = Mth.wrapDegrees(Math.toDegrees(at - a)) * way;
-                if (d.horizontalDistance() > 25 || e.getY() > boss.floor() + 1.15 || e.getY() < boss.floor() - 1.2 || from < -4 || to > 4 || from > 60) continue;
+                if (d.horizontalDistance() > 28 || e.getY() > boss.floor() + 1.15 || e.getY() < boss.floor() - 1.2 || from < -4 || to > 4 || from > 60) continue;
                 if (boss.strike(e, 10, Smeltcoil.outward(d).scale(0.7).add(0, 0.35, 0))) e.setSecondsOnFire(2);
             }
             boss.burst(ParticleTypes.LAVA, along(a, 8 + boss.getRandom().nextDouble() * 12, 0.2), 2, 0.3, 0);
@@ -612,7 +622,9 @@ final class SmeltMoves {
         @Override
         public void recover(int t) {
             boss.beam(Smeltcoil.NO_BEAM, null);
-            if (t == 1 && --more > 0) boss.startMove(this);
+            if (t != 1 || --more <= 0) return;
+            again = true;
+            boss.startMove(this);
         }
     }
 

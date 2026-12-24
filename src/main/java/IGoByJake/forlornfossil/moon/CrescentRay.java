@@ -11,6 +11,7 @@ import IGoByJake.forlornfossil.boss.Quarry;
 import IGoByJake.forlornfossil.entity.Field;
 import IGoByJake.forlornfossil.entity.Mote;
 import IGoByJake.forlornfossil.entity.Pack;
+import IGoByJake.forlornfossil.entity.Prop;
 import IGoByJake.forlornfossil.entity.Shot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -41,30 +42,30 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The Crescent Ray: what a phantom becomes if it lives long enough. As dark as the sky, with the light of the moon along the edge of
- * its wings; and like the moon it changes. How much of it is lit is what it is about to do:
- * <ul>
- * <li><b>crescent</b>: quick. Dives, and throws the light off its wings, flat or on edge, or in two halves that come round again;</li>
- * <li><b>half</b>: one wing lit. What is on that side of it is in trouble: half the room at a time, or a cut right across it;</li>
- * <li><b>full</b>: it closes its wings and is a moon, falls on you and rolls after you. On a standing stone it breaks open;</li>
- * <li><b>eclipse</b>, later on: what little light there is burns, and the one safe place is its shadow;</li>
- * <li><b>new</b>: there is nothing to be seen of it but two eyes, and those too late. It comes from behind, and calls its young: phantoms.</li>
- * </ul>
- * And it still cannot bear cats.
+ * The Crescent Ray: what a phantom becomes if it lives long enough. Dark above, and below it is the night sky, stars and all, so that
+ * one has to look twice to see it. It sleeps flat on the floor of a dark sea of the Moon under a little dust.
+ *
+ * It dives at you, one line at a time and every line drawn first: a raised shield it breaks its nose on, and so it does on a
+ * standing stone behind you. In between it throws the light off its wings, claps them together low over the ground and lies there out
+ * of breath, puts on the night and comes from behind, and shakes the stars off its belly. Those stick in the floor, and one of them
+ * struck flies back up where it came from, and brings it down.
+ *
+ * More of the edge of its wings is lit the longer it goes on: a crescent, a half, a full moon. And it still cannot bear cats.
  */
 public class CrescentRay extends Quarry {
     private static final EntityDataAccessor<Integer> MOON = SynchedEntityData.defineId(CrescentRay.class, EntityDataSerializers.INT);
     public static final double ARENA = 17;
-    /** How wide its shadow is, at first and in the end. */
-    public static final double SHADOW = 4.4;
     private static final String YOUNG = "forlornfossil.young";
     /** From the bottom of its box to its middle. */
     private static final double MIDDLE = 0.8;
 
     public final RayBody body = new RayBody();
     private final RayBody.Frame frame = new RayBody.Frame();
-    private int left = 2, fed;
-    private Vec3 rolledO = Vec3.ZERO;
+    /** One of its stars, on the way back to it, and who sent it. */
+    @Nullable
+    private Shot star;
+    /** What brought it down was no more than a shield: it does not take so long over it. */
+    private boolean brief;
 
     public CrescentRay(EntityType<? extends CrescentRay> type, Level level) {
         super(type, level, 0xCFE2FF);
@@ -108,59 +109,20 @@ public class CrescentRay extends Quarry {
             parts[s].middle(half);
             parts[2 + s].middle(half.lerp(tip, 0.62));
         }
-        parts[4].middle(body.now.trunk().add(body.now.way.scale(1.7)));
+        parts[4].middle(body.now.at.add(body.now.way.scale(1.7)));
         parts[5].middle(body.now.tail[3]);
-    }
-
-    /** Is it a ball just now? */
-    public final boolean ball() {
-        return asleep() || body.now.wrap > 0.75;
     }
 
     @Override
     protected void live(String move, int stage, double t, double n) {
-        Vec3 by = position().subtract(rolledO).multiply(1, 0, 1);
-        rolledO = position();
-        if (move.equals("boulder") && stage == 1 && by.length() < 3) body.rolls(by.length() / RayBody.BALL);
         body.pose(move, stage, t, n, asleep(), moon(), side(), tickCount);
         body.tick(centre(), getYRot());
         if (!level().isClientSide || asleep()) return;
-        if (move.equals("eclipse") && stage == 1) corona(t);
-        else if (moon() != RayBody.NEW && random.nextInt(2) == 0) {            // light comes off the edge of its wings
+        if (moon() != RayBody.NEW && random.nextInt(2) == 0) {            // light comes off the edge of its wings
             int s = moon() == RayBody.HALF ? side() > 0 ? 0 : 1 : random.nextInt(2);
             Vec3 at = body.tip(s);
-            level().addParticle(new Mote(moon() == RayBody.ECLIPSE ? 0xFFD08A : 0xEAF2FF, 1.5F, 18), at.x, at.y, at.z, 0, -0.01, 0);
+            level().addParticle(new Mote(0xEAF2FF, 1.5F, 18), at.x, at.y, at.z, 0, -0.01, 0);
         }
-    }
-
-    /** Client: the edge of its shadow, and what comes down outside of it. */
-    private void corona(double t) {
-        double r = shadow(t), y = below() + 0.15;
-        for (int i = 0; i < 26; i++) {
-            double a = random.nextDouble() * Math.PI * 2;
-            level().addParticle(new Mote(i % 3 == 0 ? 0xFFF4D8 : 0xFFB84A, 2.2F, 9), true, getX() + Math.cos(a) * r, y + random.nextDouble() * 0.3, getZ() + Math.sin(a) * r, -Math.sin(a) * 0.05, 0.05, Math.cos(a) * 0.05);
-        }
-        if (t < GRACE) return;
-        for (int i = 0; i < 34; i++) {
-            double a = random.nextDouble() * Math.PI * 2, d = 1.4 * ARENA * Math.sqrt(random.nextDouble()), x = getX() + Math.cos(a) * d, z = getZ() + Math.sin(a) * d;
-            if (Math.hypot(x - getX(), z - getZ()) < r + 0.3) continue;
-            level().addParticle(new Mote(0xFFC860, 1.8F, 12), true, x, y + 3.5, z, 0, -0.32, 0);
-            if (i % 5 == 0) level().addParticle(ParticleTypes.SMALL_FLAME, x, y, z, 0, 0.02, 0);
-        }
-    }
-
-    /** Client: the floor under it; it has not been told where it lives. */
-    private double below() {
-        BlockPos.MutableBlockPos p = blockPosition().mutable();
-        for (int i = 0; i < 16; i++, p.move(0, -1, 0)) if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) return p.getY() + 1;
-        return getY() - 7;
-    }
-
-    private static final int GRACE = 26;
-
-    /** How far its shadow reaches, so long into the eclipse. */
-    private double shadow(double t) {
-        return SHADOW - 1.1 * Mth.clamp(t / 150, 0, 1);
     }
 
     @Override
@@ -173,7 +135,7 @@ public class CrescentRay extends Quarry {
     @Override
     @Nullable
     public Vec3 dizzy() {
-        return body.ready() && doing("daze") && stage() == BossMove.Stage.ACTIVE ? body.now.trunk().add(body.now.way.scale(1.4)).add(0, 1.3, 0) : null;
+        return body.ready() && doing("daze") && stage() == BossMove.Stage.ACTIVE ? body.now.at.add(body.now.way.scale(1.4)).add(0, 1.3, 0) : null;
     }
 
     @Override
@@ -196,9 +158,15 @@ public class CrescentRay extends Quarry {
         return 7;
     }
 
+    /** Somebody who shoots at it from outside: it flies. */
+    @Override
+    protected double chases() {
+        return 14;
+    }
+
     @Override
     protected boolean flanked() {
-        return getY() < middle().y + 3;
+        return getY() < middle().y + 1.6;
     }
 
     @Override
@@ -214,13 +182,13 @@ public class CrescentRay extends Quarry {
     @Override
     protected void roused() {
         moon(RayBody.CRESCENT);
-        left = 2;
+        star = null;
         aloft(true);
     }
 
     @Override
     protected Vec3 bed() {
-        return middle().add(0, RayBody.BALL - MIDDLE - 0.35, 0);
+        return middle().add(0, 0.42 - MIDDLE, 0);
     }
 
     @Override
@@ -245,6 +213,7 @@ public class CrescentRay extends Quarry {
             setDeltaMovement(Vec3.ZERO);
             return;
         }
+        comes();
         for (Mob m : young()) if (m.getTarget() == null || !m.getTarget().isAlive()) m.setTarget(nearest());
     }
 
@@ -293,13 +262,8 @@ public class CrescentRay extends Quarry {
     protected float suffers(DamageSource source, float amount, @Nullable Vec3 from) {
         if (doing("wake") && stage() == BossMove.Stage.WINDUP) return 0;
         if (doing("daze")) return amount * 1.5F;
-        if (ball()) {                                              // stone, all round
-            if (shot(source)) return glances(source, centre());
-            burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.CALCITE.defaultBlockState()), from == null ? centre() : centre().lerp(from, 0.6), 10, 0.3, 0.1);
-            return amount * 0.35F;
-        }
         if (doing("hunt") && stage() == BossMove.Stage.WINDUP && stageTicks() >= SEEN && shot(source)) {
-            burst(new Mote(0xC9FF6A, 3F, 10), body.now.trunk(), 20, 0.5, 0.3);        // right between the eyes, before it set off
+            burst(new Mote(0xC9FF6A, 3F, 10), body.now.at, 20, 0.5, 0.3);        // right between the eyes, before it set off
             say(SoundEvents.PHANTOM_HURT, 4F, 0.5F);
             endMove();
             return amount * 2;
@@ -311,7 +275,16 @@ public class CrescentRay extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
-        return List.of(new Act<>(this, "rises", 0.67, this::choose, this::soars, () -> { }), new Act<>(this, "stands", 0.34, this::choose, this::soars, () -> { }), new Act<>(this, "sets", -1, this::choose, this::soars, () -> { }));
+        leads("swoop", "clap", "starfall");
+        leads("clap", "slices", "buffet");
+        leads("slices", "swoop", "loop");
+        leads("loop", "swoop", "scythe");                          // straight through between the two of them
+        leads("scythe", "starfall", "swoop");
+        leads("starfall", "swoop", "scythe");
+        leads("hunt", "clap", "slices");
+        leads("buffet", "slices", "loop", "swoop");
+        leads("brood", "hunt");
+        return List.of(new Act<>(this, "crescent", 0.67, this::choose, this::soars, this::waxes), new Act<>(this, "half", 0.34, this::choose, this::soars, this::waxes), new Act<>(this, "full", -1, this::choose, this::soars, this::waxes));
     }
 
     private int act() {
@@ -323,98 +296,67 @@ public class CrescentRay extends Quarry {
         circle(prey(), 8.5, 4.2, 0.42 + 0.05 * act(), 7, null);
     }
 
-    /** The next moon after this one. The eclipse comes only later, out of a full one. */
-    private int next() {
-        return switch (moon()) {
-            case RayBody.CRESCENT -> RayBody.HALF;
-            case RayBody.HALF -> RayBody.FULL;
-            case RayBody.FULL -> act() > 0 ? RayBody.ECLIPSE : RayBody.NEW;
-            case RayBody.ECLIPSE -> RayBody.NEW;
-            default -> RayBody.CRESCENT;
-        };
+    /** A little more of it is lit. */
+    private void waxes() {
+        moon(new int[]{RayBody.CRESCENT, RayBody.HALF, RayBody.FULL}[Mth.clamp(act(), 0, 2)]);
+        if (act() == 0) return;
+        side(random.nextBoolean() ? 1 : -1);
+        say(SoundEvents.AMETHYST_BLOCK_RESONATE, 5F, 0.6F + 0.2F * act());
+        shine(centre(), 60, 1.6);
     }
 
     private BossMove<?> choose() {
-        if (left <= 0) return wax;
-        left--;
-        switch (moon()) {
-            case RayBody.CRESCENT -> {
-                may(swoop, 2);
-                may(slices, 3);
-                may(loop, 3);
-            }
-            case RayBody.HALF -> {
-                may(halves, 3);
-                may(scythe, 3);
-            }
-            case RayBody.FULL -> may(boulder, 3);
-            case RayBody.ECLIPSE -> may(eclipse, 3);
-            default -> {
-                may(hunt, 3);
-                may(brood, young().isEmpty() && !cat(nearest()) ? 3 : 0);
-            }
-        }
+        may(swoop, 4);
+        may(slices, 2.5);
+        may(loop, 2.5);
+        may(scythe, 2.5);
+        may(starfall, props(Prop.Kind.STAR).isEmpty() ? 3 : 0);
+        may(clap, 2);
+        may(hunt, act() > 0 ? 3 : 1.5);
+        may(brood, act() > 0 && young().isEmpty() && !cat(nearest()) ? 1.5 : 0);
         BossMove<?> m = pick();
-        return m == null ? wax : m;
+        return m == null ? swoop : m;
     }
 
     @Override
     @Nullable
     protected BossMove<?> makesRoom() {
-        return asleep() || ball() || getY() > middle().y + 5 ? null : buffet;
+        return asleep() || getY() > middle().y + 5 ? null : buffet;
     }
 
     private void shine(Vec3 at, int much, double wide) {
-        burst(new Mote(moon() == RayBody.ECLIPSE ? 0xFFD08A : 0xEAF2FF, 2.6F, 12), at, much, wide, 0.12);
+        burst(new Mote(0xEAF2FF, 2.6F, 12), at, much, wide, 0.12);
     }
 
-    private final LairMove<CrescentRay> wake = new LairMove<>(this, "wake", 26, 44, 10, 6) {
+    private final LairMove<CrescentRay> wake = new LairMove<>(this, "wake", 30, 44, 10, 6) {
+        /** The floor along its wings lets go of it. */
+        private void dust(int much) {
+            for (int s = 0; s < 2; s++) for (int i = 0; i <= 3; i++) boss.burst(boss.soil(), boss.floor(boss.centre().lerp(boss.body.tip(s), i / 3.0)).add(0, 0.15, 0), much, 0.5, 0.06);
+        }
+
         @Override
         public void windup(int t) {
-            puts(boss.middle().add(0, RayBody.BALL - 0.35 + 0.01 * t, 0));
-            if (t % 6 == 0) boss.say(SoundEvents.CALCITE_BREAK, 3F, 0.5F);
-            if (t > 14 && t % 3 == 0) boss.burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.CALCITE.defaultBlockState()), boss.centre(), 14, 1.2, 0.1);
+            puts(boss.middle().add(0, 0.42 + 0.004 * t, 0));
+            if (t % 7 == 0) boss.say(SoundEvents.SAND_BREAK, 3F, 0.5F);
+            if (t % 3 == 0) dust(2 + t / 6);
         }
 
         @Override
         public void active(int t) {
-            if (t == 2) {
-                boss.say(SoundEvents.PHANTOM_FLAP, 5F, 0.4F);
-                boss.shine(boss.centre(), 60, 1.4);
-                boss.shake(false);
+            if (t == 1) {
+                boss.say(SoundEvents.PHANTOM_FLAP, 6F, 0.35F);
+                dust(26);
+                boss.ripples(boss.middle(), 8);
+                boss.shake(true);
+                for (LivingEntity e : near(boss.middle().add(0, 1, 0), 4, -1)) boss.shove(e, away(e, 1, 0.5));
             }
-            puts(boss.centre().add(0, t < 30 ? 0.17 : 0.02, 0));
+            puts(boss.centre().add(0, t < 30 ? 0.2 : 0.02, 0));
             boss.turnTo(boss.prey(), 6);
             if (t == 24) {
                 boss.say(SoundEvents.PHANTOM_AMBIENT, 6F, 0.3F);
                 boss.say(SoundEvents.PHANTOM_BITE, 5F, 0.4F);
                 boss.shake(true);
             }
-        }
-    };
-
-    /** The moon changes. */
-    private final LairMove<CrescentRay> wax = new LairMove<>(this, "wax", 9, 13, 5, 3) {
-        @Override
-        public void windup(int t) {
-            boss.hover(over(boss.position(), 4.6));
-            if (t == 2) boss.say(SoundEvents.PHANTOM_FLAP, 4F, 0.5F);
-        }
-
-        @Override
-        public void active(int t) {
-            boss.hover(over(boss.position(), 5));
-            if (t != 0) return;
-            boss.moon(next());
-            left = switch (boss.moon()) {
-                case RayBody.FULL, RayBody.ECLIPSE -> 1;
-                case RayBody.NEW -> 1 + Math.min(1, act());
-                default -> 2;
-            };
-            if (boss.moon() == RayBody.HALF) boss.side(boss.random.nextBoolean() ? 1 : -1);
-            boss.say(SoundEvents.AMETHYST_BLOCK_RESONATE, 5F, new float[]{0.5F, 0.8F, 1F, 1.3F, 0.65F}[boss.moon()]);
-            boss.say(SoundEvents.BEACON_POWER_SELECT, 2F, 0.6F);
-            if (boss.moon() != RayBody.NEW) boss.shine(boss.centre(), 50, 1.6);
         }
     };
 
@@ -457,7 +399,20 @@ public class CrescentRay extends Quarry {
             boss.setPos(in.x, Mth.lerp(up * up, Mth.lerp(down * (2 - down), from.y, low), low + 4), in.z);
             boss.wind(way.scale(0.5));
             boss.turnTo(boss.position().add(way.scale(9)), 30);
+            if (t > 4 && t < 16 && smashes(boss.centre().add(way.scale(1.6)))) {       // a stone, right in its way
+                falls(false);
+                return;
+            }
             for (LivingEntity f : at(boss.centre().add(way.scale(0.8)), 2.1)) if (hit.add(f)) {
+                if (guards(f, boss.position())) {                  // nose first into a shield
+                    boss.say(SoundEvents.SHIELD_BLOCK, 5F, 0.6F);
+                    boss.burst(ParticleTypes.CRIT, f.getEyePosition(), 24, 0.4, 0.4);
+                    f.push(way.x * 0.6, 0.15, way.z * 0.6);
+                    f.hurtMarked = true;
+                    boss.take(boss.getMaxHealth() * 0.015F, f);
+                    if (!boss.dying()) falls(true);
+                    return;
+                }
                 boss.say(SoundEvents.PHANTOM_BITE, 3F, 0.5F);
                 if (boss.strike(f, hurts, way.scale(1.1).add(0, 0.5, 0))) boss.shine(f.position().add(0, 1, 0), 14, 0.4);
             }
@@ -469,7 +424,13 @@ public class CrescentRay extends Quarry {
         }
     }
 
-    private final Dive swoop = new Dive("swoop", 17, 5, 9) {
+    /** Down it comes. */
+    private void falls(boolean shield) {
+        brief = shield;
+        startMove(daze);
+    }
+
+    private final Dive swoop = new Dive("swoop", 20, 5, 9) {
         private int more;
 
         @Override
@@ -486,7 +447,7 @@ public class CrescentRay extends Quarry {
             }
             if (t < 5) boss.wing(boss.position().add(boss.position().subtract(boss.prey()).multiply(1, 0, 1).normalize().scale(4)).add(0, 0.6, 0), 0.4, 14, boss.prey());
             else boss.hover(boss.position().add(0, 0.05, 0));
-            if (t == 5) sets(12);
+            if (t == 5) sets(15);
             if (t == 6) boss.say(SoundEvents.PHANTOM_AMBIENT, 4F, 0.6F);
             boss.turnTo(t < 5 ? boss.prey() : boss.position().add(way.scale(9)), 16);
         }
@@ -502,7 +463,18 @@ public class CrescentRay extends Quarry {
     private static final int SEEN = 30;
 
     /** Nothing to be seen; then two eyes, behind you, and a cry. An arrow between them there, and it does not come. */
-    private final Dive hunt = new Dive("hunt", 46, 6, 12) {
+    private final Dive hunt = new Dive("hunt", 46, 6, 11) {
+        @Override
+        public void start() {
+            super.start();
+            boss.moon(RayBody.NEW);
+        }
+
+        @Override
+        public void stop() {
+            boss.moon(new int[]{RayBody.CRESCENT, RayBody.HALF, RayBody.FULL}[Mth.clamp(act(), 0, 2)]);
+        }
+
         @Override
         public void windup(int t) {
             LivingEntity e = boss.nearest();
@@ -553,7 +525,7 @@ public class CrescentRay extends Quarry {
     // ---- the light off its wings
 
     /** One with every beat: flat, over which you jump, and on edge, past which you step. A stone stops them. */
-    private final LairMove<CrescentRay> slices = new LairMove<>(this, "slices", 13, 48, 6, 5) {
+    private final LairMove<CrescentRay> slices = new LairMove<>(this, "slices", 13, 64, 6, 5) {
         private Vec3 way = Vec3.ZERO, from = Vec3.ZERO;
 
         @Override
@@ -571,8 +543,8 @@ public class CrescentRay extends Quarry {
         @Override
         public void active(int t) {
             keeps();
-            int beat = t % 12, k = t / 12;
-            if (k >= 3 + Math.min(1, act())) {
+            int beat = t % 16, k = t / 16;
+            if (k >= 2 + act()) {
                 boss.nextStage();
                 return;
             }
@@ -581,13 +553,13 @@ public class CrescentRay extends Quarry {
                 Vec3 d = boss.ahead(14).subtract(boss.position()).multiply(1, 0, 1);
                 way = d.lengthSqr() < 0.1 ? boss.forward() : d.normalize();
                 from = new Vec3(boss.getX(), boss.middle().y, boss.getZ()).add(way.scale(1.5));
-                for (int i = edge && act() > 0 ? -1 : 0; i <= (edge && act() > 0 ? 1 : 0); i++) {
+                for (int i = edge && act() > 1 ? -1 : 0; i <= (edge && act() > 1 ? 1 : 0); i++) {
                     Vec3 w = way.yRot(i * 0.4F);
-                    lane(from, from.add(w.scale(17)), edge ? 1.3 : 5.4, 8, 0.85);
+                    lane(from, from.add(w.scale(17)), edge ? 1.3 : 5.4, 12, 0.85);
                 }
             }
-            if (beat != 8) return;
-            for (int i = edge && act() > 0 ? -1 : 0; i <= (edge && act() > 0 ? 1 : 0); i++) {
+            if (beat != 12) return;
+            for (int i = edge && act() > 1 ? -1 : 0; i <= (edge && act() > 1 ? 1 : 0); i++) {
                 Shot s = Shot.fire(boss, Shot.Kind.SLICE, from.add(0, edge ? 1.6 : 0.55, 0), way.yRot(i * 0.4F).scale(0.85), 8).pierces().lives(26);
                 if (edge) s.upright();
             }
@@ -613,70 +585,16 @@ public class CrescentRay extends Quarry {
             if (t != 2) return;
             Vec3 at = new Vec3(boss.getX(), boss.middle().y + 0.55, boss.getZ()), d = boss.ahead(10).subtract(at).multiply(1, 0, 1);
             double far = Mth.clamp(d.length(), 6, 13), speed = 0.7 + 0.06 * act(), bend = 2 * speed / far;       // the circles meet where you stand
-            for (int s = -1; s <= 1; s += 2) Shot.fire(boss, Shot.Kind.SLICE, at, d.normalize().yRot((float) (-s * Math.PI / 2)).scale(speed), 8).pierces().big(0.8F).curves(s * bend).lives((int) (Math.PI * 2 / bend * (1 + 0.5 * act())));
+            for (int s = -1; s <= 1; s += 2) Shot.fire(boss, Shot.Kind.SLICE, at, d.normalize().yRot((float) (-s * Math.PI / 2)).scale(speed), 8).pierces().big(0.8F).curves(s * bend).lives((int) (Math.PI * 2 / bend));
             boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 5F, 0.4F);
             boss.shine(at, 30, 1);
         }
     };
 
-    // ---- half and half
-
-    /** The lit half of the room, and then the other. Be on the dark side. */
-    private final LairMove<CrescentRay> halves = new LairMove<>(this, "halves", 20, 24 * 4, 8, 6) {
-        private Vec3 way = Vec3.ZERO;
-        private int beats;
-
-        @Override
-        public void start() {
-            super.start();
-            beats = 2 + act();
-            Vec3 d = boss.prey().subtract(boss.middle()).multiply(1, 0, 1);
-            way = d.lengthSqr() < 1 ? boss.forward() : d.normalize();
-        }
-
-        /** Its lit wing over the half that is meant. */
-        private void hangs(int t) {
-            boss.wing(over(boss.middle(), 4.4), 0.7, 40, null);
-            boss.turnTo(boss.position().add(way.yRot((float) (-boss.side() * Math.PI / 2)).scale(9)), 26);
-        }
-
-        @Override
-        public void windup(int t) {
-            hangs(t);
-            if (t == 2) boss.say(SoundEvents.PHANTOM_AMBIENT, 5F, 0.5F);
-        }
-
-        @Override
-        public void active(int t) {
-            int beat = t % 24, k = t / 24;
-            if (k >= beats) {
-                boss.nextStage();
-                return;
-            }
-            if (beat == 0) {
-                if (k > 0) way = k % 2 == 1 ? way.scale(-1) : way.yRot((float) (Math.PI / 2));
-                fan(boss.middle(), way, 90, ARENA, 19);
-                boss.say(SoundEvents.AMETHYST_BLOCK_RESONATE, 5F, 0.7F + 0.15F * k);
-            }
-            hangs(t);
-            if (beat != 19) return;
-            boss.say(SoundEvents.PHANTOM_FLAP, 6F, 0.4F);
-            boss.say(SoundEvents.GENERIC_EXPLODE, 2F, 1.4F);
-            boss.shake(false);
-            for (int i = 0; i < 46; i++) {
-                double a = Math.atan2(way.z, way.x) + (boss.random.nextDouble() - 0.5) * Math.PI, r = ARENA * Math.sqrt(boss.random.nextDouble());
-                boss.burst(new Mote(0xEAF2FF, 3F, 14), boss.middle().add(Math.cos(a) * r, 0.6, Math.sin(a) * r), 5, 0.4, 0.1);
-            }
-            for (LivingEntity e : boss.challengers()) {
-                Vec3 d = e.position().subtract(boss.middle());
-                if (d.x * way.x + d.z * way.z < 0.3 || d.y > 3) continue;
-                boss.strike(e, 10, way.scale(0.5).add(0, 0.6, 0));
-            }
-        }
-    };
+    // ---- on edge
 
     /** On edge, the lit wing down: a cut from one side of the room to the other, through you. */
-    private final LairMove<CrescentRay> scythe = new LairMove<>(this, "scythe", 24, 26, 9, 5) {
+    private final LairMove<CrescentRay> scythe = new LairMove<>(this, "scythe", 28, 26, 9, 5) {
         private static final double FAST = 1.25;
         private Vec3 a = Vec3.ZERO, way = Vec3.ZERO;
         private final Set<LivingEntity> cut = new HashSet<>();
@@ -686,7 +604,7 @@ public class CrescentRay extends Quarry {
         public void start() {
             super.start();
             cut.clear();
-            if (!boss.lastMove().equals("scythe") || more <= 0) more = 1 + act();
+            if (!boss.lastMove().equals("scythe") || more <= 0) more = 1 + Math.min(1, act());
         }
 
         @Override
@@ -699,9 +617,9 @@ public class CrescentRay extends Quarry {
             }
             if (t == 10) {
                 a = boss.position();
-                Vec3 d = boss.ahead(20).subtract(a).multiply(1, 0, 1);
+                Vec3 d = boss.ahead(22).subtract(a).multiply(1, 0, 1);
                 way = d.lengthSqr() < 0.1 ? boss.forward() : d.normalize();
-                lane(a, boss.inside(a.add(way.scale(30)), 0), 2.6, 14, FAST);
+                lane(a, boss.inside(a.add(way.scale(30)), 0), 2.6, 18, FAST);
                 boss.say(SoundEvents.PHANTOM_AMBIENT, 5F, 0.7F);
             }
             a = new Vec3(a.x, Mth.lerp(0.25, a.y, boss.middle().y + 5.6 - MIDDLE), a.z);
@@ -735,117 +653,113 @@ public class CrescentRay extends Quarry {
         }
     };
 
-    // ---- the full moon
+    // ---- the stars on it
 
-    /** Closes its wings, drops on you, and rolls. It cannot turn well: get a stone between you and it. */
-    private final LairMove<CrescentRay> boulder = new LairMove<>(this, "boulder", 28, 150, 14, 8) {
-        private Vec3 to = Vec3.ZERO, goes = Vec3.ZERO, from = Vec3.ZERO;
-        /** Since when it has been doing what it is doing; how often it still comes down; and whether it is on the ground. */
-        private int since, falls;
-        private boolean down;
-        private static final int UP = 24;
+    /**
+     * It hangs over you with its belly showing, and shakes them loose: one after another where you are going. They stick in the floor and
+     * burn there for a while.
+     */
+    private final LairMove<CrescentRay> starfall = new LairMove<>(this, "starfall", 22, 66, 10, 6) {
+        private static final int FALLS = 24;
 
-        @Override
-        public void start() {
-            super.start();
-            down = false;
-            since = 0;
-            falls = act();
+        private void hangs() {
+            Vec3 out = boss.position().subtract(boss.prey()).multiply(1, 0, 1);
+            boss.wing(over(boss.inside(boss.prey().add((out.lengthSqr() < 0.1 ? boss.forward().scale(-1) : out.normalize()).scale(6)), 1), 6), 0.45, 14, boss.prey());
+            boss.turnTo(boss.prey(), 12);
         }
 
         @Override
         public void windup(int t) {
-            if (t < 16) {
-                boss.wing(over(boss.prey(), 9), 1.0, 30, null);
-                if (t == 8) boss.say(SoundEvents.CALCITE_PLACE, 5F, 0.4F);
-                return;
-            }
-            if (t == 16) drops(boss.ahead(8), 18);
-            puts(boss.centre().lerp(new Vec3(to.x, boss.middle().y + 9, to.z), 0.4));
-        }
-
-        /** Over this spot, and down on it in so many ticks. */
-        private void drops(Vec3 on, int ticks) {
-            to = boss.floor(boss.inside(on, 2.5));
-            warn(to, 2.9, ticks);
-        }
-
-        private void lands(int t) {
-            puts(new Vec3(to.x, boss.middle().y + RayBody.BALL, to.z));
-            down = true;
-            since = t;
-            goes = Vec3.ZERO;
-            for (LivingEntity e : near(to.add(0, 1.2, 0), 2.9, -1)) boss.strike(e, 13, e.position().subtract(to).multiply(1, 0, 1).normalize().add(0, 0.5, 0));
-            boss.quake(to, 9, 5);
-            boss.shake(true);
-            boss.say(SoundEvents.CALCITE_BREAK, 5F, 0.4F);
+            hangs();
+            if (t % 5 == 0) boss.say(SoundEvents.AMETHYST_BLOCK_CHIME, 5F, 0.7F + t * 0.03F);
+            boss.burst(new Mote(0xF4F8FF, 2.2F, 10, Mote.STAR), boss.centre(), 2, 1.8, 0.02);
         }
 
         @Override
         public void active(int t) {
-            double rest = boss.middle().y + RayBody.BALL;
-            Vec3 c = boss.centre();
-            if (t == 0) from = new Vec3(c.x, 0, c.z);
-            if (!down && since < 0) {                              // over in an arc, and once more on you
-                double p = (t + since) / (double) UP;
-                if (p >= 1) lands(t);
-                else puts(new Vec3(Mth.lerp(p, from.x, to.x), rest + 26 * p * (1 - p), Mth.lerp(p, from.z, to.z)));
+            hangs();
+            if (t % 9 != 0) return;
+            if (t / 9 >= 5 + act()) {
+                boss.nextStage();
                 return;
             }
-            if (!down) {                                           // the first time, straight down
-                double y = c.y - 0.5 - 0.42 * t;
-                if (y <= rest) lands(t);
-                else puts(new Vec3(Mth.lerp(0.5, c.x, to.x), y, Mth.lerp(0.5, c.z, to.z)));
-                return;
-            }
-            if (falls > 0) {
-                puts(c);
-                if (t < since + 5) return;
-                falls--;
-                from = c;
-                drops(boss.ahead(20), UP);
-                down = false;
-                since = -t;
-                return;
-            }
-            rolls(t, t - since, rest);
+            Vec3 from = boss.centre().add(boss.random.nextGaussian() * 1.4, -0.5, boss.random.nextGaussian() * 1.4);
+            Vec3 to = boss.floor(t / 9 % 3 == 2 ? boss.inside(boss.prey().add(boss.random.nextGaussian() * 3.5, 0, boss.random.nextGaussian() * 3.5), 1) : boss.ahead(FALLS - 2));
+            warn(to, 1.5, FALLS);
+            Shot.fire(boss, Shot.Kind.STAR, from, Shot.lob(Shot.Kind.STAR, from, to, Math.max(0.01, to.subtract(from).horizontalDistance()) / FALLS), 0).pierces().lands((s, on) -> {
+                Vec3 at = boss.floor(s.middle());
+                boss.burst(new Mote(0xF4F8FF, 3.2F, 12, Mote.STAR), at.add(0, 0.6, 0), 9, 0.5, 0.2);
+                boss.ripples(at, 2);
+                boss.level().playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, boss.getSoundSource(), 2F, 1.3F);
+                for (LivingEntity e : near(at.add(0, 1, 0), 1.5, -1)) boss.strike(e, 6, e.position().subtract(at).multiply(1, 0, 1).normalize().scale(0.4).add(0, 0.35, 0));
+                if (!boss.dying() && !boss.asleep()) Prop.put(boss, Prop.Kind.STAR, at, boss.random.nextInt(360)).lives(220);
+            });
+            boss.say(SoundEvents.AMETHYST_BLOCK_RESONATE, 4F, 1.5F);
         }
+    };
 
-        private void rolls(int t, int since, double rest) {
-            if (since < 8) {
-                puts(boss.centre());
-                boss.turnTo(boss.prey(), 24);
-                goes = boss.forward().scale(0.05);
-                return;
+    /** Someone has struck one of them: it goes back where it came from. */
+    @Override
+    public boolean touched(Prop prop, LivingEntity by) {
+        if (prop.kind() != Prop.Kind.STAR) return false;
+        if (star != null && !star.isRemoved()) return true;
+        Vec3 from = prop.middle().add(0, 0.6, 0);
+        prop.discard();
+        star = Shot.fire(by, Shot.Kind.STAR, from, new Vec3(0, 0.7, 0), 0).pierces().free().lives(90);
+        burst(new Mote(0xFFFFFF, 3.4F, 8, Mote.STAR), from, 10, 0.4, 0.25);
+        level().playSound(null, from.x, from.y, from.z, SoundEvents.PLAYER_ATTACK_CRIT, getSoundSource(), 2F, 0.7F);
+        level().playSound(null, from.x, from.y, from.z, SoundEvents.AMETHYST_BLOCK_RESONATE, getSoundSource(), 4F, 1.6F);
+        return true;
+    }
+
+    /** It is on its way; and there it is. */
+    private void comes() {
+        if (star == null) return;
+        if (star.isRemoved() || dying()) {
+            star = null;
+            return;
+        }
+        Vec3 to = centre().subtract(star.middle());
+        if (star.tickCount > 5) star.steer(to.normalize().scale(Math.min(1.5, 0.5 + star.tickCount * 0.07)));
+        burst(new Mote(0xEAF2FF, 2.6F, 10, Mote.STAR), star.middle(), 2, 0.1, 0.02);
+        if (to.length() > 2) return;
+        LivingEntity by = star.owner();
+        star.end(null);
+        star = null;
+        burst(new Mote(0xF4F8FF, 4F, 14, Mote.STAR), centre(), 16, 0.8, 0.4);
+        burst(ParticleTypes.FLASH, centre(), 1, 0, 0);
+        say(SoundEvents.GENERIC_EXPLODE, 3F, 1.4F);
+        shake(true);
+        boolean lies = doing("daze");
+        take(getMaxHealth() * 0.03F, by);
+        if (!dying() && !isRemoved() && !lies) falls(false);
+    }
+
+    /** Low over the ground, its wings straight up; and together. The floor carries it a long way. Then it lies there, out of breath. */
+    private final LairMove<CrescentRay> clap = new LairMove<>(this, "clap", 20, 40, 8, 4) {
+        @Override
+        public void windup(int t) {
+            Vec3 out = boss.position().subtract(boss.prey()).multiply(1, 0, 1);
+            boss.wing(over(boss.inside(boss.prey().add((out.lengthSqr() < 0.1 ? boss.forward().scale(-1) : out.normalize()).scale(5)), 2), t < 12 ? 2.6 : 1.7), 0.6, 20, boss.prey());
+            boss.turnTo(boss.prey(), 14);
+            if (t == 4) {
+                boss.say(SoundEvents.PHANTOM_AMBIENT, 5F, 0.5F);
+                warn(boss.position(), 3.4, 17);
             }
-            Vec3 d = boss.prey().subtract(boss.position()).multiply(1, 0, 1), want = d.lengthSqr() < 0.1 ? boss.forward() : d.normalize(), now = goes.normalize();
-            double fast = Math.min(0.66 + 0.05 * act(), goes.length() + 0.028), off = Math.acos(Mth.clamp(now.dot(want), -1, 1)), most = Math.toRadians(3.4);
-            goes = (off <= most ? want : now.yRot((float) ((now.x * want.z - now.z * want.x > 0 ? -1 : 1) * most))).scale(fast);
-            Vec3 c = new Vec3(boss.getX(), rest, boss.getZ()).add(goes);
-            if (boss.inside(c, 1.5).subtract(c).horizontalDistance() > 0.05) {       // along the edge of the room, not out of it
-                Vec3 in = boss.inside(c, 1.5);
-                goes = new Vec3(in.x - boss.getX(), 0, in.z - boss.getZ());
-                if (goes.length() < 0.1) goes = boss.middle().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(0.1);
-                c = new Vec3(in.x, rest, in.z);
-            }
-            puts(c);
-            boss.turnTo(boss.position().add(goes.scale(20)), 30);
-            if (t % 3 == 0) boss.burst(boss.soil(), boss.floor(c), 10, 0.8, 0.1);
-            if (t % 7 == 0) {
-                boss.say(SoundEvents.CALCITE_STEP, 5F, 0.4F);
-                boss.shake(false);
-            }
-            for (LivingEntity e : at(c, RayBody.BALL + 0.1)) if (e.invulnerableTime <= 0 || e.invulnerableTime < 11) boss.strike(e, 11, goes.normalize().scale(1.2).add(0, 0.5, 0));
-            if (goes.length() > 0.24 && smashes(c.add(goes.normalize().scale(RayBody.BALL)))) {
-                boss.startMove(daze);
-                return;
-            }
-            if (since > 104) boss.nextStage();
         }
 
         @Override
-        public void recover(int t) {
-            boss.wing(over(boss.position(), 5), 0.5, 10, boss.prey());
+        public void active(int t) {
+            boss.hover(over(boss.position(), t < 4 ? 1.7 : 1.15));
+            if (t == 2) {
+                Vec3 on = boss.floor(boss.position());
+                for (LivingEntity e : near(on.add(0, 1, 0), 3.4, -1)) if (boss.strike(e, 6, Vec3.ZERO)) boss.sends(e, boss.landing(e), 0.7);
+                boss.quake(on, 13, 5);
+                boss.say(SoundEvents.PHANTOM_FLAP, 6F, 0.35F);
+                boss.shine(on.add(0, 0.6, 0), 50, 1.4);
+                boss.shake(true);
+            }
+            if (t > 6 && t % 9 == 0) boss.say(SoundEvents.PHANTOM_AMBIENT, 2F, 0.4F);
         }
     };
 
@@ -854,7 +768,7 @@ public class CrescentRay extends Quarry {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         boolean any = false;
         int y0 = Mth.floor(middle().y);
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (level().getBlockState(p.set(Mth.floor(at.x) + x, y0 + 2, Mth.floor(at.z) + z)).isSolid()) any = true;
+        for (int x = 0; x <= 1; x++) for (int z = 0; z <= 1; z++) if (level().getBlockState(p.set(Mth.floor(at.x - 0.5) + x, y0 + 2, Mth.floor(at.z - 0.5) + z)).isSolid()) any = true;
         if (!any) return false;
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = 0; y < 8; y++) {
             BlockState s = level().getBlockState(p.set(Mth.floor(at.x) + x, y0 + y, Mth.floor(at.z) + z));
@@ -890,60 +804,17 @@ public class CrescentRay extends Quarry {
         @Override
         public void active(int t) {
             lies();
-            if (t > 12 && boss.comesRound()) boss.nextStage();
+            if (t > 12 && boss.comesRound() || brief && t > 54) boss.nextStage();
         }
 
         @Override
         public void recover(int t) {
-            if (t == 0) {
-                boss.say(SoundEvents.PHANTOM_FLAP, 5F, 0.4F);
-                left = 0;                                          // that was the full moon
-            }
+            if (t == 0) boss.say(SoundEvents.PHANTOM_FLAP, 5F, 0.4F);
             boss.wing(over(boss.position(), 5), 0.5, 10, boss.prey());
         }
     };
 
-    // ---- and what comes between
-
-    /** It gets in front of the sun. Everywhere but in its shadow the light burns; and the shadow goes where it goes. */
-    private final LairMove<CrescentRay> eclipse = new LairMove<>(this, "eclipse", 32, 170, 10, 10) {
-        private Vec3 to = Vec3.ZERO;
-
-        @Override
-        public void start() {
-            super.start();
-            to = boss.middle();
-        }
-
-        @Override
-        public void windup(int t) {
-            boss.wing(over(boss.middle(), 7.5), 0.8, 20, null);
-            if (t == 4) {
-                boss.say(SoundEvents.AMETHYST_BLOCK_RESONATE, 6F, 0.5F);
-                boss.say(SoundEvents.PHANTOM_AMBIENT, 6F, 0.3F);
-            }
-        }
-
-        @Override
-        public void active(int t) {
-            Vec3 d = to.subtract(boss.position()).multiply(1, 0, 1);
-            if (d.length() < 0.8) {
-                double a = Math.atan2(boss.getZ() - boss.middle().z, boss.getX() - boss.middle().x) + 1.2 + boss.random.nextDouble() * 2.4;
-                to = boss.middle().add(Math.cos(a) * 9, 0, Math.sin(a) * 9);
-            }
-            Vec3 c = boss.centre(), by = d.lengthSqr() < 0.01 ? Vec3.ZERO : d.normalize().scale(t < GRACE ? 0 : 0.13 + 0.03 * act());
-            puts(new Vec3(c.x + by.x, Mth.lerp(0.1, c.y, boss.middle().y + 7.5), c.z + by.z));
-            boss.turnTo(boss.position().add(by.scale(40)), 2);
-            if (t < GRACE) return;
-            if (t % 20 == 6) boss.say(SoundEvents.FIRE_AMBIENT, 4F, 0.6F);
-            if (t % 10 != 0) return;
-            double r = boss.shadow(t);
-            for (LivingEntity e : boss.challengers()) {
-                if (Math.hypot(e.getX() - boss.getX(), e.getZ() - boss.getZ()) < r + 0.2 || e.getY() > boss.getY()) continue;
-                if (boss.strike(e, 3, e.getDeltaMovement())) boss.burst(ParticleTypes.FLAME, e.getBoundingBox().getCenter(), 8, 0.3, 0.03);
-            }
-        }
-    };
+    // ---- and the rest
 
     /** Off with you. */
     private final LairMove<CrescentRay> buffet = new LairMove<>(this, "buffet", 8, 6, 8, 3) {
@@ -967,7 +838,7 @@ public class CrescentRay extends Quarry {
         }
     };
 
-    /** Full once more; and then it wanes. */
+    /** All of it lit once more; then it comes down, and its stars go home. */
     private final LairMove<CrescentRay> death = new LairMove<>(this, "death", 40, 48, 1, 0) {
         private Vec3 c = Vec3.ZERO;
 
@@ -976,6 +847,7 @@ public class CrescentRay extends Quarry {
             super.start();
             c = boss.centre();
             boss.moon(RayBody.FULL);
+            boss.props(Prop.Kind.STAR).forEach(Prop::discard);
             boss.young().forEach(Mob::discard);
             boss.say(SoundEvents.PHANTOM_DEATH, 6F, 0.4F);
         }
@@ -989,13 +861,20 @@ public class CrescentRay extends Quarry {
 
         @Override
         public void active(int t) {
-            puts(c.add(0, -0.0016 * t * t, 0));
-            if (t % 9 == 0) boss.say(SoundEvents.AMETHYST_BLOCK_RESONATE, 5F, 1.2F - t * 0.018F);
-            boss.burst(new Mote(0xEAF2FF, 2.2F, 26), boss.centre(), 6, 1.4, 0.03);
+            c = new Vec3(c.x, Math.max(boss.middle().y + 0.5, c.y - 0.02 - 0.006 * t), c.z);
+            puts(c);
+            if (t % 9 == 0) boss.say(SoundEvents.AMETHYST_BLOCK_RESONATE, 5F, 0.8F + t * 0.015F);
+            if (t == 34) {
+                boss.say(SoundEvents.PHANTOM_FLAP, 5F, 0.3F);
+                boss.ripples(c, 7);
+            }
+            if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (int k = 0; k < 2; k++) {
+                Vec3 at = boss.centre().lerp(boss.body.tip(boss.random.nextInt(2)), boss.random.nextDouble());
+                l.sendParticles(new Mote(0xF4F8FF, 2.4F, 34, Mote.STAR), at.x, at.y, at.z, 0, 0, 1, 0, 0.28);
+            }
             if (t == 47) {
-                boss.burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.CALCITE.defaultBlockState()), boss.centre(), 160, 1.6, 0.25);
                 boss.shine(boss.centre(), 90, 1.8);
-                boss.say(SoundEvents.CALCITE_BREAK, 6F, 0.4F);
+                boss.burst(new Mote(0xF4F8FF, 3.4F, 30, Mote.STAR), boss.centre(), 50, 1.8, 0.4);
                 boss.say(SoundEvents.GENERIC_EXPLODE, 3F, 0.5F);
                 boss.end();
             }

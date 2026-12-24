@@ -41,9 +41,9 @@ public class StreakParticle extends TextureSheetParticle {
         way.div(speed);
         Vector3f side = new Vector3f(way).cross(at);
         if (side.lengthSquared() < 1.0E-6F) return;
-        side.normalize().mul(quadSize);
-        Vector3f tail = new Vector3f(way).mul(-(0.25F + speed * 2.6F)).add(at);
-        float age = (this.age + partial) / lifetime, a = Mth.clamp((1 - age) * 1.6F, 0, 1);
+        side.normalize().mul(quadSize * (this.age < lifetime * 0.6F ? 1.15F : 0.7F));
+        Vector3f tail = new Vector3f(way).mul(-(0.16F + speed * 1.1F)).add(at);
+        float age = (int) ((this.age + partial) / lifetime * 4) / 4F, a = 1;     // in steps, and never see-through: like the game's own
         float g = Mth.clamp(0.95F - age * 1.7F, 0.1F, 1), b = Mth.clamp(0.85F - age * 2.4F, 0.06F, 1);
         float r = 1;
         if (hue == 1) {                                                // starlight: white, then lilac, then deep violet
@@ -75,7 +75,7 @@ public class StreakParticle extends TextureSheetParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
     }
 
     public record Provider(SpriteSet sprites, int hue) implements ParticleProvider<SimpleParticleType> {

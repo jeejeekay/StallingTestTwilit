@@ -40,6 +40,8 @@ public final class TurtleBody {
         public final Vec3[] neck = new Vec3[NECK + 1], tail = new Vec3[TAIL + 1], tip = new Vec3[4], elbow = new Vec3[4], hinge = new Vec3[4];
         public Vec3 headWay = new Vec3(0, 0, 1), headUp = new Vec3(0, 1, 0);
         public double jaw, shown;
+        /** How flat each flipper lies on the deck: 0 in the water or in the air, 1 stretched out on it. */
+        public final double[] flat = new double[4];
 
         public Vec3 head() {
             return neck[NECK];
@@ -52,6 +54,7 @@ public final class TurtleBody {
             headUp = a.headUp.lerp(b.headUp, t).normalize();
             jaw = Mth.lerp(t, a.jaw, b.jaw);
             shown = Mth.lerp(t, a.shown, b.shown);
+            for (int i = 0; i < 4; i++) flat[i] = Mth.lerp(t, a.flat[i], b.flat[i]);
         }
     }
 
@@ -77,12 +80,16 @@ public final class TurtleBody {
         return a + (b - a) * t;
     }
 
-    /** How far round the jet has gone at this tick, from -1 to 1 and back to -1. */
-    public static double sweeps(double t) {
-        return t < JET ? mix(-1, 1, Gait.ease(t / JET)) : t < JET + 10 ? 1 : mix(1, -1, Gait.ease((t - JET - 10) / JET));
-    }
+    /** The water cannon: ticks from one side to the other, and how long it draws breath before it comes back. */
+    public static final int POUR = 58, BREATH = 16;
+    /** How far to either side it goes: past the outermost hole it breathes through. */
+    public static final double ROUND = 1.4;
 
-    public static final int JET = 24;
+    /** How far round it has gone at this tick, from -1 to 1, and then back to -1. */
+    public static double pours(double t) {
+        double a = t < POUR ? t / POUR : t < POUR + BREATH ? 1 : 1 - Mth.clamp((t - POUR - BREATH) / POUR, 0, 1);
+        return mix(-1, 1, 0.75 * a + 0.25 * Gait.ease(a));
+    }
 
     /** Which flipper is nearest to this place. */
     public static int nearest(Vec3 at) {
@@ -98,21 +105,49 @@ public final class TurtleBody {
     }
 
     private static Vec3 down(int i) {
-        return SHOULDER[i].multiply(1, 0, 1).normalize().scale(0.8).add(0, 0.5, 0);
+        return SHOULDER[i].multiply(1, 0, 1).normalize().scale(4.6).add(0, 0.5, 0);
     }
 
     /** The middle of it, when it lies there. */
     public static Vec3 palm(int i) {
-        return SHOULDER[i].multiply(1, 0, 1).normalize().scale(6.6 * SIZE);
+        return SHOULDER[i].multiply(1, 0, 1).normalize().scale(9.6 * SIZE);
     }
 
-    /** Ticks of one slap in a round of them, and into it at which it lands. */
-    public static final int SLAP = 24, LANDS = 15;
-    /** While one flipper lies on the deck the others go on: when the first of them comes down, and how long to the next. */
-    public static final int FIRST = 34, NEXT = 30;
-    /** How long a rake is on its way from one side to the other, and how far round, in degrees. */
-    public static final int RAKES = 30;
-    private static final double WIDE = 52;
+    /** A round of slaps: when each of them begins, and how long after that it lands. Two and two, and never quite even. */
+    public static final int[] ROLL = {0, 28, 44, 72, 88};
+    public static final int LANDS = 15;
+    /** Slams come in more than one time: when the first of them lands, and then the others, while that one lies there. */
+    private static final int[] FIRST = {3, 3, 16};
+    private static final int[][] BEATS = {{34, 64, 94}, {34, 47, 94}, {40, 76, 92}};
+    /** When the two that have clapped do it once more, and when the other pair joins in. */
+    public static final int AGAIN = 22;
+    private static final int[] JOINS = {50, 72};
+
+    /** Which of the five it is in at this tick. */
+    public static int rolls(double t) {
+        int k = 0;
+        while (k < ROLL.length - 1 && t >= ROLL[k + 1]) k++;
+        return k;
+    }
+
+    /** side = which flipper, and in what time (times 8). */
+    public static int lands(int side) {
+        return FIRST[Mth.clamp(side >> 3, 0, 2)];
+    }
+
+    public static int beat(int side, int k) {
+        return BEATS[Mth.clamp(side >> 3, 0, 2)][Mth.clamp(k, 0, 2)];
+    }
+
+    /** One of the pair that has not clapped. -1 = none is left. */
+    public static int joins(int lost, int side, int k) {
+        int a = (side & 2 ^ 2) + (k & 1);
+        return (lost >> a & 1) == 0 ? a : (lost >> (a ^ 1) & 1) == 0 ? a ^ 1 : -1;
+    }
+
+    public static int joinsAt(int k) {
+        return JOINS[Mth.clamp(k, 0, 1)];
+    }
 
     /** Which one that is: one that still can, from the other side first. -1 = none is left. */
     public static int helper(int lost, int i, int k) {
@@ -121,19 +156,8 @@ public final class TurtleBody {
         return -1;
     }
 
-    /** Where the end of a flipper is that lies on the deck and has swung round its shoulder as far as this (-1 to 1). */
-    private static Vec3 swung(int i, double a) {
-        Vec3 d = down(i).subtract(SHOULDER[i]).multiply(1, 0, 1);
-        return SHOULDER[i].multiply(1, 0, 1).add(d.yRot((float) Math.toRadians(WIDE * a))).add(0, 0.35, 0);
-    }
-
     public static Vec3 shoulder(int i) {
         return SHOULDER[i].multiply(1, 0, 1).scale(SIZE);
-    }
-
-    /** Which way a rake looks from the shoulder, and how far it reaches. */
-    public static Vec3 rakes(int i) {
-        return down(i).subtract(SHOULDER[i]).multiply(1, 0, 1).scale(SIZE);
     }
 
     /** The one whose turn it is in a round of them. */
@@ -222,7 +246,7 @@ public final class TurtleBody {
                 }
                 high = -5;
             }
-            case "flip", "tide" -> {                                // shoulders up, everything pressed down
+            case "flip" -> {                                // shoulders up, everything pressed down
                 want = want.add(0, 4.2 * in, -1.5 * in);
                 jaw = 0.55 * in;
                 tilt = 9 * Math.sin(age * 0.5) * in;
@@ -238,52 +262,45 @@ public final class TurtleBody {
                 jaw = stage == 1 ? 1.15 : 0.8 * in;
                 snap = 1.5;
             }
-            case "jet" -> {
-                double a = stage == 0 ? -1 : stage == 1 ? sweeps(t) : -1;                // across, and back
-                want = v(-side * 7 * a * 0.6, mix(5.4, 2.6, in), RIM + 1.5);
-                look = v(side * 15 * a, 0.4, -4);
-                jaw = 0.9 * in;
-                snap = 1.6;
+            case "cannon" -> {                                      // laid along the deck from the head end, and round it goes, with the sea standing up behind it
+                double a = (stage == 1 ? pours(t) : -1) * 1.15;
+                want = v(-side * 6 * a, mix(5.4, 4.4, in), RIM + 0.5);
+                look = v(side * 15 * a, 0.8, -4);
+                jaw = stage == 1 ? 1.1 : 0.9 * in;
+                snap = 1.7;
+                tilt = side * -14 * a * in;
             }
             case "slam" -> {
                 int i = side & 3;
                 Vec3 o = SHOULDER[i].multiply(1, 0, 1).normalize();
-                tips[i] = stage == 0 ? o.scale(mix(24, 17, in)).add(0, mix(-3, 11, in), 0) : down(i).add(o.scale(0.35 * Math.sin(age * 0.35))).add(0, 0.12 * Math.max(0, Math.sin(age * 0.5)), 0);
-                haste[i] = stage == 1 ? 3.4 : stage == 0 ? 0.9 : 0.6;
+                boolean up = stage == 1 && t < lands(side) - 3;      // it hangs there a moment longer than you thought
+                tips[i] = up ? o.scale(17 + 0.4 * Math.sin(t * 2.1)).add(0, 11.6 + 0.3 * Math.sin(t * 1.7), 0) : stage == 0 ? o.scale(mix(24, 17, in)).add(0, mix(-3, 11, in), 0) : down(i).add(o.scale(0.35 * Math.sin(age * 0.35)));
+                haste[i] = up ? 1 : stage == 1 ? 3.4 : stage == 0 ? 0.9 : 0.6;
                 if (stage == 2) tips[i] = o.scale(22).add(0, 1, 0);
-                if (stage == 1) for (int k = 0; k < 4; k++) {       // and meanwhile the others
-                    double q = t - FIRST - k * NEXT;
-                    int h = helper(lost, i, k);
-                    if (h < 0 || q < -19 || q > 5) continue;
-                    tips[h] = q < -3 ? SHOULDER[h].multiply(1, 0, 1).normalize().scale(18).add(0, 9.5, 0) : down(h);
-                    haste[h] = q < -3 ? 1.3 : 3.6;
-                }
+                if (stage == 1) for (int k = 0; k < 3; k++) rises(helper(lost, i, k), t - beat(side, k));       // and meanwhile the others
                 want = want.add(0, 1, 0);
             }
             case "clap" -> {                                        // a pair of them, from both sides, flat of the hand to flat of the hand
+                boolean lifts = stage == 1 && t > AGAIN - 11 && t < AGAIN - 3;       // and once more
                 for (int s = 0; s < 2; s++) {
                     int i = (side & 2) + s;
                     double x = s == 0 ? 1 : -1, z = i < 2 ? 4 : -4.4;
-                    tips[i] = stage == 0 ? v(x * 16, mix(-1, 6.5, in), z * 1.3) : stage == 1 ? v(x * mix(16, 0.9, Mth.clamp(t / 5, 0, 1)), 0.5, z) : v(x * 20, 0, z * 1.4);
-                    haste[i] = stage == 1 ? 3.6 : 1;
+                    tips[i] = stage == 0 ? v(x * 16, mix(-1, 6.5, in), z * 1.3) : lifts ? v(x * 4, 6.5, z) : stage == 1 ? v(x * mix(16, 0.9, Mth.clamp(t / 5, 0, 1)), 0.5, z) : v(x * 20, 0, z * 1.4);
+                    haste[i] = lifts ? 1.8 : stage == 1 ? 3.6 : 1;
                 }
+                if (stage == 1) for (int k = 0; k < 2; k++) rises(joins(lost, side, k), t - joinsAt(k));
                 want = want.add(0, 1.6, 0);
                 jaw = 0.4 * in;
-            }
-            case "rake" -> {                                        // laid on the deck at one side of itself and drawn across to the other
-                int i = side & 3;
-                double a = (side & 4) == 0 ? 1 : -1;
-                tips[i] = stage == 0 ? swung(i, -a).add(0, 7.5 * (1 - Math.max(0, p - 0.8) * 5), 0) : swung(i, stage == 1 ? a * mix(-1, 1, Gait.ease(Mth.clamp((t - 3) / RAKES, 0, 1))) : a).add(0, stage == 2 ? 5 * (1 - in) : 0, 0);
-                haste[i] = stage == 0 ? 1.6 : 3.4;
             }
             case "pound" -> {                                       // the tail, up over its own back and down the middle of it
                 sweep = 180;
                 high = stage == 0 ? mix(-3.4, 12, in) : stage == 1 ? 0.75 + 0.1 * Math.max(0, Math.sin(age * 0.4)) : mix(-3.4, 0.75, in);
                 tailSnap = stage == 1 ? 3 : 1.6;
+                if (stage == 1) for (int k = 0; k < 2; k++) rises(helper(lost, side & 3, k), t - beat(side, k));
                 want = want.add(0, 1.5, 0);
             }
             case "drum" -> {                                        // one after the other, round the deck
-                int k = (int) (t / SLAP), q = (int) (t % SLAP);
+                int k = rolls(t), q = (int) t - ROLL[k];
                 if (stage == 1) {
                     int i = drums(lost, side, k);
                     Vec3 o = SHOULDER[i].multiply(1, 0, 1).normalize();
@@ -293,32 +310,11 @@ public final class TurtleBody {
                 want = want.add(0, 1.5, 0);
                 jaw = 0.4;
             }
-            case "lash" -> {
-                double a = stage == 0 ? -84 * in : stage == 1 ? mix(-84, 84, Gait.ease(t / 20)) : 84 * in;
-                sweep = 180 + side * a;
-                high = stage == 0 ? mix(-3.4, 3.4, in) : stage == 1 ? 0.75 : mix(-3.4, 2.4, in);
-                tailSnap = stage == 1 ? 2.6 : 1.4;
-            }
-            case "boarders" -> {
-                want = want.add(0, 1.6 * in, 0);
-                jaw = 0.5 * in;
-                tilt = 12 * Math.sin(age * 0.3) * in;
-            }
             case "roll" -> {
                 double a = stage == 1 ? Math.sin(p * Math.PI * 2) : 0;
                 want = want.add(side * 6 * a, 0, 0);
                 tilt = side * 24 * a;
                 for (int i = 0; i < 4; i++) tips[i] = tips[i].add(0, (i % 2 == 0 ? 1 : -1) * side * 5 * a, 0);
-            }
-            case "breach" -> {
-                double up = stage == 0 ? -2.5 * in : stage == 1 ? 5 * Math.sin(Math.min(1, t / 34) * Math.PI) : 0;
-                want = want.add(0, up * 1.4, 0);
-                look = v(0, 4 + up * 3, 60);
-                jaw = stage == 1 ? 0.9 : 0.1;
-                for (int i = 0; i < 4; i++) {
-                    tips[i] = tips[i].add(0, up * 2, 0);
-                    haste[i] = 1.2;
-                }
             }
             case "death" -> {
                 double d = stage == 0 ? 0 : 1;
@@ -340,6 +336,13 @@ public final class TurtleBody {
             high = -9;
             sweep *= 0.2;
         }
+    }
+
+    /** One of the others comes over the side as well, and lands when this is 0. */
+    private void rises(int h, double q) {
+        if (h < 0 || q < -19 || q > 5) return;
+        tips[h] = q < -3 ? SHOULDER[h].multiply(1, 0, 1).normalize().scale(18).add(0, 9.5, 0) : down(h);
+        haste[h] = q < -3 ? 1.3 : 3.6;
     }
 
     /** One tick of it, round this middle. */
@@ -380,9 +383,12 @@ public final class TurtleBody {
             Vec3 s = SHOULDER[i].add(0, 4.1 * over, 0), d = at.subtract(s);      // over the rim, not through it
             if (d.length() > (UPPER + PADDLE) * 0.97) at = s.add(d.normalize().scale((UPPER + PADDLE) * 0.97));
             else if (d.length() < PADDLE - UPPER + 0.6) at = s.add(d.normalize().scale(PADDLE - UPPER + 0.6));
-            now.hinge[i] = c.add(s.scale(SIZE));
+            // on the deck it is as flat as it can be, all of it, with the arm hooked over the rim behind it
+            now.flat[i] = Mth.lerp(fresh ? 1 : 0.45, now.flat[i], tips[i].y < 1.5 && at.y < 2.4 && tips[i].horizontalDistance() < RIM - 2 ? 1 : 0);
+            Vec3 o = SHOULDER[i].subtract(at).multiply(1, 0, 1).normalize(), flat = v(at.x, Math.max(at.y, 0.5) + 0.1, at.z).add(o.scale(PADDLE));
+            now.hinge[i] = c.add(s.lerp(flat.add(o.scale(3.4)).add(0, -2.2, 0), now.flat[i]).scale(SIZE));
             now.tip[i] = c.add(at.scale(SIZE));
-            now.elbow[i] = c.add(bend(i, s, at, over).scale(SIZE));
+            now.elbow[i] = c.add(bend(i, s, at, over).lerp(flat, now.flat[i]).scale(SIZE));
         }
         tailV = tailV * 0.72 + Mth.wrapDegrees(sweep - tailTurn) * 0.055 * tailSnap;
         tailTurn = fresh ? sweep : tailTurn + tailV;
@@ -431,7 +437,12 @@ public final class TurtleBody {
         for (int i = 0; i < 4; i++) {
             Vec3 s = f.hinge[i], way = f.tip[i].subtract(f.elbow[i]).normalize(), arm = f.elbow[i].subtract(s).normalize();
             Pieces.bone("flipper_arm", s, f.elbow[i], back(i, arm), UPPER / BIG, K * FIN, glow, out);
-            out.piece(i % 2 == 0 ? "flipper_l" : "flipper_r", f.elbow[i], way, Pieces.square(way, back(i, way)), K * FIN, K * FIN, glow);
+            Vec3 top = Pieces.square(way, back(i, way).lerp(v(0, 1, 0), f.flat[i]));
+            out.piece(i % 2 == 0 ? "flipper_l" : "flipper_r", f.elbow[i], way, top, K * FIN, K * FIN, glow);
+            if (f.flat[i] > 0.6) {                                  // where it is soft: it shows as long as one can get at it
+                double beat = 0.5 + 0.5 * Math.sin(age * 0.32);
+                out.piece(i % 2 == 0 ? "soft_l" : "soft_r", f.elbow[i].add(top.scale(0.05 * beat * SIZE)), way, top, K * FIN * (1 + 0.04 * beat), K * FIN, 0.45 + 0.55 * beat);
+            }
         }
         for (int i = 0; i < TAIL; i++) {
             Vec3 a = f.tail[i], d = f.tail[i + 1].subtract(a);

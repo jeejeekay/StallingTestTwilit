@@ -129,6 +129,12 @@ public class RatKing extends BeastBoss implements Merchant {
     @Override
     protected List<BossPhase<?>> createPhases() {
         moves = new RatMoves(this);
+        leads("snare", "rake");
+        leads("cuff", "snare", "leap", "charge");
+        leads("leap", "rake", "lash");
+        leads("charge", "leap", "bloom", "furrow");
+        leads("ambush", "rake", "bloom");
+        leads("bloom", "scream", "charge");
         return List.of(new Stretch("hide", 0.8), new Stretch("pack", 0.5), new Stretch("bare", -1));
     }
 
@@ -206,6 +212,11 @@ public class RatKing extends BeastBoss implements Merchant {
     }
 
     @Override
+    protected boolean trotsHome() {
+        return true;
+    }
+
+    @Override
     protected boolean peaceful() {
         return friend();
     }
@@ -269,6 +280,10 @@ public class RatKing extends BeastBoss implements Merchant {
             return;
         }
         if (!friend() && !dying()) {
+            if (tickCount % 2 == 0) {                              // where nobody covers him
+                Vec3 at = f.hips.add(f.hindWay.scale(-0.75));
+                level().addParticle(new Mote(0x29DFEB, 3, 14, Mote.WISP), at.x + (random.nextDouble() - 0.5) * 0.9, at.y + (random.nextDouble() - 0.3) * 0.9, at.z + (random.nextDouble() - 0.5) * 0.9, -f.hindWay.x * 0.04, 0.04, -f.hindWay.z * 0.04);
+            }
             for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 0 && (tickCount + i * 5) % 6 == 0) {                     // bare: here is where it hurts
                 Hide.Seat seat = Hide.seat(f, i);
                 Vec3 at = seat.at().add(seat.out().scale(0.35));
@@ -326,21 +341,6 @@ public class RatKing extends BeastBoss implements Merchant {
     Vec3 preyAhead(double ticks) {
         LivingEntity e = nearest();
         return e == null || quiet(e) ? prey() : inside(ahead(e, ticks), 0.5);
-    }
-
-    /** Throws one of the rats on his back at this place. */
-    void fling(Vec3 at) {
-        List<Integer> all = nearestTo(at);
-        if (all.isEmpty()) return;
-        int seat = all.get(0);
-        loosen(seat, 0.5);
-        for (SculkRat k : kin()) {
-            if (k.seat() != seat) continue;
-            Vec3 d = at.subtract(k.position()).multiply(1, 0, 1).scale(1 / 8.1);
-            k.setDeltaMovement(d.length() > 1.8 ? d.normalize().scale(1.8) : d);
-            k.setDeltaMovement(k.getDeltaMovement().add(0, 0.5, 0));
-            k.thrown();
-        }
     }
 
     // ------------------------------------------------------------------ cheese
@@ -485,7 +485,7 @@ public class RatKing extends BeastBoss implements Merchant {
 
     /** Whether a loose rat may climb back on now. */
     boolean takesBack() {
-        return friend() || !asleep() && !dying() && !(doing("scatter") && stage() != BossMove.Stage.RECOVER) && !doing("shed") && !doing("leap") && !doing("charge") && !doing("hurl");
+        return friend() || !asleep() && !dying() && !(doing("scatter") && stage() != BossMove.Stage.RECOVER) && !doing("shed") && !doing("leap") && !doing("charge");
     }
 
     void take(SculkRat k) {
@@ -510,7 +510,7 @@ public class RatKing extends BeastBoss implements Merchant {
         k.belongs(this, seat);
         Vec3 at = s.at().add(s.out().scale(0.5));
         k.moveTo(at.x, Math.max(at.y - 0.4, getY() + 0.1), at.z, (float) Gait.yawOf(s.way()), 0);
-        k.setDeltaMovement(s.out().x * force, 0.28 + 0.1 * force, s.out().z * force);
+        k.setDeltaMovement(s.out().x * force, 0.3 + 0.35 * force, s.out().z * force);
         server.addFreshEntity(k);
         burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()), at, 16, 0.3, 0.1);
         echo(at, 6, 0.4, 0.5);
@@ -654,15 +654,38 @@ public class RatKing extends BeastBoss implements Merchant {
             turnsAside(source, gait.now.head.add(gait.now.headWay.scale(1.2)));
             return false;
         }
+        if (behind(from)) return fromBehind(source, amount);
         int seat = seatFacing(from);
-        if ((bound() >> seat & 1) == 0) return wounded(source, amount * 1.25F);
-        if (pryWait > 0) return false;
-        pryWait = 6;
-        grip[seat] -= amount;
-        say(SoundEvents.WARDEN_HURT, 1.4F, 1.5F);
-        burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()), seatAt(seat), 12, 0.25, 0.05);
-        if (grip[seat] <= 0) loosen(seat, 0.45);
-        return super.hurt(source, amount * 0.35F);                                    // some of it always gets through
+        if ((bound() >> seat & 1) == 0) return wounded(source, amount);
+        turnsAside(source, seatAt(seat).add(Hide.seat(gait.now, seat).out().scale(0.4)));      // whoever sits there has teeth
+        if (pryWait <= 0) {
+            pryWait = 6;
+            say(SoundEvents.WARDEN_TENDRIL_CLICKS, 2F, 1.5F);
+            burst(new Mote(0x1F8F9A, 2.4F, 10, Mote.WISP), seatAt(seat), 5, 0.3, 0.08);
+        }
+        return false;
+    }
+
+    private int whipped = -99;
+
+    /** Is that where nobody of his can reach? */
+    public boolean behind(Vec3 from) {
+        return Math.abs(Mth.wrapDegrees((float) (Mth.atan2(from.z - getZ(), from.x - getX()) * Mth.RAD_TO_DEG) - 90F - getYRot())) > 118;
+    }
+
+    /** Where the tails begin he has nobody to cover him. It goes in, two of them come off in a high arc and go for whoever did it, and he is round in a moment. */
+    private boolean fromBehind(DamageSource source, float amount) {
+        if (!wounded(source, amount * 2)) return false;
+        if (pryWait <= 0) {
+            pryWait = 10;
+            loosenNear(gait.now.hips, 2, 0.75);
+        }
+        boolean busy = doing("shed") || doing("wake") || doing("cuff") || doing("ambush") || stage() == BossMove.Stage.ACTIVE && (doing("leap") || doing("charge") || doing("crosscut") || doing("scatter"));
+        if (!dying() && !isRemoved() && !busy && tickCount > whipped + 26) {
+            whipped = tickCount;
+            startMove(moves.cuff);
+        }
+        return true;
     }
 
     private boolean wounded(DamageSource source, float amount) {

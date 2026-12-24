@@ -40,16 +40,33 @@ def blocks():
 
 
 def particle_art():
-    # streak particle: a white dart, tinted in code
-    os.makedirs(f'{A}/particle', exist_ok=True); y, x = np.mgrid[0:8, 0:32]
-    a = np.clip(1 - abs(y - 3.5) / (.6 + 3.2 * (x / 31) ** 1.5), 0, 1) * np.clip(x / 26, 0, 1) * np.clip((31.5 - x) / 3, 0, 1)
-    Image.fromarray(np.dstack([np.full((8, 32, 3), 255), a * 255]).astype(np.uint8)).save(f'{A}/particle/streak.png')
-
-
+    # streak particle: a chunk of light with a short tail in two flat steps, tinted in code
+    os.makedirs(f'{A}/particle', exist_ok=True)
+    rows = ['........', '....####', '..++####', '--++####', '--++####', '..++####', '....####', '........']
+    Image.fromarray(np.array([[(0, 0, 0, 0) if c == '.' else (*[{'-': 120, '+': 190, '#': 255}[c]] * 3, 255) for c in r] for r in rows], np.uint8)).save(f'{A}/particle/streak.png')
+    looks()
     # dizzy: the star that goes round a stunned head
     dizzy()
     # mote: a plain square
     Image.fromarray(np.full((8, 8, 4), 255, np.uint8)).save(f'{A}/particle/mote.png')
+
+
+LOOKS = {
+    'ember': '..##....|.#oo#...|.#oo##..|##oooo#.|#oowwo#.|#oowwo#.|.#oooo#.|..####..',
+    'flame': '...#....|...##...|..#o#...|..#oo#..|.#owo##.|.#owwo#.|.#owwo#.|..####..',
+    'puff': '..###...|.#ooo##.|#ooooo##|#oowoo##|##ooooo#|.##oooo#|..#####.|........',
+    'drop': '...#....|...##...|..#o#...|..#oo#..|.#woo#..|.#wooo#.|.#oooo#.|..####..',
+    'grain': '........|..##....|.#oo##..|.#ooo##.|.##ooo#.|..#####.|........|........',
+    'shard': '....##..|...#o#..|..#wo#..|..#wo#..|.#woo#..|.#woo#..|.#oo#...|..##....',
+    'star': '...oo...|...oo...|..owwo..|oowwwwoo|oowwwwoo|..owwo..|...oo...|...oo...',
+    'wisp': '..###...|.#...##.|.....#o#|...##oo#|..#ooo#.|.#ooo#..|.#oo#...|..##....',
+    'bolt': '....ooo.|...ow#..|..ow#...|.owwwo..|..#ow#..|...ow#..|..oo....|.oo.....'}
+
+
+def looks():
+    """Mote.look: eight by eight, three flat shades, tinted in code."""
+    for n, d in LOOKS.items():
+        Image.fromarray(np.array([[(0, 0, 0, 0) if c == '.' else (*[{'#': 118, 'o': 196, 'w': 255}[c]] * 3, 255) for c in r] for r in d.split('|')], np.uint8)).save(f'{A}/particle/{n}.png')
 
 
 def dizzy(kind='chubby'):

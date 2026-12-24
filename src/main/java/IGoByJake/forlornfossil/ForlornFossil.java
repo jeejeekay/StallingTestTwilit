@@ -129,7 +129,7 @@ public final class ForlornFossil {
     public static final RegistryObject<EntityType<Radamander>> RADAMANDER = boss("radamander", Radamander::new, 2.2F, 1.4F);
     /** The same thing, half the size, loose in the caves of Venus. */
     public static final RegistryObject<EntityType<Radamander>> YOUNG_RADAMANDER = ENTITIES.register("young_radamander", () -> EntityType.Builder.<Radamander>of(Radamander::new, MobCategory.MONSTER).sized(1.6F, 1.0F).clientTrackingRange(8).updateInterval(1).fireImmune().build("young_radamander"));
-    public static final RegistryObject<EntityType<Ram>> FERROX_AZUR = boss("ferrox_azur", Ram::new, 1.3F, 1.8F);
+    public static final RegistryObject<EntityType<Ram>> FERROX_AZUR = boss("ferrox_azur", Ram::new, 1.0F, 1.4F);
     public static final RegistryObject<EntityType<Moonshear>> MOONSHEAR = boss("moonshear", Moonshear::new, 1.8F, 2.0F);
     public static final RegistryObject<EntityType<CrescentRay>> CRESCENT_RAY = boss("crescent_ray", CrescentRay::new, 2.4F, 1.6F);
     public static final RegistryObject<EntityType<Driftback>> DRIFTBACK = boss("driftback", Driftback::new, 1.0F, 1.0F);

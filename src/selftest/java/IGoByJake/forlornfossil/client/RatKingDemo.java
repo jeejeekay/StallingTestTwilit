@@ -38,8 +38,8 @@ final class RatKingDemo {
         s.act("19_lash", 0, "lash", none, s.d(2, 0, -4), s.d(-5, 6, -8), s.d(0, 1, -1), 8, 5, 4);
         s.act("20_crosscut", 2, "crosscut", wears(0b100001000001), s.d(0, 0, 7), high, s.d(0, 0.5, 3), 14, 7, 5);
         s.act("21_cuff", 1, "cuff", wears(0b001010110110), s.d(0, 0, 3), quarter, mid, 4, 3, 3);
-        s.act("21_hurl", 1, "hurl", all, s.d(0, 0, 10), s.d(-9, 5, 8), s.d(0, 1, 4), 22, 9, 3);
-        s.act("21_pulse", 1, "pulse", all, s.d(0, 0, 8), s.d(-8, 4, 12), s.d(0, 1, 5), 32, 10, 3);
+        s.act("21_charge", 1, "charge", all, s.d(0, 0, 9), s.d(-11, 6, 12), s.d(0, 1, 4), 20, 5, 14);
+        s.act("21_cuff", 1, "cuff", all, s.d(0, 0, -4), s.d(-7, 4, -7), s.d(0, 1, 0), 2, 3, 6);
         s.act("21_bloom", 1, "bloom", all, s.d(0, 0, 9), high, s.d(0, 0.5, 2), 18, 12, 4);
         s.then("22_cheese_0", 30, p -> {
             BlockPos at = s.centre.offset(3, 0, 5);

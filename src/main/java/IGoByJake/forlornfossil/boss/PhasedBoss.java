@@ -184,6 +184,7 @@ public abstract class PhasedBoss extends Monster {
 
     public final void startMove(BossMove<?> next) {
         if (move != null) move.stop();
+        reckons();
         move = next;
         lastMove = next.id;
         recent.remove(next.id);
@@ -200,10 +201,46 @@ public abstract class PhasedBoss extends Monster {
 
     private final List<String> recent = new ArrayList<>();
 
-    /** How much it feels like doing this again: 1 = has not done it for a long time, next to nothing for the last one. */
+    /** How often in a row each of its moves has met nobody; and for how many moves nothing at all has. */
+    private final java.util.Map<String, Double> whiffs = new java.util.HashMap<>();
+    private final java.util.Map<String, List<String>> leads = new java.util.HashMap<>();
+    private int dry;
+    private boolean met;
+
+    /**
+     * How much it feels like doing this again: 1 = has not done it for a long time, next to nothing for the last one. What has met
+     * nobody lately it does less and less of, and when nothing does it turns to what it has not tried for longest. What follows
+     * well on the move before ({@link #leads}) comes far sooner.
+     */
     public final double fresh(String id) {
         int i = recent.lastIndexOf(id);
-        return i < 0 ? 1.6 : new double[]{0.15, 0.4, 0.65, 0.9, 1, 1.2}[Math.min(5, recent.size() - 1 - i)];
+        double much = i < 0 ? 1.6 + 0.6 * Math.min(4, dry) : new double[]{0.1, 0.3, 0.6, 0.9, 1, 1.2}[Math.min(5, recent.size() - 1 - i)];
+        much *= Math.pow(0.55, Math.min(4, whiffs.getOrDefault(id, 0.0)));
+        if (leads.getOrDefault(lastMove, List.of()).contains(id)) much *= 4;
+        return much;
+    }
+
+    /** Whatever of these there is a use for comes next after this one, more often than not. */
+    protected final void leads(String from, String... to) {
+        leads.put(from, List.of(to));
+    }
+
+    /** A blow of its own, or of something it has thrown, has met somebody. */
+    private void meets() {
+        met = true;
+        dry = 0;
+        whiffs.remove(lastMove);
+    }
+
+    private void reckons() {
+        if (!lastMove.isEmpty()) {
+            whiffs.replaceAll((k, v) -> v * 0.8);                  // it forgives them in time
+            if (!met) {
+                whiffs.merge(lastMove, 1.0, Double::sum);
+                dry++;
+            }
+        }
+        met = false;
     }
 
     /** The move under way, or the one before if there is none. */
@@ -306,7 +343,7 @@ public abstract class PhasedBoss extends Monster {
 
     /** Has someone been standing at it and swinging, or running round it close by where it cannot get at them? */
     public final boolean pressed() {
-        return crowded >= 2.4F && tickCount > madeRoom + 70;
+        return crowded >= 3 && tickCount > madeRoom + 110;
     }
 
     private int madeRoom = -99;
@@ -328,25 +365,29 @@ public abstract class PhasedBoss extends Monster {
     }
 
     protected double likes() {
-        return 11;
+        return Mth.clamp(roomSize() * 0.85, 12, 17);
     }
 
     /**
      * Where it would have this one land: a good way off in front of it, on open floor, not against a wall and with nothing in
      * the way. As straight ahead as there is room for.
      */
-    public final Vec3 landing(LivingEntity e) {
+    public Vec3 landing(LivingEntity e) {
         Vec3 mid = roomMiddle(), best = null;
         double most = -1.0E9;
         for (int k = 0; k < 3; k++) for (int i = 0; i <= 14; i++) {
             double turn = Math.toRadians((i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * 14), far = likes() * (1 - 0.2 * k);
             Vec3 p = position().add(forward().yRot((float) turn).scale(far)), off = p.subtract(mid).multiply(1, 0, 1);
-            double edge = roomSize() - off.length(), score = -Math.abs(turn) * 2 - k * 1.2 + Math.min(0, edge - 5) * 3;
-            if (score <= most || !clear(e.position().add(0, 1.1, 0), new Vec3(p.x, e.getY() + 1.1, p.z))) continue;
+            double edge = roomSize() - off.length(), score = -Math.abs(turn) * 2 - k * 1.2 + Math.min(0, edge - 3) * 3;
+            if (score <= most || !clear(e.position().add(0, 2.1, 0), new Vec3(p.x, e.getY() + 2.1, p.z))) continue;
             most = score;
             best = p;
         }
-        return best == null ? mid.lerp(position(), 0.35) : best;
+        if (best != null) return best;
+        Vec3 out = e.position().subtract(position()).multiply(1, 0, 1), over = mid.subtract(position()).multiply(1, 0, 1);      // walls on all sides: across the room, or the way they stand
+        Vec3 way = over.length() > 4 ? over : out.lengthSqr() < 0.1 ? forward() : out;
+        Vec3 far = position().add(way.normalize().scale(likes())), in = far.subtract(mid).multiply(1, 0, 1);
+        return in.length() < roomSize() - 2 ? far : mid.add(in.normalize().scale(roomSize() - 2));
     }
 
     private boolean clear(Vec3 a, Vec3 b) {
@@ -382,12 +423,18 @@ public abstract class PhasedBoss extends Monster {
     public final void shove(LivingEntity who, Vec3 push) {
         Vec3 to = landing(who);
         if (guards(who, position())) to = who.position().lerp(to, 0.7);
-        sends(who, to, Math.max(0.42, push.y));
+        sends(who, to, Math.max(0.66, push.y));
         threw = true;
         Vec3 at = who.getBoundingBox().getCenter();
-        burst(new IGoByJake.forlornfossil.entity.Mote(0xFFFFFF, 2.4F, 7), at, 7, 0.25, 0.12);
-        burst(ParticleTypes.CLOUD, at, 6, 0.3, 0.12);
-        level().playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, getSoundSource(), 2F, 0.7F);
+        burst(new IGoByJake.forlornfossil.entity.Mote(0xFFFFFF, 2.8F, 8), at, 14, 0.35, 0.2);
+        burst(ParticleTypes.CLOUD, at, 14, 0.4, 0.2);
+        burst(ParticleTypes.EXPLOSION, at, 1, 0, 0);
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, getSoundSource(), 3F, 0.55F);
+    }
+
+    /** Nothing new for so many ticks. */
+    protected final void waits(int ticks) {
+        rest = Math.max(rest, ticks);
     }
 
     // ---- what the others are doing
@@ -716,6 +763,7 @@ public abstract class PhasedBoss extends Monster {
     /** Hurts a challenger and throws them. */
     public final boolean strike(LivingEntity who, float damage, Vec3 push) {
         if (!who.hurt(damageSources().mobAttack(this), damage)) return false;
+        meets();
         who.setDeltaMovement(push);
         who.hurtMarked = true;
         return true;

@@ -17,7 +17,10 @@ public final class CrabBody {
     public static final int CRUSHER = 0, CUTTER = 1;
     public static final double REACH = 4.2;
     /** How far out the anchor swings. */
-    public static final double CHAIN = 7.2;
+    public static final double CHAIN = 7.6;
+    /** How long the anchor takes to go round; how far out the top of the lighthouse comes down, and when. */
+    public static final int SWING = 19, FELLED = 5;
+    public static final double TOPPLES = 6.8;
 
     private CrabBody() {
     }
@@ -45,7 +48,7 @@ public final class CrabBody {
         c.hand[0] = v(0.35, 0.15 + 0.06 * Math.sin(age * 0.08), 1.7);
         c.hand[1] = v(-0.9 + 0.1 * Math.sin(age * 0.11), 0.5 + 0.22 * Math.max(0, Math.sin(age * 0.19)), 1.2);
         // held level, whatever the arm behind them does; only a blow lets them follow through
-        if (!(stage == 1 && (move.equals("pinch") || move.equals("frenzy") || move.equals("boomerang") || move.equals("crush")) || move.equals("pinch") || move.equals("frenzy") || move.equals("bulwark") || move.equals("shove"))) c.point[0] = c.point[1] = v(0, asleep ? -0.35 : move.equals("wake") || move.equals("roar") || move.equals("horn") || move.equals("young") ? 0.9 : -0.1, 1);
+        if (!(stage == 1 && (move.equals("lamp") || move.equals("anchor") || move.equals("pinch") || move.equals("frenzy") || move.equals("boomerang") || move.equals("crush")) || move.equals("pinch") || move.equals("frenzy") || move.equals("bulwark") || move.equals("shove"))) c.point[0] = c.point[1] = v(0, asleep ? -0.35 : move.equals("wake") || move.equals("roar") || move.equals("horn") || move.equals("young") ? 0.9 : -0.1, 1);
         if (hull == NAKED) {
             c.height = 0.82;
             c.pitch = -5;
@@ -55,6 +58,7 @@ public final class CrabBody {
             return;
         }
         int a = side > 0 ? 0 : 1;
+        if (move.equals("lamp") && stage == 1 && t > 14) move = "pinch";                                   // it goes on with that while its light goes round
         switch (move) {
             case "wake" -> {
                 if (stage == 0) shut(c, 1);
@@ -152,12 +156,30 @@ public final class CrabBody {
                 both(c, v(1.35, -0.3, 0.9));
                 if (stage == 1 && t > 8) c.hand[a] = v(0.3 * sg(a), 0.7 + 0.4 * Math.sin(t * 0.9), 1.4 + 0.5 * Math.cos(t * 0.9));       // hand over hand
             }
-            case "anchor" -> {
-                c.hand[a] = v(1.2 * sg(a), 1.6, 0.3);
-                c.hand[1 - a] = v(1.2 * sg(1 - a), -0.2, 0.9);
-                c.twist = stage == 1 ? 0 : -sg(a) * 20 * in;
-                c.roll = stage == 1 ? 7 * Math.sin(anchor(t)) : 0;
-                c.shift = stage == 1 ? v(-0.3 * Math.cos(anchor(t)), 0, -0.3 * Math.sin(anchor(t))) : Vec3.ZERO;
+            case "anchor" -> {                                      // the big claw has the chain, and all of it goes round after that
+                double q = stage == 1 ? anchor(t) : -2.1, x = -Math.sin(q), z = Math.cos(q);
+                c.hand[0] = stage == 0 ? v(mix(0.35, 1.7, in), mix(0.15, 1.0, in), mix(1.7, -0.5, in)) : stage == 1 ? v(1.7 * x + 0.2, 0.7, Math.max(0.2, 1.3 + 1.3 * z)) : v(0.8, 0.3, 1.8);
+                c.point[0] = stage == 1 ? v(x, 0.05, Math.max(0.1, z)) : v(0.5 * in, 0.2, 1);
+                c.hand[1] = v(-1.3, 0.1, 0.6);
+                c.twist = stage == 0 ? 26 * in : stage == 1 ? mix(26, -30, Mth.clamp(t / 9, 0, 1)) : -30 * in;
+                c.roll = stage == 1 ? 9 * x : 0;
+                c.height = 1 - 0.12 * in;
+                c.handSnap = 3;
+                c.snap = 2;
+            }
+            case "tower" -> {
+                double over = topples(stage, t, n);
+                c.pitch = stage == 0 ? 16 * in : over > 60 ? -13 : 0;
+                c.height = stage == 0 ? 1 + 0.25 * in : over > 60 ? 0.7 : 1;
+                c.shift = v(0, 0, stage == 0 ? -0.5 * in : over > 60 ? 0.4 : 0);
+                both(c, stage == 0 ? v(1.5, 1.2 * in, 0.7) : v(1.7, -0.2, 0.9));
+                c.jaw = 1.1 * in;
+                c.snap = 2.2;
+            }
+            case "flares" -> {
+                c.height = 1 + 0.1 * in + 0.12 * (stage == 1 ? Math.max(0, 1 - t % 9 / 4) : 0);
+                c.pitch = 10 * in;
+                both(c, v(1.4, 0.8, 0.9));
             }
             case "lamp" -> {
                 c.height = 1 + 0.12 * in;
@@ -221,7 +243,14 @@ public final class CrabBody {
 
     /** How far round the anchor is, so many ticks into its swing. */
     public static double anchor(double t) {
-        return t * 0.12 + t * t * 0.0022;
+        return -2.1 + (Math.PI * 2 + 0.5) * Gait.ease(Mth.clamp(t / SWING, 0, 1) * 0.86 + 0.07);
+    }
+
+    /** How far the ship on its back has gone over, in degrees: a little back first, then all the way over its head. */
+    public static double topples(int stage, double t, double n) {
+        if (stage == 0) return -24 * Gait.ease(Mth.clamp((t - 6) / 14, 0, 1));
+        if (stage == 1) return t < FELLED ? mix(-24, 122, (t / FELLED) * (t / FELLED)) : 122 - 5 * Math.sin(Math.min(1, (t - FELLED) / 5) * Math.PI);
+        return t < 6 ? 122 : 122 * (1 - Gait.ease((t - 6) / Math.max(1, n - 6)));
     }
 
     private static void both(Strider.Cues c, Vec3 at) {
@@ -257,7 +286,7 @@ public final class CrabBody {
         return onHull(f, 0, 2.3, 1.7);
     }
 
-    public static void place(Strider.Frame f, double age, double glow, int hull, int lost, Pieces.Sink out) {
+    public static void place(Strider.Frame f, double age, double glow, int hull, int lost, double topples, Pieces.Sink out) {
         Vec3 w = f.way, u = f.up, l = f.left();
         double breath = 1 + 0.015 * Math.sin(age * 0.12);
         out.piece("carapace", f.body, w, u, breath, 1, glow);
@@ -299,7 +328,10 @@ public final class CrabBody {
             Vec3 side = up.cross(d).normalize().scale(i == 0 ? -1 : 1), finger = d.scale(Math.cos(open)).add(side.scale(Math.sin(open)));
             out.piece("finger" + n, f.hand[i].add(d.scale(i == 0 ? 1.2 : 1.15)).add(side.scale(i == 0 ? 0.62 : 0.3)), finger, Pieces.square(finger, up), 1, 1, glow);
         }
-        if (hull < NAKED) hull(hull, onHull(f, 0, 0, 0), w, u, out);
+        if (hull >= NAKED) return;
+        double a = Math.toRadians(topples), cos = Math.cos(a), sin = Math.sin(a);
+        Vec3 hinge = onHull(f, 0, -0.6, 1.6), w2 = w.scale(cos).subtract(u.scale(sin)), u2 = u.scale(cos).add(w.scale(sin));      // over the edge in front of it
+        hull(hull, hinge.add(u2.scale(0.6)).subtract(w2.scale(1.6)), w2, u2, out);
     }
 
     /** A claw on its own in the air, its two halves opened out flat to a right angle, spinning. */

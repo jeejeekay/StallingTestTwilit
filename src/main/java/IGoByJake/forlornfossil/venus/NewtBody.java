@@ -74,13 +74,29 @@ public final class NewtBody {
                 c.snap = 1.6;
             }
             case "skitter" -> {
-                c.head = new Vec3(0, -0.04, 0.85).scale(k);
-                c.fore = 1 - (stage == 0 ? 0.45 : 0.14) * in;       // chest down, rump up, treading: here it comes
-                c.hind = 1 + (stage == 0 ? 0.35 : -0.14) * in;
-                if (stage == 0) c.swing = 12 * Math.sin(t * 0.9) * in;
-                c.jaw = stage == 0 ? 0.6 * in : 0.3;
-                c.lash = Math.sin(age * 0.5) * 3 * in;
-                c.glance = Math.sin(age * 0.5) * 12 * in;
+                if (stage == 0 || stage == 1 && side < 0) {         // a spring: chest on the floor, tail right round, trembling
+                    double q = stage == 0 ? in : 1;
+                    c.head = new Vec3(0, -0.1, 0.75 - 0.3 * q).scale(k);
+                    c.fore = 1 - 0.5 * q;
+                    c.hind = 1 - 0.2 * q;
+                    c.swing = 34 * q + 2 * Math.sin(t * 2.3) * q;
+                    c.lash = 5 * q;
+                    c.glance = -24 * q;
+                    c.jaw = 0.5 * q;
+                    c.snap = 1.6;
+                } else if (stage == 1) {                           // straight as an arrow, legs along its sides
+                    c.air = true;
+                    c.stretch = 1.1;
+                    c.head = new Vec3(0, 0.02, 1.05).scale(k);
+                    c.nod = 0;
+                    c.jaw = 0.6;
+                    c.lash = 0;
+                    c.snap = 2.2;
+                } else {
+                    c.fore = 1 - 0.4 * in;
+                    c.hind = 1 - 0.3 * in;
+                    c.lash = Math.sin(age * 0.8) * 3 * in;
+                }
             }
             case "pulse", "meltdown", "split" -> {
                 double b = move.equals("pulse") ? Math.max(0, Math.sin(t / 18 * Math.PI * 2)) : 0.5 + 0.5 * Math.sin(age * (0.4 + 0.6 * p));
