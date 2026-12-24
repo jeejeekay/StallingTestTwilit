@@ -1,0 +1,33 @@
+107:[07:11:45] [main/ERROR] [minecraft/DedicatedServerProperties]: No key layers in MapLike[{}]
+141:[selftest] PASS recipes load
+142:[selftest] PASS advancements load
+143:[selftest] PASS Ad Astra is here
+145:[07:12:04] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:boneyard" at 600, 80, 8
+146:[selftest] PASS moon puts together a boneyard, with one boss in it  ([(600.5, 49.0, 8.5) under 107])
+149:[07:12:16] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:sculk_warren" at 900, 80, 8
+150:[selftest] PASS moon puts together a sculk_warren, with one boss in it  ([(904.5, 74.0, 8.5) under 105])
+151:[selftest] PASS smeltcoil: its shelf builds, with it asleep below  (0 ticks)
+152:[selftest] PASS smeltcoil: nothing reaches it asleep  (0 ticks)
+153:[selftest] PASS smeltcoil: stepping out over it wakes it  (1 ticks)
+154:[selftest] PASS smeltcoil: comes up through the crust  (65 ticks)
+155:[selftest] PASS smeltcoil: flies and fires  (98 ticks)
+156:[selftest] PASS smeltcoil: its body keeps together  (59 ticks)
+157:[selftest] PASS smeltcoil: comes down head first, and through  (104 ticks)
+158:[selftest] PASS smeltcoil: lava throws you out again  (1 ticks)
+161:[selftest] PASS smeltcoil: a shield held up to it on the way down, it lies there  (146 ticks)
+162:[selftest] PASS smeltcoil: thrashing hurts nobody, and any weapon hurts it  (39 ticks)
+163:[selftest] PASS smeltcoil: burrows, leaving another hole  (154 ticks)
+164:[selftest] PASS smeltcoil: stalks, then breaches  (76 ticks)
+165:[selftest] PASS smeltcoil: comes up with its mouth open, and the beam goes round low  (109 ticks)
+166:[selftest] PASS smeltcoil: an arrow into what it has in its mouth, and it goes off there; but that does not stun it  (13 ticks)
+167:[selftest] PASS smeltcoil: four fifths health, it overheats  (0 ticks)
+168:[selftest] PASS smeltcoil: stitches through the crust  (458 ticks)
+169:[selftest] PASS smeltcoil: a shield stops any of its dives  (21 ticks)
+170:[selftest] PASS smeltcoil: up again, it throws everyone off  (149 ticks)
+171:[selftest] PASS smeltcoil: last third  (4 ticks)
+172:[selftest] PASS smeltcoil: closes a ring  (615 ticks)
+173:[selftest] PASS smeltcoil: it can be killed  (4 ticks)
+174:[selftest] PASS smeltcoil: goes to pieces, drops its lens, and the crust is whole  (141 ticks)
+175:[selftest] PASS list of its moves  (sweep stitch breach death sink bomb stalk overheat constrict lash thrash burrow rise circle snap)
+176:[selftest] PASS smeltcoil: moves seen  (0 ticks)
+177:[selftest] PASS smeltcoil: left alone, it sleeps again and heals  (201 ticks)
