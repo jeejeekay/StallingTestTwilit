@@ -66,20 +66,19 @@ public class SmeltcoilRenderer extends EntityRenderer<Smeltcoil> {
         float jaw = jaw(e, partial, age);
         for (int i = 0; i < 3; i++) petals[i].xRot = petals[i].getInitialPose().xRot - jaw * 1.15F;
         for (int i = 0; i < 2; i++) fins[i].zRot = fins[i].getInitialPose().zRot + (i == 0 ? 1 : -1) * (jaw * 0.25F + Mth.sin(age * 0.2F) * 0.06F);
-        boolean crown = e.beam() == Smeltcoil.CROWN || e.beam() == Smeltcoil.CROWN_AIMS;        // straight up, and turned so that the beams come out between its jaws
-        head.getChild("head").zRot = crown ? Mth.lerp(partial, e.crownO, e.crown) + Mth.PI / 6 : drilling(e) ? age * 0.9F : 0;
+        head.getChild("head").zRot = drilling(e) ? age * 0.9F : 0;
         piece(e, head, HEAD, HEAD_GLOW, pose, buffers, centre.subtract(origin), centre,
-                crown ? 0 : Mth.rotLerp(partial, e.yRotO, e.getYRot()), crown ? -Mth.HALF_PI : Mth.lerp(partial, e.xRotO, e.getXRot()) * Mth.DEG_TO_RAD, 1.3F, overlay, 0.8F + 0.2F * Mth.sin(age * 0.5F));
+                Mth.rotLerp(partial, e.yRotO, e.getYRot()), Mth.lerp(partial, e.xRotO, e.getXRot()) * Mth.DEG_TO_RAD, 1.3F, overlay, 0.8F + 0.2F * Mth.sin(age * 0.5F));
     }
 
     /** The petals close to a point and spin when it is going through something. */
     private static boolean drilling(Smeltcoil e) {
-        return e.doing("bomb") && e.stage() == Stage.ACTIVE || (e.doing("breach") || e.doing("rise") || e.doing("launch") || e.doing("burrow") || e.doing("sink")) && e.stage() == Stage.ACTIVE || e.doing("stitch");
+        return e.doing("bomb") && e.stage() == Stage.ACTIVE || (e.doing("breach") && e.stageTicks() < 9 || e.doing("rise") || e.doing("launch") || e.doing("burrow") || e.doing("sink")) && e.stage() == Stage.ACTIVE || e.doing("stitch");
     }
 
     private static float jaw(Smeltcoil e, float partial, float age) {
         if (e.asleep() || drilling(e)) return 0;
-        if (e.beam() == Smeltcoil.CROWN || e.beam() == Smeltcoil.CROWN_AIMS) return 1.15F + Mth.sin(age * 2.6F) * 0.04F;
+        if (e.doing("sweep") || e.doing("breach") && e.stage() != Stage.WINDUP) return 1.15F + Mth.sin(age * 2.6F) * 0.04F;
         if (e.beam() != Smeltcoil.NO_BEAM) return e.beam() == Smeltcoil.AIMING ? 0.45F : 0.8F + Mth.sin(age * 3) * 0.05F;
         float p = e.stageProgress(partial);
         if (e.doing("rise") && e.stage() == Stage.RECOVER) return p > 0.2F && p < 0.75F ? 1 + Mth.sin(age * 2.2F) * 0.08F : 0.2F;

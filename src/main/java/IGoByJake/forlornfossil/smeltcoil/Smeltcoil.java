@@ -47,7 +47,7 @@ import java.util.Map;
 public class Smeltcoil extends PhasedBoss {
     /** What it spits over its old holes: hard enough to stop its own drill. */
     public static final net.minecraft.world.level.block.Block SLAG = Blocks.POLISHED_BLACKSTONE;
-    public static final int NO_BEAM = 0, AIMING = 1, FIRING = 2, CROWN_AIMS = 3, CROWN = 4;
+    public static final int NO_BEAM = 0, AIMING = 1, FIRING = 2;
     private static final EntityDataAccessor<Integer> BEAM = SynchedEntityData.defineId(Smeltcoil.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3f> BEAM_AT = SynchedEntityData.defineId(Smeltcoil.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Boolean> ASLEEP = SynchedEntityData.defineId(Smeltcoil.class, EntityDataSerializers.BOOLEAN);
@@ -72,8 +72,6 @@ public class Smeltcoil extends PhasedBoss {
     private int alone, sinceHole;
     /** Dives since it last flew. */
     int dives;
-    /** Client: how far round the crown of beams is. */
-    public float crown, crownO;
     SmeltMoves moves;
 
     public Smeltcoil(EntityType<? extends Smeltcoil> type, Level level) {
@@ -215,10 +213,7 @@ public class Smeltcoil extends PhasedBoss {
         super.tick();
         Vec3 c = centre();
         if (level().isClientSide && beam() != NO_BEAM) {
-            crownO = crown;
-            crown = entityData.get(BEAM_AT).x;
-            if (stageTicks() < 2 && !firesNow()) crownO = crown;
-            for (int i = 0; i < beams(); i++) sparks(beamStart(i), beamEnd(i), !firesNow());
+            sparks(beamStart(), beamEnd(), !firesNow());
         }
         if (doing("thrash") && stage() != BossMove.Stage.RECOVER) body.coil(c, c, floorHere(), tickCount, stage() == BossMove.Stage.ACTIVE ? 1 : 0.4);
         else body.follow(c);
@@ -393,28 +388,16 @@ public class Smeltcoil extends PhasedBoss {
     }
 
     private boolean firesNow() {
-        return beam() == FIRING || beam() == CROWN;
+        return beam() == FIRING;
     }
 
-    /** One from the open mouth, or one out of each of the three gaps between its jaws. */
-    private int beams() {
-        return beam() == CROWN || beam() == CROWN_AIMS ? 3 : 1;
+    private Vec3 beamStart() {
+        return centre().add(getLookAngle().scale(1.5));
     }
 
-    private Vec3 beamStart(int i) {
-        if (beams() == 1) return centre().add(getLookAngle().scale(1.5));
-        double a = entityData.get(BEAM_AT).x + i * Math.PI * 2 / 3;
-        return centre().add(Math.cos(a) * 0.7, 1.3, Math.sin(a) * 0.7);
-    }
-
-    /** Where the beam ends: the first thing in its way. For the crown, its place holds how far round it is and how far out it reaches the ground. */
-    public Vec3 beamEnd(int i) {
-        Vec3 from = beamStart(i), to = new Vec3(entityData.get(BEAM_AT));
-        if (beams() == 3) {
-            double a = to.x + i * Math.PI * 2 / 3;
-            to = new Vec3(getX() + Math.cos(a) * to.y, floor() + 0.1, getZ() + Math.sin(a) * to.y);
-        }
-        Vec3 way = to.subtract(from);
+    /** Where the beam ends: the first thing in its way. */
+    public Vec3 beamEnd() {
+        Vec3 from = beamStart(), to = new Vec3(entityData.get(BEAM_AT)), way = to.subtract(from);
         if (way.lengthSqr() < 1.0E-4) return to;
         return level().clip(new ClipContext(from, to.add(way.normalize().scale(2)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this)).getLocation();
     }
@@ -432,14 +415,29 @@ public class Smeltcoil extends PhasedBoss {
 
     /** Hurts whoever is in the beam. */
     void scorch(float damage) {
-        for (int i = 0; i < beams(); i++) {
-            Vec3 from = beamStart(i), end = beamEnd(i);
-            for (LivingEntity e : challengers()) {
-                if (e.getBoundingBox().inflate(0.25).clip(from, end).isPresent() && e.hurt(damageSources().mobAttack(this), damage)) e.setSecondsOnFire(2);
-            }
-            burst(ForlornFossil.STREAK.get(), end, 3, 0.1, 0.35);
-            burst(ParticleTypes.LAVA, end, 1, 0.1, 0);
-        }
+        Vec3 from = beamStart(), end = beamEnd();
+        for (LivingEntity e : challengers()) if (e.getBoundingBox().inflate(0.25).clip(from, end).isPresent() && e.hurt(damageSources().mobAttack(this), damage)) e.setSecondsOnFire(2);
+        burst(ForlornFossil.STREAK.get(), end, 3, 0.1, 0.35);
+        burst(ParticleTypes.LAVA, end, 1, 0.1, 0);
+    }
+
+    /** What is gathering in its mouth while it takes aim. */
+    Vec3 orb() {
+        return centre().add(getLookAngle().scale(1.7));
+    }
+
+    /** It goes off where it is, in its own mouth. */
+    private void chokes() {
+        Vec3 at = orb();
+        say(SoundEvents.GENERIC_EXPLODE, 4F, 1.1F);
+        say(SoundEvents.IRON_GOLEM_HURT, 3F, 0.6F);
+        shake(true);
+        burst(ParticleTypes.EXPLOSION, at, 4, 0.6, 0);
+        burst(new Mote(0xFF6A20, 4F, 16), at, 60, 0.4, 0.5);
+        streaks(at, 34, 1.1, 0.6);
+        for (LivingEntity e : challengers()) if (e.position().distanceTo(at) < 3.4) strike(e, 6, outward(e.position().subtract(at)).scale(0.9).add(0, 0.4, 0));
+        startMove(moves.sink);
+        super.hurt(damageSources().generic(), getMaxHealth() * 0.05F);
     }
 
     static ParticleOptions stone() {
@@ -526,7 +524,13 @@ public class Smeltcoil extends PhasedBoss {
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
-        return super.hurt(source, doing("thrash") ? amount * 1.4F : amount);
+        boolean shot = !level().isClientSide && doing("sweep") && stage() == BossMove.Stage.WINDUP && stageTicks() > 4 && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile p && p.getBoundingBox().getCenter().distanceTo(orb()) < 3;
+        boolean hit = super.hurt(source, doing("thrash") ? amount * 1.4F : amount);
+        if (shot && !dying() && !isRemoved() && doing("sweep")) {
+            invulnerableTime = 0;
+            chokes();
+        }
+        return hit;
     }
 
     @Override

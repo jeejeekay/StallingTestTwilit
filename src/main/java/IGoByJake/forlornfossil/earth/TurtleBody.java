@@ -37,7 +37,7 @@ public final class TurtleBody {
     }
 
     public static final class Frame {
-        public final Vec3[] neck = new Vec3[NECK + 1], tail = new Vec3[TAIL + 1], tip = new Vec3[4], elbow = new Vec3[4];
+        public final Vec3[] neck = new Vec3[NECK + 1], tail = new Vec3[TAIL + 1], tip = new Vec3[4], elbow = new Vec3[4], hinge = new Vec3[4];
         public Vec3 headWay = new Vec3(0, 0, 1), headUp = new Vec3(0, 1, 0);
         public double jaw, shown;
 
@@ -46,7 +46,7 @@ public final class TurtleBody {
         }
 
         public void between(Frame a, Frame b, double t) {
-            Vec3[][] x = {neck, tail, tip, elbow}, p = {a.neck, a.tail, a.tip, a.elbow}, q = {b.neck, b.tail, b.tip, b.elbow};
+            Vec3[][] x = {neck, tail, tip, elbow, hinge}, p = {a.neck, a.tail, a.tip, a.elbow, a.hinge}, q = {b.neck, b.tail, b.tip, b.elbow, b.hinge};
             for (int i = 0; i < x.length; i++) for (int j = 0; j < x[i].length; j++) x[i][j] = p[i][j].lerp(q[i][j], t);
             headWay = a.headWay.lerp(b.headWay, t).normalize();
             headUp = a.headUp.lerp(b.headUp, t).normalize();
@@ -98,7 +98,7 @@ public final class TurtleBody {
     }
 
     private static Vec3 down(int i) {
-        return SHOULDER[i].multiply(1, 0, 1).normalize().scale(1.6).add(0, 0.45, 0);
+        return SHOULDER[i].multiply(1, 0, 1).normalize().scale(0.8).add(0, 0.5, 0);
     }
 
     /** The middle of it, when it lies there. */
@@ -376,11 +376,13 @@ public final class TurtleBody {
             Vec3 at = fresh ? tips[i] : now.tip[i].subtract(c).scale(1 / SIZE);
             tipV[i] = fresh ? Vec3.ZERO : tipV[i].scale(Mth.clamp(0.78 - 0.1 * haste[i], 0.35, 0.8)).add(tips[i].subtract(at).scale(0.09 * haste[i]));
             at = at.add(tipV[i]);
-            Vec3 d = at.subtract(SHOULDER[i]);
-            if (d.length() > (UPPER + PADDLE) * 0.97) at = SHOULDER[i].add(d.normalize().scale((UPPER + PADDLE) * 0.97));
-            else if (d.length() < PADDLE - UPPER + 0.6) at = SHOULDER[i].add(d.normalize().scale(PADDLE - UPPER + 0.6));
+            double over = Gait.ease(Mth.clamp((RIM + 1 - at.horizontalDistance()) / 7, 0, 1));
+            Vec3 s = SHOULDER[i].add(0, 4.1 * over, 0), d = at.subtract(s);      // over the rim, not through it
+            if (d.length() > (UPPER + PADDLE) * 0.97) at = s.add(d.normalize().scale((UPPER + PADDLE) * 0.97));
+            else if (d.length() < PADDLE - UPPER + 0.6) at = s.add(d.normalize().scale(PADDLE - UPPER + 0.6));
+            now.hinge[i] = c.add(s.scale(SIZE));
             now.tip[i] = c.add(at.scale(SIZE));
-            now.elbow[i] = c.add(bend(i, SHOULDER[i], at).scale(SIZE));
+            now.elbow[i] = c.add(bend(i, s, at, over).scale(SIZE));
         }
         tailV = tailV * 0.72 + Mth.wrapDegrees(sweep - tailTurn) * 0.055 * tailSnap;
         tailTurn = fresh ? sweep : tailTurn + tailV;
@@ -398,12 +400,13 @@ public final class TurtleBody {
         return n.lengthSqr() < 1.0E-3 ? v(0, 1, 0) : n.normalize();
     }
 
-    private static Vec3 bend(int i, Vec3 a, Vec3 b) {
+    private static Vec3 bend(int i, Vec3 a, Vec3 b, double over) {
         Vec3 d = b.subtract(a);
         double l = Math.max(0.1, d.length());
         d = d.scale(1 / l);
         double along = Mth.clamp((UPPER * UPPER - PADDLE * PADDLE + l * l) / (2 * l), -UPPER, UPPER), off = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
-        return a.add(d.scale(along)).add(back(i, d).scale(off));
+        Vec3 n = back(i, d).scale(1 - over).add(Pieces.square(d, v(0, 1, 0)).scale(over)).add(SHOULDER[i].multiply(1, 0, 1).normalize().scale(0.05));      // across the deck its elbow is up, not in the shell
+        return a.add(d.scale(along)).add(Pieces.square(d, n).scale(off));
     }
 
     /** How big its pieces are drawn, against how they were made. */
@@ -426,7 +429,7 @@ public final class TurtleBody {
         Vec3 hinge = h.add(u.scale(-0.62 * SIZE)).add(w.scale(-0.7 * SIZE));
         out.piece("jaw", hinge, jw, ju, K, K, glow);
         for (int i = 0; i < 4; i++) {
-            Vec3 s = c.add(SHOULDER[i].scale(SIZE)), way = f.tip[i].subtract(f.elbow[i]).normalize(), arm = f.elbow[i].subtract(s).normalize();
+            Vec3 s = f.hinge[i], way = f.tip[i].subtract(f.elbow[i]).normalize(), arm = f.elbow[i].subtract(s).normalize();
             Pieces.bone("flipper_arm", s, f.elbow[i], back(i, arm), UPPER / BIG, K * FIN, glow, out);
             out.piece(i % 2 == 0 ? "flipper_l" : "flipper_r", f.elbow[i], way, Pieces.square(way, back(i, way)), K * FIN, K * FIN, glow);
         }

@@ -466,7 +466,10 @@ public class Driftback extends Quarry {
     @Override
     @Nullable
     protected BossMove<?> makesRoom() {
-        return flip;
+        if (!body.ready()) return null;                              // at its chin, that is; what it leaves lying on the deck it leaves lying there
+        Vec3 chin = body.now.head();
+        for (LivingEntity e : challengers()) if (e.position().subtract(chin).horizontalDistance() < 4.5) return flip;
+        return null;
     }
 
     public boolean open() {

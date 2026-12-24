@@ -295,7 +295,29 @@ public final class SelfTest {
             return coil.under() && holes() > worst;
         });
         step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
-        step("smeltcoil: sweeps the beam round it", 200, () -> { }, () -> sees("sweep") && coil.beam() == Smeltcoil.CROWN);
+        step("smeltcoil: comes up with its mouth open, and the beam goes round low", 200, () -> { }, () -> {
+            stand(shelf(6, 0, 3));
+            rider.invulnerableTime = 0;
+            if (!coil.doing("sweep") || coil.stage().ordinal() != 1) {
+                rider.setHealth(rider.getMaxHealth());
+                return false;
+            }
+            return coil.beam() == Smeltcoil.FIRING && rider.getHealth() < rider.getMaxHealth();
+        });
+        step("smeltcoil: an arrow into what it has in its mouth, and it goes off there; but that does not stun it", 60, () -> {
+            coil.endMove();
+            SelfTest.move(coil, "sweep");
+            worst = coil.getHealth();
+        }, () -> {
+            stand(shelf(-9, 0, -9));
+            if (coil.doing("sweep") && coil.stage().ordinal() == 0 && coil.stageTicks() == 12) {
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(level, coil.getX(), coil.getY(), coil.getZ());
+                arrow.setOwner(rider);
+                coil.invulnerableTime = 0;
+                coil.hurt(level.damageSources().arrow(arrow, rider), 6);
+            }
+            return coil.doing("sink") && coil.getHealth() < worst - 20;
+        });
         step("smeltcoil: four fifths health, it overheats", 1200, () -> { }, () -> {
             stand(shelf(6, 0, 3));
             if (coil.phaseIndex() == 0 && !coil.under()) strikeCoil(30);

@@ -123,12 +123,13 @@ public final class Warning {
         org.joml.Vector3f s = e.shape();
         double r = e.reach(), t = e.done(partial), seen = Math.min(1, (e.tickCount + partial) / 3), way = s.x, half = s.y;
         Floor floor = new Floor(e.level(), e.getPosition(partial), pose, buffers);
-        int cuts = Math.max(4, (int) Math.ceil(half * 2 * r / 0.9));
+        int cuts = Math.max(4, Math.min(56, (int) Math.ceil(half * 2 * r / 0.9)));
         boolean round = half > Math.PI * 0.98;
+        double step = Math.max(0.8, r / 14);
         for (int i = 0; i < cuts; i++) {
             double a = way - half + 2 * half * i / cuts, b = way - half + 2 * half * (i + 1) / cuts;
-            for (double q = 0; q < r - 0.01; q += 0.8) {
-                double z = Math.min(r, q + 0.8);
+            for (double q = 0; q < r - 0.01; q += step) {
+                double z = Math.min(r, q + step);
                 floor.quad(polar(a, b, q, z), RED, (z <= r * t + 0.4 ? 0.36 : 0.12) * seen, 0);
             }
             floor.quad(polar(a, b, r - 0.24, r + 0.09), RIM, 0.75 * seen, 1);
