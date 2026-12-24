@@ -69,10 +69,10 @@ final class Beams {
     /** A ball of the same stuff: squares tumbling through each other round something white. */
     static void orb(PoseStack pose, MultiBufferSource buffers, Vec3 at, double r, int one, int two, float age) {
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
-        for (int k = 0; k < 4; k++) {
+        for (int k = 0; k < 7; k++) {
             Quaternionf q = new Quaternionf().rotateXYZ(age * (0.11F + 0.05F * k) + k * 1.3F, age * (0.16F - 0.07F * k) + k * 2.1F, k * 0.8F);
-            double h = r * (k == 0 ? 0.74 : 0.62);
-            box(out, pose, at, turned(q, 0, 0, 1), turned(q, 1, 0, 0), turned(q, 0, 1, 0), h, h, h, k == 0 ? 0xFFFFFF : k == 2 ? two : one);
+            double h = r * (k < 2 ? 0.63 : 0.65);
+            box(out, pose, at, turned(q, 0, 0, 1), turned(q, 1, 0, 0), turned(q, 0, 1, 0), h, h, h, k < 2 ? 0xFFFFFF : k % 2 == 0 ? two : one);
         }
         for (int k = 0; k < 7; k++) {                               // bits of it going round
             double a = age * (0.2 + 0.03 * k) + k * 0.9, b = k * 2.4 + age * 0.05, far = r * (1.25 + 0.2 * Math.sin(age * 0.3 + k));

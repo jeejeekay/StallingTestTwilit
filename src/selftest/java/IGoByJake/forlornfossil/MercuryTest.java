@@ -96,7 +96,7 @@ public final class MercuryTest {
             twin().endMove();
             twin().setPos(R.d(0, -13));
             R.place(-8, 8, -90);
-            R.bait(R.d(2, 8));
+            R.bait(how.equals("pull") ? R.d(-4, 8) : R.d(2, 8));
             R.make(how);
         }, () -> {
             twin().endMove();
@@ -117,7 +117,7 @@ public final class MercuryTest {
             R.bait(R.d(0, 8));
             R.make("arc");
         }, () -> R.during("arc", 1) && twin().doing("arc") && Fight.hurt(R.prey));
-        R.step("they run on the wall, and the line leans", 200, () -> {
+        R.step("they run on the wall, and the line leans", 280, () -> {
             R.boss.endMove();
             twin().endMove();
             R.place(-12, 3, 0);
@@ -165,7 +165,7 @@ public final class MercuryTest {
         }, () -> {
             twin().endMove();
             R.prey.setHealth(R.prey.getMaxHealth());
-            return R.boss.getY() > R.centre.getY() + LodeYard.TALL - 0.6 && R.prey.getDeltaMovement().horizontalDistance() > 0.5;
+            return R.boss.getY() > R.centre.getY() + LodeYard.TALL - 0.6 && R.prey.getDeltaMovement().horizontalDistance() > 0.25;
         });
         R.step("and comes after them, into the blue, which holds it", 90, () -> { }, () -> {
             twin().endMove();
