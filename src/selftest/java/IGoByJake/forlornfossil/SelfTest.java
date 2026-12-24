@@ -300,15 +300,13 @@ public final class SelfTest {
                 coil.endMove();
                 SelfTest.move(coil, "sweep");
             }
-            Vec3 off = coil.position().subtract(coil.middle()).multiply(1, 0, 1);
-            if (coil.doing("sweep")) stand(new Vec3(coil.spot.x, SHELF.getY(), coil.spot.z).add((off.length() < 1 ? new Vec3(1, 0, 0) : off.normalize()).scale(-8)));
+            boolean cuts = coil.doing("sweep") && coil.stage().ordinal() == 1;
+            if (cuts && coil.beam() == Smeltcoil.FIRING && rider.getHealth() < rider.getMaxHealth()) return true;          // before it is healed again
+            Vec3 off = coil.middle().subtract(coil.spot).multiply(1, 0, 1);
+            if (coil.doing("sweep")) stand(new Vec3(coil.spot.x, SHELF.getY(), coil.spot.z).add((off.length() < 1 ? new Vec3(1, 0, 0) : off.normalize()).scale(8)));
             else stand(shelf(6, 0, 3).add(coil.doing("breach") ? 6 : 0, 0, 0));
             rider.invulnerableTime = 0;
-            if (!coil.doing("sweep") || coil.stage().ordinal() != 1) {
-                rider.setHealth(rider.getMaxHealth());
-                return false;
-            }
-            return coil.beam() == Smeltcoil.FIRING && rider.getHealth() < rider.getMaxHealth();
+            return false;
         });
         step("smeltcoil: an arrow into what it has in its mouth, and it goes off there; but that does not stun it", 60, () -> {
             coil.endMove();
