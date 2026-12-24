@@ -3,6 +3,7 @@ package IGoByJake.forlornfossil.moon;
 import IGoByJake.forlornfossil.ForlornFossil;
 import IGoByJake.forlornfossil.block.MothLampBlock;
 import IGoByJake.forlornfossil.body.Pieces;
+import IGoByJake.forlornfossil.body.Ribbon;
 import IGoByJake.forlornfossil.body.Wings;
 import IGoByJake.forlornfossil.boss.Act;
 import IGoByJake.forlornfossil.boss.BossMove;
@@ -44,7 +45,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Selenmoth: pale, soft, as big as a house, and helpless before a light.
+ * The Selenmoth: the night with the moon in it, as big as a house, and helpless before a light. There is a moon on each of her
+ * four wings and one over her brow, and every one of them can be let out in a straight line. White threads show where first;
+ * half of them are for where you stand and half for where you are going.
  * <p>
  * There is one lamp in her garden, at the top of a crag with a ledge winding up it. Climb it (she makes that hard), light the
  * lamp, and she comes: round and round it first, closer each time, sweeping the gallery with her wings; then she settles on
@@ -64,6 +67,8 @@ public class Selenmoth extends Quarry {
 
     public final Wings body = new Wings(Wings.Build.MOTH);
     private final Wings.Frame frame = new Wings.Frame(Wings.Build.MOTH);
+    private final Ribbon[] ribbons = {new Ribbon(4, 0.8), new Ribbon(4, 0.8), new Ribbon(3, 0.8), new Ribbon(3, 0.8)};
+    private double full, fullO;
     private final Map<BlockPos, Integer> gaps = new HashMap<>();
     private int drunk, coldUntil, longing;
     /** She gets one blow in on the way to a light, and then it has her. */
@@ -98,14 +103,18 @@ public class Selenmoth extends Quarry {
         parts[0].middle(body.now.head);
         parts[1].middle(body.now.chest);
         parts[2].middle(body.now.hips.subtract(body.now.hindWay.scale(0.6)));
-        for (int s = 0; s < 2; s++) parts[3 + s].middle(MothBody.spot(body.now, s));
+        for (int s = 0; s < 2; s++) parts[3 + s].middle(MothBody.moon(body.now, s));
     }
 
     @Override
     protected void live(String move, int stage, double t, double n) {
         MothBody.pose(body, move, stage, t, n, asleep(), entityData.get(DRINKS), side(), tickCount);
         body.tick(position(), getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), this::ground);
-        if (!level().isClientSide || asleep() || random.nextInt(4) != 0) return;
+        if (!level().isClientSide) return;
+        fullO = full;                                              // the moon on her brow is full when she is about to let it go
+        full = Mth.clamp(full + (move.equals("eclipse") ? stage == 0 ? 0.025 : stage == 1 ? 0.05 : -0.08 : -0.05), 0.12, 1);
+        MothBody.trails(body.now, ribbons, tickCount, asleep() || onGround() ? getY() + 0.06 : -999);
+        if (asleep() || random.nextInt(4) != 0) return;
         Vec3 at = body.now.hips.add((random.nextDouble() - 0.5) * 3, 0, (random.nextDouble() - 0.5) * 3);
         level().addParticle(ParticleTypes.END_ROD, at.x, at.y, at.z, 0, -0.04, 0);
     }
@@ -114,7 +123,7 @@ public class Selenmoth extends Quarry {
     public void draw(float partial, float age, Pieces.Sink out) {
         if (!body.ready()) return;
         frame.between(body.before, body.now, partial);
-        MothBody.place(frame, age, asleep() ? 0.05 : doing("motes") || doing("burst") ? 1 : 0.75, out);
+        MothBody.place(frame, ribbons, partial, age, asleep() ? 0.05 : doing("motes") || doing("burst") || doing("beams") || doing("moons") ? 1 : 0.75, Mth.lerp(partial, fullO, full), out);
     }
 
     @Override
@@ -323,16 +332,29 @@ public class Selenmoth extends Quarry {
         if (drinks() || light && drawn) return null;               // busy
         drawn = light;
         may(lay, props(Prop.Kind.EGG).size() + critters(Critter.Kind.MOTHLING).size() < 4 + act * 2 ? 4 : 0);
-        may(motes, 5);
+        may(motes, 3);
+        may(beams, 8);
+        may(eclipse, 6);
+        may(moons, 4 + act);
         if (on >= 0) {
             may(rake, 6);
             may(gust, on > 2 ? 4 : 1);
             may(clap, on > 3 ? 5 : 2);
             may(gnaw, on < LampGarden.FLIGHT - 4 && gaps.isEmpty() ? 5 : 0);
             may(spiral, on < LampGarden.FLIGHT ? act > 1 ? 6 : act > 0 ? 3 : 0 : 0);
-        } else may(swoop, 7);
+        } else {
+            may(swoop, 6);
+            may(strafe, 7);
+            may(lattice, act > 0 ? 7 : 3);
+        }
         may(moonfall, act > 0 ? 4 : 1);
         return pick();
+    }
+
+    @Override
+    @Nullable
+    protected BossMove<?> makesRoom() {
+        return drinks() ? null : flick;
     }
 
     public boolean open() {
@@ -385,13 +407,262 @@ public class Selenmoth extends Quarry {
         }
     };
 
+    // ------------------------------------------------------------------ light
+
+    /** One of the moons on her wings, or (4) the one on her brow. */
+    private Vec3 moon(int i) {
+        return i > 3 ? MothBody.brow(body.now) : MothBody.moon(body.now, i);
+    }
+
+    /** On from there through this, as far as it goes: a line does not end where somebody was. */
+    private static Vec3 through(Vec3 from, Vec3 at) {
+        return from.add(at.subtract(from).normalize().scale(46));
+    }
+
+    /** A short bright line out of this moon at that place. It shows for so long, and for the last few ticks of that it does not move any more. The crag stops it. */
+    private void lets(int moon, java.util.function.Supplier<Vec3> at, int shows, int burns, float damage) {
+        Vec3[] locked = {null, null};
+        int[] n = {0};
+        String during = move() == null ? "" : move().id;
+        Ray.cast(this, () -> {
+            if (dying() || n[0] < shows && !doing(during)) return null;
+            if (n[0]++ < shows - 7) locked[1] = at.get();
+            if (n[0] <= shows) locked[0] = moon(moon);
+            return new Vec3[]{moon(moon), through(locked[0], locked[1])};
+        }, 0.55, shows, burns, glow, damage).touches(e -> Harm.shove(e, e.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.5).add(0, 0.2, 0)));
+    }
+
+    /** Spreads her wings flat, and all four moons take aim: two at you, two at where you will be. And again, the other way about; and again. */
+    private final LairMove<Selenmoth> beams = new LairMove<>(this, "beams", 18, 78, 12, 12) {
+        private static final int SHOWS = 20, EVERY = 26;
+
+        private Vec3 stand() {
+            Vec3 p = prey(), out = p.subtract(boss.middle()).multiply(1, 0, 1);
+            out = out.lengthSqr() < 1 ? boss.forward().scale(-1) : out.normalize();
+            return boss.middle().add(out.yRot(boss.climber() >= 0 ? 0.5F : 0.95F).scale(12)).add(0, p.y - boss.middle().y + 5, 0);
+        }
+
+        @Override
+        public void windup(int t) {
+            boss.skirt(stand(), 0.7, 12, prey());
+            boss.turnTo(prey(), 9);
+            if (t == 4) boss.say(SoundEvents.AMETHYST_BLOCK_CHIME, 5F, 0.6F);
+        }
+
+        @Override
+        public void active(int t) {
+            boss.hover(boss.position());
+            boss.turnTo(prey(), 5);
+            if (t % EVERY == 0 && t / EVERY < 3) {
+                int volley = t / EVERY, more = boss.phaseIndex();
+                for (int i = 0; i < 4; i++) {
+                    boolean leads = (i < 2) == (volley % 2 == 1);
+                    double wide = i % 2 == 0 ? 1 : -1;
+                    lets(i, () -> {
+                        Vec3 at = (leads ? ahead(9) : prey()).add(0, 0.9, 0), side = boss.body.now.left();
+                        return at.add(side.scale(wide * (leads ? 0.7 : 0.25 + (more > 1 ? 1.6 : 0))));
+                    }, SHOWS, 6, 7);
+                }
+                boss.say(SoundEvents.BEACON_POWER_SELECT, 4F, 1.5F + volley * 0.15F);
+            }
+            if (t % EVERY == SHOWS) boss.say(SoundEvents.GUARDIAN_ATTACK, 5F, 1.8F);
+        }
+    };
+
+    /** Folds her wings round the moon on her brow until it is full, and lets it all out in one line that comes after you. It is slower than you are: run, or have the crag between. */
+    private final LairMove<Selenmoth> eclipse = new LairMove<>(this, "eclipse", 36, 84, 18, 20) {
+        private Vec3 at = Vec3.ZERO;
+
+        @Override
+        public void windup(int t) {
+            Vec3 p = prey(), out = p.subtract(boss.middle()).multiply(1, 0, 1);
+            out = out.lengthSqr() < 1 ? boss.forward().scale(-1) : out.normalize();
+            if (t < 24) boss.skirt(boss.middle().add(out.yRot(0.9F).scale(14)).add(0, p.y - boss.middle().y + 6.5, 0), 0.7, 12, p);
+            else boss.hover(boss.position());
+            boss.turnTo(p, 8);
+            if (t % 9 == 2) boss.say(SoundEvents.RESPAWN_ANCHOR_CHARGE, 4F, 0.6F + t * 0.02F);
+            if (t < 30) boss.darts(ParticleTypes.END_ROD, moon(4), 3, -0.2, 0.05);
+            if (t != 12) return;
+            Vec3 d = p.subtract(boss.position()).multiply(1, 0, 1).normalize();
+            at = p.subtract(d.scale(6));                           // it begins short of you
+            Ray.cast(boss, () -> !boss.doing("eclipse") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{moon(4), through(moon(4), at)}, 1.5, 24, 84, glow, 6)
+                    .touches(e -> boss.knocks(e, 0, 0.6)).burns(h -> {
+                        if (boss.tickCount % 2 == 0) boss.burst(boss.soil(), h.getLocation(), 8, 0.4, 0.2);
+                        if (boss.tickCount % 9 == 0 && h.getDirection() == net.minecraft.core.Direction.UP) Field.ripple(boss, h.getLocation(), 3.2, 12, glow, 0);
+                    });
+        }
+
+        @Override
+        public void active(int t) {
+            boss.hover(boss.position());
+            Vec3 d = (t % 50 < 30 ? prey() : ahead(10)).add(0, 0.4, 0).subtract(at);
+            double most = 0.19 + 0.02 * boss.phaseIndex() + Math.min(0.08, t * 0.001);
+            at = d.length() < most ? at.add(d) : at.add(d.normalize().scale(most));
+            boss.turnTo(at, 8);
+            if (t == 0) {
+                boss.say(SoundEvents.WARDEN_SONIC_BOOM, 3F, 1.6F);
+                boss.shake(true);
+            }
+            if (t % 14 == 0) boss.say(SoundEvents.BEACON_AMBIENT, 5F, 1.7F);
+        }
+    };
+
+    /** Goes past overhead with a line of light hanging from her brow to the ground, and drags it over you. The ground jumps up behind it. */
+    private final LairMove<Selenmoth> strafe = new LairMove<>(this, "strafe", 28, 44, 12, 10) {
+        private Vec3 from = Vec3.ZERO, way = Vec3.ZERO;
+        private double far;
+
+        @Override
+        public void windup(int t) {
+            Vec3 p = prey();
+            if (t == 8) {
+                p = ahead(16);
+                way = p.subtract(boss.position()).multiply(1, 0, 1).normalize();
+                if (Quarry.off(p.subtract(way.scale(12)), p.add(way.scale(12)), new Vec3(boss.middle().x, p.y, boss.middle().z)) < 8) {
+                    Vec3 out = p.subtract(boss.middle()).multiply(1, 0, 1), across = new Vec3(-out.z, 0, out.x).normalize();
+                    way = across.dot(way) < 0 ? across.scale(-1) : across;
+                }
+                from = p.subtract(way.scale(12));
+                far = 0;
+                lane(from, p.add(way.scale(11)), 1.6, 20, 0.6);
+                boss.say(SoundEvents.PHANTOM_AMBIENT, 4F, 0.8F);
+            }
+            if (t < 8) boss.skirt(p.add(0, 7, 0), 0.5, 10, p);
+            else {
+                boss.skirt(from.subtract(way.scale(2)).add(0, 7, 0), 1.0, 18, p);
+                boss.turnTo(from.add(way.scale(20)), 14);
+            }
+        }
+
+        @Override
+        public void active(int t) {
+            far += 0.56;
+            boss.wing(from.add(way.scale(far + 3)).add(0, 7, 0), 0.62, 12, null);
+            Vec3 foot = boss.inside(from.add(way.scale(far)), 1);
+            Vec3 floor = new Vec3(foot.x, boss.ground(foot.x, foot.z, boss.middle().y + 1), foot.z);
+            if (t == 0) {
+                boss.say(SoundEvents.WARDEN_SONIC_BOOM, 2.5F, 1.8F);
+                Ray.cast(boss, () -> !boss.doing("strafe") || boss.stage() != BossMove.Stage.ACTIVE ? null : new Vec3[]{moon(4), boss.floor(from.add(way.scale(far)))}, 1.3, 2, 40, glow, 9).through().touches(e -> boss.knocks(e, 0, 0.8));
+            }
+            if (t % 5 == 4) Field.ripple(boss, floor, 4.5, 14, glow, 4);
+            boss.burst(boss.soil(), floor, 6, 0.4, 0.2);
+        }
+
+        @Override
+        public void recover(int t) {
+            boss.wing(boss.position().add(way.scale(3)).add(0, 1, 0), 0.4, 8, null);
+        }
+    };
+
+    /** High over the crag, and the light comes down in curtains: rows of them across the whole garden, one after the other. There is always a row that has not come yet, and the one that just went is safe. */
+    private final LairMove<Selenmoth> lattice = new LairMove<>(this, "lattice", 26, 96, 14, 22) {
+        private static final int ROWS = 6;
+        private Vec3 way = Vec3.ZERO;
+
+        @Override
+        public void windup(int t) {
+            boss.skirt(boss.middle().add(0, LampGarden.HIGH + 6, 0), 0.9, 14, prey());
+            if (t == 2) boss.say(SoundEvents.BEACON_ACTIVATE, 5F, 1.6F);
+        }
+
+        @Override
+        public void active(int t) {
+            boss.hover(boss.middle().add(0, LampGarden.HIGH + 6, 0));
+            if (t % 8 != 0 || t >= ROWS * 2 * 8) return;
+            int row = t / 8 % ROWS;
+            if (row == 0) {                                        // the first time from where you look, the second time across
+                Vec3 d = prey().subtract(boss.middle()).multiply(1, 0, 1);
+                way = t == 0 ? d.lengthSqr() < 1 ? boss.forward() : d.normalize() : new Vec3(-way.z, 0, way.x);
+                if (boss.random.nextBoolean()) way = way.scale(-1);
+            }
+            double off = -ARENA + 1.5 + (row + 0.5) * 2 * ARENA / ROWS, half = Math.sqrt(Math.max(0, ARENA * ARENA - off * off));
+            Vec3 mid = boss.middle().add(way.scale(off)).add(0, 0.7, 0), along = new Vec3(-way.z, 0, way.x);
+            int moon = row % 5;
+            Ray.cast(boss, () -> !boss.doing("lattice") ? null : new Vec3[]{mid.subtract(along.scale(half)), mid.add(along.scale(half))}, 1.6, 26, 9, glow, 8).through().touches(e -> Harm.shove(e, way.scale(0.7).add(0, 0.3, 0)));
+            Ray.cast(boss, () -> !boss.doing("lattice") ? null : new Vec3[]{moon(moon), mid.add(along.scale(half * (row % 2 == 0 ? 0.6 : -0.6)))}, 0.4, 26, 9, glow, 0).through();
+            boss.say(SoundEvents.AMETHYST_BLOCK_CHIME, 5F, 0.6F + row * 0.12F);
+        }
+    };
+
+    /** Lets three or more small moons go. They hang about you in the air, and each of them in its turn takes aim and burns. They can be knocked out of the sky. */
+    private final LairMove<Selenmoth> moons = new LairMove<>(this, "moons", 16, 90, 10, 24) {
+        private final java.util.List<Shot> up = new java.util.ArrayList<>();
+        private double from;
+
+        @Override
+        public void windup(int t) {
+            boss.hover(boss.position());
+            boss.turnTo(prey(), 7);
+            if (t == 6) boss.say(SoundEvents.SHULKER_AMBIENT, 3F, 1.2F);
+        }
+
+        @Override
+        public void active(int t) {
+            Vec3 p = prey();
+            boss.skirt(boss.middle().add(p.subtract(boss.middle()).multiply(1, 0, 1).normalize().yRot(1.2F).scale(13)).add(0, p.y - boss.middle().y + 6, 0), 0.4, 8, p);
+            int n = 3 + boss.phaseIndex();
+            if (t == 0) {
+                up.clear();
+                from = boss.random.nextDouble() * 6.28;
+                for (int i = 0; i < n; i++) up.add(Shot.fire(boss, Shot.Kind.MOTE, moon(i % 4), Vec3.ZERO, 4).big(1.7F).waits(400).lives(120));
+            }
+            for (int i = 0; i < up.size(); i++) {
+                Shot s = up.get(i);
+                if (s.isRemoved()) continue;
+                double a = from + i * Math.PI * 2 / n + t * 0.012;
+                Vec3 to = p.add(Math.cos(a) * 6.5, 3.4 + i % 2, Math.sin(a) * 6.5), d = to.subtract(s.position());
+                boolean aims = t >= 18 + i * 11;
+                if (!aims) s.setPos(s.getX() + d.x * 0.14, s.getY() + d.y * 0.14, s.getZ() + d.z * 0.14);
+                if (t != 18 + i * 11) continue;
+                boolean leads = i % 2 == 1;
+                Vec3[] at = {p};
+                int[] k = {0};
+                Ray.cast(boss, () -> {
+                    if (s.isRemoved() || boss.dying()) return null;
+                    if (k[0]++ < 13) at[0] = (leads ? ahead(9) : prey()).add(0, 0.8, 0);
+                    return new Vec3[]{s.position(), through(s.position(), at[0])};
+                }, 0.5, 20, 7, glow, 6);
+                boss.level().playSound(null, s.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, boss.getSoundSource(), 3F, 1.2F + i * 0.1F);
+            }
+        }
+
+        @Override
+        public void stop() {
+            up.forEach(Shot::discard);
+            up.clear();
+        }
+    };
+
+    /** Both wings forward at once. It hurts nobody, and nobody is still there afterwards. */
+    private final LairMove<Selenmoth> flick = new LairMove<>(this, "flick", 7, 6, 8, 2) {
+        @Override
+        public void windup(int t) {
+            boss.hover(boss.position());
+            boss.turnTo(prey(), 14);
+        }
+
+        @Override
+        public void active(int t) {
+            boss.hover(boss.position().add(0, 0.6, 0));
+            if (t != 1) return;
+            boss.say(SoundEvents.ENDER_DRAGON_FLAP, 5F, 0.9F);
+            boss.burst(ParticleTypes.CLOUD, boss.body.now.chest.add(boss.forward().scale(1.5)), 40, 1.4, 0.4);
+            shove(7.5, -1, 1.8, 0.4);
+        }
+
+        @Override
+        public void recover(int t) {
+            boss.wing(boss.position().subtract(boss.forward().scale(4)).add(0, 1, 0), 0.5, 4, prey());
+        }
+    };
+
     /** On the ground: draws up, a row of crosses runs across the garden, and then all her weight comes down it. Afterwards she is low and slow for a moment. */
     private final LairMove<Selenmoth> swoop = new LairMove<>(this, "swoop", 26, 28, 34, 14) {
         private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
 
         @Override
         public void windup(int t) {
-            Vec3 p = prey();
+            Vec3 p = t < 6 ? prey() : ahead(22);
             if (t == 6) {                                          // never through the spire: across it, if that is how they stand
                 Vec3 out = p.subtract(boss.middle()).multiply(1, 0, 1), way = p.subtract(boss.position()).multiply(1, 0, 1).normalize();
                 if (Quarry.off(p.subtract(way.scale(9)), p.add(way.scale(9)), new Vec3(boss.middle().x, p.y, boss.middle().z)) < 7.5) {
@@ -433,7 +704,7 @@ public class Selenmoth extends Quarry {
         public void windup(int t) {
             if (t == 4) {
                 int s = boss.climber();
-                at = prey();
+                at = s < 0 || boss.random.nextBoolean() ? prey() : ahead(12);
                 next = s < 0 || s >= LampGarden.FLIGHT - 1 ? at : boss.step(s + 1.2);
                 side = boss.random.nextBoolean() ? 1 : -1;
                 Field.warn(boss, at, 1.7, 22);
@@ -463,7 +734,7 @@ public class Selenmoth extends Quarry {
 
         @Override
         public void windup(int t) {
-            if (t < 12) at = prey();
+            if (t < 12) at = ahead(8);
             Vec3 out = at.subtract(boss.middle()).multiply(1, 0, 1);
             out = out.lengthSqr() < 1 ? boss.forward().scale(-1) : out.normalize();
             boss.skirt(boss.middle().add(out.yRot(0.9F).scale(10)).add(0, at.y - boss.middle().y + 1, 0), 0.8, 14, at);
@@ -578,7 +849,7 @@ public class Selenmoth extends Quarry {
             Vec3 way = boss.body.now.left().scale(i % 2 == 0 ? 1 : -1).add(0, 0.25 + 0.35 * (i / 2), 0).normalize();
             Shot.fire(boss, Shot.Kind.MOTE, boss.body.now.chest.add(way.scale(2.6)), way.scale(0.4), 5).big(1.5F).waits(16).homes(boss.nearest(), 4).lives(200).lands((o, on) -> {
                 if (on == null) return;
-                on.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 70, 1), boss);
+                on.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 50, 1), boss);
                 boss.burst(ParticleTypes.END_ROD, on.position().add(0, 0.6, 0), 16, 0.4, 0.08);
             });
             boss.say(SoundEvents.SHULKER_SHOOT, 2F, 0.8F + i * 0.08F);

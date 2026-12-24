@@ -57,6 +57,12 @@ final class BestiaryDemo {
         s.act("10_circles", 0, "", up, s.d(0, 0, 13), far, spire, 30, 24, 3);
         s.act("11_swoop", 0, "swoop", up, s.d(-3, 0, 14), s.d(-15, 5, 17), s.d(-4, 2, 11), 16, 7, 5);
         s.act("12_motes", 0, "motes", up, s.d(-2, 0, 15), s.d(-14, 5, 17), s.d(-7, 5, 7), 30, 14, 4);
+        s.act("12_beams", 0, "beams", up, s.d(-2, 0, 15), s.d(-15, 6, 19), s.d(-6, 5, 9), 26, 9, 5);
+        s.act("12_beams_near", 0, "beams", up, s.d(-2, 0, 15), s.d(-3, 3, 17), s.d(-8, 6, 9), 22, 16, 3);
+        s.act("12_eclipse", 0, "eclipse", up, s.d(-2, 0, 15), s.d(-16, 6, 20), s.d(-6, 5, 10), 30, 18, 5);
+        s.act("12_strafe", 0, "strafe", up, s.d(-2, 0, 15), s.d(-17, 7, 21), s.d(-2, 3, 13), 26, 10, 5);
+        s.act("12_lattice", 1, "lattice", up, s.d(-2, 0, 15), s.d(-19, 14, 22), s.d(0, 2, 6), 48, 16, 4);
+        s.act("12_moons", 1, "moons", up, s.d(-2, 0, 15), s.d(-15, 6, 20), s.d(-3, 3, 13), 30, 14, 4);
         s.act("13_rake", 0, "rake", up, stair(s, 5), stair(s, 5).add(4, 4, 7), stair(s, 5), 18, 7, 5);
         s.act("14_gust", 0, "gust", up, stair(s, 8), stair(s, 8).add(5, 4, -6), stair(s, 8), 18, 9, 4);
         s.act("15_gnaw", 1, "gnaw", up, stair(s, 3), stair(s, 5).add(6, 4, 4), stair(s, 5), 22, 10, 4);

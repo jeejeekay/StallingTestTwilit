@@ -143,6 +143,12 @@ public abstract class PhasedBoss extends Monster {
         return entityData.get(PHASE);
     }
 
+    /** None of them drowns in its own fight. */
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
     public final boolean dying() {
         return dying;
     }

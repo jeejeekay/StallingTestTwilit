@@ -47,6 +47,10 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'quill':    ['#14161f', '#252a38', '#3b4356', '#566178', '#76829a', '#9ba6ba', '#c6cdd8'],   # a heron's slate
     'chalk':    ['#3a3a4c', '#5d5e74', '#85879c', '#adb0c0', '#ced1da', '#e6e8ec', '#fafbfa'],   # pale down
     'dustwing': ['#232338', '#3a3a5a', '#59597f', '#7d7da3', '#a3a4c4', '#c8cae0', '#eceef8'],
+    'night':    ['#070919', '#0c1029', '#141b40', '#1e2a5a', '#2c3d78', '#46609f', '#7c98cc'],   # the sky a while after dark
+    'nighteye': ['#04050d', '#090c1e', '#111734', '#1f2a56', '#3c5290', '#8fb0ee', '#f4f9ff'],
+    'lune':     ['#2f4c55', '#4a737a', '#6f9d9e', '#9ac5bd', '#c3e2d4', '#e1f4e8', '#fafffb'],   # the green of a luna moth, nearly white
+    'maria':    ['#5c6a94', '#8593b8', '#aab6d2', '#cad3e6', '#e2e8f4', '#f3f6fc', '#ffffff'],   # the moon, with its seas
     'moonlit':  ['#4356a0', '#6078c8', '#83a0ea', '#abc6fb', '#d0e2ff', '#eaf3ff', '#ffffff'],
     'foil':     ['#3b2408', '#6b4310', '#a06a1a', '#d2962e', '#f0bd4e', '#fbdd86', '#fff4cc'],   # gold foil
     'hull':     ['#15171d', '#272b34', '#3e444f', '#5b626e', '#7f8791', '#a9b0b7', '#d6dadd'],   # white-grey spacecraft skin
@@ -110,8 +114,8 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
-EMISSIVE = {'evileye', 'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber', 'sard'}
-SHINE = {'diamond': .4, 'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
+EMISSIVE = {'maria', 'evileye', 'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber', 'sard'}
+SHINE = {'maria': .75, 'diamond': .4, 'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
 
 
 class Part:
@@ -209,6 +213,13 @@ class Model:
                 else: tone = paint_face(w, h, c['mat'], c['style'], face, seed, cracks); rgb = shade(c['mat'], tone)
                 if c['style'] and c['style'].startswith('cult'): rgb, lit = cult(rgb, w, h, seed, c['style'][5:].split('_'), face); glow[y:y+h, x:x+w][lit] = np.concatenate([rgb[lit], np.full((lit.sum(), 1), 255)], 1)
                 if c['style'] == 'patched' and min(w, h) >= 4: rgb, lit = patches(rgb, w, h, seed); glow[y:y+h, x:x+w][lit] = np.concatenate([rgb[lit] * .55, np.full((lit.sum(), 1), 255)], 1)
+                if c['style'] == 'stars' and min(w, h) >= 4:
+                    rng = np.random.default_rng(seed + 3); lit = np.zeros((h, w), bool); rgb = rgb.copy()
+                    for k in range(max(2, w * h // 46)):
+                        px, py = int(rng.integers(1, w - 1)), int(rng.integers(1, h - 1)); q = rng.random(); rgb[py, px] = (255, 255, 255) if q < .4 else (170, 198, 255) if q < .85 else (255, 226, 170); lit[py, px] = True
+                        if q < .1:
+                            for a, b in ((0, 1), (1, 0), (0, -1), (-1, 0)): rgb[py + b, px + a] = (120, 150, 224); lit[py + b, px + a] = True
+                    glow[y:y+h, x:x+w][lit] = np.concatenate([rgb[lit], np.full((lit.sum(), 1), 255)], 1)
                 img[y:y+h, x:x+w, :3] = rgb; img[y:y+h, x:x+w, 3] = 255
                 if c['mat'] in EMISSIVE:
                     glow[y:y+h, x:x+w, :3] = rgb * SHINE.get(c['mat'], 1); glow[y:y+h, x:x+w, 3] = 255
@@ -300,7 +311,7 @@ def shade(mat, tone):
 
 
 PELT = ('mole',)
-FUR = ('fur', 'pelt', 'chalk', 'velvet', 'wool', 'hide', 'filing', 'dustwing')
+FUR = ('fur', 'pelt', 'chalk', 'velvet', 'wool', 'hide', 'filing', 'dustwing', 'lune')
 SKIN = ('tentacle', 'skin', 'paw', 'pawpad', 'nose', 'slug', 'slime', 'membrane', 'hornwood')
 METAL = ('gilt', 'inlay', 'harbor', 'brass', 'iron', 'blued', 'verd', 'gunmetal', 'bronzed', 'foil', 'hull', 'plating', 'ferro', 'azur', 'wither')
 ROCK = ('moon', 'dusk', 'geode', 'soil', 'mars', 'guano', 'moonlitrock', 'basalt', 'shellrock', 'cairn', 'obsidian', 'strata', 'cream')
@@ -325,7 +336,17 @@ def paint_face(w, h, mat, style, face, seed, cracks):
     edge = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)); lip = (y == 0) if side else (edge == 0)
     def dash(n, dw, dh, by):
         for px, py in zip(rng.integers(0, max(1, w - dw + 1), n), rng.integers(1 if h > 3 else 0, max(2, h - dh), n)): t[py:py+dh, px:px+dw] += by
-    if mat in EMISSIVE and mat not in GEM:
+    if mat == 'maria':                                           # the moon's own face: bright, with its dark seas, and a crater or two with a lit rim
+        n = smooth_noise(rng, w, h, 5); t = np.full((h, w), 5.3) + (smooth_noise(rng, w, h, 3) - .5) * .8 - np.where(n > .58, 2.0, 0) - np.where(n > .7, .8, 0)
+        for _ in range(max(1, w * h // 120) if min(w, h) >= 7 else 0): cr = .9 + rng.random() * 1.6; cx, cy = rng.random() * w, rng.random() * h; d = np.hypot(x + .5 - cx, y + .5 - cy); t[d <= cr] -= 1.5; t[(d > cr) & (d <= cr + 1)] += .8
+    elif mat == 'nighteye':                                      # a black glass bead with the moon in it
+        t = 1.0 + (1 - y / max(1, h - 1)) * 1.2 + (smooth_noise(rng, w, h, 3) - .5) * .6
+        if min(w, h) >= 5 and side: t[1:3, w // 2:w // 2 + 2] = 6; t[h - 2, 1:w - 1] = 3.6
+    elif mat == 'night':                                         # deep, and lighter toward one side, with a few broad bands of haze
+        t = 2.1 + (smooth_noise(rng, w, h, 9) - .5) * 2.2 + (smooth_noise(rng, w, h, 4) - .5) * .7
+        if big and not side: a = seed % 628 / 100; q = np.sin((x * math.cos(a) + y * math.sin(a)) * .16 + smooth_noise(rng, w, h, 7) * 4); t += np.clip(q, 0, 1) * 1.1
+        if min(w, h) >= 3: t[edge == 0] += .7
+    elif mat in EMISSIVE and mat not in GEM:
         cx, cy = (w - 1) / 2, (h - 1) / 2; r = np.maximum(abs(x - cx) / max(cx, 1), abs(y - cy) / max(cy, 1)) if max(w, h) > 1 else np.zeros((h, w))
         t = 5.6 - 3.4 * r ** 1.6 + (smooth_noise(rng, w, h, 3) - .5) * 1.4
     elif mat in FUR:                                             # locks of hair, two pixels wide, each its own length and shade, dark where one ends over the next

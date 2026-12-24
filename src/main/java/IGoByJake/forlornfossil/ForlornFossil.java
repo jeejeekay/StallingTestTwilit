@@ -96,9 +96,7 @@ public final class ForlornFossil {
 
     public static final RegistryObject<Block> BONE_GATE = block("bone_gate", () -> new BoneGateBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.SAND).strength(8.0F, 1200.0F).sound(SoundType.BONE_BLOCK).requiresCorrectToolForDrops().noOcclusion()));
-    /** Sea that does not run; only ever there while the Driftback is under. */
-    public static final RegistryObject<Block> SWELL = BLOCKS.register("swell", () -> new IGoByJake.forlornfossil.block.SwellBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.WATER).replaceable().noCollission().strength(100).noLootTable().noOcclusion()));
-    /** What the Selenmoth cannot leave alone, and what the dire mole cannot bear. */
+    /** What the Selenmoth cannot leave alone. */
     public static final RegistryObject<Block> MOTH_LAMP = block("moth_lamp", () -> new MothLampBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.QUARTZ).strength(2.0F, 6.0F).sound(SoundType.LANTERN).lightLevel(s -> s.getValue(MothLampBlock.LIT) ? 15 : 0).noOcclusion().isValidSpawn((s, l, p, t) -> false)));
 

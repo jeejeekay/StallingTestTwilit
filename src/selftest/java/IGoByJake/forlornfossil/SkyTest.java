@@ -72,6 +72,32 @@ public final class SkyTest {
             M.bait(M.d(0, 14));
             M.make("motes");
         }, () -> M.around(Shot.class).stream().filter(s -> s.kind() == Shot.Kind.MOTE).count() >= 2);
+        for (String how : new String[]{"beams", "eclipse", "strafe", "lattice", "moons"}) M.step("light: " + how, 170, () -> {
+            M.boss.endMove();
+            M.boss.moveTo(M.d(3, 13).add(0, 7, 0));
+            M.bait(M.d(0, 15));
+            M.make(how);
+        }, () -> {
+            M.prey.setPos(M.d(0, 15));
+            return Fight.hurt(M.prey) && !M.around(IGoByJake.forlornfossil.entity.Ray.class).isEmpty();
+        });
+        M.step("the crag stops it", 60, () -> {
+            M.boss.endMove();
+            M.boss.moveTo(M.d(0, -13).add(0, 4, 0));
+            M.bait(M.d(0, 9));
+            M.make("beams");
+            M.count = 0;
+        }, () -> {
+            M.boss.setPos(M.d(0, -13).add(0, 4, 0));
+            M.prey.setPos(M.d(0, 9));
+            return ++M.count > 50 && !Fight.hurt(M.prey);
+        });
+        M.step("and her wings send you away", 40, () -> {
+            M.boss.endMove();
+            M.boss.moveTo(M.d(0, 13).add(0, 0.5, 0));
+            M.bait(M.d(0, 16));
+            M.make("flick");
+        }, () -> M.during("flick", 1) && M.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(M.prey));
         M.step("takes a bite out of the stairs above you", 90, () -> {
             M.boss.endMove();
             M.bait(M.boss.step(5));

@@ -36,22 +36,39 @@ def wing(q, s, back, long, mat, style=None, y=0):
     q.box(0 if s > 0 else -back, y, -long, back, 1, long, mat, style)
 
 
+def disc(q, name, at, rad, thick, mat, turn=(0, 0, 0)):
+    """A round thing lying flat (its face up and down): two squares over each other make eight corners."""
+    k = rad*.924; p = q.part(name, at, turn); p.box(-k, -thick/2, -k*.42, 2*k, thick, k*.84, mat); p.box(-k*.42, -thick/2, -k, k*.84, thick, 2*k, mat); p.box(-k*.72, -thick/2 + .15, -k*.72, k*1.44, thick - .3, k*1.44, mat)
+
+
 def selenmoth():
-    """A ball of down with two lamps for eyes, between four wings. 31 boxes."""
-    m = Model('selenmoth', (512, 256)); r = m.root
-    r.part('thorax').box(-10, -9, -13, 20, 18, 26, 'chalk')
-    r.part('ruff').box(-12, -11, -5, 24, 22, 7, 'chalk')
-    q = r.part('head'); q.box(-6, -5, -7, 12, 11, 12, 'chalk')
-    for s, n in SIDES: q.box(3 if s > 0 else -9, -4, -8, 6, 8, 7, 'moonlit')
-    for s, n in SIDES: r.part(f'antenna_{n}').box(-5, 0, -28, 11, 1, 26, 'dustwing', 'bands').box(-.5, -.5, -28, 1, 1, 29, 'chalk')
-    r.part('belly').box(-8, -8, -17, 16, 16, 18, 'chalk')
-    r.part('ring').box(-9, -9, -9, 18, 18, 9, 'dustwing'); r.part('ring_tip').box(-6, -6, -13, 12, 12, 13, 'chalk')
-    r.part('leg').box(-1.5, -1.5, -12, 3, 3, 13, 'dustwing'); r.part('tarsus').box(-1, -1, -7, 2, 2, 8, 'dustwing')
+    """The night with the moon in it. She hangs upright: a body in white down, a head no bigger than it need be under two horns
+    that close like a new moon round the full one; four wings of night sky, a moon on each; and four long tails that trail."""
+    m = Model('selenmoth', (512, 512)); r = m.root; D, N, L, M = 'chalk', 'night', 'lune', 'maria'
+    q = r.part('thorax'); q.box(-8, -8, -11, 16, 15, 22, D).part('tx_t', (0, 0, -1), (0, 0, 45)).box(-7.4, -7.4, -9, 15, 15, 18, D)
+    q.part('tx_b', (0, -8, 0), (-6, 0, 0)).box(-5, -2, -9, 10, 4, 19, N, 'stars')                                       # a dark saddle on her back
+    q = r.part('ruff')
+    for i in range(6): q.part(f'rf{i}', rot=(0, 0, 60*i)).part(f'rg{i}', (0, -6, 1), (-34, 0, 0)).box(-5, -3, -8, 10, 6, 11, D)
+    q = r.part('head'); q.box(-6, -6, -5, 12, 11, 10, D).box(-4.5, -4, -6.5, 9, 9, 4, N).box(-2, 2, -9, 4, 5, 4, L)
+    for s, n in SIDES: q.part(f'hd_{n}', (s*3.4, -.8, -6), (0, s*-30, s*-26)).box(-2.6, -1.4, -1.6, 5.2, 3, 3, 'moonlit')
+    for s, n in SIDES:                                                                                                  # a horn is a comb: a quill, and barbs along both sides
+        q = r.part(f'horn_a_{n}'); q.box(-1.5, -1.5, -19, 3, 3, 20, L).box(-4, -.5, -18, 8, 1, 15, L, 'bands')
+        q = r.part(f'horn_b_{n}'); q.box(-1.5, -1.5, -18.5, 3, 3, 20, L).box(-6, -.5, -18, 12, 1, 17, L, 'bands')
+        q = r.part(f'horn_c_{n}'); q.box(-1, -1, -14, 2, 2, 15, L).box(-4, -.5, -10, 8, 1, 10, L, 'bands')
+    q = r.part('brow'); q.box(-5.5, -5.5, -5.5, 11, 11, 11, M); q.box(-7.5, -3.8, -3.8, 15, 7.6, 7.6, M); q.box(-3.8, -7.5, -3.8, 7.6, 15, 7.6, M); q.box(-3.8, -3.8, -7.5, 7.6, 7.6, 15, M)
+    q = r.part('ring'); q.box(-6.5, -6, -8, 13, 12, 9, D).box(-7, -6.6, -3, 14, 13.2, 3, N).box(-1.5, -7.4, -6.5, 3, 2, 3, M)
+    q = r.part('ring_tip'); q.box(-5, -5, -8, 10, 10, 9, N, 'stars').box(-3.5, -3.5, -13, 7, 7, 6, D)
+    r.part('leg').box(-1.5, -1.5, -12, 3, 3, 13, N); r.part('tarsus').box(-1, -1, -7, 2, 2, 8, L); r.part('arm').box(-1.4, -1.4, -10, 2.8, 2.8, 11, N)
+    def sail(q, s, x, z, w, d, style='stars', mat=N): q.box(x if s > 0 else -x - w, -.5, -z - d, w, 1, d, mat, style)
     for s, n in SIDES:
-        q = r.part(f'fore_arm_{n}'); q.box(-2, -2, -26, 4, 4, 27, 'chalk'); wing(q, s, 36, 26, 'dustwing')
-        q = r.part(f'fore_mid_{n}'); q.box(-1.5, -1.5, -34, 3, 3, 35, 'chalk'); wing(q, s, 42, 34, 'dustwing', 'eyespot')
-        q = r.part(f'fore_tip_{n}'); q.box(-1, -1, -35, 2, 2, 36, 'chalk'); wing(q, s, 34, 16, 'dustwing'); q.box(0 if s > 0 else -20, 0, -32, 20, 1, 16, 'dustwing')
-        q = r.part(f'hind_{n}'); q.box(-20 if s < 0 else -12, 0, -44, 32, 1, 44, 'dustwing', 'eyespot').box(-8 if s < 0 else -2, 0, -62, 10, 1, 18, 'chalk')
+        q = r.part(f'fore_arm_{n}'); q.box(-2.5, -2.5, -24, 5, 5, 26, L); sail(q, s, 0, 0, 27, 24)
+        q = r.part(f'fore_mid_{n}'); q.box(-2.2, -2.2, -37, 4.4, 4.4, 38, L); sail(q, s, 0, 0, 38, 37); sail(q, s, 38, 8, 5, 21, None, L); disc(q, f'fm_{n}', (s*18, 0, -14.5), 12.5, 3.6, M)
+        q = r.part(f'fore_tip_{n}'); q.box(-1.8, -1.8, -34, 3.6, 3.6, 35, L); sail(q, s, 0, 0, 36, 12); sail(q, s, 0, 12, 27, 10); sail(q, s, 0, 22, 17, 9); sail(q, s, -3, 31, 11, 8); q.part(f'ft_{n}', (s*-2, 0, -36), (0, s*-34, 0)).box(-2 if s > 0 else -6, -.6, -10, 8, 1.2, 11, L)
+        q = r.part(f'hind_a_{n}'); q.box(-1.8, -1.8, -27, 3.6, 3.6, 28, L); sail(q, s, -14, 0, 36, 27); sail(q, s, -19, 6, 5, 16, None, L)
+        c = q.part(f'ha_{n}', (s*4, 0, -16.5), (0, s*20, 0))                                                            # a sickle: five short lengths round a dark middle
+        for i in range(5): a = math.radians(-76 + 38*i); c.part(f'hc_{n}{i}', (s*math.cos(a)*7, 0, math.sin(a)*7), (0, s*-math.degrees(a), 0)).box(-(1.4 + 1.5*math.cos(a*.9)), -1.4, -2.9, 2*(1.4 + 1.5*math.cos(a*.9)), 2.8, 5.8, M)
+        q = r.part(f'hind_b_{n}'); q.box(-1.4, -1.4, -19, 2.8, 2.8, 20, L); sail(q, s, -13, 0, 29, 9); sail(q, s, -8, 9, 19, 10)
+    r.part('ribbon').box(-3, -.5, -13, 6, 1, 14, L); q = r.part('ribbon_tip'); q.box(-4, -.5, -7, 8, 1, 8, L).box(-5.5, -.5, -16, 11, 1, 9, N, 'stars'); disc(q, 'rt', (0, 0, -11.5), 3.4, 2, M)
     return m
 
 
@@ -190,7 +207,6 @@ def driftback():
     for i in range(3): q.part(f'hd_cr{i}', (0, -11, -2 + i*7), (-30, 0, 0)).box(-2, -6 + i, -2, 4, 8, 4, S)
     q = r.part('jaw'); q.box(-9, -1, -25, 18, 6, 32, T).box(-7, -2.4, -24, 14, 2, 24, 'blood').part('jw_hook', (0, -1, -24), (-26, 0, 0)).box(-3, -5, -3, 6, 7, 5, 'ivory')
     for s, n in SIDES: q.box(6.6 if s > 0 else -8.6, -3.4, -24, 2, 3, 18, 'ivory'); q.part(f'jw_b{n}', (s*5, 5, -8), (30, 0, s*-12)).box(-1, 0, -1, 2, 8, 2, T)
-    r.part('lure').box(-2, -2, -6, 4, 4, 8, 'lantern')
     q = r.part('neck'); q.box(-8, -8, -15, 16, 16, 17, T).part('nk_o', rot=(0, 0, 45)).box(-8, -8, -14, 16, 16, 15, T); q.box(-5, -11, -12, 10, 4, 9, S).part('nk_s', (0, -10, -7), (-28, 0, 0)).box(-2, -7, -2, 4, 8, 4, S)
     for s, n in SIDES: q.part(f'nk_f{n}', (s*8, 4, -7), (0, 0, s*-20)).box(-2, 0, -4, 4, 8, 7, T)
     q = r.part('flipper_arm'); q.box(-7, -7, -40, 14, 14, 43, T).part('fa_o', rot=(0, 0, 45)).box(-7, -7, -38, 14, 14, 40, T)
@@ -199,7 +215,9 @@ def driftback():
         q = r.part(f'flipper_{n}'); q.box(-6, -4, -30, 12, 8, 32, T); q.box(-5, -2.5, -74, 10, 5, 46, T)
         a = (5, 16) if s > 0 else (-16, -5)      # the blade trails behind the bone
         q.box(a[0], -2, -36, 11, 4, 34, T).box(a[0], -1.5, -60, 9, 3, 25, T).box(a[0] if s > 0 else -11, -1, -72, 6, 2, 13, T)
-        for i in range(5): q.part(f'fl_p{n}{i}', (0, -4.4 + i*.4, -4 - i*13), (7, 0, 0)).box(-8 + i*.6, -3, -14, 16 - i, 4, 16, S).box(-2, -6, -10, 4, 4, 8, S)
+        for i in range(5):                                       # plated above and below: whichever way it comes down, it looks the same
+            q.part(f'fl_p{n}{i}', (0, -4.4 + i*.4, -4 - i*13), (7, 0, 0)).box(-8 + i*.6, -3, -14, 16 - i, 4, 16, S).box(-2, -6, -10, 4, 4, 8, S)
+            q.part(f'fl_q{n}{i}', (0, 4.4 - i*.4, -4 - i*13), (-7, 0, 0)).box(-8 + i*.6, -1, -14, 16 - i, 4, 16, S)
         for i in range(3): q.part(f'fl_b{n}{i}', (s*10, -1.6, -20 - i*14), (0, s*-8, 0)).box(-6, -2, -7, 12, 5, 13, S)
         for i in range(3): q.part(f'fl_c{n}{i}', (s*-5, 0, -40 - i*14), (0, s*36, 0)).box(-1.5, -1.5, -9, 3, 3, 10, 'ivory')
     q = r.part('tail'); q.box(-6, -5, -13, 12, 10, 15, T).part('tl_o', rot=(0, 0, 45)).box(-5.4, -5.4, -12, 11, 11, 13, T); q.box(-8, -8, -12, 16, 5, 12, S); q.part('tl_s', (0, -6, -5), (-26, 0, 0)).box(-1.5, -9, -3, 3, 11, 7, S)
