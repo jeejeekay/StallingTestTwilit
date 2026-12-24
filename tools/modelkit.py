@@ -121,12 +121,14 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'clear':    ['#5b6b96', '#7d90bb', '#a3b5d8', '#c4d2ea', '#dde7f6', '#f0f6fd', '#ffffff'],
     'gullet':   ['#2a0c1c', '#4e1830', '#7c2a48', '#ac4664', '#d26e84', '#eaa0a8', '#fbd8d6'],
     'spot':     ['#a9b8d8', '#c8d4ec', '#e2eafa', '#f2f6ff', '#fbfdff', '#ffffff', '#ffffff'],
+    'starry':   ['#05060f', '#0a0c1e', '#111431', '#1e1f4a', '#3a3472', '#a9b8f0', '#ffffff'],   # the sky at night
+    'starlight': ['#7fa8ff', '#9cc0ff', '#b9d5ff', '#d3e6ff', '#e8f3ff', '#f7fbff', '#ffffff'],
     'crust':    ['#1b1e26', '#2b303b', '#414855', '#5c6572', '#7c8691', '#a0a8ae', '#c8ccce'],   # a star crawler's back
     'soft':     ['#0a3550', '#115f80', '#1c93b0', '#3cc4d4', '#76e8e6', '#b8f8f0', '#f2fffc'],   # and its belly
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
-EMISSIVE = {'soft', 'pearl', 'spot', 'maria', 'evileye', 'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber', 'sard'}
+EMISSIVE = {'starry', 'starlight', 'soft', 'pearl', 'spot', 'maria', 'evileye', 'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber', 'sard'}
 SHINE = {'soft': .5, 'pearl': .55, 'maria': .42, 'diamond': .4, 'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
 
 
@@ -370,6 +372,16 @@ def paint_old(w, h, mat, face, seed):
 
 
 def paint_face(w, h, mat, style, face, seed, cracks):
+    if mat == 'starry':                                                        # black, a band of haze across it, and stars: a few large, more of them small
+        rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w].astype(float)
+        band = np.exp(-((y - h * .5 + (x - w * .5) * .45 + (smooth_noise(rng, w, h, 6) - .5) * 6) / max(2.2, h * .16)) ** 2)
+        t = .5 + band * (1.6 + smooth_noise(rng, w, h, 4) * 1.6)
+        for _ in range(w * h // 26): t[rng.integers(0, h), rng.integers(0, w)] = 4.4 + rng.random()
+        for _ in range(w * h // 150):
+            py, px = rng.integers(0, h), rng.integers(0, w); t[py, px] = 6
+            for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                if 0 <= py + dy < h and 0 <= px + dx < w: t[py + dy, px + dx] = max(t[py + dy, px + dx], 4)
+        return t
     if mat == 'soft':                                                          # suckers in two rows, a groove between them
         rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w].astype(float); t = np.full((h, w), 2.6) + (smooth_noise(rng, w, h, 5) - .5) * 1.4
         if min(w, h) >= 6:

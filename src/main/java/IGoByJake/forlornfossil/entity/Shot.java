@@ -53,6 +53,8 @@ public class Shot extends Entity {
         CRYSTAL("crystal", 0.6F, 0.05, 0.99, Turn.TUMBLE, 0xB08CFF, SoundEvents.AMETHYST_CLUSTER_BREAK),
         /** Two crescents of light back to back, spinning flat over the ground. */
         GLAIVE("glaive", 1.0F, 0.0, 1, Turn.SPIN, 0xBFF6FF, SoundEvents.AMETHYST_BLOCK_HIT),
+        /** Off the belly of the ray. It sticks where it falls. */
+        STAR("star", 0.7F, 0.05, 1, Turn.SPIN, 0xEAF2FF, SoundEvents.AMETHYST_BLOCK_HIT),
         FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT),
         /** A piece of the dark with something looking out of it. Nothing but smoke. */
         GLOOM("", 0.8F, 0.0, 1, Turn.POINT, 0x9C1108, SoundEvents.SOUL_ESCAPE),
@@ -166,6 +168,12 @@ public class Shot extends Entity {
     /** Goes round in a circle: so far round every tick, in radians. */
     public Shot curves(double by) {
         curves = by;
+        return this;
+    }
+
+    /** Nothing pulls at it. */
+    public Shot free() {
+        entityData.set(STUFF, 2);
         return this;
     }
 
@@ -287,13 +295,13 @@ public class Shot extends Entity {
             if (off > 1.0E-3) way = now.lerp(to, Math.min(1, homes / off)).normalize().scale(way.length());
         }
         if (curves != 0) way = way.yRot((float) curves);
-        way = way.scale(k.drag).add(0, -k.gravity, 0);
+        way = way.scale(k.drag).add(0, k == Kind.STAR && entityData.get(STUFF) == 2 ? 0 : -k.gravity, 0);
         Vec3 from = middle(), to = from.add(way);
         if (hugs >= 0) to = new Vec3(to.x, Mth.lerp(0.6, to.y, LairBoss.ground(level(), to.x, to.z, to.y - hugs) + hugs), to.z);
         BlockHitResult wall = hugs >= 0 ? BlockHitResult.miss(to, net.minecraft.core.Direction.UP, blockPosition()) : level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (wall.getType() != HitResult.Type.MISS) to = wall.getLocation();
         for (LivingEntity e : Harm.foes(owner, level(), getBoundingBox().expandTowards(way).inflate(k == Kind.SLICE ? 3 : k == Kind.GLAIVE ? 1.4 : 0.3))) {
-            if (k == Kind.GLAIVE ? hit.contains(e) || !mows(e, from) : k == Kind.MOON ? hit.contains(e) || e.getBoundingBox().inflate(0.12).clip(from, to).isEmpty() && !e.getBoundingBox().inflate(0.12).contains(from) : k == Kind.SLICE ? hit.contains(e) || !cuts(e, from) : hit.contains(e) || e.getBoundingBox().inflate(0.15 + getBbWidth() / 2).clip(from, to).isEmpty() && !e.getBoundingBox().intersects(getBoundingBox())) continue;
+            if (k == Kind.GLAIVE ? hit.contains(e) || !mows(e, from) : k == Kind.STAR ? true : k == Kind.MOON ? hit.contains(e) || e.getBoundingBox().inflate(0.12).clip(from, to).isEmpty() && !e.getBoundingBox().inflate(0.12).contains(from) : k == Kind.SLICE ? hit.contains(e) || !cuts(e, from) : hit.contains(e) || e.getBoundingBox().inflate(0.15 + getBbWidth() / 2).clip(from, to).isEmpty() && !e.getBoundingBox().intersects(getBoundingBox())) continue;
             hit.add(e);
             if (damage > 0) Harm.hurt(owner, e, damage, way.multiply(0.7, 0, 0.7).add(0, 0.25, 0));
             if (!pierces) {
@@ -301,7 +309,7 @@ public class Shot extends Entity {
                 return;
             }
         }
-        if (owner instanceof net.minecraft.world.entity.player.Player) for (LairBoss b : level().getEntitiesOfClass(LairBoss.class, getBoundingBox().inflate(8))) if (hit.add(b) && b.touches(getBoundingBox())) {
+        if (owner instanceof net.minecraft.world.entity.player.Player && k != Kind.STAR) for (LairBoss b : level().getEntitiesOfClass(LairBoss.class, getBoundingBox().inflate(8))) if (hit.add(b) && b.touches(getBoundingBox())) {
             b.hurt(damageSources().indirectMagic(this, owner), damage);
             end(b);
             return;
@@ -393,7 +401,7 @@ public class Shot extends Entity {
         if (level().isClientSide || isRemoved() || !(source.getEntity() instanceof LivingEntity by) || by == owner) return false;
         if (owner instanceof LairBoss b && b.returned(this, by)) return true;
         if (kind() == Kind.MOON && !(owner instanceof LairBoss)) return false;              // on its way back already
-        if (kind() == Kind.SLICE || kind() == Kind.GLAIVE || kind().size > 0.95F && amount < 6) return false;
+        if (kind() == Kind.STAR || kind() == Kind.SLICE || kind() == Kind.GLAIVE || kind().size > 0.95F && amount < 6) return false;
         end(null);
         return true;
     }

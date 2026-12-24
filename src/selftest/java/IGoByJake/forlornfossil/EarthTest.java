@@ -48,18 +48,27 @@ public final class EarthTest {
             for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) if (x * x + z * z < 90 && SelfTest.level.getBlockState(D.centre.offset(x, -1, z)).isAir()) return false;
             return true;
         });
-        D.step("bites where you stand", 60, () -> {
+        D.step("bites where you stand, and up you go", 70, () -> {
             D.bait(D.d(3, 5));
             D.make("snap");
-        }, () -> D.during("snap", 1) && Fight.hurt(D.prey));
+        }, () -> D.during("snap", 1) && Fight.hurt(D.prey) && D.prey.getDeltaMovement().y > 0.9);
+        D.step("not through a shield: that is a sore beak", 70, () -> {
+            D.boss.endMove();
+            D.bait(D.d(3, 5));
+            D.make("snap");
+        }, () -> {
+            SelfTest.shield(D.prey, D.boss.body.now.head());
+            return D.boss.doing("daze");
+        });
         D.step("a flipper comes down on you, and there it lies", 90, () -> {
             D.boss.endMove();
             D.bait(D.d(TurtleBody.palm(1).x, TurtleBody.palm(1).z));
+            D.prey.stopUsingItem();
             D.make("slam");
             D.count = 0;
         }, () -> {
             if (Fight.hurt(D.prey)) D.count = 1;
-            return D.count == 1 && D.during("slam", 1) && D.boss.stageTicks() > 20 && D.boss.body.now.tip[D.boss.side() & 3].y < D.d(0, 2, 0).y;
+            return D.count == 1 && D.during("slam", 1) && D.boss.stageTicks() > 30 && D.boss.body.now.tip[D.boss.side() & 3].y < D.d(0, 1, 0).y && D.boss.body.now.elbow[D.boss.side() & 3].y < D.d(0, 1.2, 0).y && D.boss.body.now.flat[D.boss.side() & 3] > 0.95;
         });
         D.step("soft, as long as it is there; one that is in the water nobody can hurt", 0, () -> { }, () -> {
             int i = D.boss.side() & 3;
@@ -93,32 +102,32 @@ public final class EarthTest {
             D.bait(D.d(2, TurtleBody.claps(2).z));
             D.make("clap");
         }, () -> D.during("clap", 1) && Fight.hurt(D.prey));
-        D.step("one is drawn across the deck", 90, () -> {
-            D.boss.endMove();
-            D.bait(D.d(TurtleBody.palm(2).x, TurtleBody.palm(2).z));
-            D.make("rake");
-        }, () -> D.during("rake", 1) && Fight.hurt(D.prey));
+        D.step("and once more", 40, () -> D.count = 0, () -> {
+            for (Field f : D.around(Field.class)) if (f.kind() == Field.RIPPLE) D.count = Math.max(D.count, D.boss.stageTicks());
+            return D.count > TurtleBody.AGAIN;
+        });
         D.step("the tail comes down the middle", 60, () -> {
             D.boss.endMove();
             D.bait(D.d(0, -5));
             D.make("pound");
         }, () -> D.during("pound", 1) && Fight.hurt(D.prey));
-        D.step("the sea comes aboard, too high to jump", 100, () -> {
+        D.step("the sea stands up behind the jet, too high to jump", 130, () -> {
             D.boss.endMove();
             D.bait(D.d(0, 0));
-            D.make("tide");
+            D.make("cannon");
         }, () -> {
             D.prey.setPos(D.d(0, 1.2, 0));
-            return D.during("tide", 1) && Fight.hurt(D.prey);
+            return D.during("cannon", 1) && Fight.hurt(D.prey);
         });
-        D.step("but where it breathes, up you go", 100, () -> {
+        for (double[] v : new double[][]{{0, -6.5}, {-6.2, 3}, {6.2, 3}}) D.step("but where it breathes, up you go, " + (int) v[0] + " " + (int) v[1], 130, () -> {
             D.boss.endMove();
-            D.bait(D.d(0, -6.5));
-            D.make("tide");
+            D.bait(D.d(v[0], v[1]));
+            D.make("cannon");
             D.count = 0;
         }, () -> {
-            if (D.during("tide", 1) && D.prey.getDeltaMovement().y > 0.8 && !Fight.hurt(D.prey)) D.count = 1;
-            return D.count == 1;
+            if (Fight.hurt(D.prey)) SelfTest.check("driftback: washed off a vent", false, "" + D.boss.stageTicks());
+            if (D.during("cannon", 1) && D.prey.getDeltaMovement().y > 0.8) D.count = 1;
+            return D.count == 1 && (!D.boss.doing("cannon") || D.boss.stage().ordinal() == 2);
         });
         D.step("it leans over you and lets it all out", 170, () -> {
             D.boss.endMove();
@@ -128,37 +137,14 @@ public final class EarthTest {
             D.prey.setPos(D.d(4, -3));
             return Fight.hurt(D.prey) && D.boss.body.now.head().y > D.d(0, 5, 0).y;
         });
-        D.step("the tail goes across the back", 70, () -> {
+        D.step("rolls, and what the wave brings is crabs", 130, () -> {
             D.boss.endMove();
-            D.bait(D.d(0, -7));
-            D.make("lash");
-        }, () -> D.during("lash", 1) && Fight.hurt(D.prey));
-        D.step("the spray can be jumped", 130, () -> {
-            D.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
-            D.boss.endMove();
-            D.bait(D.d(0, 0));
-            D.make("jet");
-        }, () -> {
-            D.prey.setPos(D.d(0, 0.9, 0));
-            return D.during("jet", 2) && !Fight.hurt(D.prey);
-        });
-        D.step("but it gets whoever stands there", 130, () -> {
-            D.boss.endMove();
-            D.bait(D.d(0, 0));
-            D.make("jet");
-        }, () -> Fight.hurt(D.prey));
-        D.step("rolls, and waves come across", 130, () -> {
-            D.boss.endMove();
+            D.around(IGoByJake.forlornfossil.entity.Critter.class).forEach(net.minecraft.world.entity.Entity::discard);
             D.bait(D.d(0, 0));
             D.make("roll");
-        }, () -> D.during("roll", 1) && D.around(Field.class).stream().filter(f -> f.kind() == Field.COLUMN).count() == 6);
-        D.step("jumps, and so do you", 80, () -> {
-            D.boss.endMove();
-            D.bait(D.d(4, 3));
-            D.make("breach");
         }, () -> {
-            D.prey.setOnGround(true);
-            return D.during("breach", 1) && D.prey.getDeltaMovement().y > 1;
+            if (D.during("roll", 1) && D.boss.stageTicks() < 40 && Fight.hurt(D.prey)) SelfTest.check("driftback: the wave hurt", false, "");
+            return D.during("roll", 1) && D.around(IGoByJake.forlornfossil.entity.Critter.class).size() >= 5;
         });
         D.everyMove(Set.of("wake", "death"), D.d(3, 6), 8000);
         D.step("stays where it is", 0, () -> { }, () -> D.boss.position().distanceTo(D.d(0, 0)) < 0.01);

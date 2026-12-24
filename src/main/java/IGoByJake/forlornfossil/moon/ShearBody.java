@@ -415,7 +415,7 @@ public final class ShearBody {
     /** Pearl. It is its lights that say what it is about to do; the hide only takes a breath of their colour. */
     private static String hide(Frame f, double i, double age) {
         double l = reach(f, i);
-        return hue(0.72 + 0.17 * Math.sin(i * 0.5 + age * 0.021) + 0.12 * l, (0.13 + 0.07 * l) * (1 - 0.4 * f.limp), 1 - 0.05 * l - 0.15 * f.limp);
+        return hue(0.68 + 0.13 * Math.sin(i * 0.5 + age * 0.021), (0.12 + 0.05 * l) * (1 - 0.4 * f.limp), 1 - 0.05 * l - 0.15 * f.limp);
     }
 
     /**
@@ -429,7 +429,7 @@ public final class ShearBody {
 
     private static String light(Frame f, double i) {
         double on = Math.max(reach(f, i), 0.55 * f.wink);
-        return hue(i * 0.11 - f.beat * 0.07, 0.12 + 0.76 * on, 0.5 + 0.5 * lamp(f, i));
+        return hue(i * 0.11 - f.beat * 0.07, 0.12 + 0.6 * on, 0.5 + 0.5 * lamp(f, i));
     }
 
     private static double gleam(Frame f, double i) {

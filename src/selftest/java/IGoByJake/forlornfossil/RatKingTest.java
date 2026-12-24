@@ -183,15 +183,17 @@ public final class RatKingTest {
             F.blow(18);
             return F.boss.phaseIndex() == 1 && F.during("shed", 1);
         });
-        F.step("eats an echo and grows his hide again", 260, () -> {
+        F.step("two of them come off his back, and die", 90, () -> { }, () -> {
+            if (F.boss.doing("shed")) return false;
+            loose().forEach(RatKingTest::slay);
+            if (F.boss.echoes() >= 2) return true;
             F.boss.endMove();
-            F.place(0, -3, 0);
-            for (int i = 0; i < 2; i++) {                             // two of them come off his back, and die
-                unpry();
-                F.bait(F.round(180, 4));
-                F.blow(1);
-                loose().forEach(RatKingTest::slay);
-            }
+            F.bait(F.round(180, 4));
+            unpry();
+            F.blow(1);
+            return false;
+        });
+        F.step("eats an echo and grows his hide again", 260, () -> {
             F.bait(F.d(0, 0));
             F.place(0, -3, 0);
             F.count = F.boss.worn();

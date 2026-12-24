@@ -19,16 +19,13 @@ final class EarthDemo {
         s.act("11_snap", 0, "snap", null, s.d(1, 0, 4), s.d(-12, 5, 0), s.d(1, 2.5, 7), 20, 5, 7);
         s.act("12_slam", 0, "slam", null, s.d(6, 0, 7), s.d(-9, 6, -4), s.d(4, 1, 5), 22, 7, 13);
         s.act("12_clap", 0, "clap", null, s.d(1, 0, 4), s.d(-8, 8, -8), s.d(0, 1, 4), 20, 5, 7);
-        s.act("12_rake", 0, "rake", null, s.d(5, 0, 5), s.d(-8, 9, -6), s.d(4, 0.5, 5), 20, 6, 8);
+        s.act("12_flat", 0, "slam", null, s.d(6, 0, 7), s.d(1, 9, 2), s.d(6, 0.4, 7), 34, 16, 3);
         s.act("13_pound", 0, "pound", null, s.d(0, 0, -4), s.d(-11, 7, 5), s.d(0, 2, -5), 20, 5, 7);
-        s.act("13_lash", 0, "lash", null, s.d(0, 0, -7), s.d(-6, 7, 9), s.d(0, 1, -11), 24, 6, 6);
         s.act("14_daze", 0, "daze", null, s.d(3, 0, -2), s.d(-7, 5, -5), s.d(0, 1.4, 5), 14, 9, 5);
-        s.act("15_jet", 0, "jet", null, s.d(0, 0, 0), s.d(-11, 7, -7), s.d(0, 1, 7), 26, 5, 9);
-        s.act("16_tide", 1, "tide", null, s.d(0, 0, -6.5), s.d(-15, 9, -9), mid, 40, 5, 10);
+        s.act("15_cannon", 1, "cannon", null, s.d(0, 0, -6.5), s.d(-15, 9, -9), mid, 40, 9, 11);
         s.act("16_flood", 1, "flood", null, s.d(3, 0, -4), s.d(-15, 7, -8), s.d(0, 4, 3), 50, 22, 4);
-        s.act("17_roll", 1, "roll", null, s.d(0, 0, 2), far, mid, 50, 16, 4);
+        s.act("17_roll", 1, "roll", null, s.d(0, 0, 2), far, mid, 46, 8, 7);
         s.act("19_drum", 2, "drum", null, s.d(0, 0, 0), s.d(-16, 12, -14), mid, 28, 12, 5);
-        s.act("20_breach", 2, "breach", null, s.d(3, 0, 4), far, mid, 40, 10, 6);
         s.act("22_death", 2, "death", null, s.d(0, 0, 0), s.d(-11, 7, 0), s.d(1, 2, 9), 34, 24, 4);
     }
 

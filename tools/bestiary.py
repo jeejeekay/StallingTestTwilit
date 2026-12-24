@@ -30,11 +30,15 @@ def things():
     for h in (0, 180):
         for i in range(4): a = h + 18 + i * 34; q.part(f'gl_{h}{i}', (math.sin(math.radians(a)) * 13, 0, math.cos(math.radians(a)) * 13), (0, a, 0)).box(-4.6, -1.2, -(1.6 + i * .9), 9.2, 2.4, 3.2 + i * 1.8, 'spot' if i else 'diamond')
     q.box(-3, -2, -3, 6, 4, 6, 'diamond')
+    q = r.part('star')                                           # one of its own
+    for i in range(4): a = i * 45; q.part(f'st_{i}', rot=(0, 0, a)).box(-1.4 if i % 2 else -1.8, -(6 if i % 2 else 10), -1.4, 2.8 if i % 2 else 3.6, 12 if i % 2 else 20, 2.8, 'spot' if i % 2 == 0 else 'starlight')
     r.part('filing').box(-1.5, -1.5, -12, 3, 3, 24, 'iron')
     # ---- planted: these point up, so their height is along -z
     r.part('egg').box(-7, -6, -16, 14, 12, 16, 'eggshell').box(-5, -4, -18, 10, 8, 2, 'eggshell')
     q = r.part('prism'); q.box(-4, -4, -22, 8, 8, 22, 'diamond').part('pr_a', (0, 0, -22), (0, 0, 45)).box(-2.8, -2.8, -8, 5.6, 5.6, 8, 'diamond')     # cut crystal, standing
     for i in range(3): a = i * 120; q.part(f'pr_{i}', (math.sin(math.radians(a)) * 4, math.cos(math.radians(a)) * 4, 1), (math.cos(math.radians(a)) * -28, math.sin(math.radians(a)) * 28, a)).box(-2.4, -2.4, -11, 4.8, 4.8, 12, 'star')
+    q = r.part('fallen')                                         # the same, stuck in the ground
+    for i in range(4): a = i * 45; q.part(f'fs_{i}', (0, 0, -9), (0, a, 0)).box(-1.4 if i % 2 else -1.8, -1.4, -(6 if i % 2 else 10), 2.8 if i % 2 else 3.6, 2.8, 12 if i % 2 else 20, 'spot' if i % 2 == 0 else 'starlight')
     # ---- small fry
     q = r.part('crablet'); q.box(-5, -7, -4, 10, 5, 8, 'chitin').box(-3, -9, -4, 2, 3, 2, 'dark').box(1, -9, -4, 2, 3, 2, 'dark').box(-8, -6, -8, 4, 4, 5, 'chitin').box(4, -6, -8, 4, 4, 5, 'chitin'); r.part('crablet_limb').box(-.5, -.5, -5, 1, 1, 6, 'chitin')
     for n in ('crablet', 'crablet_limb'): next(k for k in r.kids if k.name == n).old = True
@@ -199,11 +203,12 @@ def driftback():
     q = r.part('flipper_arm'); q.box(-7, -7, -40, 14, 14, 43, T).part('fa_o', rot=(0, 0, 45)).box(-7, -7, -38, 14, 14, 40, T)
     for i in range(3): q.box(-8 + i, -8 + i*.4, -10 - i*12, 16 - i*2, 3, 6, T)      # folds in the skin, no more
     for s, n in SIDES:
-        q = r.part(f'flipper_{n}'); q.box(-6, -4, -30, 12, 8, 32, T); q.box(-5, -2.5, -74, 10, 5, 46, T)
-        a = (5, 16) if s > 0 else (-16, -5)      # the blade trails behind the bone
-        q.box(a[0], -2, -36, 11, 4, 34, T).box(a[0], -1.5, -60, 9, 3, 25, T).box(a[0] if s > 0 else -11, -1, -72, 6, 2, 13, T)
-        q.box(-4, -5, -44, 6, 10, 44, T).box(-5.4, 3, -40, 11, 1.6, 40, 'ivory')      # the bone of it, and a pale palm
-        for i in range(3): q.part(f'fl_c{n}{i}', (s*-5, 0, -40 - i*14), (0, s*36, 0)).box(-1.5, -1.5, -9, 3, 3, 10, 'ivory')
+        # a paddle, broad and flat, that lies on the deck like a rug: straight along its leading edge, and full behind
+        q = r.part(f'flipper_{n}'); x = lambda a, w: a if s > 0 else -a - w
+        q.box(x(-9, 20), -3, -22, 20, 6, 24, T); q.box(x(-11, 34), -2.5, -58, 34, 5, 38, T); q.box(x(-9, 24), -2, -74, 24, 4, 17, T)
+        q.box(x(-9, 9), -5, -60, 9, 4, 58, T); q.box(x(-9, 30), 2, -56, 30, 1.4, 34, 'ivory')      # the bone along its front, and a pale palm
+        for i in range(3): q.part(f'fl_c{n}{i}', (s*(-4 + i*8), 0, -73), (0, s*(14 - i*14), 0)).box(-1.8, -1.6, -7, 3.6, 3.2, 8, 'ivory')
+        q = r.part(f'soft_{n}'); q.box(x(3, 17), -3.7, -52, 17, 1.6, 26, 'lantern'); q.box(x(6, 11), -3.9, -66, 11, 1.8, 11, 'lantern')      # where it is soft: shown while it lies there
     q = r.part('tail'); q.box(-6, -5, -13, 12, 10, 15, T).part('tl_o', rot=(0, 0, 45)).box(-5.4, -5.4, -12, 11, 11, 13, T); q.box(-8, -8, -12, 16, 5, 12, S); q.part('tl_s', (0, -6, -5), (-26, 0, 0)).box(-1.5, -9, -3, 3, 11, 7, S)
     for s, n in SIDES: q.part(f'tl_s{n}', (s*5, -4, -6), (-20, 0, s*46)).box(-1, -5, -2, 2, 7, 4, S)
     q = r.part('tail_tip'); q.box(-5, -4, -16, 10, 8, 18, T).part('tt_c', (0, 0, -16), (0, 45, 0)).box(-6, -5, -6, 12, 10, 12, S)
@@ -279,11 +284,9 @@ def moonshear():
 
 SPANS = ((14, 13, 13, 7), (14, 11, 12, 6), (14, 9, 10, 5), (13, 6, 8, 4), (11, 4, 5, 3))      # long, chord ahead, chord behind, thick
 def crescent_ray():
-    """A phantom that has grown up: a ray as dark as the sky, with the moon's light along its edge. 'lunar' has no colour of its own; night or day comes from the game (moon/RayBody)."""
+    """A phantom that has grown up: a ray, dark above and the night sky below, with the moon's light along its edge. 'lunar' has no colour of its own; that comes from the game (moon/RayBody)."""
     m = Model('crescent_ray', (512, 256)); r = m.root; L = 'lunar'
-    r.part('torso').box(-9, -8, -12, 18, 14, 26, L).box(-7, -10, -8, 14, 4, 20, L).box(-5, -11, 2, 10, 4, 12, L); r.part('belly').box(-7, 5, -10, 14, 3, 22, L)
-    q = r.part('moon')                                           # as round as boxes get
-    for a, b, c in ((36, 22, 22), (22, 36, 22), (22, 22, 36), (31, 31, 14), (31, 14, 31), (14, 31, 31), (27, 27, 27)): q.box(-a / 2, -b / 2, -c / 2, a, b, c, L)
+    r.part('torso').box(-9, -8, -12, 18, 14, 26, L).box(-7, -10, -8, 14, 4, 20, L).box(-5, -11, 2, 10, 4, 12, L); r.part('belly').box(-7, 5, -10, 14, 3, 22, 'starry')
     r.part('head').box(-6, -5, -8, 12, 7, 9, L).box(-4.6, -6.4, -6, 9, 3, 7, L); r.part('jaw').box(-5, 0, -8, 10, 2, 8, L).box(-4, -.8, -7.4, 8, 1, 6, 'gullet')
     r.part('eye').box(-1, -1.3, -2.4, 2, 2.6, 4.8, 'spot')
     for s, n in SIDES:
@@ -292,8 +295,9 @@ def crescent_ray():
             x = 0 if s > 0 else -l
             r.part(f'wing{i}_{n}').box(x - 1, -t / 2, -a, l + 2, t, a + c, L).box(x, -t / 2 - 1.2, -a + 1, l, t * .6 + 1, int((a + c) * .5), L)
             r.part(f'rim{i}_{n}').box(x, -t / 2 + .4, -a - 2.4, l, max(2, t - 2), 3, 'spot')
-            q = r.part(f'stars{i}_{n}'); rng = np.random.default_rng(i * 2 + (s > 0))
-            for k in range(3 if i < 4 else 2): q.box(x + 2 + rng.random() * (l - 4), -t / 2 - 1.6, (rng.random() - .35) * (a + c) * .6, 1 + (k == 0), 1, 1 + (k == 0), 'spot')
+            r.part(f'night{i}_{n}').box(x - .5, t / 2 - .4, -a + .6, l + 1, 1.4, a + c - 1.2, 'starry')      # its belly side is the sky
+            q = r.part(f'stars{i}_{n}'); rng = np.random.default_rng(i * 2 + (s > 0) + 3)
+            for k in range(2): q.box(x + 2 + rng.random() * (l - 5), t / 2 + .7, -a * .7 + (k + rng.random()) * (a + c) * .4, 2 - k, .8, 2 - k, 'spot')
     r.part('tail').box(-2, -2, -14, 4, 4, 15, L)
     q = r.part('tail_blade')
     for i in range(-2, 3): a = i * 26; q.part(f'tb_{i + 2}', (math.sin(math.radians(a)) * 12, 0, -14 + math.cos(math.radians(a)) * 12), (0, a, 0)).box(-3.4, -.8, -(3 - abs(i)) * 1.3, 6.8, 1.6, (3 - abs(i)) * 2.6, 'spot')

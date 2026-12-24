@@ -113,6 +113,8 @@ public final class MarsTest {
         });
         M.step("it goes under, and nothing reaches it there", 90, () -> {
             fresh(M.d(0, 13));
+            net.minecraft.world.entity.LivingEntity it = M.prey;
+            Fight.set(DireMole.class, M.boss, "marked", it);      // it knows whom it is after
             M.make("bore");
         }, () -> {
             if (!M.during("bore", 1) || M.boss.stageTicks() < 6) return false;

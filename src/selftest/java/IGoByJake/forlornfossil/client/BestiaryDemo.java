@@ -29,6 +29,13 @@ final class BestiaryDemo {
         s.act("17_clap", 0, "clap", at.apply(near), s.d(0, 3, 3.5), s.d(-8, 5, 7), s.d(0, 3.4, 2), 10, 5, 4);
         s.act("17_cuff", 0, "cuff", at.apply(near), near, s.d(-7, 5, 7), s.d(0, 2, 1), 5, 3, 3);
         s.act("18_bore", 0, "bore", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-10, 5, 10), s.d(0, 1.5, 5), 12, 9, 10);
+        s.act("18_grab", 0, "grab", b -> {
+            b.endMove();
+            at.apply(near).accept(b);
+            s.bait.setInvulnerable(false);
+            s.bait.setHealth(s.bait.getMaxHealth());
+        }, s.d(0, 0, 4), s.d(-6, 4, 7), s.d(0, 2.6, 1.5), 20, 5, 11);
+        s.then("18_grab_z", 2, p -> s.bait.setInvulnerable(true));
         java.util.function.Consumer<DireMole> eyed = b -> { b.endMove(); IGoByJake.forlornfossil.Fight.set(DireMole.class, b, "marked", s.bait); b.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Boolean>) IGoByJake.forlornfossil.Fight.get(DireMole.class, null, "SCENTED"), true); };
         s.act("19_wisps", 1, "wisps", eyed, mid8, s.d(-11, 7, 13), s.d(0, 1, 3), 24, 7, 8);
         s.act("19_maelstrom", 1, "maelstrom", eyed, mid8, s.d(-13, 8, 12), s.d(0, 2, 1), 30, 16, 6);
