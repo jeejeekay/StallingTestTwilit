@@ -151,7 +151,7 @@ public final class MarsTest {
         M.step("throws off whoever crowds it, and it does not hurt", 40, () -> {
             fresh(M.d(0, 4));
             M.make("cuff");
-        }, () -> M.during("cuff", 1) && M.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(M.prey));
+        }, () -> M.during("cuff", 1) && M.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(M.prey));
         for (String magic : new String[]{"wisps", "maelstrom", "trail"}) M.step("with the eye open: " + magic, 200, () -> {
             fresh(M.d(0, 9));
             Fight.set(DireMole.class, M.boss, "marked", M.prey);

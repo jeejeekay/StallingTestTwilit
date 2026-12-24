@@ -29,7 +29,7 @@ import javax.annotation.Nullable;
 public class Critter extends Monster {
     public enum Kind {
         CRABLET("crablet", 0.7F, 0.5F, 8, 3, 0.30, false, 6, 0xD9572E, SoundEvents.TURTLE_EGG_CRACK),
-        NEWT("newt", 0.8F, 0.5F, 8, 4, 0.31, false, 4, 0x9CFF3A, SoundEvents.SLIME_SQUISH_SMALL);
+        NEWT("newt", 0.8F, 0.5F, 8, 4, 0.37, false, 4, 0x9CFF3A, SoundEvents.SLIME_SQUISH_SMALL);
 
         public final String piece;
         final float wide, high;

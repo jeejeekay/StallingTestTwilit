@@ -210,17 +210,17 @@ public class SculkRat extends Monster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.RABBIT_AMBIENT;
+        return SoundEvents.SCULK_CLICKING;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.RABBIT_HURT;
+        return SoundEvents.SCULK_SENSOR_HIT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.RABBIT_DEATH;
+        return SoundEvents.SCULK_SHRIEKER_BREAK;
     }
 
     @Override

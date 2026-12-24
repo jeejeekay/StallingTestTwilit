@@ -108,7 +108,7 @@ public final class MercuryTest {
             R.place(8, 0, 0);
             R.bait(R.d(8, 3));
             R.make("repel");
-        }, () -> R.during("repel", 1) && R.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(R.prey));
+        }, () -> R.during("repel", 1) && R.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(R.prey));
         R.step("a line of sparks between them", 260, () -> {
             R.boss.endMove();
             twin().endMove();

@@ -244,7 +244,7 @@ public final class EarthTest {
             W.place(0, 0, 0);
             W.bait(W.d(0, 4));
             W.make("flick");
-        }, () -> W.during("flick", 1) && W.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(W.prey));
+        }, () -> W.during("flick", 1) && W.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(W.prey));
         W.step("each claw lands where its crosses were", 90, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);

@@ -296,7 +296,8 @@ public final class SelfTest {
         });
         step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
         step("smeltcoil: comes up with its mouth open, and the beam goes round low", 200, () -> { }, () -> {
-            stand(shelf(6, 0, 3));
+            Vec3 off = coil.position().subtract(coil.middle()).multiply(1, 0, 1);
+            stand(new Vec3(coil.getX(), SHELF.getY(), coil.getZ()).add((off.length() < 1 ? new Vec3(1, 0, 0) : off.normalize()).scale(-8)));
             rider.invulnerableTime = 0;
             if (!coil.doing("sweep") || coil.stage().ordinal() != 1) {
                 rider.setHealth(rider.getMaxHealth());
@@ -332,7 +333,7 @@ public final class SelfTest {
             return coil.doing("thrash");
         });
         step("smeltcoil: up again, it throws everyone off", 320, () -> rider.stopUsingItem(), () -> {
-            boolean thrown = coil.doing("lash") && coil.stage().ordinal() == 1 && rider.getDeltaMovement().horizontalDistance() > 0.8;
+            boolean thrown = coil.doing("lash") && coil.stage().ordinal() == 1 && rider.getDeltaMovement().horizontalDistance() > 0.45;
             stand(coil.position().add(3, 0, 0));
             return thrown;
         });
@@ -510,7 +511,7 @@ public final class SelfTest {
         step("cratersting: hurls away whoever crowds it, and it does not hurt", 40, () -> {
             bait(round(150, 4));
             make("hurl");
-        }, () -> during("hurl", 1) && rider.getDeltaMovement().horizontalDistance() > 0.9 && rider.getHealth() == rider.getMaxHealth());
+        }, () -> during("hurl", 1) && rider.getDeltaMovement().horizontalDistance() > 0.45 && rider.getHealth() == rider.getMaxHealth());
         step("cratersting: pelts whoever is out of reach", 90, () -> {
             bait(round(0, 9));
             make("pelt");

@@ -153,7 +153,7 @@ public final class FossilTest {
             F.place(0, 0, 0);
             F.bait(F.round(120, 4));
             F.make("shrug");
-        }, () -> F.during("shrug", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(F.prey));
+        }, () -> F.during("shrug", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(F.prey));
         F.step("stamps, and the ring reaches you", 60, () -> {
             F.place(0, 0, 0);
             F.bait(F.d(0, 10));

@@ -317,6 +317,11 @@ public class RatKing extends BeastBoss implements Merchant {
         return asleep() || friend() ? null : moves.cuff;
     }
 
+    @Override
+    protected BossMove<?> punishes() {
+        return friend() ? null : moves.snare;
+    }
+
     /** Where whoever he is after will be, as far as he can hear: if they sneak, where he last heard them. */
     Vec3 preyAhead(double ticks) {
         LivingEntity e = nearest();
@@ -407,7 +412,7 @@ public class RatKing extends BeastBoss implements Merchant {
         if (!level().isClientSide && customer == null && !getOffers().isEmpty()) {
             setTradingPlayer(player);
             openTradingScreen(player, getDisplayName(), 1);
-            say(SoundEvents.RABBIT_AMBIENT, 2F, 0.4F);
+            say(SoundEvents.WARDEN_LISTENING, 2F, 1.5F);
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
@@ -436,7 +441,7 @@ public class RatKing extends BeastBoss implements Merchant {
     @Override
     public void notifyTrade(MerchantOffer offer) {
         offer.increaseUses();
-        say(SoundEvents.RABBIT_AMBIENT, 2F, 0.5F);
+        say(SoundEvents.WARDEN_LISTENING, 2F, 1.7F);
         if (level() instanceof ServerLevel l) l.sendParticles(ParticleTypes.HAPPY_VILLAGER, gait.now.head.x, gait.now.head.y + 0.6, gait.now.head.z, 6, 0.4, 0.3, 0.4, 0);
     }
 
@@ -460,7 +465,7 @@ public class RatKing extends BeastBoss implements Merchant {
 
     @Override
     public SoundEvent getNotifyTradeSound() {
-        return SoundEvents.RABBIT_AMBIENT;
+        return SoundEvents.SCULK_CLICKING;
     }
 
     @Override
@@ -491,7 +496,7 @@ public class RatKing extends BeastBoss implements Merchant {
         entityData.set(BOUND, bound() | 1 << k.seat());
         grip[k.seat()] = GRIP * Mth.clamp(k.getHealth() / k.getMaxHealth(), 0.4F, 1);
         echo(k.position().add(0, 0.5, 0), 8, 0.3, 0.6);
-        say(SoundEvents.RABBIT_JUMP, 1.4F, 0.6F);
+        say(SoundEvents.SCULK_CLICKING_STOP, 2F, 0.8F);
         k.discard();
     }
 
@@ -509,7 +514,7 @@ public class RatKing extends BeastBoss implements Merchant {
         server.addFreshEntity(k);
         burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()), at, 16, 0.3, 0.1);
         echo(at, 6, 0.4, 0.5);
-        say(SoundEvents.RABBIT_HURT, 1.6F, 0.7F);
+        say(SoundEvents.SCULK_SHRIEKER_BREAK, 2F, 0.7F);
     }
 
     /** The rats still on, nearest this point first. */
@@ -617,7 +622,7 @@ public class RatKing extends BeastBoss implements Merchant {
             if (p.getY() >= middle().y && level().getBlockState(p).is(ForlornFossil.RAT_KING_BREAKS)) mess.set(level(), p.immutable(), Blocks.AIR.defaultBlockState());
         }
         burst(new BlockParticleOption(ParticleTypes.BLOCK, ForlornFossil.RAT_HOARD.get().defaultBlockState()), Vec3.atCenterOf(hoard), 140, 1.1, 0.35);
-        say(SoundEvents.GENERIC_EXPLODE, 1.6F, 0.8F);
+        say(SoundEvents.SCULK_CATALYST_BREAK, 4F, 0.5F);
         say(SoundEvents.SCULK_BLOCK_BREAK, 3F, 0.5F);
         shake(true);
     }
@@ -654,7 +659,7 @@ public class RatKing extends BeastBoss implements Merchant {
         if (pryWait > 0) return false;
         pryWait = 6;
         grip[seat] -= amount;
-        say(SoundEvents.RABBIT_HURT, 1.2F, 0.8F);
+        say(SoundEvents.WARDEN_HURT, 1.4F, 1.5F);
         burst(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()), seatAt(seat), 12, 0.25, 0.05);
         if (grip[seat] <= 0) loosen(seat, 0.45);
         return super.hurt(source, amount * 0.35F);                                    // some of it always gets through

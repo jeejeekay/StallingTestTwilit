@@ -63,7 +63,10 @@ final class SmeltMoves {
                 yield stalk;
             }
             case "stalk" -> breach;
-            case "breach" -> sweep;
+            case "breach" -> {                                     // right beside it the beam goes over your head; its teeth do not
+                LivingEntity e = boss.nearest();
+                yield e != null && e.position().subtract(boss.position()).horizontalDistance() < 4.5 ? snap : sweep;
+            }
             case "sweep" -> {
                 LivingEntity e = boss.nearest();
                 yield e != null && e.position().subtract(boss.position()).horizontalDistance() < 9 ? snap : sink;

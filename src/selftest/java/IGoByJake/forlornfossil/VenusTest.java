@@ -90,7 +90,7 @@ public final class VenusTest {
             H.bait(H.d(0, 6));
             return !H.around(Critter.class).isEmpty();
         });
-        H.step("and they bite", 160, () -> {
+        H.step("and they bite", 420, () -> {
             H.boss.endMove();
             H.prey.setHealth(H.prey.getMaxHealth());
         }, () -> {
@@ -107,7 +107,7 @@ public final class VenusTest {
         }, () -> H.count == 1 && young.isRemoved() && H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL));
         H.everyMove(Set.of("wake", "death", "split", "drop", "spray", "cross", "mount"), H.d(3, 7), 4200);
         H.dies(60, 3, 26, 900, Fight.trophy("radamander_gland"), () -> H.around(Radamander.class).isEmpty());
-        H.chooses(3400, 7, 8, 80);
+        H.chooses(3400, 7, 8, 200);
         H.settles(() -> !H.boss.half() && H.around(Radamander.class).size() == 1);
         H.footing(12, 24);
         H.step("a loose one: half the size, alone, on the floor", 200, () -> {

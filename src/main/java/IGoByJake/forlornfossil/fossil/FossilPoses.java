@@ -222,7 +222,7 @@ public final class FossilPoses {
                 c.lash = Math.sin(age * 0.3) * 1.5 * q;
                 c.snap = 1.9;
             }
-            case "shrug" -> {                                     // horns one way, hips the other
+            case "shrug", "barge" -> {                                     // horns one way, hips the other
                 double a = (stage == 0 ? -46 * in : stage == 1 ? -46 + 104 * Gait.ease(t / 5) : 58 * in) * side;
                 c.glance = a;
                 c.tilt = -a * 0.5;
