@@ -802,7 +802,7 @@ public class Driftback extends Quarry {
      * blows. Stand there, and you go up over it. Hurt, it comes back the other way.
      */
     private final LairMove<Driftback> cannon = new LairMove<>(this, "cannon", 42, TurtleBody.POUR * 2 + TurtleBody.BREATH, 14, 8) {
-        private static final int EARLY = 8;
+        private static final int EARLY = 10;
 
         @Override
         public void start() {

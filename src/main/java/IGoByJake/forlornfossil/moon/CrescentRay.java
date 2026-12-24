@@ -166,7 +166,7 @@ public class CrescentRay extends Quarry {
 
     @Override
     protected boolean flanked() {
-        return getY() < middle().y + 3;
+        return getY() < middle().y + 1.6;
     }
 
     @Override

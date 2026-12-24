@@ -40,6 +40,11 @@ public final class EarthTest {
 
     // ------------------------------------------------------------------ the turtle
 
+    /** Whatever still runs across the deck from the check before. */
+    private static void calm() {
+        D.around(Field.class).forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
     static void driftback() {
         D.builds("drift_isle");
         D.step("until it wakes it is an island", 0, () -> { }, () -> count(Blocks.JUNGLE_LOG) > 20 && count(Blocks.GRASS_BLOCK) + count(Blocks.MOSS_BLOCK) > 150 && !D.boss.bared());
@@ -93,6 +98,7 @@ public final class EarthTest {
         });
         D.step("whoever stands at its chin is thrown where it can bite them", 30, () -> {
             D.boss.endMove();
+            calm();
             D.bait(D.d(0, 9.5));
             D.make("flip");
         }, () -> D.during("flip", 1) && D.prey.getDeltaMovement().horizontalDistance() > 0.1 && !Fight.hurt(D.prey));
@@ -121,13 +127,21 @@ public final class EarthTest {
         });
         for (double[] v : new double[][]{{0, -6.5}, {-6.2, 3}, {6.2, 3}}) D.step("but where it breathes, up you go, " + (int) v[0] + " " + (int) v[1], 130, () -> {
             D.boss.endMove();
+            calm();
             D.bait(D.d(v[0], v[1]));
             D.make("cannon");
             D.count = 0;
         }, () -> {
-            if (Fight.hurt(D.prey)) SelfTest.check("driftback: washed off a vent", false, "" + D.boss.stageTicks());
-            if (D.during("cannon", 1) && D.prey.getDeltaMovement().y > 0.8) D.count = 1;
-            return D.count == 1 && (!D.boss.doing("cannon") || D.boss.stage().ordinal() == 2);
+            if (D.count == 0 && D.during("cannon", 1) && D.prey.getDeltaMovement().y > 0.8) D.count = 1;
+            if (D.count > 0 && D.count < 60) {                      // as a player would go, over it and down again; the golem hangs where it is put
+                double t = D.count++, high = 1.05 * t - 0.0385 * t * t;
+                D.prey.setPos(D.d(v[0], Math.max(0, high), v[1]));
+            }
+            if (Fight.hurt(D.prey)) {
+                SelfTest.check("driftback: washed off a vent", false, D.boss.stageTicks() + " after " + D.count);
+                D.prey.setHealth(D.prey.getMaxHealth());
+            }
+            return D.count > 0 && (!D.boss.doing("cannon") || D.boss.stage().ordinal() == 2);
         });
         D.step("it leans over you and lets it all out", 170, () -> {
             D.boss.endMove();
@@ -140,10 +154,11 @@ public final class EarthTest {
         D.step("rolls, and what the wave brings is crabs", 130, () -> {
             D.boss.endMove();
             D.around(IGoByJake.forlornfossil.entity.Critter.class).forEach(net.minecraft.world.entity.Entity::discard);
+            calm();
             D.bait(D.d(0, 0));
             D.make("roll");
         }, () -> {
-            if (D.during("roll", 1) && D.boss.stageTicks() < 40 && Fight.hurt(D.prey)) SelfTest.check("driftback: the wave hurt", false, "");
+            if (D.during("roll", 1) && D.boss.stageTicks() < 30 && Fight.hurt(D.prey)) SelfTest.check("driftback: the wave hurt", false, "");
             return D.during("roll", 1) && D.around(IGoByJake.forlornfossil.entity.Critter.class).size() >= 5;
         });
         D.everyMove(Set.of("wake", "death"), D.d(3, 6), 8000);

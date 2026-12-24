@@ -77,7 +77,7 @@ public class Moonshear extends Quarry {
     /** It has had one of them back already: from now on it returns each one this often. */
     private boolean learned;
     /** It has had one shot out of its jaws: from now on it keeps them shut. */
-    private boolean wary;
+    private boolean wary, parried;
     private int returns, since, flung = -99;
 
     public Moonshear(EntityType<? extends Moonshear> type, Level level) {
@@ -304,7 +304,7 @@ public class Moonshear extends Quarry {
         Vec3 to = body.now.mouth().subtract(orb.middle());
         double far = to.length();
         if (far > 0.1) orb.steer(to.scale(quick / far));
-        if (doing("bat")) {
+        if (doing("bat") && !parried) {
             if (far < 3 || stage() == BossMove.Stage.ACTIVE && stageTicks() >= 3) parries();
         } else if (returns > 0 && !doing("daze") && far < quick * 6 + 3) {
             returns--;
@@ -314,6 +314,7 @@ public class Moonshear extends Quarry {
 
     /** Off the flat of its jaws, without a stop. */
     private void parries() {
+        parried = true;
         quick = 0.62 + 0.05 * act();
         LivingEntity e = nearest();
         orb.turned(this, (e == null ? forward() : e.getBoundingBox().getCenter().subtract(orb.middle()).normalize()).scale(quick));
@@ -571,6 +572,7 @@ public class Moonshear extends Quarry {
         @Override
         public void start() {
             super.start();
+            parried = false;
             boss.side(boss.random.nextBoolean() ? 1 : -1);
         }
 

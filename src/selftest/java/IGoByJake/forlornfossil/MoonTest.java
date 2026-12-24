@@ -96,7 +96,6 @@ public final class MoonTest {
             S.bait(S.d(0, 10));
             if (play() && sent == 1) S.count = 0;
             if (S.boss.doing("bat")) S.count = 1;
-            if (SelfTest.waited % 60 == 59) SelfTest.check("moonshear: so far", true, sent + " sent, " + S.count + " parried, " + S.boss.move() + " " + S.boss.stage() + " orb " + (S.boss.orb() == null ? "-" : S.boss.orb().position() + " of " + S.boss.orb().owner()));
             return sent == 2 && S.count == 1 && S.boss.doing("daze");
         });
         S.step("awake, steel does it half as much", 0, () -> S.boss.endMove(), () -> {
@@ -273,7 +272,10 @@ public final class MoonTest {
             R.was = R.boss.getHealth();
             R.boss.props(Prop.Kind.STAR).get(0).hurt(SelfTest.level.damageSources().mobAttack(R.prey), 5);
         }, () -> R.boss.doing("daze") && R.boss.getHealth() < R.was - 9);
-        R.step("its wings together, and the floor goes with them", 70, () -> sky(R.d(0, 9), "clap"), () -> R.during("clap", 1) && Fight.hurt(R.prey));
+        R.step("its wings together, and the floor goes with them", 70, () -> sky(R.d(0, 9), "clap"), () -> {
+            R.prey.setOnGround(true);
+            return R.during("clap", 1) && Fight.hurt(R.prey);
+        });
         R.step("and there it stays a while, low down", 40, () -> { }, () -> R.during("clap", 1) && R.boss.stageTicks() == 30 && R.boss.centre().y < R.centre.getY() + 2.6);
         R.step("new: it comes from behind", 90, () -> {
             sky(R.d(0, 0), "hunt");

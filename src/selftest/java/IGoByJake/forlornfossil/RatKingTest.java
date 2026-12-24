@@ -183,10 +183,14 @@ public final class RatKingTest {
             F.blow(18);
             return F.boss.phaseIndex() == 1 && F.during("shed", 1);
         });
-        F.step("two of them come off his back, and die", 90, () -> { }, () -> {
+        F.step("two of them come off his back, and die", 90, () -> {
+            check("rat king: hoards still standing", true, "" + standing());
+            for (int[] c : HOARDS) SelfTest.level.setBlockAndUpdate(F.centre.offset(c[0], 2, c[1]), ForlornFossil.RAT_HOARD.get().defaultBlockState());
+        }, () -> {
             if (F.boss.doing("shed")) return false;
             loose().forEach(RatKingTest::slay);
             if (F.boss.echoes() >= 2) return true;
+            if (SelfTest.waited % 12 != 6) return false;
             F.boss.endMove();
             F.bait(F.round(180, 4));
             unpry();
