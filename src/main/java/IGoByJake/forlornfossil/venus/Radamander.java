@@ -682,7 +682,7 @@ public class Radamander extends Paired {
             double off = to.subtract(boss.position()).horizontalDistance() - 2.6 * size();
             if (t < 13 && off > 0) boss.dash(to.subtract(boss.position()).multiply(1, 0, 1).normalize().scale(Math.min(0.55, off * 0.22)));       // it wants you well inside of it
             if (t == 3) boss.say(SoundEvents.AXOLOTL_ATTACK, 3F, 0.5F);
-            if (t == 5) fan(boss.position().add(boss.getDeltaMovement().multiply(1, 0, 1).scale(6)), boss.forward(), 180, FLAIL * size(), 13);
+            if (t == 5) fan(boss.position().add(boss.getDeltaMovement().multiply(1, 0, 1).scale(6)), boss.forward(), 180, FLAIL * size(), 13).turns(boss.side());
         }
 
         @Override

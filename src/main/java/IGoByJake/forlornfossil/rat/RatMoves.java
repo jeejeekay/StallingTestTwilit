@@ -418,7 +418,7 @@ final class RatMoves {
         @Override
         public void windup(int t) {
             Vec3 back = boss.gait.now.hindWay.multiply(1, 0, 1).normalize().scale(-1);
-            if (t == 0) IGoByJake.forlornfossil.entity.Field.fan(boss, new Vec3(boss.gait.now.hips.x, boss.ground(boss.gait.now.hips.x, boss.gait.now.hips.z, boss.middle().y), boss.gait.now.hips.z), back, 80, 5.4, 16);
+            if (t == 0) IGoByJake.forlornfossil.entity.Field.fan(boss, new Vec3(boss.gait.now.hips.x, boss.ground(boss.gait.now.hips.x, boss.gait.now.hips.z, boss.middle().y), boss.gait.now.hips.z), back, 80, 5.4, 16).turns(-boss.side());
         }
 
         @Override

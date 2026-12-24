@@ -875,7 +875,7 @@ public class Wreckhermit extends Quarry {
         @Override
         public void windup(int t) {
             if (t < 6) boss.turnTo(prey(), 12);
-            if (t == 1) fan(boss.position(), boss.forward(), 180, CrabBody.CHAIN + 1.2, 13 + CrabBody.SWING / 3);
+            if (t == 1) fan(boss.position(), boss.forward().yRot((float) Math.toRadians(-60)), 180, CrabBody.CHAIN + 1.2, 13 + CrabBody.SWING / 3).turns(1);
             if (t % 4 == 1) boss.say(SoundEvents.CHAIN_PLACE, 4F, 0.5F + t * 0.03F);
         }
 

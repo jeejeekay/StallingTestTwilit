@@ -1,11 +1,14 @@
 package IGoByJake.forlornfossil.client;
 
 import IGoByJake.forlornfossil.ForlornFossil;
+import IGoByJake.forlornfossil.entity.Field;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -44,109 +47,244 @@ public final class Warning {
         paint(level, at, side, grown, buffers.getBuffer(look("fangs", radius)), pose, t > 0.82F && (int) age % 2 == 0 ? 0.75F : 1);
     }
 
-    // ------------------------------------------------------------------ strips and slices
+    // ------------------------------------------------------------------ rails and an arrow
 
-    private static final RenderType PLAIN = RenderType.textPolygonOffset(new ResourceLocation(ForlornFossil.MODID, "textures/entity/warning/plain.png"));
-    private static final int RIM = 0x1A0508, RED = 0xE8262C, HOT = 0xFFE0C8;
+    private static final int RIM = 0x1A0508, DEEP = 0x7C1218, RED = 0xE8262C, PALE = 0xFF7A5E, HOT = 0xFFE8D4;
+    private static final double X = 1 / 16.0;
+    private static final Map<Field, Track> TRACKS = new HashMap<>();
+    private static int names;
 
-    /** One corner after the other of a flat piece of floor; each is laid on whatever is under it. */
-    private static final class Floor {
-        private final Level level;
-        private final Vec3 at;
-        private final Matrix4f m;
-        private final VertexConsumer out;
-        private final BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-
-        private Floor(Level level, Vec3 at, PoseStack pose, MultiBufferSource buffers) {
-            this.level = level;
-            this.at = at;
-            this.m = pose.last().pose();
-            this.out = buffers.getBuffer(PLAIN);
+    /** What a strip or a slice looks like: along it, across it, how wide and how long. Everything in blocks. */
+    private record Shape(boolean curved, double x, double z, double way, double half, double length, double mid, int turns) {
+        static Shape lane(double x, double z, double dx, double dz, double half) {
+            return new Shape(false, x, z, Math.atan2(dz, dx), half, Math.hypot(dx, dz), 1, 1);
         }
 
-        /** Four corners (x, z from the middle), as high as the floor is under the middle of them. */
-        private void quad(double[] c, int colour, double alpha, int layer) {
-            if (alpha <= 0.01) return;
-            double mx = at.x + (c[0] + c[2] + c[4] + c[6]) / 4, mz = at.z + (c[1] + c[3] + c[5] + c[7]) / 4;
-            double plane = face(level, p, Direction.UP, Direction.Axis.Y, Direction.Axis.X, Direction.Axis.Z, Mth.floor(mx), Mth.floor(mz), at.y, 1);
-            if (Double.isNaN(plane)) return;
-            float y = (float) (plane - at.y + 0.014 + layer * 0.006);
-            int r = colour >> 16 & 255, g = colour >> 8 & 255, b = colour & 255, a = (int) (Mth.clamp(alpha, 0, 1) * 255);
-            for (int turn = 0; turn < 2; turn++) for (int i = 0; i < 4; i++) {
-                int k = (turn == 0 ? i : 3 - i) * 2;
-                out.vertex(m, (float) c[k], y, (float) c[k + 1]).color(r, g, b, a).uv(0.5F, 0.5F).uv2(15728880).endVertex();
+        /** Between a small ring round its middle and its full reach. With no turn to it, along is outward and across is round. */
+        static Shape fan(double x, double z, double way, double half, double reach, int turns) {
+            double in = Math.min(1.2, reach * 0.15), mid = (in + reach) / 2;
+            return turns == 0 ? new Shape(true, x, z, way, half, reach, 1, 0) : new Shape(true, x, z, way - turns * half, (reach - in) / 2, 2 * half * mid, mid, turns);
+        }
+
+        double wide() {
+            return curved ? (turns == 0 ? length : mid + half) + 0.7 : length + half + 4;
+        }
+
+        /** The colour of one pixel of the floor, dark and then lit; its place in the order in which they light up goes into at[0]. Not a pixel of it: 0. */
+        long paint(double px, double pz, boolean even, boolean thin, double[] at) {
+            double s, d, m = 1, dx = px - x, dz = pz - z, o = 1.25 * X;
+            if (!curved) {
+                double c = Math.cos(way), n = Math.sin(way);
+                s = dx * c + dz * n;
+                d = dz * c - dx * n;
+            } else {
+                double r = Math.hypot(dx, dz);
+                if (turns == 0) {
+                    if (r > length + o) return 0;
+                    double off = Math.abs(Mth.wrapDegrees(Math.toDegrees(Math.atan2(dz, dx) - way))), side = half > 3.1 ? 99 : (half - Math.toRadians(off)) * r;
+                    at[0] = r;
+                    return body(Math.min(length - r, side), o, even, thin);
+                }
+                if (r > mid + half + 0.7) return 0;
+                double a = (Math.atan2(dz, dx) - way) * turns;
+                a -= Math.floor((a + 0.3) / (Math.PI * 2)) * Math.PI * 2;
+                s = a * mid;
+                d = r - mid;
+                m = r / mid;
+            }
+            boolean head = turns != 0 && length < Math.PI * 2 * mid - 2.5 || !curved;
+            double w = half + (curved && d < 0 ? 0.25 : 0.5), u = 1 - Math.abs(d) / w, lead = head ? curved ? Math.min(4.5, 1.6 + half * 0.4) : Math.min(2.6, 1.2 + half * 0.45) : 0, notch = lead * 0.47;
+            double front = length + lead * u, back = length + notch * u, kf = m / Math.hypot(1, lead * m / w), kb = m / Math.hypot(1, notch * m / w);
+            if (head && u > -X && s >= back - o / kb) {
+                double h = Math.min((front - s) * kf, (s - back) * kb);
+                at[0] = length + 0.01;
+                if (h < -o) return 0;
+                return h < 0 ? both(RIM, 255) : both((front - s) * kf < 2 * X ? PALE : RED, 255);
+            }
+            at[0] = s - notch * u;
+            double in = Math.min(half - Math.abs(d), s * m);
+            if (!head) in = Math.min(in, (length - s) * m);
+            return s > back ? 0 : body(in, o, even, thin);
+        }
+
+        private static long body(double in, double o, boolean even, boolean thin) {
+            if (in < -o) return 0;
+            if (in < 0) return both(RIM, 255);
+            if (in < X) return both(PALE, 255);
+            if (in < 3 * X) return both(RED, 255);
+            if (in < 3 * X + o) return both(RIM, 255);
+            return (long) (thin ? abgr(RED, 128) : abgr(RIM, 62)) << 32 | abgr(even ? RED : DEEP, even ? 200 : 150) & 0xFFFFFFFFL;
+        }
+
+        private static long both(int colour, int alpha) {
+            return (long) abgr(colour, alpha) << 32 | abgr(colour, alpha) & 0xFFFFFFFFL;
+        }
+    }
+
+    private static int abgr(int c, int a) {
+        return a << 24 | (c & 255) << 16 | (c >> 8 & 255) << 8 | c >> 16 & 255;
+    }
+
+    /** All the pixels of one of them, in the order in which they light up. Worked out beside the game, once. */
+    private record Plan(int x0, int z0, int blocks, int[] pixel, int[] dark, int[] lit, int[] starts, double first, boolean[] used) {
+        static Plan of(Shape s) {
+            double w = s.wide();
+            int x0 = Mth.floor(s.x - w), z0 = Mth.floor(s.z - w), n = Math.max(Mth.floor(s.x + w) - x0, Mth.floor(s.z + w) - z0) + 1, side = n * 16, count = 0;
+            double first = -4;
+            int slots = (int) Math.ceil((s.length + 10) * 16);
+            int[] pixel = new int[1024], dark = new int[1024], lit = new int[1024], slot = new int[1024], many = new int[slots + 1];
+            boolean[] used = new boolean[n * n];
+            double[] at = new double[1];
+            for (int j = 0; j < side; j++) for (int i = 0; i < side; i++) {
+                long c = s.paint(x0 + (i + 0.5) / 16, z0 + (j + 0.5) / 16, (i + j) % 2 == 0, (i + j) % 2 == 0 && i % 2 == 0, at);
+                if (c == 0) continue;
+                if (count == pixel.length) {
+                    int more = count * 2;
+                    pixel = java.util.Arrays.copyOf(pixel, more);
+                    dark = java.util.Arrays.copyOf(dark, more);
+                    lit = java.util.Arrays.copyOf(lit, more);
+                    slot = java.util.Arrays.copyOf(slot, more);
+                }
+                pixel[count] = j * side + i;
+                dark[count] = (int) (c >> 32);
+                lit[count] = (int) c;
+                many[(slot[count++] = Mth.clamp((int) ((at[0] - first) * 16), 0, slots - 1)) + 1]++;
+                used[j / 16 * n + i / 16] = true;
+            }
+            for (int k = 0; k < slots; k++) many[k + 1] += many[k];
+            int[] next = many.clone(), p = new int[count], d = new int[count], l = new int[count];
+            for (int k = 0; k < count; k++) {
+                int to = next[slot[k]]++;
+                p[to] = pixel[k];
+                d[to] = dark[k];
+                l[to] = lit[k];
+            }
+            return new Plan(x0, z0, n, p, d, l, many, first, used);
+        }
+
+        /** The first pixel that lies this far along or farther. */
+        int from(double at) {
+            return starts[Mth.clamp((int) ((at - first) * 16), 0, starts.length - 1)];
+        }
+    }
+
+    /** One of them as it lies there now. */
+    private static final class Track {
+        private final Shape shape;
+        private final java.util.concurrent.CompletableFuture<Plan> planned;
+        private Plan plan;
+        private DynamicTexture texture;
+        private ResourceLocation name;
+        private RenderType look;
+        private int gone, lit, hot;
+        private double[] high;
+        private int measured = -99;
+
+        private Track(Shape shape) {
+            this.shape = shape;
+            planned = java.util.concurrent.CompletableFuture.supplyAsync(() -> Plan.of(shape), net.minecraft.Util.backgroundExecutor());
+        }
+
+        private boolean ready() {
+            if (plan != null) return true;
+            if (!planned.isDone() || planned.isCompletedExceptionally()) return false;
+            plan = planned.join();
+            texture = new DynamicTexture(plan.blocks * 16, plan.blocks * 16, true);
+            name = new ResourceLocation(ForlornFossil.MODID, "track_" + names++ % 4096);
+            Minecraft.getInstance().getTextureManager().register(name, texture);
+            look = RenderType.textPolygonOffset(name);
+            for (int i = 0; i < plan.pixel.length; i++) put(i, plan.dark[i]);
+            texture.upload();
+            return true;
+        }
+
+        private void put(int i, int colour) {
+            NativeImage image = texture.getPixels();
+            if (image != null) image.setPixelRGBA(plan.pixel[i] % (plan.blocks * 16), plan.pixel[i] / (plan.blocks * 16), colour);
+        }
+
+        /** Lit as far as this, and wiped away as far as that. Only the pixels in between are touched. */
+        private void moves(double front, double wiped, boolean arrived) {
+            int l = arrived ? plan.pixel.length : plan.from(front - 0.1), h = arrived ? l : Math.max(l, plan.from(front + 0.1)), g = wiped <= 0 ? 0 : plan.from(wiped);
+            if (l <= lit && h <= hot && g <= gone) return;
+            for (int i = lit; i < l; i++) put(i, plan.lit[i]);
+            for (int i = Math.max(l, hot); i < h; i++) if ((plan.dark[i] >>> 24) < 255) put(i, abgr(HOT, 255));
+            for (int i = gone; i < g; i++) put(i, 0);
+            lit = Math.max(l, lit);
+            hot = Math.max(h, hot);
+            gone = Math.max(g, gone);
+            texture.upload();
+        }
+
+        private void draw(Field e, Vec3 at, float alpha, PoseStack pose, MultiBufferSource buffers) {
+            int n = plan.blocks;
+            if (high == null || e.tickCount - measured > 4) {
+                high = new double[n * n];
+                measured = e.tickCount;
+                BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+                for (int j = 0; j < n; j++) for (int i = 0; i < n; i++)
+                    high[j * n + i] = plan.used[j * n + i] ? face(e.level(), p, Direction.UP, Direction.Axis.Y, Direction.Axis.X, Direction.Axis.Z, plan.x0 + i, plan.z0 + j, at.y, 1) : Double.NaN;
+            }
+            VertexConsumer out = buffers.getBuffer(look);
+            Matrix4f m = pose.last().pose();
+            int a = (int) (alpha * 255);
+            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
+                double h = high[j * n + i];
+                if (Double.isNaN(h)) continue;
+                float x = (float) (plan.x0 + i - at.x), z = (float) (plan.z0 + j - at.z), y = (float) (h - at.y + 0.014), u = i / (float) n, v = j / (float) n, w = 1F / n;
+                for (int turn = 0; turn < 2; turn++) for (int c = 0; c < 4; c++) {
+                    int k = turn == 0 ? c : 3 - c, dx = k > 1 ? 1 : 0, dz = k == 1 || k == 2 ? 1 : 0;
+                    out.vertex(m, x + dx, y, z + dz).color(255, 255, 255, a).uv(u + dx * w, v + dz * w).uv2(15728880).endVertex();
+                }
             }
         }
+
+        private void close() {
+            if (name != null) Minecraft.getInstance().getTextureManager().release(name);
+        }
+    }
+
+    private static Track track(Field e, Shape shape) {
+        Track t = TRACKS.get(e);
+        if (t != null && t.shape.equals(shape)) return t;
+        if (t != null) t.close();
+        TRACKS.put(e, t = new Track(shape));
+        return t;
+    }
+
+    /** Once a tick: what is no longer there needs no picture. */
+    public static void tidy() {
+        if (TRACKS.isEmpty()) return;
+        TRACKS.entrySet().removeIf(t -> {
+            if (!t.getKey().isRemoved() && t.getKey().level() == Minecraft.getInstance().level) return false;
+            t.getValue().close();
+            return true;
+        });
+    }
+
+    private static float shown(double done, double age) {
+        return (float) (Math.min(1, age / 3) * (done > 0.82 && done < 1 && (int) age % 2 == 0 ? 0.72 : 1));
     }
 
     /** Two rails and an arrow at the end; the light runs along it, and when it gets there, so does the boss. */
-    static void lane(IGoByJake.forlornfossil.entity.Field e, float partial, PoseStack pose, MultiBufferSource buffers) {
+    static void lane(Field e, float partial, PoseStack pose, MultiBufferSource buffers) {
         org.joml.Vector3f s = e.shape();
-        double l = Math.hypot(s.x, s.z), age = e.tickCount + partial, ticks = e.life() - s.y, half = e.reach();
+        double l = Math.hypot(s.x, s.z), age = e.tickCount + partial, ticks = e.life() - s.y, done = Mth.clamp(age / Math.max(1, ticks), 0, 1);
         if (l < 0.5) return;
-        double fx = s.x / l, fz = s.z / l, fills = Mth.clamp(age / Math.max(1, ticks), 0, 1), gone = s.y <= 0 ? 0 : Mth.clamp((age - ticks) / s.y, 0, 1) * l, seen = Math.min(1, age / 3), front = fills * l;
-        Floor floor = new Floor(e.level(), e.getPosition(partial), pose, buffers);
-        double step = 0.5;
-        for (double a = Math.floor(gone / step) * step; a < l - 0.01; a += step) {
-            double b = Math.min(l, a + step), from = Math.max(a, gone);
-            if (from >= b) continue;
-            strip(floor, fx, fz, from, b, -half - 0.09, -half + 0.2, RIM, 0.75 * seen, 0);
-            strip(floor, fx, fz, from, b, half - 0.2, half + 0.09, RIM, 0.75 * seen, 0);
-            strip(floor, fx, fz, from, b, -half, -half + 0.12, RED, seen, 1);
-            strip(floor, fx, fz, from, b, half - 0.12, half, RED, seen, 1);
-            boolean lit = b <= front + 0.01;
-            for (double w = -half + 0.2; w < half - 0.2; w += 1) strip(floor, fx, fz, from, b, w, Math.min(half - 0.2, w + 1), RED, (lit ? 0.36 : 0.12) * seen, 0);
-            if (fills < 1 && front >= a && front < b) for (double w = -half + 0.2; w < half - 0.2; w += 1) strip(floor, fx, fz, a, b, w, Math.min(half - 0.2, w + 1), HOT, 0.85, 2);
-        }
-        double head = half + 0.5;                                   // the arrow it ends in
-        for (double w = 0; w < head; w += 0.5) for (int side = -1; side <= 1; side += 2) {
-            double w1 = Math.min(head, w + 0.5), out0 = l + (head - w) * 0.8, out1 = l + (head - w1) * 0.8;
-            floor.quad(corners(fx, fz, l, side * w, out0, side * w, out1, side * w1, l, side * w1), RED, 0.8 * seen, 1);
-        }
+        Track t = track(e, Shape.lane(e.getX(), e.getZ(), s.x, s.z, e.reach()));
+        if (!t.ready()) return;
+        t.moves(done * (l + 1) - 1, s.y <= 0 ? 0 : Mth.clamp((age - ticks) / s.y, 0, 1) * l, done >= 1);
+        t.draw(e, e.getPosition(partial), shown(done, age), pose, buffers);
     }
 
-    private static double[] corners(double fx, double fz, double... at) {
-        double[] c = new double[8];
-        for (int i = 0; i < 4; i++) {
-            c[i * 2] = fx * at[i * 2] - fz * at[i * 2 + 1];
-            c[i * 2 + 1] = fz * at[i * 2] + fx * at[i * 2 + 1];
-        }
-        return c;
-    }
-
-    private static void strip(Floor floor, double fx, double fz, double a, double b, double left, double right, int colour, double alpha, int layer) {
-        floor.quad(corners(fx, fz, a, left, b, left, b, right, a, right), colour, alpha, layer);
-    }
-
-    /** A slice: its rim and its two sides, and the red runs out from the middle to the rim. */
-    static void fan(IGoByJake.forlornfossil.entity.Field e, float partial, PoseStack pose, MultiBufferSource buffers) {
+    /** The same bent round, for a sweep. One that comes from everywhere at once has no arrow and fills from the middle out. */
+    static void fan(Field e, float partial, PoseStack pose, MultiBufferSource buffers) {
         org.joml.Vector3f s = e.shape();
-        double r = e.reach(), t = e.done(partial), seen = Math.min(1, (e.tickCount + partial) / 3), way = s.x, half = s.y;
-        Floor floor = new Floor(e.level(), e.getPosition(partial), pose, buffers);
-        int cuts = Math.max(4, Math.min(56, (int) Math.ceil(half * 2 * r / 0.9)));
-        boolean round = half > Math.PI * 0.98;
-        double step = Math.max(0.8, r / 14);
-        for (int i = 0; i < cuts; i++) {
-            double a = way - half + 2 * half * i / cuts, b = way - half + 2 * half * (i + 1) / cuts;
-            for (double q = 0; q < r - 0.01; q += step) {
-                double z = Math.min(r, q + step);
-                floor.quad(polar(a, b, q, z), RED, (z <= r * t + 0.4 ? 0.36 : 0.12) * seen, 0);
-            }
-            floor.quad(polar(a, b, r - 0.24, r + 0.09), RIM, 0.75 * seen, 1);
-            floor.quad(polar(a, b, r - 0.12, r), RED, seen, 2);
-            if (t < 1) floor.quad(polar(a, b, Math.max(0, r * t - 0.18), r * t), HOT, 0.8, 2);
-        }
-        if (!round) for (int side = -1; side <= 1; side += 2) {
-            double a = way + side * half, fx = Math.cos(a), fz = Math.sin(a);
-            for (double q = 0; q < r; q += 0.5) {
-                strip(floor, fx, fz, q, Math.min(r, q + 0.5), -0.15, 0.15, RIM, 0.75 * seen, 1);
-                strip(floor, fx, fz, q, Math.min(r, q + 0.5), -0.06, 0.06, RED, seen, 2);
-            }
-        }
-    }
-
-    private static double[] polar(double a, double b, double near, double far) {
-        return new double[]{Math.cos(a) * near, Math.sin(a) * near, Math.cos(a) * far, Math.sin(a) * far, Math.cos(b) * far, Math.sin(b) * far, Math.cos(b) * near, Math.sin(b) * near};
+        double age = e.tickCount + partial, done = e.done(partial);
+        Track t = track(e, Shape.fan(e.getX(), e.getZ(), s.x, s.y, e.reach(), (int) s.z));
+        if (!t.ready()) return;
+        t.moves(done * (t.shape.length + (s.z == 0 ? 0 : 1.5)) - (s.z == 0 ? 0 : 1.5), 0, done >= 1);
+        t.draw(e, e.getPosition(partial), shown(done, age), pose, buffers);
     }
 
     /** Lays a square of this half width over every block face under it that looks this way. */

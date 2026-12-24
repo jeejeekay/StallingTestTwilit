@@ -542,7 +542,7 @@ public class DireMole extends Quarry {
             }
             if (t != 6) return;
             Vec3 way = boss.forward();
-            fan(boss.position(), way, 72, 5.5, 11);
+            fan(boss.position(), way, 72, 5.5, 11).turns(boss.side());
             boss.say(SoundEvents.RAVAGER_AMBIENT, 2F, 1.3F);
         }
 

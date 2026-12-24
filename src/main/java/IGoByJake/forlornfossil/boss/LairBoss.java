@@ -241,7 +241,7 @@ public abstract class LairBoss extends PhasedBoss {
     private void strays(List<LivingEntity> near) {
         double least = 99;
         for (LivingEntity e : near) least = Math.min(least, e.position().subtract(middle()).horizontalDistance());
-        if (least < arena() + 3 || dying()) {
+        if (least < (rim() > 0 ? rim() + 1.5 : arena() + 3) || dying()) {
             outside = Math.max(0, outside - 6);
             if (outside == 0 || homing > 0 && least < arena()) outside = homing = 0;
             return;

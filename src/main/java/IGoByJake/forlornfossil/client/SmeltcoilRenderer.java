@@ -69,7 +69,7 @@ public class SmeltcoilRenderer extends EntityRenderer<Smeltcoil> {
         float jaw = jaw(e, partial, age);
         for (int i = 0; i < 3; i++) petals[i].xRot = petals[i].getInitialPose().xRot - jaw * 1.15F;
         for (int i = 0; i < 2; i++) fins[i].zRot = fins[i].getInitialPose().zRot + (i == 0 ? 1 : -1) * (jaw * 0.25F + Mth.sin(age * 0.2F) * 0.06F);
-        head.getChild("head").zRot = drilling(e) ? age * 0.9F : 0;
+        head.getChild("head").zRot = drilling(e) ? age * 0.9F : e.doing("constrict") && e.stage() != Stage.RECOVER ? age * 0.65F : 0;
         piece(e, head, HEAD, HEAD_GLOW, pose, buffers, centre.subtract(origin), centre,
                 Mth.rotLerp(partial, e.yRotO, e.getYRot()), Mth.lerp(partial, e.xRotO, e.getXRot()) * Mth.DEG_TO_RAD, 1.3F, overlay, 0.8F + 0.2F * Mth.sin(age * 0.5F));
     }
@@ -81,7 +81,10 @@ public class SmeltcoilRenderer extends EntityRenderer<Smeltcoil> {
 
     private static float jaw(Smeltcoil e, float partial, float age) {
         if (e.asleep() || drilling(e)) return 0;
-        if (e.doing("sweep") || e.doing("breach") && e.stage() != Stage.WINDUP) return 1.15F + Mth.sin(age * 2.6F) * 0.04F;
+        if (e.doing("constrict") && e.stage() != Stage.RECOVER) return 0.55F + Mth.sin(age * 1.9F) * 0.05F;
+        if (e.doing("ball") && e.stage() != Stage.RECOVER) return Math.min(1.15F, 0.2F + (e.stage() == Stage.ACTIVE ? 1 : e.stageProgress(partial) * 3)) + Mth.sin(age * 2.6F) * 0.04F;
+        if (e.doing("spin") && (e.stage() == Stage.ACTIVE || e.stage() == Stage.WINDUP && e.stageTicks() > 16)) return 0.95F + Mth.sin(age * 2.6F) * 0.05F;
+        if (e.doing("breach") && e.stage() != Stage.WINDUP) return 1.15F + Mth.sin(age * 2.6F) * 0.04F;
         if (e.beam() != Smeltcoil.NO_BEAM) return e.beam() == Smeltcoil.AIMING ? 0.45F : 0.8F + Mth.sin(age * 3) * 0.05F;
         float p = e.stageProgress(partial);
         if (e.doing("rise") && e.stage() == Stage.RECOVER) return p > 0.2F && p < 0.75F ? 1 + Mth.sin(age * 2.2F) * 0.08F : 0.2F;

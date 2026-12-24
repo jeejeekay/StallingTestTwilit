@@ -178,23 +178,32 @@ public final class Demo {
         });
         shot("44b_wake", 22, p -> { });
         shot("45_breach_or_near", 34, p -> { });
-        shot("46_sweep", 30, p -> {
-            coil.startMove(coilMove("sweep"));
-            look(p, s(15, 10, 15), s(0, 3, 0));
+        shot("46_spin", 22, p -> {
+            coil.startMove(coilMove("spin"));
+            look(p, coil.position().add(4, 15, 17), coil.position().add(0, 1, 0));
         });
-        shot("46_sweep_0", 24, p -> { });
-        for (int i = 1; i < 6; i++) shot("46_sweep_" + i, 8, p -> { });
-        shot("46_spurt", 18, p -> {
-            coil.startMove(coilMove("spurt"));
-            look(p, coil.position().add(9, 7, 9), coil.position().add(0, 3, 0));
+        for (int i = 0; i < 5; i++) shot("46_spin_" + i, 8, p -> { });
+        shot("46b_ball", 40, p -> {
+            coil.startMove(coilMove("launch"));
+            look(p, s(2, 5, 20), s(0, 6, 0));
         });
-        for (int i = 1; i < 4; i++) shot("46_spurt_" + i, 4, p -> { });
+        shot("46b_ball_0", 42, p -> coil.startMove(coilMove("ball")));
+        for (int i = 1; i < 5; i++) shot("46b_ball_" + i, i == 1 ? 14 : 6, p -> look(p, coil.centre().add(coil.heading().scale(8)).add(-5, 0, 5), coil.centre()));
+        for (int k = 0; k < 4; k++) for (int i = 0; i < 2; i++) {
+            int n = i;
+            shot("46c_stitch_" + k + i, i == 0 ? 34 : 30, p -> {
+                if (n == 0) coil.startMove(coilMove("stitch"));
+                look(p, bait.position().add(3, 14, 14), bait.position());
+            });
+        }
         shot("47_after", 26, p -> { });
-        shot("48_constrict", 95, p -> {
+        shot("48_constrict", 75, p -> {
             coil.setPhase(2);
             coil.startMove(coilMove("constrict"));
             look(p, s(-8, 15, 14), s(-7, 0, -4));
         });
+        shot("48_constrict_1", 6, p -> look(p, coil.centre().add(coil.heading().scale(7)).add(0, 3, 0), coil.centre()));
+        shot("48_constrict_2", 90, p -> look(p, s(-8, 15, 14), s(-7, 0, -4)));
         shot("49_death", 80, p -> {
             coil.startMove(coilMove("death"));
             look(p, s(-8, 6, 14), s(-5, 8, -2));

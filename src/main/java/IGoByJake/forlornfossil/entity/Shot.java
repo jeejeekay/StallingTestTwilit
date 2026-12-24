@@ -60,6 +60,8 @@ public class Shot extends Entity {
         QUILL("quill", 0.5F, 0.03, 1, Turn.POINT, 0x5FE3DC, SoundEvents.AMETHYST_CLUSTER_HIT),
         /** Something that swims out of the dark, mostly mouth, with smoke for a tail. */
         GLOOM("shade", 0.8F, 0.0, 1, Turn.POINT, 0x9C1108, SoundEvents.SOUL_ESCAPE),
+        /** What the Dredge fires out of its mouth. Nothing stops it but the first thing in its way. */
+        COMET("", 1.3F, 0.0, 1, Turn.POINT, 0xFF5A14, SoundEvents.GENERIC_EXPLODE),
         /** A signal light. Nothing but fire and the smoke behind it. */
         FLARE("", 0.6F, 0.045, 0.995, Turn.POINT, 0xFF4A2A, SoundEvents.FIREWORK_ROCKET_BLAST);
 
@@ -278,6 +280,10 @@ public class Shot extends Entity {
             } else if (k == Kind.GLOOM) {
                 Vec3 m = middle();
                 for (int i = 0; i < 4; i++) level().addParticle(new Mote(i == 0 ? 0x2A0608 : 0x0A0608, 3.6F - i * 0.4F, 12), true, m.x + random.nextGaussian() * 0.14 - aim.x * (0.8 + i * 0.35), m.y + random.nextGaussian() * 0.14 - aim.y * (0.8 + i * 0.35), m.z + random.nextGaussian() * 0.14 - aim.z * (0.8 + i * 0.35), 0, 0.01, 0);
+            } else if (k == Kind.COMET) {
+                Vec3 m = middle();
+                for (int i = 0; i < 9; i++) level().addParticle(new Mote(i % 3 == 0 ? 0xFFE0A0 : i % 3 == 1 ? 0xFF8A2A : 0xC81E10, 5F - i * 0.35F, 7 + i, i % 2 == 0 ? Mote.FLAME : Mote.EMBER), true, m.x - v.x * i / 9 + random.nextGaussian() * 0.2, m.y - v.y * i / 9 + random.nextGaussian() * 0.2, m.z - v.z * i / 9 + random.nextGaussian() * 0.2, 0, 0.01, 0);
+                level().addParticle(new Mote(0x3A3540, 5F, 26, Mote.PUFF), true, m.x - v.x, m.y - v.y, m.z - v.z, 0, 0.02, 0);
             } else if (k == Kind.FLARE) {
                 Vec3 m = middle();
                 for (int i = 0; i < 3; i++) level().addParticle(new Mote(i == 0 ? 0xFFF0C0 : 0xFF5A2A, 4F - i, 5, i == 0 ? Mote.STAR : Mote.FLAME), true, m.x - v.x * i * 0.3, m.y - v.y * i * 0.3, m.z - v.z * i * 0.3, 0, 0, 0);
@@ -362,7 +368,7 @@ public class Shot extends Entity {
     public void draw(float partial, float age, Pieces.Sink out) {
         Kind k = kind();
         Vec3 at = getPosition(partial).add(0, getBbHeight() / 2, 0), f = aimO.lerp(aim, partial).normalize(), up = Pieces.square(f, new Vec3(0, 1, 0));
-        if (k == Kind.FLARE) return;
+        if (k == Kind.FLARE || k == Kind.COMET) return;
         int wait = entityData.get(WAIT);
         double p = Mth.clamp(age / (k == Kind.CLOD ? 9 : Math.max(5, wait)), 0, 1), grow = (wait > 6 ? p * p * (3 - 2 * p) * (1 + 0.12 * Math.sin(age * 0.9) * (1 - p)) : p) * big();
         if (k == Kind.QUILL) grow = big() * (age < wait ? 1 + 0.12 * Math.sin(age * 0.8) * p : 1);
@@ -409,7 +415,7 @@ public class Shot extends Entity {
         if (level().isClientSide || isRemoved() || !(source.getEntity() instanceof LivingEntity by) || by == owner) return false;
         if (owner instanceof LairBoss b && b.returned(this, by)) return true;
         if (kind() == Kind.MOON && !(owner instanceof LairBoss)) return false;              // on its way back already
-        if (kind() == Kind.STAR || kind() == Kind.SLICE || kind() == Kind.GLAIVE || kind().size > 0.95F && amount < 6) return false;
+        if (kind() == Kind.COMET || kind() == Kind.STAR || kind() == Kind.SLICE || kind() == Kind.GLAIVE || kind().size > 0.95F && amount < 6) return false;
         end(null);
         return true;
     }

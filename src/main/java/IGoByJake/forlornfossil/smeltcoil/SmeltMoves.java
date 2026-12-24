@@ -12,28 +12,30 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Everything the Smeltcoil does, and in what order:
- * rise, strafe with the weld beam, dive bomb, thrash (hit it now), burrow; then a few times: stalk under the crust,
- * breach, sweep, snap, sink; and up again. From the second stretch it stitches, sends false trails and spits slag;
- * in the third it closes a ring round you.
+ * Everything the Dredge does, and in what order. In the air: it weaves round you with one quick beam a round, charges a ball in its mouth
+ * and fires it, closes a ring that eats the ground (from the second stretch on), and at last dives through the crust. From below: it
+ * stitches, hunts and bites up under you, and then stands there and sweeps, or snaps. Never the same twice running.
  */
 final class SmeltMoves {
     private final Smeltcoil boss;
-    final Move rise, launch, circle, bomb, thrash, burrow, stalk, breach, lash, sweep, spurt, snap, sink, stitch, constrict, overheat, death;
+    final Move rise, launch, circle, ball, bomb, thrash, burrow, stalk, breach, lash, spin, snap, sink, stitch, constrict, overheat, death;
+    /** Things done since it last took off. */
+    private int airs;
+    private boolean sews, snaps;
 
     SmeltMoves(Smeltcoil boss) {
         this.boss = boss;
         rise = new Rise("rise", 50, 64);
         launch = new Rise("launch", 26, 10);
         circle = new Circle();
+        ball = new Ball();
         bomb = new Bomb();
         thrash = new Thrash();
         burrow = new Dive("burrow", 20);
         stalk = new Stalk();
         breach = new Breach();
         lash = new Lash();
-        sweep = new Sweep();
-        spurt = new Spurt();
+        spin = new Spin();
         snap = new Snap();
         sink = new Dive("sink", 18);
         stitch = new Stitch();
@@ -43,40 +45,57 @@ final class SmeltMoves {
     }
 
     List<BossMove<?>> all() {
-        return List.of(rise, launch, circle, bomb, thrash, burrow, stalk, breach, lash, sweep, spurt, snap, sink, stitch, constrict, overheat, death);
+        return List.of(rise, launch, circle, ball, bomb, thrash, burrow, stalk, breach, lash, spin, snap, sink, stitch, constrict, overheat, death);
+    }
+
+    /** Under the crust: needle and hunt by turns. */
+    private BossMove<?> below() {
+        sews = !sews;
+        return sews ? stitch : stalk;
+    }
+
+    /** In the air: whatever it did not just do. */
+    private BossMove<?> above(String last) {
+        airs++;
+        List<BossMove<?>> may = new ArrayList<>();
+        if (!last.equals("circle")) may.add(circle);
+        if (!last.equals("ball") && !boss.choked) {
+            may.add(ball);
+            may.add(ball);
+        }
+        if (!last.equals("constrict") && boss.phaseIndex() > 0 && boss.island == null) {
+            may.add(constrict);
+            may.add(constrict);
+        }
+        if (airs > 3 || airs > 2 && boss.getRandom().nextBoolean() || may.isEmpty()) return bomb;
+        return may.get(boss.getRandom().nextInt(may.size()));
     }
 
     /** What comes after this one. */
     BossMove<?> after(String last) {
-        int phase = boss.phaseIndex();
+        LivingEntity e = boss.nearest();
+        boolean near = e != null && e.position().subtract(boss.position()).horizontalDistance() < 9;
         return switch (last) {
-            case "rise", "launch" -> circle;
-            case "circle", "constrict" -> bomb;
-            case "bomb" -> {
+            case "rise", "launch" -> {
+                airs = 0;
+                yield circle;
+            }
+            case "circle", "ball", "constrict" -> above(last);
+            case "bomb", "burrow" -> {
                 boss.dives = 0;
-                yield boss.under() ? stalk : circle;
+                yield boss.under() ? below() : circle;
             }
             case "thrash" -> lash;
             case "lash" -> burrow;
-            case "overheat" -> boss.under() ? stalk : burrow;
-            case "burrow" -> {
-                boss.dives = 0;
-                yield stalk;
-            }
+            case "overheat" -> boss.under() ? below() : burrow;
             case "stalk" -> breach;
-            case "breach" -> boss.choked ? spurt : sweep;
-            case "sweep", "spurt" -> {
-                LivingEntity e = boss.nearest();
-                yield e != null && e.position().subtract(boss.position()).horizontalDistance() < 9 ? snap : sink;
+            case "breach" -> {
+                snaps = !snaps;
+                yield near && !snaps ? snap : spin;
             }
+            case "spin" -> near && boss.getRandom().nextInt(3) == 0 ? snap : sink;
             case "snap" -> sink;
-            case "sink" -> {
-                boss.dives++;
-                if (boss.dives < 2) yield stalk;
-                if (boss.dives == 2 && phase >= 1) yield stitch;
-                yield phase == 2 ? constrict : launch;
-            }
-            case "stitch" -> phase == 2 ? constrict : launch;
+            case "sink", "stitch" -> ++boss.dives > 3 ? launch : below();
             default -> boss.under() ? launch : circle;
         };
     }
@@ -169,7 +188,7 @@ final class SmeltMoves {
         public void windup(int t) {
             double a = t * 0.3, r = 5 * (1 - t / (double) length(Stage.WINDUP));
             boss.swim(at.add(Math.cos(a) * r, -7, Math.sin(a) * r), 0.7, 16, 0);
-            boss.wake(at, 1 + t / 12, true);
+            if (t % 2 == 0) boss.wake(at, 1 + t / 12, true);
             if (t == 0) warn(at, 2.4, length(Stage.WINDUP) + 5);
             if (first() && t % 10 == 0) {
                 boss.say(SoundEvents.BASALT_BREAK, 3F, 0.5F + t * 0.006F);
@@ -205,13 +224,14 @@ final class SmeltMoves {
         }
     }
 
-    /** Round overhead, weaving, stopping its aim on you every couple of seconds. The aim locks before it fires. */
+    /** Round overhead, weaving. Once a round it stops its aim where you are going, and one quick beam comes down there. */
     private final class Circle extends Move {
+        private static final int LOOKS = 20, LOCKS = 32, FIRES = 37, DONE = 43;
         private double angle;
         private Vec3 aim = Vec3.ZERO;
 
         Circle() {
-            super("circle", 10, 128, 3);
+            super("circle", 6, 62, 2);
         }
 
         @Override
@@ -224,7 +244,6 @@ final class SmeltMoves {
             angle += 0.036;
             double r = 16.5;
             boss.swim(boss.middle().add(Math.cos(angle + 0.45) * r, 9 + Math.sin(angle * 2) * 1.2, Math.sin(angle + 0.45) * r), 0.6, 9, 0.06);
-            boss.leads(5);
         }
 
         @Override
@@ -235,28 +254,94 @@ final class SmeltMoves {
         @Override
         public void active(int t) {
             fly();
-            int every = 44 - boss.phaseIndex() * 7, k = t % every;
-            Vec3 p = (t / every % 2 == 0 || k >= 20 ? preyOrMiddle() : aheadOrMiddle(16)).add(0, 0.6, 0);         // at you, then where you are going
-            if (k == 5) {
-                aim = p;
-                boss.say(SoundEvents.BEACON_POWER_SELECT, 2.5F, 1.8F);
+            if (t < LOOKS) return;
+            if (t <= LOCKS) aim = aheadOrMiddle(FIRES - t + 2);
+            Vec3 at = aim.add(0, 0.6, 0);
+            if (t < DONE) boss.lookAt = at;
+            else boss.lookAt = null;
+            if (t == LOOKS) boss.say(SoundEvents.CROSSBOW_LOADING_END, 3F, 0.6F);
+            if (t == LOCKS) warn(aim, 1.5, FIRES - LOCKS + 2);
+            if (t < FIRES) boss.beam(Smeltcoil.AIMING, at);
+            else if (t < DONE) {
+                if (t == FIRES) boss.say(SoundEvents.WARDEN_SONIC_BOOM, 3F, 1.7F);
+                boss.beam(Smeltcoil.FIRING, boss.at(aim, 0));
+                boss.scorch(9);
+            } else boss.beam(Smeltcoil.NO_BEAM, null);
+        }
+    }
+
+    /**
+     * Still flying, it opens its mouth, and something grows in there for three seconds while it comes round to face you. Then it fires it,
+     * and where that lands the crust is gone. Nothing stops it but an arrow into the ball while it grows. Then that goes off in its
+     * mouth, down it comes, and it never tries it again.
+     */
+    private final class Ball extends Move {
+        private static final int TURNS = 26, AIMS = 44, LOCKS = 54;
+        private double angle;
+        private Vec3 aim = Vec3.ZERO;
+
+        Ball() {
+            super("ball", 60, 14, 6);
+        }
+
+        @Override
+        public void start() {
+            Vec3 d = boss.centre().subtract(boss.middle());
+            angle = Math.atan2(d.z, d.x);
+            boss.say(SoundEvents.IRON_TRAPDOOR_OPEN, 4F, 0.5F);
+        }
+
+        @Override
+        public void windup(int t) {
+            Vec3 p = preyOrMiddle();
+            if (t < TURNS) {                                        // on round, a little higher, while it starts
+                angle += 0.045;
+                boss.swim(boss.middle().add(Math.cos(angle + 0.45) * 15, 10.5, Math.sin(angle + 0.45) * 15), 0.55 - 0.012 * t, 11, 0);
+            } else {                                                // and about, nose to you, the rest of it coming round behind
+                Vec3 d = p.subtract(boss.centre()).multiply(1, 0, 1);
+                double far = d.horizontalDistance();
+                boss.swim(boss.centre().add(d.normalize().scale(4)).add(0, 0.12 * (boss.floor() + 9.5 - boss.centre().y), 0), far < 9 ? 0.07 : 0.17, 11, 0);
+                boss.lookAt = p.add(0, 0.8, 0);
             }
-            if (k >= 5 && k < 17) {
-                aim = aim.lerp(p, 0.4);
-                boss.beam(Smeltcoil.AIMING, aim);
-                boss.lookAt = aim;
-            } else if (k >= 20 && k < 34) {
-                if (k == 20) boss.say(SoundEvents.WARDEN_SONIC_BOOM, 1.6F, 1.7F);
-                Vec3 to = p.subtract(aim);                          // creeps after you, slower than a run
-                double far = to.length();
-                if (far > 0.01) aim = aim.add(to.scale(Math.min(1, (0.17 + 0.02 * boss.phaseIndex()) / far)));
-                boss.beam(Smeltcoil.FIRING, new Vec3(aim.x, boss.floor(), aim.z));
-                boss.lookAt = aim;
-                boss.scorch(6);
-            } else if (k >= 34 || k < 5) {
-                boss.beam(Smeltcoil.NO_BEAM, null);
-                boss.lookAt = null;
+            Vec3 at = boss.orb();
+            double big = boss.orbSize(0);
+            if (t == 6) boss.say(SoundEvents.BEACON_ACTIVATE, 5F, 0.8F);
+            if (t % 7 == 0 && t > 6) boss.say(SoundEvents.BEACON_POWER_SELECT, 2.4F, (float) (0.6 + big));
+            if (big < 1 && boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (int i = 0; i < 4; i++) {
+                Vec3 o = new Vec3(boss.getRandom().nextGaussian(), boss.getRandom().nextGaussian(), boss.getRandom().nextGaussian()).normalize().scale(3);
+                l.sendParticles(new IGoByJake.forlornfossil.entity.Mote(0xFF9A40, 2.8F, 10, IGoByJake.forlornfossil.entity.Mote.EMBER), at.x + o.x, at.y + o.y, at.z + o.z, 0, -o.x, -o.y, -o.z, 0.11);
             }
+            if (t >= AIMS) {
+                if (t <= LOCKS) aim = aheadOrMiddle(length(Stage.WINDUP) - t + 6);
+                boss.beam(Smeltcoil.AIMING, aim.add(0, 0.4, 0));
+                boss.lookAt = aim.add(0, 0.4, 0);
+            }
+            if (t == LOCKS) {
+                warn(aim, 3.8, length(Stage.WINDUP) - LOCKS + 6);
+                boss.say(SoundEvents.WARDEN_SONIC_CHARGE, 5F, 1.6F);
+            }
+            if (boss.popped()) boss.chokes();
+        }
+
+        @Override
+        public void active(int t) {
+            boss.lookAt = aim;
+            boss.swim(boss.centre().subtract(aim.subtract(boss.centre()).normalize().scale(3)).add(0, 1, 0), 0.05, 1, 0);
+            if (t != 0) return;
+            boss.beam(Smeltcoil.NO_BEAM, null);
+            Vec3 from = boss.orb(), to = boss.at(aim, 0.1), d = to.subtract(from);
+            IGoByJake.forlornfossil.entity.Shot.fire(boss, IGoByJake.forlornfossil.entity.Shot.Kind.COMET, from, d.scale(1 / Math.max(5, d.length() / 2.6)), 6).lives(40).lands((s, on) -> boss.crater(s.middle()));
+            boss.say(SoundEvents.WARDEN_SONIC_BOOM, 5F, 0.8F);
+            boss.say(SoundEvents.FIRECHARGE_USE, 5F, 0.5F);
+            boss.burst(new IGoByJake.forlornfossil.entity.Mote(0xFFE0A0, 4F, 8, IGoByJake.forlornfossil.entity.Mote.FLAME), from, 30, 0.5, 0.3);
+            boss.shake(false);
+            boss.glide(boss.centre().subtract(d.normalize().scale(0.9)));          // it kicks
+        }
+
+        @Override
+        public void recover(int t) {
+            boss.lookAt = null;
+            boss.swim(boss.at(boss.centre(), 9).add(boss.heading.multiply(5, 0, 5)), 0.4, 12, 0);
         }
     }
 
@@ -319,14 +404,16 @@ final class SmeltMoves {
     /** Stunned, knotted up and beating about. It hurts nobody: this is the time to hit it. */
     private final class Thrash extends Move {
         private Vec3 at = Vec3.ZERO;
+        private double falls;
 
         Thrash() {
-            super("thrash", 10, Smeltcoil.STUN, 14);
+            super("thrash", 60, Smeltcoil.STUN, 14);
         }
 
         @Override
         public void start() {
             at = boss.at(boss.spot, 1.0);
+            falls = 0;
         }
 
         private void writhe(int t, double wild) {
@@ -336,8 +423,24 @@ final class SmeltMoves {
         }
 
         @Override
-        public void windup(int t) {
-            writhe(t, 0.4);
+        public void windup(int t) {                                 // down it comes, tumbling, all of it after the head
+            Vec3 c = boss.centre();
+            double left = c.y - at.y;
+            if (left < 0.8 && t >= 5) {
+                if (falls > 0.4) {
+                    boss.say(SoundEvents.ANVIL_LAND, 4F, 0.4F);
+                    boss.say(SoundEvents.GENERIC_EXPLODE, 3F, 0.7F);
+                    boss.shake(true);
+                    boss.burst(Smeltcoil.stone(), at, 90, 1.8, 0.4);
+                    IGoByJake.forlornfossil.entity.Field.ripple(boss, boss.at(at, 0), 9, 22, 0xFF7A2A, 0);
+                }
+                boss.nextStage();
+                return;
+            }
+            falls = Math.min(1.5, falls + 0.09);
+            boss.heading = Smeltcoil.turned(boss.heading, new Vec3(Math.cos(t * 0.5), -1.1, Math.sin(t * 0.5)), 20);
+            boss.glide(new Vec3(Mth.lerp(0.12, c.x, at.x) + Math.sin(t * 0.7) * 0.15, Math.max(at.y, c.y - falls), Mth.lerp(0.12, c.z, at.z) + Math.cos(t * 0.6) * 0.15));
+            if (t % 2 == 0) boss.burst(new IGoByJake.forlornfossil.entity.Mote(0x3A3540, 4F, 24, IGoByJake.forlornfossil.entity.Mote.PUFF), c, 3, 0.4, 0.03);
         }
 
         @Override
@@ -406,14 +509,8 @@ final class SmeltMoves {
 
         private void hunt(int t) {
             Vec3 p = boss.inside(preyOrMiddle());
-            boss.swim(new Vec3(p.x, boss.floor() - 5.5, p.z), 0.34 + boss.phaseIndex() * 0.05, 7, 0.55);
-            Vec3 c = boss.centre();
-            if (t % 2 == 0) boss.wake(c, 1, t % 4 == 0);
+            boss.swim(new Vec3(p.x, boss.floor() - 5.5, p.z), 0.42 + boss.phaseIndex() * 0.05, 8, 0.45);
             if (t % 14 == 0) boss.say(SoundEvents.LAVA_AMBIENT, 2.5F, 0.6F);
-            if (boss.phaseIndex() >= 1 && t % 2 == 1) {             // a false trail from the other side: no embers in it
-                Vec3 false_ = p.add(p.subtract(c).multiply(1, 0, 1));
-                boss.wake(false_, 1, false);
-            }
         }
 
         @Override
@@ -425,26 +522,26 @@ final class SmeltMoves {
         public void active(int t) {
             hunt(t);
             Vec3 p = boss.inside(preyOrMiddle());
-            if (t > 22 && boss.centre().subtract(p).horizontalDistance() < 1.8 || t >= 188) {
+            if (t > 14 && boss.centre().subtract(p).horizontalDistance() < 1.8 || t >= 188) {
                 boss.spot = p;
                 boss.startMove(breach);
             }
         }
     }
 
-    /** The bite: the spot is fixed, it boils, and up it comes. */
+    /** The bite: the spot is fixed, it boils, and up it comes, high out of the crust. */
     private final class Breach extends Move {
         Breach() {
-            super("breach", 22, 30, 1);
+            super("breach", 12, 30, 1);
         }
 
         @Override
         public void windup(int t) {
-            boss.swim(boss.at(boss.spot, -8), 0.7, 26, 0);
-            boss.wake(boss.spot, 1 + t / 6, true);
-            if (t == 0) warn(boss.spot, 2.6, 29);
-            if (t % 6 == 0) boss.say(SoundEvents.LAVA_POP, 3F, 0.6F + t * 0.03F);
-            if (t == 18) boss.shake(false);
+            boss.swim(boss.at(boss.spot, -7), 0.8, 30, 0);
+            boss.wake(boss.spot, 2 + t / 3, true);
+            if (t == 0) warn(boss.spot, 2.6, 17);
+            if (t % 4 == 0) boss.say(SoundEvents.LAVA_POP, 3F, 0.6F + t * 0.05F);
+            if (t == 8) boss.shake(false);
         }
 
         @Override
@@ -452,12 +549,12 @@ final class SmeltMoves {
             if (t == 0) {
                 boss.glide(boss.at(boss.spot, -5.5));
                 boss.heading = new Vec3(0, 1, 0);
-                boss.pace(0.9);
+                boss.pace(1.1);
             }
             boolean was = boss.under();
-            boss.swim(boss.at(boss.spot, boss.choked ? 8 : 2), boss.choked ? 1.05 : 0.8, 20, 0);
+            boss.swim(boss.at(boss.spot, 9), 1.15, 20, 0);
             if (was && !boss.under() && boss.phaseIndex() >= 1) spit();
-            if (boss.centre().y > boss.floor() + (boss.choked ? 4.4 : 0.9)) boss.nextStage();
+            if (boss.centre().y > boss.floor() + 4.6) boss.nextStage();
         }
 
         /** Slag over a few of its old holes, and one near you. */
@@ -472,8 +569,7 @@ final class SmeltMoves {
 
         @Override
         public void recover(int t) {
-            if (boss.choked) boss.swim(boss.at(boss.spot, 4.6), 0.2, 12, 0);
-            else boss.glide(boss.centre().add(0, 0.05, 0));
+            boss.swim(boss.at(boss.spot, 5.2), 0.2, 12, 0);
         }
     }
 
@@ -533,146 +629,83 @@ final class SmeltMoves {
     }
 
     /**
-     * Only its head is out, pointing straight up, and it aims at nobody. Its jaws open, and over them something forms, glows and grows.
-     * Then three beams at once, a third of a circle apart, low over the floor, and all three go round together: jump. The ball they come
-     * out of can be struck from the moment it is there until the last beam is out. That goes off in its face, and it never dares
-     * it again: from then on it comes up differently.
+     * It stands high out of its hole and looks at you. Then it turns its head away to its left, and back it comes past you to the other side
+     * with a beam in its mouth that draws a line over the floor, as far off as you are. In towards it, or away; or behind a pillar. In the
+     * last stretch it comes back the other way.
      */
-    private final class Sweep extends Move {
-        static final int OPENS = 12, GROWN = OPENS + 30, WARNS = 16, BURNS = 40;
-        private static final double TURN = Math.toRadians(135), LOW = 0.6;
-        private double from, angle;
-        private int way = 1;
+    private final class Spin extends Move {
+        private static final int LOCKS = 8, AWAY = 24, TAKES = 26;
+        private static final double SIDE = Math.toRadians(70);
+        private double base, angle, far;
 
-        Sweep() {
-            super("sweep", GROWN + WARNS, BURNS, 8);
+        Spin() {
+            super("spin", 32, TAKES * 2 + 10, 7);
+        }
+
+        private boolean back() {
+            return boss.phaseIndex() > 1;
+        }
+
+        private void stands(int t) {
+            boss.swim(boss.at(boss.spot, 5.4).add(Math.sin(t * 0.11) * 0.8, 0.3 * Math.sin(t * 0.2), Math.cos(t * 0.11) * 0.8), 0.14, 12, 0);
+            boss.lookAt = end();
+        }
+
+        private Vec3 end() {
+            return boss.at(boss.spot.add(Math.cos(angle) * far, 0, Math.sin(angle) * far), 0.35);
         }
 
         @Override
         public void start() {
             boss.spot = boss.inside(boss.position());
-            way = boss.getRandom().nextBoolean() ? 1 : -1;
-            from = angle = boss.getRandom().nextDouble() * Math.PI * 2;
-            boss.lookAt = null;
-        }
-
-        private void stands(int t, boolean firing) {
-            boss.heading = Smeltcoil.turned(boss.heading, new Vec3(0, 1, 0), 22);
-            boss.pace(0.1);
-            boss.glide(boss.centre().lerp(boss.at(boss.spot, -0.55 + 0.06 * Math.sin(t * (firing ? 1.9 : 0.25))), 0.22));
-        }
-
-        private Vec3 end(int k) {
-            double a = angle + k * Math.PI * 2 / 3;
-            return boss.at(boss.spot.add(Math.cos(a) * 28, 0, Math.sin(a) * 28), LOW);
         }
 
         @Override
         public void windup(int t) {
-            stands(t, false);
-            if (t == 2) boss.say(SoundEvents.IRON_TRAPDOOR_OPEN, 4F, 0.5F);
-            if (t < OPENS) return;
-            Vec3 at = boss.orb();
-            double big = boss.orbSize(0);
-            if (t == OPENS) boss.say(SoundEvents.BEACON_ACTIVATE, 4F, 0.8F);
-            if (t % 6 == 0) boss.say(SoundEvents.BEACON_POWER_SELECT, 1.6F, (float) (0.6 + big));
-            if (t < GROWN && boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (int i = 0; i < 4; i++) {
-                Vec3 o = new Vec3(boss.getRandom().nextGaussian(), Math.abs(boss.getRandom().nextGaussian()), boss.getRandom().nextGaussian()).normalize().scale(3);
-                l.sendParticles(new IGoByJake.forlornfossil.entity.Mote(0xFF9A40, 2.6F, 10, IGoByJake.forlornfossil.entity.Mote.EMBER), at.x + o.x, at.y + o.y, at.z + o.z, 0, -o.x, -o.y, -o.z, 0.11);
+            if (t <= LOCKS) {
+                Vec3 d = preyOrMiddle().subtract(boss.spot).multiply(1, 0, 1);
+                if (d.lengthSqr() < 0.1) d = Smeltcoil.outward(boss.heading);
+                base = angle = Math.atan2(d.z, d.x);
+                far = Mth.clamp(d.length(), 6, 22);
             }
-            if (t == GROWN) {                                       // here they will start, and this way they will go
-                boss.say(SoundEvents.WARDEN_SONIC_CHARGE, 4F, 1.5F);
-                for (int k = 0; k < 3; k++) {
-                    int n = k;
-                    double a = from + k * Math.PI * 2 / 3 + way * 0.32;
-                    IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("sweep") || boss.stage() == Stage.RECOVER ? null : new Vec3[]{boss.orb(), end(n)}, 0.55, WARNS, BURNS, 0xFF3A14, 0).and(0xFFC24A).through();
-                    IGoByJake.forlornfossil.entity.Field.fan(boss, boss.at(boss.spot, 0), new Vec3(Math.cos(a), 0, Math.sin(a)), 18, 26, WARNS);
+            if (t == 0) {
+                boss.say(SoundEvents.RAVAGER_ROAR, 4F, 0.6F);
+                for (LivingEntity e : boss.challengers()) {        // whoever is still there
+                    Vec3 d = e.position().subtract(boss.spot);
+                    if (d.horizontalDistance() < 6.5 && Math.abs(d.y) < 4) boss.shove(e, Smeltcoil.outward(d).scale(1.6).add(0, 0.7, 0));
                 }
             }
-            if (boss.popped()) boss.chokes();
+            if (t == LOCKS) IGoByJake.forlornfossil.entity.Field.fan(boss, boss.at(boss.spot, 0), new Vec3(Math.cos(base), 0, Math.sin(base)), 70, Math.min(24, far + 2.5), length(Stage.WINDUP) - LOCKS).turns(1);
+            if (t > LOCKS) angle = base - SIDE * Mth.clamp(IGoByJake.forlornfossil.body.Gait.ease(Mth.clamp((t - LOCKS) / (double) (AWAY - LOCKS), 0, 1)), 0, 1);
+            if (t == AWAY - 6) {
+                boss.say(SoundEvents.WARDEN_SONIC_CHARGE, 4F, 1.5F);
+                IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("spin") || boss.stage() == Stage.RECOVER ? null : new Vec3[]{boss.orb(), end()}, 0.6, length(Stage.WINDUP) - AWAY + 6, TAKES * (back() ? 2 : 1) + (back() ? 8 : 0), 0xFF3A14, 10).and(0xFFC24A);
+            }
+            if (t > AWAY - 6) boss.burst(new IGoByJake.forlornfossil.entity.Mote(0xFFC05A, 3F, 8, IGoByJake.forlornfossil.entity.Mote.EMBER), boss.orb(), 3, 0.2, 0.05);
+            stands(t);
         }
 
         @Override
         public void active(int t) {
-            if (t == 0) {
-                boss.say(SoundEvents.WARDEN_SONIC_BOOM, 4F, 1.4F);
+            if (t == 0 || back() && t == TAKES + 8) {
+                boss.say(SoundEvents.WARDEN_SONIC_BOOM, 4F, 1.3F);
                 boss.shake(false);
             }
-            stands(t, true);
-            double was = angle, p = (t + 1) / (double) BURNS;
-            angle = from + way * TURN * (p * 0.75 + p * p * 0.25);         // gathers a little as it goes
-            for (LivingEntity e : boss.challengers()) {
-                Vec3 d = e.position().subtract(boss.spot);
-                double far = d.horizontalDistance(), wide = Math.toDegrees(Math.atan2(0.45, Math.max(1, far)));
-                if (far > 28 || e.getY() > boss.floor() + 0.75 || e.getY() < boss.floor() - 1.2) continue;
-                for (int k = 0; k < 3; k++) {
-                    double off = Math.atan2(d.z, d.x) - k * Math.PI * 2 / 3;
-                    double past = Mth.wrapDegrees(Math.toDegrees(off - was)) * way, ahead = Mth.wrapDegrees(Math.toDegrees(off - angle)) * way;
-                    if (past < -wide || ahead > wide || past > 60) continue;
-                    if (boss.strike(e, 10, Smeltcoil.outward(d).scale(0.7).add(0, 0.35, 0))) e.setSecondsOnFire(2);
-                }
-            }
-            for (int k = 0; k < 3; k++) boss.burst(new IGoByJake.forlornfossil.entity.Mote(0xFFC05A, 2.6F, 12, IGoByJake.forlornfossil.entity.Mote.EMBER), boss.spot.lerp(end(k), 0.15 + boss.getRandom().nextDouble() * 0.6).add(0, 0.2, 0), 2, 0.2, 0.05);
-            if (boss.popped()) boss.chokes();
+            double p = t < TAKES ? (t + 1) / (double) TAKES : t < TAKES + 8 ? 1 : 1 - (t - TAKES - 7) / (double) TAKES;
+            p = Mth.clamp(p, 0, 1);
+            angle = base - SIDE + 2 * SIDE * (0.35 * p + 0.65 * p * p * (3 - 2 * p));
+            double now = Mth.clamp(preyOrMiddle().subtract(boss.spot).horizontalDistance(), 5, 23);
+            far += Mth.clamp(now - far, -0.1, 0.1);                 // it reaches after you, slower than you walk
+            stands(t + 32);
+            boss.burst(new IGoByJake.forlornfossil.entity.Mote(0xFFC05A, 3F, 14, IGoByJake.forlornfossil.entity.Mote.EMBER), end(), 4, 0.25, 0.08);
+            boss.burst(Smeltcoil.stone(), end(), 5, 0.25, 0.2);
+            if (t >= (back() ? TAKES * 2 + 8 : TAKES)) boss.nextStage();
         }
 
         @Override
         public void recover(int t) {
-            stands(t, false);
-        }
-    }
-
-    /** Once what it charges has gone off in its face: up it comes, everyone near is thrown back, and it spits a quick beam at one of them. No ball, no turning. */
-    private final class Spurt extends Move {
-        private static final int EACH = 24, LOCKS = 11, FIRES = 15;
-        private Vec3 aim = Vec3.ZERO;
-
-        Spurt() {
-            super("spurt", 9, EACH * 3, 6);
-        }
-
-        private int shots() {
-            return 1 + boss.phaseIndex();
-        }
-
-        private void sways(int t) {
-            boss.swim(boss.at(boss.spot, 4.6).add(Math.sin(t * 0.13) * 1.6, 0, Math.cos(t * 0.13) * 1.6), 0.2, 12, 0);
-        }
-
-        @Override
-        public void windup(int t) {
-            sways(t);
-            if (t != 0) return;
-            boss.say(SoundEvents.RAVAGER_ROAR, 3F, 0.7F);
-            boss.streaks(boss.at(boss.spot, 0.4), 30, 1.1, 0.12);
-            boss.burst(new IGoByJake.forlornfossil.entity.Mote(0x4A4450, 4F, 16, IGoByJake.forlornfossil.entity.Mote.PUFF), boss.at(boss.spot, 0.5), 30, 1.6, 0.25);
-            for (LivingEntity e : boss.challengers()) {
-                Vec3 d = e.position().subtract(boss.spot);
-                if (d.horizontalDistance() < 7 && Math.abs(d.y) < 5) boss.shove(e, Smeltcoil.outward(d).scale(1.5).add(0, 0.5, 0));
-            }
-        }
-
-        @Override
-        public void active(int t) {
-            int k = t % EACH;
-            sways(t + 9);
-            if (k <= LOCKS) aim = k == 0 ? preyOrMiddle() : (t / EACH % 2 == 1 ? aheadOrMiddle(FIRES - k) : preyOrMiddle());
-            Vec3 at = aim.add(0, 0.7, 0);
-            boss.lookAt = at;
-            if (k == 2) boss.say(SoundEvents.CROSSBOW_LOADING_END, 3F, 0.6F);
-            if (k >= 2 && k < FIRES) boss.beam(Smeltcoil.AIMING, at);
-            else if (k >= FIRES && k < FIRES + 6) {
-                if (k == FIRES) boss.say(SoundEvents.WARDEN_SONIC_BOOM, 3F, 1.7F);
-                boss.beam(Smeltcoil.FIRING, boss.at(aim, 0));
-                boss.scorch(9);
-            } else boss.beam(Smeltcoil.NO_BEAM, null);
-            if (t >= shots() * EACH - 1) boss.nextStage();
-        }
-
-        @Override
-        public void recover(int t) {
-            boss.beam(Smeltcoil.NO_BEAM, null);
-            sways(t);
+            boss.lookAt = null;
+            boss.swim(boss.at(boss.spot, 5.4), 0.14, 12, 0);
         }
     }
 
@@ -720,52 +753,97 @@ final class SmeltMoves {
         }
     }
 
-    /** In and out of the crust like a needle, each stitch ending where you are. */
+    /**
+     * In and out of the crust like a needle. Four patterns: after you, stitch by stitch; a star with you in the middle; small stitches in a
+     * ring round you; or straight across the crust like a seam, one of them right where you are.
+     */
     private final class Stitch extends Move {
-        private static final int HOP = 30;
-        private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
+        private static final int CHASE = 0, STAR = 1, HEM = 2, SEAM = 3;
+        private Vec3 from = Vec3.ZERO, to = Vec3.ZERO, round = Vec3.ZERO;
+        private int pattern = -1, hop, times, k, done;
+        private double angle;
 
         Stitch() {
-            super("stitch", 16, HOP * 4, 6);
+            super("stitch", 14, 190, 4);
+        }
+
+        private Vec3 point(double a, double r) {
+            return boss.inside(round.add(Math.cos(a) * r, 0, Math.sin(a) * r));
+        }
+
+        @Override
+        public void start() {
+            int last = pattern;
+            while (pattern == last) pattern = boss.getRandom().nextInt(4);
+            hop = new int[]{24, 22, 17, 16}[pattern];
+            times = new int[]{4, 5, 6, 4}[pattern];
+            k = done = 0;
+            round = boss.inside(preyOrMiddle());
+            Vec3 d = boss.centre().subtract(round).multiply(1, 0, 1);
+            angle = Math.atan2(d.z, d.x);
+            from = point(angle, new double[]{9, 7, 7.5, 13}[pattern]);
         }
 
         @Override
         public void windup(int t) {
-            Vec3 p = boss.inside(preyOrMiddle());
-            Vec3 side = boss.centre().subtract(p).multiply(1, 0, 1);
-            from = boss.inside(p.add((side.lengthSqr() < 1 ? new Vec3(1, 0, 0) : side.normalize()).scale(9)));
-            boss.swim(boss.at(from, -7), 0.9, 22, 0);
-            boss.wake(from, 1 + t / 5, true);
+            boss.swim(boss.at(from, -6.5), 0.95, 26, 0);
+            if (pattern == SEAM && t == 4) {                        // all of the seam shows at once
+                Vec3 way = Smeltcoil.outward(round.subtract(from));
+                IGoByJake.forlornfossil.entity.Field.lane(boss, boss.at(from, 0), boss.at(from.add(way.scale(26)), 0), 3.4, 12, 0.42);
+            }
+        }
+
+        private Vec3 next() {
+            return switch (pattern) {
+                case STAR -> point(angle + Math.PI * 0.8 * (done + 1), 7);
+                case HEM -> point(angle + Math.PI / 3 * (done + 1), 7.5);
+                case SEAM -> boss.inside(from.add(Smeltcoil.outward(round.subtract(point(angle, 13))).scale(6.6)));
+                default -> {
+                    Vec3 p = boss.inside(done % 2 == 0 ? preyOrMiddle() : aheadOrMiddle(hop * 0.7));
+                    yield p.subtract(from).horizontalDistance() < 6 ? boss.inside(from.add(Smeltcoil.outward(p.subtract(from)).scale(6))) : p;
+                }
+            };
         }
 
         @Override
         public void active(int t) {
-            int k = t % HOP;
             if (k == 0) {
-                if (t > 0) from = to;
-                to = boss.inside(t / HOP % 2 == 0 ? preyOrMiddle() : aheadOrMiddle(HOP * 0.7));
+                if (done > 0) from = to;
+                if (done >= times) {
+                    boss.nextStage();
+                    return;
+                }
+                to = next();
                 boss.spot = to;
-                if (to.subtract(from).horizontalDistance() < 6) to = boss.inside(from.add(Smeltcoil.outward(to.subtract(from)).scale(6)));
-                boss.say(SoundEvents.TRIDENT_RIPTIDE_2, 2F, 0.6F);
+                boss.say(SoundEvents.TRIDENT_RIPTIDE_2, 2F, pattern >= HEM ? 0.8F : 0.6F);
+                if (pattern != SEAM) warn(to, 2.3, hop - 3);
             }
-            if (k == 0) warn(to, 2.3, HOP - 4);
-            double f = (k + 1.0) / HOP;
-            Vec3 bulge = Smeltcoil.outward(to.subtract(from)).cross(new Vec3(0, 1, 0)).scale(3.2 * Math.sin(f * Math.PI));       // to its right, so that on the way back it goes past itself
-            Vec3 next = from.lerp(to, f).add(bulge).add(0, -6 + Math.sin(f * Math.PI) * 13, 0);
+            double f = (k + 1.0) / hop, high = pattern >= HEM ? 9.6 : 13;
+            Vec3 bulge = Smeltcoil.outward(to.subtract(from)).cross(new Vec3(0, 1, 0)).scale((pattern == SEAM ? 0.8 : 3.2) * Math.sin(f * Math.PI));       // to its right, so that on the way back it goes past itself
+            Vec3 next = from.lerp(to, f).add(bulge).add(0, -6 + Math.sin(f * Math.PI) * high, 0);
             Vec3 d = next.subtract(boss.centre());
             if (d.lengthSqr() > 1.0E-3) boss.heading = d.normalize();
             boss.glide(k < 3 ? boss.centre().lerp(next, 0.5) : next);
-            if (k > HOP / 2) parried();
+            if (k > hop / 2 && parried()) return;
+            if (++k >= hop) {
+                k = 0;
+                done++;
+            }
         }
     }
 
-    /** Its whole length races round you in a ring that closes. There is a gap behind its tail: take it. */
+    /**
+     * Jaws half open and turning like a saw, it goes round you in a ring that closes, and it eats the ground as it goes. What is left is a small
+     * island of rock with you on it. The rest sets again, in time.
+     */
     private final class Constrict extends Move {
+        private static final double WIDE = 14, TIGHT = 6.6, BITES = 1.9;
+        private static final int TAKES = 150;
         private double angle;
         private Vec3 at = Vec3.ZERO;
 
         Constrict() {
-            super("constrict", 34, 130, 6);
+            super("constrict", 34, TAKES, 6);
         }
 
         private Vec3 ring(double r, double y) {
@@ -778,28 +856,34 @@ final class SmeltMoves {
             at = boss.middle().add(p.length() > 9 ? p.normalize().scale(9) : p);
             Vec3 d = boss.centre().subtract(at);
             angle = Math.atan2(d.z, d.x);
+            boss.say(SoundEvents.IRON_TRAPDOOR_OPEN, 4F, 0.5F);
         }
 
         @Override
-        public void windup(int t) {
-            if (t < 22) {
-                boss.swim(ring(14, -5), 0.9, 18, 0);
-                boss.wake(ring(14, 0), 2, true);
-            } else {
-                angle += 0.05;
-                boss.swim(ring(14, 1.1), 0.8, 20, 0);
+        public void windup(int t) {                                 // down in a long curve, onto the ring it is going to run
+            angle += 0.035;
+            boss.swim(ring(WIDE, Mth.lerp(t / 34.0, 6, 0.8)), 0.85, 20, 0);
+            if (t % 6 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 3F, 0.4F + t * 0.01F);
+            if (t == 4) for (int i = 0; i < 10; i++) {              // where the ground will go
+                double a = Math.PI * 2 * i / 10;
+                warn(at.add(Math.cos(a) * WIDE, 0, Math.sin(a) * WIDE), 2, 30);
             }
         }
 
         @Override
         public void active(int t) {
-            double r = 14 - 8.5 * t / 130.0;
-            angle += 0.84 / r;
-            Vec3 to = ring(r, 1.0), d = to.subtract(boss.centre());
+            double r = Mth.lerp(t / (double) TAKES, WIDE, TIGHT);
+            angle += 1.05 / r;
+            Vec3 to = ring(r, 0.7), d = to.subtract(boss.centre());
             if (d.lengthSqr() > 1.0E-3) boss.heading = d.normalize();
             boss.glide(boss.centre().lerp(to, t < 10 ? 0.4 : 0.9));
-            if (t % 5 == 0) boss.say(SoundEvents.CHAIN_STEP, 2.5F, 0.6F + t * 0.004F);
-            if (t % 2 == 0) boss.burst(streak(), boss.at(boss.centre(), 0.2), 2, 0.3, 0.25);
+            boss.island = at;
+            boss.eats(boss.centre().add(boss.heading.scale(0.6)), BITES);
+            if (t % 3 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 2.4F, 0.5F + t * 0.002F);
+            if (t % 9 == 0) boss.shake(false);
+            Vec3 mouth = boss.at(boss.centre().add(boss.heading.scale(1.2)), 0.2);
+            boss.burst(Smeltcoil.stone(), mouth, 10, 0.5, 0.35);
+            if (t % 2 == 0) boss.burst(ParticleTypes.LAVA, mouth, 2, 0.4, 0);
             for (LivingEntity e : boss.challengers()) {
                 if (!boss.touches(e.getBoundingBox())) continue;
                 Vec3 in = Smeltcoil.outward(at.subtract(e.position()));
@@ -809,7 +893,7 @@ final class SmeltMoves {
 
         @Override
         public void recover(int t) {
-            boss.swim(boss.at(at, 9), 0.7, 18, 0);
+            boss.swim(boss.at(at.add(Math.cos(angle) * 12, 0, Math.sin(angle) * 12), 10), 0.7, 18, 0);
         }
     }
 

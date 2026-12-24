@@ -190,6 +190,8 @@ public class Smeltcoil extends PhasedBoss {
         }
         super.customServerAiStep();
         if (!asleep()) spitsOut();
+        cools(false);
+        if (!asleep() && !dying() && under() && !doing("breach") && tickCount % 2 == 0) wake(centre(), 1, tickCount % 4 == 0);          // you see where it is, always and only there
         Vec3 want = lookAt != null ? lookAt.subtract(centre()) : heading;
         looking = turned(looking, want, 16);
         setYRot((float) (Mth.atan2(-looking.x, looking.z) * Mth.RAD_TO_DEG));
@@ -203,6 +205,7 @@ public class Smeltcoil extends PhasedBoss {
         showBar(true);
         showProgress();
         dives = 0;
+        island = null;
         startMove(moves.rise);
     }
 
@@ -225,7 +228,7 @@ public class Smeltcoil extends PhasedBoss {
         if (level().isClientSide && beam() == AIMING) {
             sparks(beamStart(), beamEnd(), !firesNow());
         }
-        if (doing("thrash") && stage() != BossMove.Stage.RECOVER) body.coil(c, c, floorHere(), tickCount, stage() == BossMove.Stage.ACTIVE ? 1 : 0.4);
+        if (doing("thrash") && stage() == BossMove.Stage.ACTIVE) body.coil(c, c, floorHere(), tickCount, 1);
         else body.follow(c);
         for (int i = 0; i < parts.length; i++) {
             Vec3 p = body.at(i);
@@ -250,6 +253,11 @@ public class Smeltcoil extends PhasedBoss {
     @Override
     protected double roomSize() {
         return ARENA;
+    }
+
+    @Override
+    protected double rim() {
+        return ARENA - 0.5;
     }
 
     public Vec3 middle() {
@@ -342,10 +350,51 @@ public class Smeltcoil extends PhasedBoss {
         burst(stone(), at.add(0, 0.4, 0), 90, 1.4, 0.4);
         burst(ParticleTypes.LAVA, at.add(0, 0.4, 0), 30, 1.2, 0);
         streaks(at.add(0, 0.5, 0), 18, 0.9, 0.55);
+        boolean clears = up && !doing("stitch");                   // when it comes up to stay, it makes room for itself
         for (LivingEntity e : challengers()) {
             Vec3 d = e.position().subtract(at);
-            if (d.horizontalDistance() < r + 0.7 && Math.abs(d.y) < 2.5) strike(e, up ? 12 : 8, outward(d).scale(0.7).add(0, up ? 0.95 : 0.5, 0));
+            if (Math.abs(d.y) > 3) continue;
+            if (d.horizontalDistance() < r + 0.7) strike(e, up ? 12 : 8, outward(d).scale(0.7).add(0, up ? 0.95 : 0.5, 0));
+            if (clears && d.horizontalDistance() < 8) shove(e, outward(d).scale(1.6).add(0, 0.7, 0));
         }
+    }
+
+    /** What it has eaten away, and when that sets again. */
+    private final Map<BlockPos, Integer> eaten = new LinkedHashMap<>();
+    /** The middle of the rock it has left standing; null = there is none. */
+    @Nullable
+    Vec3 island;
+
+    /** Eats the ground it goes over. It sets again, but not for a good while. */
+    void eats(Vec3 at, double r) {
+        int reach = Mth.ceil(r), y0 = Mth.floor(floor()) - 1;
+        for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++) {
+            BlockPos c = BlockPos.containing(at.x + x, y0, at.z + z);
+            if (Vec3.atCenterOf(c).subtract(at).horizontalDistance() > r + (((c.getX() * 7 + c.getZ() * 13) & 3) - 1) * 0.25) continue;
+            for (int y = 0; y <= 8; y++) {
+                BlockPos p = c.above(y);
+                if (!level().getBlockState(p).is(ForlornFossil.SMELTCOIL_BREAKS)) continue;
+                if (random.nextInt(4) == 0) burst(new BlockParticleOption(ParticleTypes.BLOCK, level().getBlockState(p)), Vec3.atCenterOf(p).add(0, 0.6, 0), 5, 0.3, 0.3);
+                set(p, Blocks.AIR.defaultBlockState());
+                if (y == 0) eaten.put(p.immutable(), tickCount + 420 + random.nextInt(260));
+            }
+        }
+    }
+
+    private void cools(boolean all) {
+        if (eaten.isEmpty() || !all && tickCount % 3 != 0) return;
+        eaten.entrySet().removeIf(e -> {
+            if (!all && tickCount < e.getValue()) return false;
+            BlockPos p = e.getKey();
+            BlockState was = changed.get(p);
+            if (was == null || !level().getBlockState(p).isAir()) return true;
+            if (!all && centre().distanceToSqr(Vec3.atCenterOf(p)) < 9) return false;
+            level().setBlockAndUpdate(p, was);
+            changed.remove(p);
+            if (!all && random.nextInt(3) == 0) burst(new Mote(0x4A4450, 3.4F, 18, Mote.PUFF), Vec3.atCenterOf(p).add(0, 0.7, 0), 1, 0.2, 0.02);
+            return true;
+        });
+        if (eaten.isEmpty()) island = null;
     }
 
     /** Breaks what it can in a circle: the crust, or (above) only what stands on it. */
@@ -378,6 +427,8 @@ public class Smeltcoil extends PhasedBoss {
         });
         changed.clear();
         holes.clear();
+        eaten.clear();
+        island = null;
     }
 
     /** Kept on the crust, away from the rim. */
@@ -443,14 +494,12 @@ public class Smeltcoil extends PhasedBoss {
 
     /** How big that is, 0 to 1. Also for drawing it. */
     public double orbSize(float partial) {
-        if (!doing("sweep") || stage() == BossMove.Stage.RECOVER) return 0;
-        if (stage() == BossMove.Stage.ACTIVE) return 1 - 0.35 * stageProgress(partial);
-        return Mth.clamp((stageTicks() + partial - 12) / 30, 0, 1);
+        return doing("ball") && stage() == BossMove.Stage.WINDUP ? Mth.clamp((stageTicks() + partial - 6) / 40, 0, 1) : 0;
     }
 
     /** Has somebody just put something into it? */
     boolean popped() {
-        return orbSize(0) > 0.1 && pops(orb(), 0.6 + orbSize(0) * 0.8) != null;
+        return orbSize(0) > 0.1 && pops(orb(), 0.6 + orbSize(0) * 0.9) != null;
     }
 
     /** It goes off where it is, in its own face: that leaves it lying there. */
@@ -465,9 +514,30 @@ public class Smeltcoil extends PhasedBoss {
         for (LivingEntity e : challengers()) if (e.position().distanceTo(at) < 3.4) strike(e, 6, outward(e.position().subtract(at)).scale(0.9).add(0, 0.4, 0));
         choked = true;
         spot = inside(position());
+        beam(NO_BEAM, null);
         invulnerableTime = 0;
         super.hurt(damageSources().generic(), getMaxHealth() * 0.05F);
         if (!dying() && !isRemoved()) startMove(moves.thrash);
+    }
+
+    /** What it fired has come down here. */
+    void crater(Vec3 at) {
+        Vec3 on = at(at, 0);
+        say(SoundEvents.GENERIC_EXPLODE, 5F, 0.6F);
+        shake(true);
+        burst(ParticleTypes.EXPLOSION, at, 6, 1.2, 0);
+        burst(new Mote(0xFF6A20, 4.4F, 18, Mote.FLAME), at, 60, 1, 0.4);
+        burst(stone(), on.add(0, 0.5, 0), 120, 1.6, 0.5);
+        streaks(on.add(0, 0.4, 0), 30, 1.1, 0.4);
+        IGoByJake.forlornfossil.entity.Field.ripple(this, on, 8, 18, 0xFF7A2A, 0);
+        if (Math.abs(at.y - floor()) < 2.5 && at.subtract(middle()).horizontalDistance() < ARENA) {
+            drill(on, 2.4, false);
+            holes.add(on);
+        }
+        for (LivingEntity e : challengers()) {
+            Vec3 d = e.position().subtract(at);
+            if (d.length() < 4.4) strike(e, d.length() < 2.4 ? 13 : 8, outward(d).scale(1.1).add(0, 0.55, 0));
+        }
     }
 
     static ParticleOptions stone() {
@@ -496,13 +566,6 @@ public class Smeltcoil extends PhasedBoss {
         }
     }
 
-    /** Embers run ahead of it along the way it is about to go. */
-    void leads(double far) {
-        if (tickCount % 2 != 0) return;
-        Vec3 way = heading.normalize();
-        for (int i = 1; i <= 3; i++) burst(new Mote(0xFFFFFF, 1.8F, 6), centre().add(way.scale(1.5 + i * far / 3)), 2, 0.12, 0.01);
-    }
-
     @Override
     @Nullable
     public Vec3 dizzy() {
@@ -520,7 +583,7 @@ public class Smeltcoil extends PhasedBoss {
                 hole = h;
             }
             Vec3 off = e.position().subtract(hole).multiply(1, 0, 1), in = middle().subtract(hole).multiply(1, 0, 1);
-            Vec3 way = off.length() > 0.6 ? off.normalize() : outward(in);
+            Vec3 way = island != null && e.position().subtract(island).horizontalDistance() < 16 ? outward(island.subtract(e.position())) : off.length() > 0.6 ? off.normalize() : outward(in);
             e.hurt(damageSources().lava(), 5);
             e.clearFire();
             e.setSecondsOnFire(2);
@@ -555,7 +618,7 @@ public class Smeltcoil extends PhasedBoss {
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean shot = !level().isClientSide && orbSize(0) > 0.1 && source.getEntity() instanceof LivingEntity && source.getDirectEntity() != null && source.getDirectEntity().getBoundingBox().getCenter().distanceTo(orb()) < 4.5;
         boolean hit = super.hurt(source, doing("thrash") ? amount * 1.4F : amount);
-        if (shot && !dying() && !isRemoved() && doing("sweep")) {
+        if (shot && !dying() && !isRemoved() && doing("ball")) {
             invulnerableTime = 0;
             chokes();
         }

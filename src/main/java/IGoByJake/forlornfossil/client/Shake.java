@@ -31,6 +31,7 @@ public final class Shake {
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        Warning.tidy();
         leanO = lean;
         lean += (want - lean) * 0.12F;
         want *= 0.9F;
