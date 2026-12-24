@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class ShearBody {
     /** How many pieces there are of it, how far apart, and how large it is drawn against how it was made. */
-    public static final int BONES = 11;
+    public static final int BONES = 14;
     public static final double STEP = 1.75, SIZE = 1.2, PX = SIZE / 16;
     /** How high it goes from one hole to the next. */
     public static final double HIGH = 6.4;
@@ -140,8 +140,8 @@ public final class ShearBody {
         // swaying, watching
         want = way.scale(1.8 + 0.5 * Math.sin(age * 0.05)).add(left.scale(1.4 * Math.sin(age * 0.037))).add(0, 4.5 + 0.4 * Math.sin(age * 0.07), 0);
         look = prey.add(0, 1, 0);
-        if (asleep) {                                              // only what it feels with is out of the sand
-            want = v(0, -1.9, 0);
+        if (asleep) {                                              // the points of its jaws are just out of the sand
+            want = v(0, -4.6, 0);
             look = v(0.2 * Math.sin(age * 0.02), 20, 0.2);
             jaw = 0;
             return;
@@ -363,7 +363,9 @@ public final class ShearBody {
     /** Pearl when it is calm, and then every colour there is. */
     private static String hide(Frame f, double i, double age) {
         double l = reach(f, i);
-        return hue(0.62 + i * 0.075 + age * 0.004 + 0.05 * Math.sin(age * 0.03 + i), Mth.lerp(l, 0.17, 0.74) * (1 - 0.5 * f.limp), 1 - 0.2 * f.limp);
+        double calm = 0.72 + 0.17 * Math.sin(i * 0.5 + age * 0.021), wild = 0.62 + i * 0.065 + age * 0.004 + 0.04 * Math.sin(age * 0.03 + i);
+        wild -= Math.round(wild - calm);                           // the short way round from one to the other
+        return hue(Mth.lerp(l, calm, wild), Mth.lerp(l, 0.15, 0.6) * (1 - 0.4 * f.limp), Mth.lerp(l, 1, 0.86) - 0.15 * f.limp);
     }
 
     /** Its lights: white, and then running through the colours, fast. */
@@ -372,7 +374,7 @@ public final class ShearBody {
     }
 
     private static double gleam(Frame f, double i) {
-        return 0.05 + 0.6 * reach(f, i);
+        return 0.05 + 0.4 * reach(f, i);
     }
 
     public static void place(Frame f, double age, Pieces.Sink out) {
@@ -386,11 +388,11 @@ public final class ShearBody {
             side = side.subtract(d.scale(side.dot(d)));
             side = side.lengthSqr() < 1.0E-4 ? Pieces.square(d, l) : side.normalize();
             Vec3 top = side.cross(d).normalize();
-            // thin behind the head, stout in the middle; and it breathes, all the way down
-            double wide = k * (0.8 + 0.28 * Math.sin(Math.PI * Math.min(1, (i + 0.6) / 7.0))) * (1 + 0.03 * Math.sin(age * 0.11 - i * 0.9)), run = far / STEP * k;
+            // thin behind the head, stout in the middle, and drawn out to nothing; and it breathes, all the way down
+            double wide = k * (0.8 + 0.28 * Math.sin(Math.PI * Math.min(1, (i + 0.6) / 7.0))) * Math.min(1, (BONES - i - 0.45) / 5.0) * (1 + 0.03 * Math.sin(age * 0.11 - i * 0.9)), run = far / STEP * k;
             out.piece("seg" + hide(f, i, age), a, d, top, wide, run, gleam(f, i));
             out.piece("seg_back" + hide(f, i + 1.6, age), a, d, top, wide, run, gleam(f, i));
-            for (int s = -1; s <= 1; s += 2) out.piece("spot" + light(f, i, age), a.add(d.scale(far * 0.5)).add(side.scale(s * 11.2 / 16 * wide)), side.scale(s), top, k, k, 0.75 + 0.25 * reach(f, i));
+            if (i < BONES - 2) for (int s = -1; s <= 1; s += 2) out.piece("spot" + light(f, i, age), a.add(d.scale(far * 0.5)).add(side.scale(s * 11.2 / 16 * wide)), side.scale(s), top, k, k, 0.75 + 0.25 * reach(f, i));
         }
         head(f, age, w, u, l, h, k, out);
     }
