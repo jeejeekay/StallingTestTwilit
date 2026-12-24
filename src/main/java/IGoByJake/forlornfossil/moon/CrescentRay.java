@@ -514,7 +514,7 @@ public class CrescentRay extends Quarry {
         final Mirage image;
         /** Ticks since its turn came; less than 0 = not yet. */
         int clock = -1;
-        boolean done;
+        boolean done, up;
         Vec3 from = Vec3.ZERO, way = new Vec3(0, 0, 1);
         final Set<LivingEntity> hit = new HashSet<>();
 
@@ -725,7 +725,7 @@ public class CrescentRay extends Quarry {
             turned += 0.016 + 0.004 * boss.act();
             for (int i = 0; i < all.size(); i++) {
                 Flier f = all.get(i);
-                if (f.gone() && f.image != null || f.clock >= 0 && !f.done) continue;
+                if (f.gone() && f.image != null || f.up && !f.done) continue;
                 double a = turned + Math.PI * 2 * i / all.size();
                 Vec3 to = over(mid.add(Math.cos(a) * 9.5, 0, Math.sin(a) * 9.5), 4.4 + 0.5 * Math.sin(turned * 5 + i * 2)).add(0, MIDDLE, 0);
                 f.puts(f.done ? f.centre().lerp(to, 0.12) : to);
@@ -763,15 +763,14 @@ public class CrescentRay extends Quarry {
             if (next <= 0) {
                 order.removeIf(Flier::gone);
                 if (!order.isEmpty()) {
-                    order.remove(0).clock = 0;
+                    order.remove(0).up = true;
                     next = lit() + 14 - 3 * boss.act();
                 }
             }
             boolean any = !order.isEmpty();
             for (Flier f : List.copyOf(all)) {
-                if (f.gone() || f.clock < 0) continue;
+                if (f.gone() || !f.up) continue;
                 any = true;
-                if (f.clock == 0) f.clock = -1;
                 if (flies(f) || !boss.doing("ring")) return;
             }
             if (!any && boss.images.isEmpty()) boss.nextStage();

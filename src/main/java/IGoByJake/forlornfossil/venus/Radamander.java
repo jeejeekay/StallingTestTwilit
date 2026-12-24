@@ -67,6 +67,7 @@ public class Radamander extends Paired {
     /** On the wall: how far round, how far up. */
     private double round, up;
     private double swell, swellO, melt, meltO;
+    private Streamers gills = new Streamers();
     private Vec3 roam = Vec3.ZERO;
 
     public Radamander(EntityType<? extends Radamander> type, Level level) {
@@ -136,19 +137,22 @@ public class Radamander extends Paired {
             body.landing = this::pad;
             body.stride = Gait.Stride.SPRAWL;
             frame = new Gait.Frame(b);
+            gills = new Streamers();
         }
         boolean air = grip() == AIR;
-        NewtBody.pose(body, air ? "leap" : switch (move) {
+        String does = air ? "leap" : switch (move) {
             case "mount" -> "leap";
             case "stunned" -> "belly";
             case "swat" -> "tail";
             default -> move;
-        }, air ? 1 : stage, t, n, asleep(), side(), tickCount + (second() ? 40 : 0));
+        };
+        NewtBody.pose(body, does, air ? 1 : stage, t, n, asleep(), side(), tickCount + (second() ? 40 : 0));
         boolean level = grip() == FLOOR;
         if (level && Math.abs(cling.turn.w) < 0.999F && cling.flat.distanceToSqr(position()) > 0.01) body.again();         // down again: its flat world is the real one once more
         cling.tick(position(), entityData.get(HELD), level);
         double floor = cling.flat.y;
         body.tick(cling.flat, getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), level ? this::ground : (x, z, near) -> floor);
+        if (level().isClientSide) gills.tick(body.now, size(), does, air ? 1 : stage, t, n, asleep(), 1 - getHealth() / getMaxHealth(), Cling.back(cling.turn, new Vec3(0, -1, 0)), floor, tickCount);
         swellO = swell;
         swell = Mth.lerp(0.14, swell, move.equals("pulse") || move.equals("split") || move.equals("spit") && stage == 0 ? 1 : act() > 1 ? 0.45 : 0.1);
         spinO = spin;
@@ -170,7 +174,15 @@ public class Radamander extends Paired {
     public void draw(float partial, float age, Pieces.Sink out) {
         if (!body.ready() || small != half()) return;
         frame.between(body.before, body.now, partial);
-        NewtBody.place(frame, size(), age, asleep() ? 0.25 : 0.8, Mth.lerp(partial, swellO, swell), lick(partial), Mth.lerp(partial, meltO, melt), cling.onto(partial, getPosition(partial), spun(Mth.lerp(partial, spinO, spin), out)));
+        Pieces.Sink to = cling.onto(partial, getPosition(partial), spun(Mth.lerp(partial, spinO, spin), out));
+        NewtBody.place(frame, size(), age, asleep() ? 0.25 : 0.8, Mth.lerp(partial, swellO, swell), lick(partial), Mth.lerp(partial, meltO, melt), gills.arrives(partial), to);
+        gills.place(frame, size(), partial, to);
+    }
+
+    /** One can see into it. */
+    @Override
+    public boolean glassy() {
+        return true;
     }
 
     private double spin, spinO;

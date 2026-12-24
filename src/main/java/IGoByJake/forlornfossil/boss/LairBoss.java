@@ -108,6 +108,11 @@ public abstract class LairBoss extends PhasedBoss {
     public void draw(float partial, float age, Pieces.Sink out) {
     }
 
+    /** Is its skin painted so that one can see through some of it? */
+    public boolean glassy() {
+        return false;
+    }
+
     /** How much of it can be seen, 0 to 1. */
     public float solid(float partial) {
         return 1;

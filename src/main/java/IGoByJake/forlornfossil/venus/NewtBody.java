@@ -38,7 +38,7 @@ public final class NewtBody {
                 } else gape(c, in, age, k);
             }
             case "spit" -> {
-                double b = stage == 1 ? Math.sin(t % 11 / 11 * Math.PI) : 0;
+                double b = stage == 1 ? Streamers.shot(t) : 0;
                 gape(c, stage == 1 ? 0.6 + 0.4 * b : in * 0.5, age, k);
                 c.nod = 22 * in - 14 * b;
                 c.snap = 1.5;
@@ -184,26 +184,42 @@ public final class NewtBody {
     }
 
     /**
-     * @param size how big it is; swell how full its glands are; lick how far its tongue is out, in blocks; melt how far it has run out, 0 to 1
+     * What is inside it goes first ({@code ~} = solid, {@code !} = solid and bright), then its skin, which hides it above and shows it below.
+     *
+     * @param size how big it is; full how full its stomach is; lick how far its tongue is out, in blocks; melt how far it has run out, 0 to 1;
+     *             gulp how far whatever it is about to spit has come up its throat, 0 = nothing on the way
      */
-    public static void place(Gait.Frame f, double size, double age, double glow, double swell, double lick, double melt, Pieces.Sink all) {
+    public static void place(Gait.Frame f, double size, double age, double glow, double full, double lick, double melt, double gulp, Pieces.Sink all) {
         Pieces.Sink out = melt < 0.01 ? all : (n, at, w, u, wide, along, g) -> all.piece(n, at, w, u, wide * (1 + 0.35 * melt), along, g);
-        PIECES.place(f, size, age, glow, out);
-        Vec3 w = f.headWay, u = f.headUp, l = u.cross(w).normalize();
-        // gills: three fronds a side, fanning as it breathes
-        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 3; i++) {
-            double a = 0.35 + i * 0.42 + 0.14 * Math.sin(age * 0.13 + i) + swell * 0.25;
-            Vec3 way = l.scale(s * Math.cos(a)).add(u.scale(Math.sin(a))).add(w.scale(-0.55 - 0.1 * i)).normalize();
-            out.piece("frond", f.head.add(l.scale(0.42 * s * size)).add(u.scale((0.02 + 0.12 * i) * size)).add(w.scale(-0.36 * size)), way, Pieces.square(way, u), size, size * (1 - 0.1 * i), glow + swell * 0.4);
+        Vec3 w = f.headWay, u = f.headUp;
+        // bones: along its back, on into its tail, and the skull
+        Vec3 a = f.chest.add(f.foreWay.scale(0.62 * size)), b = f.hips.add(f.hindWay.scale(-0.6 * size)), m = f.back.scale(2).subtract(a.add(b).scale(0.5));
+        for (int i = 0; i < 9; i++) {
+            double t = i / 8.0;
+            Vec3 at = Pieces.curve(a, m, b, t), up = f.foreUp.lerp(f.hindUp, t).normalize(), way = Pieces.curve(a, m, b, Math.max(0, t - 0.06)).subtract(Pieces.curve(a, m, b, Math.min(1, t + 0.06))).normalize();
+            up = Pieces.square(way, up);
+            out.piece("~vert", at.add(up.scale(0.16 * size)), way, up, size, size, 0);
+            if (i > 0 && i < 7) out.piece("~ribs", at, way, up, size * (1 - 0.03 * Math.abs(i - 2)) * (1 + 0.02 * Math.sin(age * 0.1)), size, 0);
         }
-        // a row of glands down the back; they fill before anything bad
-        Vec3 a = f.chest, b = f.hips, m = f.back.scale(2).subtract(a.add(b).scale(0.5));
-        for (int i = 0; i < 6; i++) {
-            double t = i / 5.0;
+        for (int i = 1; i < f.tail.length - 1; i++) {
+            Vec3 way = f.tail[i - 1].subtract(f.tail[i]).normalize();
+            out.piece("~vert", f.tail[i], way, Pieces.square(way, f.hindUp), size * (0.9 - 0.07 * i), size * 0.9, 0);
+        }
+        out.piece("~skull", f.head, w, u, size, size, 0);
+        // its stomach: it is what lights it up from inside, and it fills before anything bad
+        for (int i = 0; i < 7; i++) {
+            double t = 0.2 + 0.075 * i, r = 0.13 * size;
             Vec3 at = Pieces.curve(a, m, b, t), up = f.foreUp.lerp(f.hindUp, t).normalize(), way = f.foreWay.lerp(f.hindWay, t).normalize(), side = up.cross(way).normalize();
-            double q = size * (0.75 + 0.5 * swell * (0.8 + 0.2 * Math.sin(age * 0.5 + i)) + 0.05 * Math.sin(age * 0.15 + i * 1.7));
-            for (int s = -1; s <= 1; s += 2) out.piece("gland", at.add(up.scale(0.5 * size)).add(side.scale(0.24 * s * size)), way, up, q, q, Math.min(1, glow + swell));
+            double k = size * (0.62 + 0.38 * full) * (0.9 + 0.12 * Math.sin(age * (0.12 + 0.3 * full) + i * 1.9));
+            Vec3 turned = way.scale(Math.cos(age * 0.02 + i)).add(side.scale(Math.sin(age * 0.02 + i)));
+            out.piece("!gut;16777215", at.add(up.scale(-0.13 * size + r * Math.sin(i * 2.3 + age * 0.04))).add(side.scale(r * 1.4 * Math.sin(i * 4.1 + age * 0.05))), turned, up, k, k, 1);
         }
+        if (gulp > 0.02) {                                         // and up it comes
+            Vec3 from = Pieces.curve(a, m, b, 0.2), at = gulp < 0.55 ? from.lerp(f.neck, gulp / 0.55) : f.neck.lerp(f.head.add(w.scale(0.75 * size)).add(u.scale(-0.12 * size)), (gulp - 0.55) / 0.45);
+            double k = size * (0.95 + 0.25 * Math.sin(age * 1.3));
+            out.piece("!gut;16777215", at, w, u, k, k, 1);
+        }
+        PIECES.place(f, size, age, glow, out);
         if (lick <= 0.05) return;
         Vec3 from = f.head.add(w.scale(0.7 * size)).add(u.scale(-0.12 * size));
         int k = Math.max(1, (int) Math.round(lick));

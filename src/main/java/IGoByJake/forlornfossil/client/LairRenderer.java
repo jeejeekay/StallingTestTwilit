@@ -35,6 +35,11 @@ public class LairRenderer<T extends LairBoss> extends LooseRenderer<T> {
     }
 
     @Override
+    protected net.minecraft.client.renderer.RenderType look(T e, ResourceLocation texture) {
+        return e.glassy() ? net.minecraft.client.renderer.RenderType.entityTranslucent(texture) : super.look(e, texture);
+    }
+
+    @Override
     protected float solid(T e, float partial) {
         return e.solid(partial);
     }

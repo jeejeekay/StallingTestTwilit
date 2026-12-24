@@ -843,6 +843,7 @@ public class Wreckhermit extends Quarry {
                 entityData.set(HOOK, s.getId());
             }
             if (on != null && on.isAlive()) {
+                tears(on);
                 prize = on;
                 hooked = true;
                 entityData.set(THROWN, on.getBoundingBox().getCenter().subtract(boss.position()).toVector3f());

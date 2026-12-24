@@ -66,7 +66,7 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
     protected void more(T e, Vec3 origin, float partial, float age, PoseStack pose, MultiBufferSource buffers, int light) {
     }
 
-    /** How much of it can be seen, 0 to 1. Pieces with a ! in front of their name are always solid. */
+    /** How much of it can be seen, 0 to 1. Pieces with a ! in front of their name are always solid and bright, those with a ~ only solid: they are drawn first, inside the rest. */
     protected float solid(T e, float partial) {
         return 1;
     }
@@ -87,7 +87,7 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
         if (!ready(e)) return;
         Vec3 origin = e.getPosition(partial);
         float age = e.tickCount + partial;
-        List<Placed> all = new ArrayList<>(64), hard = new ArrayList<>();
+        List<Placed> all = new ArrayList<>(64), hard = new ArrayList<>(), firm = new ArrayList<>();
         float solid = solid(e, partial);
         List<Object[]> earth = new ArrayList<>();                            // and what is made of the ground itself: a name with # in front
         Map<String, List<Matrix4f>> built = new HashMap<>();                // what is made of blocks: a name with @ in front
@@ -113,9 +113,17 @@ public abstract class LooseRenderer<T extends Entity> extends EntityRenderer<T> 
                 hard.add(put(parts.computeIfAbsent(name.substring(1, dye), root::getChild), Integer.parseInt(name.substring(dye + 1)), at.subtract(origin), forward, up, wide, along, g));
                 return;
             }
+            if (name.charAt(0) == '~') {
+                firm.add(put(parts.computeIfAbsent(name.substring(1), root::getChild), at.subtract(origin), forward, up, wide, along, g));
+                return;
+            }
             all.add(put(parts.computeIfAbsent(dye < 0 ? name : name.substring(0, dye), root::getChild), dye < 0 ? 0xFFFFFF : Integer.parseInt(name.substring(dye + 1)), at.subtract(origin).add(up.scale(all.size() % 5 * 0.0015)), forward, up, wide * (1 + all.size() % 6 * 0.006), along * (1 + all.size() % 7 * 0.004), g));
         });
         int overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(e instanceof LivingEntity l && l.hurtTime > 0)), lit = light(e);
+        if (!firm.isEmpty()) {
+            VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e)));
+            for (Placed p : firm) draw(p, pose, out, lit, overlay, false, 1);
+        }
         if (!hard.isEmpty()) {
             VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e)));
             for (Placed p : hard) draw(p, pose, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, false, 1);

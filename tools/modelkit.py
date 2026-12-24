@@ -68,6 +68,7 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'hide':     ['#1e1612', '#34261e', '#50392b', '#70513b', '#92704f', '#b4936c', '#d6ba92'],
     'hornwood': ['#1a100c', '#2e1c14', '#472d1e', '#64422b', '#83593a', '#a5764e', '#c89a6c'],   # antler and hoof
     'slime':    ['#0a100d', '#14201a', '#21332a', '#32493a', '#48624c', '#658062', '#8fa87e'],
+    'moss':     ['#1c3a22', '#2c5a2e', '#45803a', '#68a84a', '#93cc66', '#c0e898', '#c0e898'],
     'toxic':    ['#2c7a08', '#4ea80e', '#7ad61c', '#9cff3a', '#c2ff78', '#e2ffb4', '#fbfff0'],
     'obsidian': ['#07060b', '#100e18', '#1c1927', '#2a2738', '#3d394d', '#5a5568', '#8a8596'],   # black glass
     'plating':  ['#1a1c26', '#333744', '#565c6a', '#828998', '#b0b7c2', '#d8dde4', '#fafcff'],   # mirror platinum
@@ -224,6 +225,7 @@ class Model:
             for face, (x, y, w, h) in self.faces(c).items():
                 if w == 0 or h == 0: continue
                 seed = zlib.crc32(f'{self.name}/{p.name}/{n}/{face}'.encode())
+                if c['style'] in GLASS: img[y:y+h, x:x+w] = GLASS[c['style']](*texels(c, face, w, h), face, zlib.crc32(p.name.encode()) % 97, c); continue
                 if p.first(): import oldpaint; tone = oldpaint.paint_face(w, h, c['mat'], c['style'], face, seed, cracks); rgb = oldpaint.shade(c['mat'], tone)
                 else: tone = paint_face(w, h, c['mat'], c['style'], face, seed, cracks); rgb = shade(c['mat'], tone)
                 if c['style'] and c['style'].startswith('cult'): rgb, lit = cult(rgb, w, h, seed, c['style'][5:].split('_'), face); glow[y:y+h, x:x+w][lit] = np.concatenate([rgb[lit], np.full((lit.sum(), 1), 255)], 1)
@@ -560,6 +562,48 @@ def spars(t, w, h, x, y):
 
 
 def bands(t, w, h, x, y): t = t.copy(); t[y % 8 < 2] -= 1; return t
+
+
+def texels(c, face, w, h):
+    """Where on its piece every texel of a face lies."""
+    v, u = np.mgrid[0:h, 0:w] + .5; (x, y, z), (W, H, D) = c['o'], c['s']; k = lambda a: np.full((h, w), float(a))
+    return {'top': (x + u, k(y), z + D - v), 'bottom': (x + u, k(y + H), z + v), 'minx': (k(x), y + v, z + D - u), 'front': (x + u, y + v, k(z)), 'maxx': (k(x + W), y + v, z + u), 'back': (x + W - u, y + v, k(z + D))}[face]
+
+
+def noise3(x, y, z, k):
+    x, y, z = x / k, y / k, z / k; a, b, c = np.floor(x), np.floor(y), np.floor(z); f, g, h = (q * q * (3 - 2 * q) for q in (x - a, y - b, z - c)); r = lambda i, j, l: (np.sin((a + i) * 127.1 + (b + j) * 311.7 + (c + l) * 74.7) * 43758.5453) % 1; m = lambda p, q, t: p + (q - p) * t
+    return m(m(m(r(0, 0, 0), r(1, 0, 0), f), m(r(0, 1, 0), r(1, 1, 0), f), g), m(m(r(0, 0, 1), r(1, 0, 1), f), m(r(0, 1, 1), r(1, 1, 1), f), g), h)
+
+
+def mossy(tone, alpha): return np.concatenate([RAMPS['moss'][np.clip(np.round(tone), 0, 6).astype(int)], np.broadcast_to(np.asarray(alpha, float), tone.shape)[..., None]], 2).clip(0, 255).astype(np.uint8)
+
+
+def hide_of(low, ends=True):
+    """A mossy hide above that thins out down the sides, until one looks right into it from below. low = how much further down it goes."""
+    def f(x, y, z, face, off, c):
+        if ends and face in ('front', 'back'): return np.zeros((*x.shape, 4), np.uint8)              # they lie inside, where two pieces meet
+        z = z + off; up = low - y; q = up + (noise3(x, y, z, 3) - .5) * 7; n = lambda k, a: (noise3(x + 9, y + 3, z, k) - .5) * a
+        back = np.where(noise3(x + 40, y + 9, z + 3, 2.2) > .76, 4, 1.3 + (up - 2).clip(-3, 4) * .28 + n(2.4, 2.4)); out = mossy(4 + n(3, 1), 72)
+        mid = mossy(2.6 + n(2, 1), 184); solid = mossy(back, 255); out[q > -.2] = mid[q > -.2]; out[q > 1.6] = solid[q > 1.6]; return out
+    return f
+
+
+def hide_solid(x, y, z, face, off, c): z = z + off; return mossy(np.where(noise3(x + 40, y + 9, z + 3, 2.2) > .74, 3, .9 + (noise3(x, y, z, 2) - .5) * 2), 255)
+
+
+def finleaf(x, y, z, face, off, c):
+    t = mossy(1.7 + (noise3(x, y, z + off, 2) - .5) * 3, 255); (_, y0, _), (_, H, _) = c['o'], c['s']; up = y0 < -4; e = y < y0 + 1 if up else y > y0 + H - 1
+    t[e] = mossy(np.full(x.shape, 4.0), 255)[e]; t[e & (np.floor(z) % 3 == 0)] = 0; return t
+
+
+def streamer(x, y, z, face, off, c):
+    j = {'rib0': .1, 'rib1': .36, 'rib2': .62, 'rib3': .88}[c['of']]; t = mossy(1.4 + j * 2 + (noise3(x, y, z + off, 2) - .5) * 2, 255); y0, H = c['o'][1], c['s'][1]
+    e = y < y0 + 1; t[e] = mossy(np.full(x.shape, 4.0), 255)[e]
+    if H > 2: t[(y > y0 + H - 1) & (np.floor(z) % 3 == 0)] = 0
+    return t
+
+
+GLASS = {'hide': hide_of(-1), 'hidetop': hide_of(3), 'hidehead': hide_of(2, False), 'hidejaw': hide_of(-6, False), 'hidetail': hide_of(1, False), 'hidesolid': hide_solid, 'finleaf': finleaf, 'streamer': streamer}
 
 
 STYLES = {'eyespot': eyespot, 'spars': spars, 'bands': bands}

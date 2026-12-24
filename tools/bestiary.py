@@ -134,32 +134,31 @@ def limb(r, name, long, w1, w2, mat, over=1):
 
 
 def radamander():
-    """The Radamander: a broad, wet, black salamander with a coat of bright patches, a fan of gills and a keel of a tail."""
-    m = Model('radamander', (512, 256)); r = m.root; S, T, P = 'slime', 'toxic', 'patched'
-    q = r.part('chest'); q.box(-10, -7, -12, 20, 13, 25, S, P).box(-7, -9, -10, 14, 4, 22, S).box(-2, -10, -9, 4, 2, 20, T); q.box(-8, 5, -11, 16, 2, 22, 'membrane')
-    for s, n in SIDES: q.part(f'ch_s{n}', (s*9, -1, -6), (0, s*12, s*18)).box(-3, -4, -5, 6, 9, 11, S, P)
-    q = r.part('hips'); q.box(-9, -6.5, -13, 18, 12, 25, S, P).box(-6, -8.5, -11, 12, 4, 21, S).box(-2, -9.5, -10, 4, 2, 19, T)
-    for s, n in SIDES: q.part(f'hp_s{n}', (s*8, -1, 3), (0, s*-12, s*18)).box(-3, -4, -5, 6, 9, 11, S, P)
-    q = r.part('spine'); q.box(-9.5, -6.8, -5, 19, 12, 10, S, P).box(-6.5, -8.8, -5, 13, 4, 10, S).box(-2, -9.6, -4, 4, 2, 8, T)
-    r.part('neck').box(-8, -5.5, -11, 16, 10, 13, S, P).box(-6, 4, -9, 12, 2, 10, 'membrane')
-    q = r.part('head'); q.box(-11, -5, -11, 22, 7, 18, S, P).box(-9, -4, -17, 18, 6, 8, S).box(-6, -7, -9, 12, 3, 13, S, P)
+    """The Radamander: a long salamander with moss on its back and a belly like glass: its bones and its glowing stomach show. Six streamers for gills."""
+    m = Model('radamander', (512, 256)); r = m.root; S, T, G = 'slime', 'toxic', 'moss'
+    r.part('chest').box(-8, -7, -12, 16, 13, 25, G, 'hide').box(-6, -8.4, -11, 12, 3, 23, G, 'hidetop')
+    r.part('hips').box(-7.5, -6.6, -13, 15, 12, 25, G, 'hide').box(-5, -8, -12, 10, 3, 23, G, 'hidetop').box(-.5, -13, -10, 1, 6, 22, G, 'finleaf')
+    r.part('spine').box(-8, -6.8, -5, 16, 13, 10, G, 'hide').box(-5.5, -8.2, -5, 11, 3, 10, G, 'hidetop')
+    r.part('neck').box(-6.5, -5.5, -11, 13, 11, 13, G, 'hide')
+    q = r.part('head'); q.box(-9.5, -5, -11, 19, 7, 18, G, 'hidehead').box(-8, -4, -17, 16, 6, 7, G, 'hidehead').box(-6, -6.6, -9, 12, 3, 13, G, 'hidehead')
+    for s, n in SIDES: q.part(f'hd_e{n}', (s*8.6, -4.6, -7), (0, s*-10, s*10)).box(-1.5, -2.5, -2, 3, 4, 4, 'dark').box(s*1 - .5, -2.8, -2.4, 1, 2, 2, 'ivory')
+    q = r.part('jaw'); q.box(-9, -1, -15, 18, 4, 17, G, 'hidejaw').box(-7, -1, -20, 14, 3, 6, G, 'hidejaw').box(-7, -2, -17, 14, 1, 16, 'membrane')
     for s, n in SIDES:
-        q.part(f'hd_e{n}', (s*8, -6, -7), (0, s*-14, s*14)).box(-3, -4, -4, 6, 6, 7, S).box(-2.4, -3.2, -4.7, 5, 4, 2, T).box(-.8, -3, -5.2, 2, 4, 1, 'dark')
-        q.part(f'hd_c{n}', (s*10, -1, 2), (0, s*18, 0)).box(-2.5, -4, -6, 5, 7, 12, S, P); q.box(s*2 - .5, -3.6, -17.6, 1, 1, 1, 'dark')
-    q = r.part('jaw'); q.box(-10, -1, -15, 20, 4, 17, S).box(-8, -1, -20, 16, 3, 6, S).box(-8, -2, -17, 16, 1, 16, 'membrane')
-    for s, n in SIDES:
-        for i in range(3): q.box(s*(7.4 - i*1.8) - .5, -3, -17.5 + (0 if i else 5), 1, 2, 1, 'ivory')
-    q = r.part('frond'); q.box(-1.5, -1.5, -13, 3, 3, 14, S).box(-1, -1, -21, 2, 2, 9, 'membrane')
-    for i in range(4):
-        for s, n in SIDES: q.part(f'fr_{n}{i}', (s*1, 0, -5 - i*4), (0, s*-38, 0)).box(-.5, -.5, -8 + i, 1, 1, 8 - i, T)
-    q = r.part('gland'); q.box(-3, -4, -3, 6, 6, 6, T).box(-4, -2, -4, 8, 4, 8, S)
+        for i in range(3): q.box(s*(6.4 - i*1.8) - .5, -3, -18.5 + (0 if i else 5), 1, 2, 1, 'ivory')
+    r.part('vert').box(-1.5, -1.5, -2, 3, 3, 4, 'ivory').box(-.5, -3, -1, 1, 2, 2, 'ivory')
+    q = r.part('ribs')
+    for s, n in SIDES: q.box(s*3 - 2.5, -3.2, -.5, 5, 1, 1, 'ivory').box(s*5.6 - .5, -3, -.5, 1, 7, 1, 'ivory')
+    r.part('skull').box(-5.5, -3.8, -11, 11, 3, 14, 'ivory').box(-3, -2.6, -15, 6, 2, 5, 'ivory')
+    r.part('gut').box(-3, -3, -3, 6, 6, 6, T); r.part('lamp').box(-1, -1, -1, 2, 2, 2, T)
+    for i, h in enumerate((5, 4, 3, 2)): q = r.part(f'rib{i}'); q.box(-.5, -h/2, -6, 1, h, 6, G, 'streamer'); q.cubes[-1]['of'] = f'rib{i}'
     r.part('tongue').box(-1.5, -1, -16, 3, 2, 17, 'cap'); r.part('tongue_tip').box(-1.5, -1, -16, 3, 2, 17, 'cap').box(-3.5, -2, -19, 7, 4, 6, 'cap')
-    limb(r, 'arm', .75, 8, 6, S); limb(r, 'forearm', .72, 6, 6, S); limb(r, 'thigh', .8, 9, 7, S); limb(r, 'shin', .75, 6, 6, S)
+    for nm, a, b, c in (('arm', .75, 7, 5), ('forearm', .72, 5, 5), ('thigh', .8, 8, 6), ('shin', .75, 5, 5)):
+        for k in limb(r, nm, a, b, c, G).cubes: k['style'] = 'hidesolid'
     for nm in ('hoof', 'hind_hoof'):
-        q = r.part(nm); q.box(-3.5, -3.5, -4, 7, 4, 8, S)
-        for i in range(4): q.part(f'{nm}_t{i}', ((i - 1.5)*2, -1, -3), (0, (i - 1.5)*-24, 0)).box(-1, -.8, -7, 2, 2, 8, S).box(-1.5, -1.3, -8.6, 3, 2, 3, T)
-    q = r.part('tail'); q.box(-4.5, -5, -9, 9, 9, 10, S, P).box(-1, -9, -9, 2, 5, 10, 'membrane').box(-1, -10, -9, 2, 1, 10, T)
-    q = r.part('tail_tip'); q.box(-3, -5, -14, 6, 9, 15, S, P).box(-1, -9, -20, 2, 15, 19, 'membrane').box(-1, -10, -17, 2, 1, 16, T)
+        q = r.part(nm); q.box(-3, -3, -4, 6, 3, 7, G, 'hidesolid')
+        for i in range(4): q.part(f'{nm}_t{i}', ((i - 1.5)*2, -1, -3), (0, (i - 1.5)*-24, 0)).box(-1, -.8, -8, 2, 2, 9, G, 'hidesolid')
+    r.part('tail').box(-4, -5, -9, 8, 10, 10, G, 'hidetail').box(-.5, -10, -9, 1, 6, 10, G, 'finleaf').box(-.5, 4, -9, 1, 5, 10, G, 'finleaf')
+    r.part('tail_tip').box(-2.5, -5, -14, 5, 9, 15, G, 'hidetail').box(-.5, -9, -20, 1, 6, 19, G, 'finleaf').box(-.5, 3, -18, 1, 5, 17, G, 'finleaf')
     r.part('charm').box(-4, -6, -4, 8, 12, 8, T).box(-7, 4, -6, 14, 4, 12, S)
     return m
 

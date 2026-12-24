@@ -19,7 +19,7 @@ public final class Plain extends Arena {
         if (x * x + z * z > out * out) return null;
         int top = x * x + z * z < 400 ? 0 : (int) Math.round(wave(x, 0, z, 9) * 1.4);
         if (y >= top) return air();
-        return roll(x, y, z) < 12 ? Blocks.SMOOTH_BASALT.defaultBlockState() : other("ad_astra:moon_sand", Blocks.LIGHT_GRAY_CONCRETE_POWDER);
+        return roll(x, y, z) < 12 ? Blocks.SMOOTH_BASALT.defaultBlockState() : other("ad_astra:moon_stone", Blocks.LIGHT_GRAY_CONCRETE);
     }
 
     @Override
