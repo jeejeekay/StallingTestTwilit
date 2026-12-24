@@ -973,7 +973,7 @@ public class Wreckhermit extends Quarry {
             if (t < 8) boss.turnTo(prey(), 15);
             if (t != 8) return;
             Vec3 d = boss.ahead(24).subtract(boss.position()).multiply(1, 0, 1);
-            double far = Mth.clamp(d.length() + 3, 9, 20);
+            double far = Mth.clamp(d.length() + 0.8, 6, 20);        // it turns round where you are, not behind you
             entityData.set(THROWN, (d.lengthSqr() < 0.1 ? boss.forward() : d.normalize()).scale(far).toVector3f());
             entityData.set(LOST, CrabBody.CRUSHER);                 // only to know which way round: it is still in its hand
             for (int i = 3; i < AWAY - 2; i += 3) warn(flown(i), 1.1, 14 + THROW + i);
