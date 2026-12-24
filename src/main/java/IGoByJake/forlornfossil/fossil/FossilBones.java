@@ -18,7 +18,7 @@ public final class FossilBones {
     public static Vec3 throat(Gait.Frame f, boolean face, double age) {
         if (face) return f.head.add(f.headWay.scale(0.42)).add(f.headUp.scale(-0.3 - 0.42 * Mth.clamp(f.jaw, 0, 1)));
         Vec3 l = f.headUp.cross(f.headWay).normalize();
-        return f.neck.lerp(f.head, 0.72).add(0, -1.02, 0).add(l.scale(0.12 * Math.sin(age * 0.17))).add(f.foreWay.scale(0.22 + 0.08 * Math.sin(age * 0.23)));
+        return f.neck.lerp(f.head, 0.72).add(0, -1.02, 0).add(l.scale(0.12 * Math.sin(age * 0.17))).add(f.foreWay.scale(0.3 + 0.08 * Math.sin(age * 0.23)));
     }
 
     /** @param glow of the amber, 0 to 1 */
@@ -43,10 +43,14 @@ public final class FossilBones {
         if (face) out.piece("face", f.head, w, u, 1, 1, glow);
         double open = f.jaw * 0.98;
         out.piece("jaw", f.head.add(u.scale(-0.34)).add(w.scale(-0.02)), w.scale(Math.cos(open)).subtract(u.scale(Math.sin(open))), u.scale(Math.cos(open)).add(w.scale(Math.sin(open))), 1, 1, glow);
-        if (!face || f.jaw > 0.12) {
-            Vec3 ring = face ? w.scale(0.92).subtract(u.scale(0.35)).normalize() : f.foreWay;
-            out.piece("gorget", throat(f, face, age), ring, Pieces.square(ring, u), face ? 0.7 + 0.35 * Math.min(1, f.jaw) : 1.15, 1, glow);
-        }
+        Vec3 round = f.neck.add(nape.scale(0.12)).add(f.foreUp.scale(-0.05));                      // the collar lies on its shoulders
+        out.piece("collar", round, nape.add(0, -0.35, 0).normalize(), Pieces.square(nape.add(0, -0.35, 0).normalize(), f.foreUp), 1, 1, glow);
+        if (face) {
+            if (f.jaw > 0.12) {
+                Vec3 ring = w.scale(0.95).subtract(u.scale(0.3)).normalize();
+                out.piece("gem", throat(f, true, age), ring, Pieces.square(ring, u), 0.8 + 0.3 * Math.min(1, f.jaw), 1, glow);
+            }
+        } else out.piece("gorget", throat(f, false, age), f.foreWay, Pieces.square(f.foreWay, u), 1.1, 1, glow);
         for (int i = 0; i < Gait.LEGS; i++) {
             boolean front = i < 2;
             Vec3 way = front ? f.foreWay : f.hindWay, flat = way.multiply(1, 0, 1).normalize();

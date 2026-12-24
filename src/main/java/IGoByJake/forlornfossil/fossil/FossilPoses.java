@@ -9,7 +9,7 @@ public final class FossilPoses {
     /** Ticks into the active part at which things land: the bite, the scoop; and how long one thrust takes. */
     public static final int SNAP = 4, SCOOP = 4, THRUST = 20;
     /** The dive: ticks in the air, and the tick it comes back together; the death: the tick it flies apart. */
-    public static final int FLIES = 24, LIES = 66, BURSTS = 58;
+    public static final int FLIES = 24, LIES = 58, BURSTS = 58;
 
     private FossilPoses() {
     }
@@ -70,6 +70,7 @@ public final class FossilPoses {
                 c.nod = -22 * in;
                 c.fore = 1 - 0.1 * in;
                 if (stage == 0) c.paw[(int) (t / 6) % 2] = Math.max(0, Math.sin(t / 6 * Math.PI)) * 0.4;
+                if (stage == 1) run(c, age, 5.6);
                 if (stage == 2) {
                     c.tilt = Math.sin(t * 0.9) * 14 * in;
                     c.nod = 10 * in;
@@ -134,7 +135,7 @@ public final class FossilPoses {
                 c.head = new Vec3(Math.sin(age * 0.8) * 0.2, -0.3 * in, 1.1);
                 c.nod = -16 * in;
                 c.tilt = Math.sin(age * 0.7) * 15 * in;
-                c.fore = 0.92;
+                run(c, age, 5.2);
                 c.lash = Math.sin(age * 0.9) * 2;
             }
             case "crash" -> {
@@ -201,7 +202,7 @@ public final class FossilPoses {
                     c.paw[(int) (t / 7) % 2] = Math.max(0, Math.sin(t / 7 * Math.PI)) * 0.45;
                     return;
                 }
-                c.bound = 7.6;
+                c.bound = 6.4;
                 c.head = new Vec3(0.1 * side, -0.12 * in, 1.15);
                 c.nod = (move.equals("barrel") ? -20 : -6) * in;
                 c.roll = move.equals("gallop") ? -8 * side * in : 0;
@@ -221,7 +222,27 @@ public final class FossilPoses {
                 c.lash = Math.sin(age * 0.3) * 1.5 * q;
                 c.snap = 1.9;
             }
-            case "stagger" -> dizzy(c, in, age);
+            case "shrug" -> {                                     // horns one way, hips the other
+                double a = (stage == 0 ? -46 * in : stage == 1 ? -46 + 104 * Gait.ease(t / 5) : 58 * in) * side;
+                c.glance = a;
+                c.tilt = -a * 0.5;
+                c.swing = -a * 0.7;
+                c.lash = -a / 9;
+                c.head = new Vec3(-a / 60 * 0.5, -0.25 * in, 1.05);
+                c.nod = -14 * in;
+                c.fore = 1 - 0.12 * in;
+                c.jaw = 0.5 * in;
+                c.snap = 2.3;
+            }
+            case "stamp" -> {
+                double k = stage == 1 ? (t < 13 ? t : t - 13) : 0, up = stage == 0 ? Gait.ease(p) : stage == 1 ? t < 13 ? 1 - Gait.ease(t / 3) + 0.7 * Gait.ease((t - 7) / 6) : 0.7 * (1 - Gait.ease(k / 3)) : 0;
+                c.rear = 0.62 * up;
+                c.head = new Vec3(0, 0.5 * up - 0.3 * (1 - up) * in, 0.95);
+                c.nod = 30 * up - 18 * (1 - up) * in;
+                c.fore = 1 - 0.2 * (1 - up) * (stage == 1 ? 1 : 0);
+                c.jaw = 0.8 * in;
+                c.snap = 1.9;
+            }
             case "death" -> {
                 if (stage == 0) bellow(c, in, age);
                 else if (stage == 1 && t < BURSTS) {               // thrown about: up, down, from side to side
@@ -263,12 +284,15 @@ public final class FossilPoses {
         c.hind = 1 - 0.08 * in;
     }
 
-    private static void dizzy(Gait.Cues c, double in, double age) {
-        c.head = new Vec3(Math.sin(age * 0.22) * 0.3 * in, -0.6 * in, 1.0);
-        c.nod = -10 * in;
-        c.tilt = Math.sin(age * 0.22 + 0.8) * 22 * in;
-        c.fore = 1 - 0.42 * in + 0.03 * Math.sin(age * 0.4);
-        c.hind = 1 - 0.12 * in;
-        c.jaw = 0.55 * in;
+    /** At full tilt with its horns down: long low bounds, the back working, everything pushed forward. */
+    private static void run(Gait.Cues c, double age, double bound) {
+        c.bound = bound;
+        c.head = new Vec3(c.head.x, -0.5, 1.22);
+        c.nod = -26;
+        c.fore = 0.86;
+        c.hind = 1.04;
+        c.jaw = Math.max(c.jaw, 0.35);
+        c.lash = Math.sin(age * 0.6) * 1.6;
+        c.snap = 1.5;
     }
 }

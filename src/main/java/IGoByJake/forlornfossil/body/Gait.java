@@ -181,7 +181,7 @@ public final class Gait {
     private Vec3 pos = Vec3.ZERO, going = Vec3.ZERO, hipSpot = Vec3.ZERO, headAt = Vec3.ZERO, headWay = new Vec3(0, 0, 1);
     /** When in the bound each foot comes down, and what share of it the foot stays down. */
     private static final double[] BEAT = {0.6, 0.45, 0.1, 0};
-    private static final double DOWN = 0.36;
+    private static final double DOWN = 0.32;
     private double beat, horse;
     private double yaw, turning, foreY, foreV, hindY, hindV, lean, leanV, bound, gallop, jaw, tilt, floorFore, floorHind, rear, roll, swing;
     private final Vec3[] tail;
@@ -289,7 +289,8 @@ public final class Gait {
             else strides(ground);
             horse = Mth.lerp(0.2, horse, cues.air || stride == Stride.SPRAWL ? 0 : Mth.clamp(gear - 1, 0, 1));
         } else {
-            horse = Mth.lerp(0.18, horse, cues.bound > 0 && !cues.air && speed > 0.3 ? 1 : 0);
+            if (cues.bound <= 0 && speed > 0.42 && rear < 0.2) cues.bound = build.stand * 1.9;      // in a hurry it gallops, whatever it is about
+            horse = Mth.lerp(0.22, horse, cues.bound > 0 && !cues.air && speed > 0.3 ? 1 : 0);
         }
         if (stride != Stride.STEPS) moving = Mth.lerp(0.2, moving, cues.air ? 0 : Math.min(1, speed * 7));
         else if (horse > 0.35 && cues.bound > 0) leap(ground, speed);
@@ -386,7 +387,7 @@ public final class Gait {
                 leg.to = new Vec3(want.x, ground.at(want.x, want.z, pos.y), want.z);
                 leg.t = t;
                 leg.length = Math.max(2, (1 - DOWN) * ticks);
-                leg.foot = leg.from.lerp(leg.to, ease(t)).add(0, Math.sin(Math.PI * t) * 0.62 * build.step(), 0);
+                leg.foot = leg.from.lerp(leg.to, ease(t)).add(0, Math.sin(Math.PI * t) * 0.78 * build.step(), 0);
             }
             double y = leg.down ? leg.foot.y : Math.min(leg.from.y, leg.to.y);
             if (leg.front) n += y;
@@ -489,7 +490,7 @@ public final class Gait {
         foreY += foreV;
         hindV = hindV * 0.58 + (build.stand * cues.hind - hindY) * pull;
         hindY += hindV;
-        double rock = horse * 0.36 * build.step(), b = beat * Math.PI * 2;                     // shoulders and hips see-saw, each lowest over its own feet
+        double rock = horse * (stride == Stride.STEPS ? 0.5 : 0.4) * build.step(), b = beat * Math.PI * 2;                     // shoulders and hips see-saw, each lowest over its own feet
         wave *= stride == Stride.STEPS ? 1 - horse : 0;
         double fy = floorFore + foreY + Math.sin(bound) * wave - Math.cos(b - 4.1) * rock, hy = floorHind + hindY + Math.sin(bound + 2.4) * wave - Math.cos(b - 0.8) * rock;
         leanV = leanV * 0.6 + (Mth.clamp(turning * (1.2 + speed * 5) * build.lean, -24, 24) - lean) * 0.16;           // into the turn, more the faster
@@ -509,7 +510,7 @@ public final class Gait {
             h = h.add(left(hipYaw).scale(Math.sin(b + 1.6) * -0.2 * moving));
         }
         // flat out the hips are drawn up under it and thrown back again
-        h = h.add(forward(hipYaw).scale(Mth.lerp(horse, Math.max(0, Math.cos(bound + 0.6)) * gallop * 0.4, 0.45 * Math.max(0, -Math.cos(b - 2.4)) * build.step())));
+        h = h.add(forward(hipYaw).scale(Mth.lerp(horse, Math.max(0, Math.cos(bound + 0.6)) * gallop * 0.4, (stride == Stride.STEPS ? 0.68 : 0.5) * Math.max(0, -Math.cos(b - 2.4)) * build.step())));
         rear += Mth.clamp(cues.rear - rear, -0.3, 0.13 * cues.snap);
         roll = Mth.lerp(0.22 * Math.min(1.5, cues.snap), roll, cues.roll);
         if (rear > 0.01) {                                         // the shoulders swing up round the hips
@@ -544,7 +545,7 @@ public final class Gait {
         double hy = yaw + Mth.clamp(look + cues.glance, -95, 95);
         // the head goes on a loose spring, out along the way it looks
         Vec3 out = forward(yaw + (hy - yaw) * 0.55), side = left(yaw + (hy - yaw) * 0.55);
-        Vec3 want = b.neck.add(side.scale(cues.head.x)).add(0, cues.head.y + (stride == Stride.HOOVES ? Math.sin(beat * Math.PI * 4 + 2.4) * 0.07 * moving * Math.max(0, 1 - gear) * build.step() + Math.cos(beat * Math.PI * 2 - 4.1) * 0.14 * horse * build.step() : 0) + Math.sin(bound + 0.8) * gallop * 0.12 * build.bob, 0).add(out.scale(cues.head.z * (1 + 0.15 * gallop)));
+        Vec3 want = b.neck.add(side.scale(cues.head.x)).add(0, cues.head.y + (stride == Stride.HOOVES ? Math.sin(beat * Math.PI * 4 + 2.4) * 0.07 * moving * Math.max(0, 1 - gear) * build.step() + Math.cos(beat * Math.PI * 2 - 4.1) * 0.14 * horse * build.step() : -Math.cos(beat * Math.PI * 2 - 3.3) * 0.2 * horse * build.step()) + Math.sin(bound + 0.8) * gallop * 0.12 * build.bob, 0).add(out.scale(cues.head.z * (1 + 0.15 * gallop)));
         Vec3 reach = want.subtract(b.neck);
         if (reach.length() > build.neck * 1.12) want = b.neck.add(reach.normalize().scale(build.neck * 1.12));
         if (want.y < floorFore + build.nose) want = new Vec3(want.x, floorFore + build.nose, want.z);

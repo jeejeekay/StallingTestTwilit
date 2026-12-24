@@ -58,13 +58,12 @@ public class FossilBoss extends BeastBoss {
     public static final int WALLS = 2;
     /** Share of its health that each wall costs it, and what is left when the face has gone. */
     private static final float WALL_COST = 0.14F, BARE = 0.7F;
-    /** This much damage to the hanging amber, and its legs go. */
-    private static final float DROPS_AT = 48;
+
+    private static final int AMBER = 4;
 
     /** Whom it has just thrown into the air. */
     @Nullable
     LivingEntity tossed;
-    private float amber;
     FossilMoves moves;
 
     public FossilBoss(EntityType<? extends FossilBoss> type, Level level) {
@@ -92,7 +91,7 @@ public class FossilBoss extends BeastBoss {
 
     @Override
     protected BossPart[] createParts() {
-        return new BossPart[]{new BossPart(this, 1.7F, 1.6F), new BossPart(this, 2.6F, 2.4F), new BossPart(this, 2.6F, 2.6F), new BossPart(this, 2.6F, 2.6F)};
+        return new BossPart[]{new BossPart(this, 1.7F, 1.6F), new BossPart(this, 2.6F, 2.4F), new BossPart(this, 2.6F, 2.6F), new BossPart(this, 2.6F, 2.6F), new BossPart(this, 1.6F, 1.6F)};
     }
 
     @Override
@@ -101,12 +100,19 @@ public class FossilBoss extends BeastBoss {
         parts[1].middle(f.head.add(f.headWay.scale(hasFace() ? 0.9 : 0.1)).add(f.headUp.scale(hasFace() ? 1.1 : 0.2)));
         parts[2].middle(f.chest.add(0, -0.7, 0));
         parts[3].middle(f.hips.add(0, -0.8, 0));
+        parts[AMBER].middle(gapes() || !hasFace() && !asleep() ? throat() : f.chest.add(0, -0.7, 0));      // a box of its own, bigger than it looks
     }
 
     @Override
     protected List<BossPhase<?>> createPhases() {
         moves = new FossilMoves(this);
         return List.of(new Act("face", -1), new Act("gallop", 0.35), new Act("forlorn", -1));
+    }
+
+    @Override
+    @Nullable
+    protected BossMove<?> makesRoom() {
+        return asleep() ? null : moves.shrug;
     }
 
     @Override
@@ -203,7 +209,6 @@ public class FossilBoss extends BeastBoss {
         gate(true);
         entityData.set(CRACKS, 0);
         entityData.set(FACE, true);
-        amber = 0;
         tossed = null;
     }
 
@@ -246,13 +251,13 @@ public class FossilBoss extends BeastBoss {
 
     /** It is down: blows from any side count. */
     public boolean open() {
-        return doing("crash") && stage() != BossMove.Stage.WINDUP || doing("stagger") || doing("tumble") || doing("dive") && loose(0) > 0.6;
+        return doing("crash") && stage() != BossMove.Stage.WINDUP || doing("tumble") || doing("dive") && loose(0) > 0.6;
     }
 
     @Override
     @Nullable
     public Vec3 dizzy() {
-        return (doing("crash") || doing("stagger") || doing("tumble")) && stage() == BossMove.Stage.ACTIVE && gait.ready() ? gait.now.head.add(0, hasFace() ? 2.1 : 1.3, 0) : null;
+        return (doing("crash") || doing("tumble")) && stage() == BossMove.Stage.ACTIVE && gait.ready() ? gait.now.head.add(0, hasFace() ? 2.1 : 1.3, 0) : null;
     }
 
     // ------------------------------------------------------------------ walls
@@ -335,18 +340,19 @@ public class FossilBoss extends BeastBoss {
 
     /** Does this blow meet the string of amber? Arrows by the line they fly, a player's weapon by where they look. */
     boolean atThroat(DamageSource source) {
+        if (struck() == AMBER) return true;
         Vec3 t = throat(), w = hasFace() ? gait.now.headWay : gait.now.foreWay;
         Entity direct = source.getDirectEntity();
         if (direct instanceof Projectile) {
             Vec3 v = direct.getDeltaMovement();
             if (v.lengthSqr() < 0.01) return direct.position().distanceTo(t) < 1.3;
-            return v.normalize().dot(w) < 0.25 && off(direct.position().subtract(v), direct.position().add(v.normalize().scale(4)), t) < 0.95;
+            return v.normalize().dot(w) < 0.25 && off(direct.position().subtract(v), direct.position().add(v.normalize().scale(4)), t) < 1.35;
         }
         if (!(source.getEntity() instanceof LivingEntity by) || direct != by) return false;
         Vec3 eye = by.getEyePosition();
         double far = eye.distanceTo(t);
-        if (far > 5.5 || far > 1.2 && eye.subtract(t).normalize().dot(w) < 0.05) return false;
-        return !(by instanceof Player) ? far < 4.5 : off(eye, eye.add(by.getViewVector(1).scale(far + 1)), t) < 1.05;
+        if (far > 6.5 || far > 1.6 && eye.subtract(t).normalize().dot(w) < -0.05) return false;
+        return !(by instanceof Player) ? far < 5 : off(eye, eye.add(by.getViewVector(1).scale(far + 1)), t) < 1.6;
     }
 
     /** How far this point is from the line between two others. */
@@ -392,13 +398,8 @@ public class FossilBoss extends BeastBoss {
         if (!struck) return true;
         say(SoundEvents.AMETHYST_BLOCK_HIT, 2F, 0.7F);
         darts(ForlornFossil.STREAK.get(), throat(), 10, 0.5, 0.6);
-        amber += much;
         if ((doing("gallop") && stage() == BossMove.Stage.ACTIVE || doing("barrel") && stage() == BossMove.Stage.ACTIVE) && !dying()) {           // in full career: its legs go
-            amber = 0;
             startMove(moves.tumble);
-        } else if (amber > DROPS_AT && !dying() && !open() && !doing("dive")) {
-            amber = 0;
-            startMove(moves.stagger);
         }
         return true;
     }

@@ -10,6 +10,12 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'bone':  ['#2b2230', '#4a3b44', '#6f5a58', '#96806f', '#b9a689', '#d6c8a6', '#ece3c6'],
     'mask':  ['#33262f', '#574347', '#806a5f', '#a99379', '#cdbb97', '#e6dab6', '#f8f1d8'],
     'old':   ['#1f1a26', '#362c38', '#51434a', '#6e5d5b', '#8b7970', '#a69584', '#bfb09a'],
+    'fbone': ['#2e1b18', '#584139', '#7a6359', '#988978', '#b5ae92', '#cbc3a3', '#e0d7b9'],   # a desert beast's bones, stained and grey
+    'fold':  ['#1f1311', '#3f2f29', '#5b443c', '#77615a', '#928374', '#a9a189', '#c2ba9d'],
+    'fmask': ['#43322b', '#77625a', '#968877', '#b6ae93', '#d2c7a1', '#e4d9b3', '#f4eccc'],
+    'gilt':  ['#38170f', '#642c1f', '#925a30', '#b7883b', '#dab668', '#f0d183', '#ffe89e'],   # old gold, red in the cracks
+    'inlay': ['#12122a', '#1e1d37', '#2c2b50', '#3d3b64', '#55527f', '#7672a4', '#a29fc8'],   # blue glass set in it
+    'sard':  ['#3e1204', '#762f0a', '#a8430f', '#d4670c', '#e88a12', '#f8ad48', '#ffe0a0'],   # and the stone
     'brass': ['#3a2016', '#643a1c', '#8f5a24', '#b87e31', '#d9a648', '#f0cc6d', '#fdebaa'],
     'iron':  ['#1d1b24', '#312f3a', '#484753', '#62626e', '#7f808a', '#9fa1a6', '#c3c4c4'],
     'wood':  ['#24150f', '#3b2318', '#553422', '#6f472d', '#8a5d3b', '#a3754c', '#ba8e62'],
@@ -104,7 +110,7 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'eye':   ['#3c1f63', '#57308c', '#7746b5', '#9a66d6', '#bb8cef', '#d9b8ff', '#f3e6ff'],
 }
 RAMPS = {k: np.array([[int(c[i:i+2], 16) for i in (1, 3, 5)] for c in v], float) for k, v in RAMPS.items()}
-EMISSIVE = {'evileye', 'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber'}
+EMISSIVE = {'evileye', 'diamond', 'moonlit', 'signal', 'storm', 'blood', 'gill', 'toxic', 'sun', 'poleN', 'poleS', 'forge', 'lantern', 'frost', 'glow', 'eye', 'hot', 'star', 'rose', 'ember', 'soul', 'echo', 'amber', 'sard'}
 SHINE = {'diamond': .4, 'frost': .35, 'moonlit': .7, 'star': .42, 'rose': .8}      # how much of a glowing material's colour the glow layer adds (the rest: all of it)
 
 
@@ -206,7 +212,7 @@ class Model:
                 img[y:y+h, x:x+w, :3] = rgb; img[y:y+h, x:x+w, 3] = 255
                 if c['mat'] in EMISSIVE:
                     glow[y:y+h, x:x+w, :3] = rgb * SHINE.get(c['mat'], 1); glow[y:y+h, x:x+w, 3] = 255
-                elif cracks and c['mat'] == 'mask':
+                elif cracks and c['mat'] in ('mask', 'fmask'):
                     hot = tone < -50
                     img[y:y+h, x:x+w][hot] = (247, 154, 53, 255); glow[y:y+h, x:x+w][hot] = (184, 84, 24, 255)
         return Image.fromarray(img), Image.fromarray(glow)
@@ -296,10 +302,10 @@ def shade(mat, tone):
 PELT = ('mole',)
 FUR = ('fur', 'pelt', 'chalk', 'velvet', 'wool', 'hide', 'filing', 'dustwing')
 SKIN = ('tentacle', 'skin', 'paw', 'pawpad', 'nose', 'slug', 'slime', 'membrane', 'hornwood')
-METAL = ('harbor', 'brass', 'iron', 'blued', 'verd', 'gunmetal', 'bronzed', 'foil', 'hull', 'plating', 'ferro', 'azur', 'wither')
+METAL = ('gilt', 'inlay', 'harbor', 'brass', 'iron', 'blued', 'verd', 'gunmetal', 'bronzed', 'foil', 'hull', 'plating', 'ferro', 'azur', 'wither')
 ROCK = ('moon', 'dusk', 'geode', 'soil', 'mars', 'guano', 'moonlitrock', 'basalt', 'shellrock', 'cairn', 'obsidian', 'strata', 'cream')
 GEM = ('star', 'diamond', 'ice', 'frost')
-BONE = ('goldtooth', 'bone', 'old', 'mask', 'ash', 'ivory')
+BONE = ('fbone', 'fold', 'fmask', 'goldtooth', 'bone', 'old', 'mask', 'ash', 'ivory')
 
 
 def cells(rng, w, h, size):
@@ -382,10 +388,10 @@ def paint_face(w, h, mat, style, face, seed, cracks):
                 if lv: py += 1; px += int(rng.integers(-1, 2)) * (i % 2)
                 else: px += 1; py += int(rng.integers(-1, 2)) * (i % 2)
         if min(w, h) >= 4: t[edge == 0] -= .35; t[lip] += .7
-        if mat == 'mask' and min(w, h) >= 12 and face == 'front':   # a carved line that follows the plate's edge
+        if mat in ('mask', 'fmask') and min(w, h) >= 12 and face == 'front':   # a carved line that follows the plate's edge
             t[edge == 3] -= 1.4; t[edge == 4] += .6
             if min(w, h) >= 24: t[edge == 8] -= 1.1; t[edge == 9] += .5
-        for _ in range(cracks * max(1, w * h // 260) if mat == 'mask' and min(w, h) >= 8 else 0):     # broken plate: glowing cracks
+        for _ in range(cracks * max(1, w * h // 260) if mat in ('mask', 'fmask') and min(w, h) >= 8 else 0):     # broken plate: glowing cracks
             px, py = rng.integers(0, w), rng.integers(0, h); a = rng.random() * 6.28
             for _ in range(int(max(w, h) * .7)):
                 if 0 <= int(px) < w and 0 <= int(py) < h: t[int(py), int(px)] = -100
