@@ -164,7 +164,7 @@ public final class MoonTest {
             low = mid.subtract(S.boss.position()).horizontalDistance();
             return low > 6;
         });
-        S.step("and meanwhile it makes its moon", 60, () -> { }, () -> S.boss.caging() && S.boss.doing("orb"));
+        S.step("and meanwhile it makes its moon", 60, () -> S.bait(S.d(0, -11)), () -> S.boss.caging() && S.boss.doing("orb"));
         S.step("they close on whoever stays between them", 90, () -> { }, () -> {
             var all = S.boss.props(Prop.Kind.PRISM);
             if (all.size() == 3) S.prey.moveTo(all.get(0).position().add(all.get(1).position()).add(all.get(2).position()).scale(1 / 3.0));

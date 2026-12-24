@@ -55,7 +55,7 @@ final class Beams {
             double f = Mth.frac(age * 0.95 / l + i / (double) n), r = (0.05 + f * 0.34) * wide;
             Vec3 at = a.add(d.scale(f)).add((rnd(i * 3) - 0.5) * r * 2, (rnd(i * 5) - 0.5) * r * 2, (rnd(i * 7) - 0.5) * r * 2);
             float s = (float) ((0.2 + f * 0.36) * wide * (0.8 + 0.4 * rnd(i * 11)));
-            float light = 0.62F + 0.38F * (float) rnd(i * 13);
+            float light = 0.78F + 0.22F * (float) rnd(i * 13);
             int c = i % 6 == 0 ? mix(colour, 0xFFFFFF, 0.75F) : mix(0, colour, light);
             Vector3f[] p = {new Vector3f(-s, -s, 0), new Vector3f(s, -s, 0), new Vector3f(s, s, 0), new Vector3f(-s, s, 0)};
             float[] u = {0, 1, 1, 0}, v = {1, 1, 0, 0};
