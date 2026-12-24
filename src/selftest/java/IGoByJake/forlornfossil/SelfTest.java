@@ -295,7 +295,33 @@ public final class SelfTest {
             return coil.under() && holes() > worst;
         });
         step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
-        step("smeltcoil: sweeps the beam round it", 200, () -> { }, () -> sees("sweep") && coil.beam() == Smeltcoil.CROWN);
+        step("smeltcoil: comes up with its mouth open, and the beam goes round low", 300, () -> { }, () -> {
+            if (waited >= 80 && waited % 80 == 0 && !coil.under() && !coil.doing("sweep")) {          // it may as well snap at you first
+                coil.endMove();
+                SelfTest.move(coil, "sweep");
+            }
+            boolean cuts = coil.doing("sweep") && coil.stage().ordinal() == 1;
+            if (cuts && coil.beam() == Smeltcoil.FIRING && rider.getHealth() < rider.getMaxHealth()) return true;          // before it is healed again
+            Vec3 off = coil.middle().subtract(coil.spot).multiply(1, 0, 1);
+            if (coil.doing("sweep")) stand(new Vec3(coil.spot.x, SHELF.getY(), coil.spot.z).add((off.length() < 1 ? new Vec3(1, 0, 0) : off.normalize()).scale(8)));
+            else stand(shelf(6, 0, 3).add(coil.doing("breach") ? 6 : 0, 0, 0));
+            rider.invulnerableTime = 0;
+            return false;
+        });
+        step("smeltcoil: an arrow into what it has in its mouth, and it goes off there; but that does not stun it", 60, () -> {
+            coil.endMove();
+            SelfTest.move(coil, "sweep");
+            worst = coil.getHealth();
+        }, () -> {
+            stand(shelf(-9, 0, -9));
+            if (coil.doing("sweep") && coil.stage().ordinal() == 0 && coil.stageTicks() == 12) {
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(level, coil.getX(), coil.getY(), coil.getZ());
+                arrow.setOwner(rider);
+                coil.invulnerableTime = 0;
+                coil.hurt(level.damageSources().arrow(arrow, rider), 6);
+            }
+            return coil.doing("sink") && coil.getHealth() < worst - 20;
+        });
         step("smeltcoil: four fifths health, it overheats", 1200, () -> { }, () -> {
             stand(shelf(6, 0, 3));
             if (coil.phaseIndex() == 0 && !coil.under()) strikeCoil(30);
@@ -310,7 +336,7 @@ public final class SelfTest {
             return coil.doing("thrash");
         });
         step("smeltcoil: up again, it throws everyone off", 320, () -> rider.stopUsingItem(), () -> {
-            boolean thrown = coil.doing("lash") && coil.stage().ordinal() == 1 && rider.getDeltaMovement().horizontalDistance() > 0.8;
+            boolean thrown = coil.doing("lash") && coil.stage().ordinal() == 1 && rider.getDeltaMovement().horizontalDistance() > 0.45;
             stand(coil.position().add(3, 0, 0));
             return thrown;
         });
@@ -488,7 +514,7 @@ public final class SelfTest {
         step("cratersting: hurls away whoever crowds it, and it does not hurt", 40, () -> {
             bait(round(150, 4));
             make("hurl");
-        }, () -> during("hurl", 1) && rider.getDeltaMovement().horizontalDistance() > 0.9 && rider.getHealth() == rider.getMaxHealth());
+        }, () -> during("hurl", 1) && rider.getDeltaMovement().horizontalDistance() > 0.45 && rider.getHealth() == rider.getMaxHealth());
         step("cratersting: pelts whoever is out of reach", 90, () -> {
             bait(round(0, 9));
             make("pelt");

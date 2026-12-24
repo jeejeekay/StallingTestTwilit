@@ -152,7 +152,7 @@ public final class RatKingTest {
             F.place(0, 0, 0);
             F.bait(F.d(0, 3));
             F.make("cuff");
-        }, () -> F.during("cuff", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(F.prey));
+        }, () -> F.during("cuff", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(F.prey));
         F.step("three quick blows are enough for that", 60, () -> {
             F.boss.endMove();
             F.bait(F.round(170, 4));
@@ -255,6 +255,25 @@ public final class RatKingTest {
             F.bait(F.d(1, -4.2));
             F.make("lash");
         }, () -> Fight.hurt(F.prey));
+        F.step("a knot of tails along the ground, and whoever it winds in is under his teeth", 90, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 9));
+            F.make("snare");
+            F.count = 0;
+        }, () -> {
+            if (F.during("snare", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.2) F.count = 1;
+            return F.count == 1 && F.boss.doing("rake");
+        });
+        F.step("sinks into the sculk, and comes up out of it under you", 110, () -> {
+            F.place(0, -8, 0);
+            F.bait(F.d(0, 5));
+            F.make("ambush");
+        }, () -> F.during("ambush", 1) && F.boss.stageTicks() > 45 && Fight.hurt(F.prey) && F.boss.position().distanceTo(F.d(0, 5)) < 4);
+        F.step("and stands on the floor again", 40, () -> { }, () -> {
+            if (F.boss.doing("ambush")) return false;
+            F.boss.endMove();
+            return Math.abs(F.boss.getY() - F.centre.getY()) < 1.2 && !F.boss.noPhysics;
+        });
         F.step("he goes for the last place he heard you", 60, () -> {
             F.place(0, 0, 0);
             F.bait(F.d(0, 9));

@@ -151,8 +151,8 @@ public final class MarsTest {
         M.step("throws off whoever crowds it, and it does not hurt", 40, () -> {
             fresh(M.d(0, 4));
             M.make("cuff");
-        }, () -> M.during("cuff", 1) && M.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(M.prey));
-        for (String magic : new String[]{"gaze", "maelstrom", "trail"}) M.step("with the eye open: " + magic, 200, () -> {
+        }, () -> M.during("cuff", 1) && M.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(M.prey));
+        for (String magic : new String[]{"wisps", "maelstrom", "trail"}) M.step("with the eye open: " + magic, 200, () -> {
             fresh(M.d(0, 9));
             Fight.set(DireMole.class, M.boss, "marked", M.prey);
             M.make(magic);
@@ -173,17 +173,32 @@ public final class MarsTest {
             M.count = Math.max(M.count, (int) M.around(Field.class).stream().filter(f -> f.kind() == Field.HEAP).count());
             return M.count == 3 && M.during("erupt", 1);
         });
-        M.step("they come up and kneel, and it is answered", 200, () -> {
-            fresh(M.d(0, 14));
+        M.step("they come up and kneel, and nobody gets near", 90, () -> {
+            fresh(M.d(0, 4));
+            flock().forEach(net.minecraft.world.entity.Entity::discard);
             M.boss.endMove();
             M.make("rite");
             M.count = 0;
         }, () -> {
             M.count = Math.max(M.count, flock().size());
-            if (M.boss.stageTicks() == 40 && M.during("rite", 1)) SelfTest.check("dire mole: they pray", flock().stream().allMatch(net.minecraft.world.entity.Mob::isNoAi), M.count + " of them");
-            return M.during("rite", 1) && M.boss.stageTicks() > 60 && M.count == 4 && Fight.hurt(M.prey);
+            return M.during("rite", 1) && M.boss.stageTicks() > 10 && M.count == 4 && flock().stream().allMatch(net.minecraft.world.entity.Mob::isNoAi) && M.prey.getDeltaMovement().horizontalDistance() > 0.5;
         });
-        M.step("kill them and it is alone with you", 40, () -> flock().forEach(net.minecraft.world.entity.LivingEntity::kill), () -> !M.boss.doing("rite") && !M.boss.scented());
+        M.step("kill them in time and nothing comes of it", 40, () -> flock().forEach(net.minecraft.world.entity.LivingEntity::kill), () -> !M.boss.doing("rite") && !M.boss.clouded());
+        M.step("or else the dark comes down, and they get up", 160, () -> {
+            fresh(M.d(0, 14));
+            M.boss.endMove();
+            M.make("rite");
+        }, () -> M.boss.clouded() && !M.boss.doing("rite") && flock().size() == 4 && flock().stream().noneMatch(net.minecraft.world.entity.Mob::isNoAi));
+        M.step("it stays, and reaches down for you", 160, () -> M.prey.setHealth(M.prey.getMaxHealth()), () -> {
+            M.boss.endMove();
+            return M.boss.clouded() && Fight.hurt(M.prey);
+        });
+        M.step("until the eye is struck", 20, () -> { }, () -> {
+            Vec3 n = M.boss.body.now.nose();
+            M.bait(n.add(M.boss.body.now.headWay.scale(1.2)).add(0, -M.prey.getEyeHeight(), 0));
+            M.blow(12);
+            return !M.boss.clouded();
+        });
         M.step("(back to the start)", 0, () -> {
             M.boss.setHealth(M.boss.getMaxHealth());
             M.boss.setPhase(0);

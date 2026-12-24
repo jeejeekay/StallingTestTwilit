@@ -116,6 +116,11 @@ public class FossilBoss extends BeastBoss {
     }
 
     @Override
+    protected BossMove<?> punishes() {
+        return hasFace() ? moves.bellow : moves.gore;
+    }
+
+    @Override
     protected List<BossMove<?>> createScripted() {
         return moves.all();
     }

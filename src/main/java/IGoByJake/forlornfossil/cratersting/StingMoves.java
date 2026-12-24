@@ -833,7 +833,7 @@ final class StingMoves {
                 boss.tripped = 0;
                 struck.clear();
                 boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 3F, 0.35F);
-                for (int i = 2; i <= 6; i++) warn(boss.aim().add(Rig.turn(arm, total * i / 6)), 2, (int) (SWING * (0.12 + 0.76 * i / 6)));
+                IGoByJake.forlornfossil.entity.Field.fan(boss, new Vec3(boss.aim().x, boss.rigGround(boss.aim()), boss.aim().z), Rig.turn(arm, total / 2), Math.min(180, Math.abs(Math.toDegrees(total)) / 2), arm.length() + 2, SWING - 4);
             }
             if (k < SWING) {
                 double a = total * Rig.ease((k + 1.0) / SWING);

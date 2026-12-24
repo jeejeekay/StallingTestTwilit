@@ -14,7 +14,7 @@ def things():
     r.part('cannonball').box(-5, -5, -5, 10, 10, 10, 'iron')
     r.part('anchor').box(-2, -2, -14, 4, 4, 26, 'iron').box(-10, -2, -16, 20, 4, 4, 'iron').box(-6, -2, 8, 12, 4, 3, 'iron')
     r.part('harpoon').box(-1, -1, -16, 2, 2, 34, 'plank').box(-3, -1, -20, 6, 2, 6, 'iron')
-    r.part('claw').box(-4, -3, -9, 8, 7, 18, 'chitin')
+    r.part('claw').box(-4, -3, -9, 8, 7, 18, 'oldred')
     r.part('froth').box(-6, -6, -6, 12, 12, 12, 'frost').part('fr_a', rot=(38, 24, 20)).box(-6, -6, -6, 12, 12, 12, 'frost').box(2, -9, 0, 7, 7, 7, 'frost').box(-9, 1, -3, 7, 7, 7, 'frost')
     q = r.part('reef'); q.box(-11, -9, -11, 22, 18, 22, 'shellrock').part('rf_a', rot=(30, 40, 12)).box(-10, -10, -10, 20, 20, 20, 'shellrock'); q.box(-6, -13, -6, 9, 5, 9, 'turtle').box(7, -3, -13, 6, 8, 7, 'turtle')
     r.part('mote').box(-4, -4, -4, 8, 8, 8, 'moonlit')
@@ -26,7 +26,15 @@ def things():
     # ---- small fry
     q = r.part('crablet'); q.box(-5, -7, -4, 10, 5, 8, 'chitin').box(-3, -9, -4, 2, 3, 2, 'dark').box(1, -9, -4, 2, 3, 2, 'dark').box(-8, -6, -8, 4, 4, 5, 'chitin').box(4, -6, -8, 4, 4, 5, 'chitin'); r.part('crablet_limb').box(-.5, -.5, -5, 1, 1, 6, 'chitin')
     for n in ('crablet', 'crablet_limb'): next(k for k in r.kids if k.name == n).old = True
-    r.part('newt').box(-3, -5, -10, 6, 4, 18, 'slime').box(-1, -6, -6, 2, 1, 12, 'toxic').box(-1.5, -4, 8, 3, 3, 9, 'slime'); r.part('newt_limb').box(-1, -1, -5, 2, 2, 5, 'slime')
+    # young salamanders: all head and tail
+    r.part('newt').box(-4, -5, -4, 8, 4, 10, 'slime').box(-3, -6, -3, 6, 1, 8, 'slime').box(-1, -6.6, -4, 2, 1, 10, 'toxic').box(-3, -1.4, -3, 6, 1, 8, 'gill')
+    q = r.part('newt_head'); q.box(-5, -4, -8, 10, 4, 9, 'slime').box(-4, -5, -6, 8, 1, 6, 'slime').box(-4, -.2, -7.6, 8, 1, 1, 'ivory')
+    for s, n in SIDES:
+        q.box(4.2 if s > 0 else -6.2, -6, -5, 2, 3, 3, 'dark').box(4.6 if s > 0 else -5.6, -6.6, -5.4, 1, 2, 2, 'toxic')
+        for k in range(3): q.part(f'ng_{n}{k}', (s*5, -3 + k, 0), (0, s*-28, s*(-34 + k*30))).box(0 if s > 0 else -6, -.5, -.5, 6, 1, 2, 'gill')
+    r.part('newt_jaw').box(-4.4, 0, -7.4, 9, 1.6, 8, 'slime').box(-3.4, -.6, -6.6, 7, 1, 6, 'gill')
+    r.part('newt_tail').box(-2, -2, -5, 4, 4, 6, 'slime').box(-.5, -4, -5, 1, 3, 6, 'toxic')
+    r.part('newt_limb').box(-1, -1, -4, 2, 2, 5, 'slime').box(-2, -1.5, -5.4, 4, 1, 2, 'slime')
     return m
 
 
@@ -35,7 +43,7 @@ def wing(q, s, back, long, mat, style=None, y=0):
     q.box(0 if s > 0 else -back, y, -long, back, 1, long, mat, style)
 
 
-HANDS = 'C'         # which of the mock-ups below it wears
+HANDS = 'D'         # which of the mock-ups below it wears
 
 
 def mole_hand(q, kind):
@@ -173,15 +181,12 @@ def driftback():
     q = r.part('neck'); q.box(-8, -8, -15, 16, 16, 17, T).part('nk_o', rot=(0, 0, 45)).box(-8, -8, -14, 16, 16, 15, T); q.box(-5, -11, -12, 10, 4, 9, S).part('nk_s', (0, -10, -7), (-28, 0, 0)).box(-2, -7, -2, 4, 8, 4, S)
     for s, n in SIDES: q.part(f'nk_f{n}', (s*8, 4, -7), (0, 0, s*-20)).box(-2, 0, -4, 4, 8, 7, T)
     q = r.part('flipper_arm'); q.box(-7, -7, -40, 14, 14, 43, T).part('fa_o', rot=(0, 0, 45)).box(-7, -7, -38, 14, 14, 40, T)
-    for i in range(3): q.part(f'fa_p{i}', (0, -8, -2 - i*12), (8, 0, 0)).box(-10, -3, -14, 20, 5, 16, S).box(-2.5, -7, -11, 5, 5, 9, S)
+    for i in range(3): q.box(-8 + i, -8 + i*.4, -10 - i*12, 16 - i*2, 3, 6, T)      # folds in the skin, no more
     for s, n in SIDES:
         q = r.part(f'flipper_{n}'); q.box(-6, -4, -30, 12, 8, 32, T); q.box(-5, -2.5, -74, 10, 5, 46, T)
         a = (5, 16) if s > 0 else (-16, -5)      # the blade trails behind the bone
         q.box(a[0], -2, -36, 11, 4, 34, T).box(a[0], -1.5, -60, 9, 3, 25, T).box(a[0] if s > 0 else -11, -1, -72, 6, 2, 13, T)
-        for i in range(5):                                       # plated above and below: whichever way it comes down, it looks the same
-            q.part(f'fl_p{n}{i}', (0, -4.4 + i*.4, -4 - i*13), (7, 0, 0)).box(-8 + i*.6, -3, -14, 16 - i, 4, 16, S).box(-2, -6, -10, 4, 4, 8, S)
-            q.part(f'fl_q{n}{i}', (0, 4.4 - i*.4, -4 - i*13), (-7, 0, 0)).box(-8 + i*.6, -1, -14, 16 - i, 4, 16, S)
-        for i in range(3): q.part(f'fl_b{n}{i}', (s*10, -1.6, -20 - i*14), (0, s*-8, 0)).box(-6, -2, -7, 12, 5, 13, S)
+        q.box(-4, -5, -44, 6, 10, 44, T).box(-5.4, 3, -40, 11, 1.6, 40, 'ivory')      # the bone of it, and a pale palm
         for i in range(3): q.part(f'fl_c{n}{i}', (s*-5, 0, -40 - i*14), (0, s*36, 0)).box(-1.5, -1.5, -9, 3, 3, 10, 'ivory')
     q = r.part('tail'); q.box(-6, -5, -13, 12, 10, 15, T).part('tl_o', rot=(0, 0, 45)).box(-5.4, -5.4, -12, 11, 11, 13, T); q.box(-8, -8, -12, 16, 5, 12, S); q.part('tl_s', (0, -6, -5), (-26, 0, 0)).box(-1.5, -9, -3, 3, 11, 7, S)
     for s, n in SIDES: q.part(f'tl_s{n}', (s*5, -4, -6), (-20, 0, s*46)).box(-1, -5, -2, 2, 7, 4, S)
@@ -199,27 +204,27 @@ def driftback():
 
 def wreckhermit():
     """A crab, broad and heavy even where it is not a shipwreck. What it wears is not here: those are real blocks, put together in earth/Wrecks."""
-    m = Model('wreckhermit', (512, 256)); r = m.root; C, I = 'chitin', 'ivory'
+    m = Model('wreckhermit', (512, 256)); r = m.root; C, I, A = 'oldred', 'ivory', 'shieldsteel'
     q = r.part('carapace'); q.box(-23, -9, -24, 46, 15, 40, C).box(-18, -13, -20, 36, 6, 30, C).box(-19, 5, -22, 38, 6, 36, I)
     q.part('cp_f', (0, -2, -21), (0, 45, 0)).box(-14, -6, -14, 28, 12, 28, C); q.box(-16, -8, 14, 32, 18, 12, C)
     for i, (x, z) in enumerate(((-18, -17), (-7, -29), (7, -29), (18, -17))): q.part(f'cp_s{i}', (x, -8, z), (-30, x*1.6, 0)).box(-3, -8, -3, 6, 10, 6, C).box(-1.5, -12, -1.5, 3, 5, 3, I)
     for s, n in SIDES:
         q.part(f'cp_w{n}', (s*22, -4, -4), (0, 0, s*24)).box(-5, -5, -16, 10, 9, 32, C)
         for i in range(3): q.part(f'cp_t{n}{i}', (s*27, -3, -14 + i*10), (0, 0, s*70)).box(-2, -7, -2.5, 4, 8, 5, I)
-    for i, (x, y, z) in enumerate(((-14, -14.6, -8), (9, -15, -12), (2, -14.4, 2))): q.box(x, y, z, 6, 3, 6, 'shellrock')
-    q = r.part('coil'); eight(q, 'cl', 12, -13, 15, 'slug'); q.box(-9, -11, -9, 18, 3, 7, 'membrane'); q = r.part('coil_tip'); eight(q, 'ct', 9, -9, 11, 'slug'); q.part('ct_h', (0, 0, -8), (0, 45, 0)).box(-5, -5, -5, 10, 10, 10, 'slug')
+    for i, (x, y, z) in enumerate(((-14, -14.6, -8), (9, -15, -12), (2, -14.4, 2))): q.box(x, y, z, 6, 3, 6, 'greystone')
+    q = r.part('coil'); eight(q, 'cl', 12, -13, 15, 'flesh'); q.box(-9, -11, -9, 18, 3, 7, 'flesh'); q = r.part('coil_tip'); eight(q, 'ct', 9, -9, 11, 'flesh'); q.part('ct_h', (0, 0, -8), (0, 45, 0)).box(-5, -5, -5, 10, 10, 10, 'flesh')
     q = r.part('face'); q.box(-10, -7, -8, 20, 13, 12, C).part('fc_p', (0, -6, -7), (20, 0, 0)).box(-7, -3, -9, 14, 5, 12, C); q.box(-7, 2, -11, 14, 5, 5, I)
-    r.part('stalk').box(-2, -2, -13, 4, 4, 14, C).box(-4, -4, -19, 8, 8, 7, 'lantern').box(-4.4, -4.6, -17, 9, 4, 6, C); r.part('feeler').box(-.5, -.5, -30, 1, 1, 31, C); r.part('palp').box(-2, -2, -10, 4, 5, 11, C).box(-1.5, -1, -14, 3, 3, 5, I)
+    r.part('stalk').box(-2, -2, -13, 4, 4, 14, C).box(-4, -4, -19, 8, 8, 7, 'sun').box(-4.4, -4.6, -17, 9, 4, 6, C); r.part('feeler').box(-.5, -.5, -30, 1, 1, 31, C); r.part('palp').box(-2, -2, -10, 4, 5, 11, C).box(-1.5, -1, -14, 3, 3, 5, I)
     limb(r, 'femur', 2.1, 10, 8, C).part('fe_s', (0, -4, -16), (-34, 0, 0)).box(-2, -6, -2, 4, 8, 4, I)
     q = r.part('tibia'); q.box(-3.5, -4, -20, 7, 8, 22, C).box(-2.5, -3, -32, 5, 6, 13, C).box(-1.5, -1.5, -42, 3, 3, 11, I)
     for i in range(2): q.part(f'tb_s{i}', (0, -3, -8 - i*10), (-40, 0, 0)).box(-1.5, -5, -1.5, 3, 6, 3, I)
     limb(r, 'arm', 1.7, 11, 9, C); limb(r, 'wrist', 1.5, 13, 10, C).part('wr_s', (0, -6, -12), (-24, 0, 0)).box(-3, -7, -3, 6, 8, 6, C)
     # the crusher: short, and as wide as a door. It is what it hides behind
-    q = r.part('claw_l'); q.box(-17, -14, -24, 34, 28, 28, C).part('cw_o', (0, 0, -8), (0, 0, 45)).box(-15, -15, -12, 30, 30, 22, C); q.box(-13, -17, -20, 26, 4, 20, C)
-    q.box(2, -11, -42, 15, 22, 20, C).box(0, -8, -40, 4, 16, 17, I)
+    q = r.part('claw_l'); q.box(-17, -14, -24, 34, 28, 28, A).part('cw_o', (0, 0, -8), (0, 0, 45)).box(-15, -15, -12, 30, 30, 22, A); q.box(-13, -17, -20, 26, 4, 20, A)
+    q.box(2, -11, -42, 15, 22, 20, A).box(0, -8, -40, 4, 16, 17, I)
     for i, (x, z) in enumerate(((-10, -18), (0, -20), (10, -18), (-6, -7), (6, -7))): q.box(x - 3, -20, z, 6, 5, 6, I)
     for i in range(3): q.part(f'cw_k{i}', (17, -7 + i*7, -28 + i*2), (0, 0, 90)).box(-2, -5, -2.5, 4, 7, 5, I)
-    q = r.part('finger_l'); q.box(-9, -9, -23, 13, 18, 26, C).box(2, -7, -21, 4, 14, 17, I).box(-7, -12, -18, 9, 4, 16, C)
+    q = r.part('finger_l'); q.box(-9, -9, -23, 13, 18, 26, A).box(2, -7, -21, 4, 14, 17, I).box(-7, -12, -18, 9, 4, 16, A)
     # the cutter: long, thin, and toothed on the inside like a trap
     q = r.part('claw_r'); q.box(-7, -6, -22, 14, 12, 26, C).box(-5, -9, -17, 10, 4, 18, C)
     q.part('cr_a', (-5, 0, -20), (0, 5, 0)).box(-3, -5, -24, 6, 10, 26, C).part('cr_b', (0, 0, -23), (0, -9, 0)).box(-2.5, -4, -20, 5, 8, 22, C).part('cr_c', (0, 0, -19), (0, -14, 0)).box(-1.5, -2.5, -13, 3, 5, 15, I)

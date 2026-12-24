@@ -11,10 +11,10 @@ import net.minecraft.world.phys.Vec3;
 /** A round pit in the Toxic Caves with smooth walls and a flat lid, because something runs over all of it. Somebody has rolled a few drums of something down here. They do not like to be knocked. */
 public final class GlowPit extends Arena {
     /** The surfaces the salamander runs on. */
-    public static final double WALL = 21.4, ROOF = 12;
+    public static final double WALL = 16.4, ROOF = 10;
 
     public GlowPit() {
-        super("pit", 27, -4, (int) ROOF + 4, "glow_pit");
+        super("pit", 22, -4, (int) ROOF + 4, "glow_pit");
     }
 
     @Override
@@ -28,7 +28,7 @@ public final class GlowPit extends Arena {
     }
 
     /** Where the drums stand, and how many on top of each other. */
-    private static final Vec3[] DRUMS = {new Vec3(-9, 2, 4), new Vec3(-10, 1, 5), new Vec3(11, 1, 8), new Vec3(6, 1, -12), new Vec3(7, 2, -13), new Vec3(-4, 1, -8), new Vec3(-14, 1, -7), new Vec3(15, 1, -3)};
+    private static final Vec3[] DRUMS = {new Vec3(-8, 2, 3), new Vec3(-9, 1, 4), new Vec3(8, 1, 6), new Vec3(4, 1, -10), new Vec3(5, 2, -11), new Vec3(-10, 1, -6), new Vec3(11, 1, -3)};
 
     public static BlockState drum() {
         return other("alexscaves:waste_drum", Blocks.YELLOW_TERRACOTTA);

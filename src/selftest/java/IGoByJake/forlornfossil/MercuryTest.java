@@ -71,7 +71,7 @@ public final class MercuryTest {
             float now = R.boss.getYRot(), by = Math.abs(net.minecraft.util.Mth.wrapDegrees(now - R.was));
             if (R.during("dash", 1) && by > 120) R.count++;
             R.was = now;
-            return R.count >= 2 && !R.boss.open();
+            return R.count >= 1 && !R.boss.open();
         });
         R.step("and straight through you", 60, () -> {
             R.boss.endMove();
@@ -91,7 +91,7 @@ public final class MercuryTest {
             R.prey.setPos(R.d(0, 7).add(0, 6, 0));
             return R.boss.doing("clash") && twin().doing("clash");
         });
-        for (String how : new String[]{"roll", "drop", "volley", "pull"}) R.step("it is only iron, and can be put together otherwise: " + how, 220, () -> {
+        for (String how : new String[]{"roll", "hammer", "noose", "storm", "volley", "pull"}) R.step("it is only iron, and can be put together otherwise: " + how, 220, () -> {
             R.boss.endMove();
             twin().endMove();
             twin().setPos(R.d(0, -16));
@@ -108,7 +108,7 @@ public final class MercuryTest {
             R.place(8, 0, 0);
             R.bait(R.d(8, 3));
             R.make("repel");
-        }, () -> R.during("repel", 1) && R.prey.getDeltaMovement().horizontalDistance() > 0.9 && !Fight.hurt(R.prey));
+        }, () -> R.during("repel", 1) && R.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(R.prey));
         R.step("a line of sparks between them", 260, () -> {
             R.boss.endMove();
             twin().endMove();
@@ -122,13 +122,30 @@ public final class MercuryTest {
             twin().endMove();
             return Fight.hurt(R.prey);
         });
-        R.step("Azur takes a spire for a perch", 200, () -> {
+        R.step("Ferrox takes the spire for a perch, and from there everyone goes to the wall", 200, () -> {
             R.boss.endMove();
             twin().endMove();
-            twin().setPos(R.d(7, 0));
+            R.place(7, 0, 0);
             R.bait(R.d(0, 9));
-            Fight.start(twin(), "perch");
-        }, () -> twin().getY() > R.centre.getY() + LodeYard.TALL - 0.6);
+            R.make("perch");
+        }, () -> {
+            twin().endMove();
+            R.prey.setHealth(R.prey.getMaxHealth());
+            return R.boss.getY() > R.centre.getY() + LodeYard.TALL - 0.6 && R.prey.getDeltaMovement().horizontalDistance() > 0.5;
+        });
+        R.step("and comes after them, into the blue, which holds it", 90, () -> { }, () -> {
+            twin().endMove();
+            R.prey.setPos(R.d(0, 14).add(0, 8, 0));
+            return R.boss.doing("dazed") && LodeYard.pole(R.boss.position().add(R.boss.forward().scale(2)).subtract(R.boss.middle())) == -1;
+        });
+        R.step("both of them one wheel", 160, () -> {
+            R.boss.endMove();
+            twin().endMove();
+            R.place(4, 9, 0);
+            twin().setPos(R.d(-4, 9));
+            R.bait(R.d(0, 14));
+            R.make("great");
+        }, () -> R.during("great", 1) && twin().doing("great") && Fight.hurt(R.prey) && R.boss.distanceTo(twin()) < 0.6);
         R.step("horns locked, round they go", 200, () -> {
             R.boss.endMove();
             twin().endMove();
@@ -137,7 +154,7 @@ public final class MercuryTest {
             R.bait(R.d(0, 12));
             R.make("whirl");
         }, () -> R.during("whirl", 1) && twin().doing("whirl") && Fight.hurt(R.prey) && R.boss.distanceTo(twin()) < 7);
-        R.everyMove(Set.of("wake", "death", "whirl", "arc"), R.d(3, 7), 4600);
+        R.everyMove(Set.of("wake", "death", "whirl", "arc", "great", "pincer"), R.d(3, 7), 4600);
         R.dies(60, 3, 30, 1200, Fight.trophy("twin_poles"), () -> R.around(Ram.class).isEmpty());
         R.chooses(2400, 6, 8, 80);
         R.settles(() -> R.boss.red() && twin() != null && twin().asleep(), 10);

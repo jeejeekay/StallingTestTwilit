@@ -25,6 +25,8 @@ public final class MoleBody {
     static final int BEAT = 12;
     /** And from one answer to its prayers to the next. */
     static final int TOLL = 34;
+    /** While they pray it sweeps everyone off this often, and so far into it. */
+    static final int WARDS = 24, WARDED = 13;
 
     /** What the move under way asks of it. Angles in degrees; places as {left, up, forward} in blocks, from where it comes out of the ground, turned with its chest. */
     public static final class Cues {
@@ -462,7 +464,7 @@ public final class MoleBody {
                 c.jaw = k;
                 if (stage < 2 || p < 0.4) c.both(v(Mth.lerp(q, 3.0, 0.2), Mth.lerp(q, 3.6, 4.4), Mth.lerp(q, 0.8, 2.3)), v(Mth.lerp(q, 0.35, -0.05), 0.9, Mth.lerp(q, 0.1, 0.5)), v(1, 0, 0));
             }
-            case "gaze" -> {                                       // leans out over you, hands flat on the ground, everything it has pointed at you
+            case "wisps" -> {                                      // leans out over you, hands flat on the ground, and it comes out of the middle of the star
                 c.rise = 1 + 0.1 * k;
                 c.lean = 22 * k;
                 c.nod = -8 * k;
@@ -503,8 +505,15 @@ public final class MoleBody {
                 c.sniff = Math.max(c.sniff, k);
                 c.jaw = k * (0.35 + 0.3 * Math.abs(Math.sin(age * 0.1)));
                 Vec3 pray = v(0.42, 2.7, 1.75), wide = v(2.3, 4.0, 0.6);
-                double q = stage == 1 ? Math.max(0, Math.sin(t * 2 * Math.PI / TOLL)) : 0;               // and throws them up each time it is answered
-                c.both(pray.lerp(wide, q).add(0, 0, 0.5 * (1 - k)), v(-0.12 + 0.6 * q, 1, 0.15), v(1 - q, 0, -q));
+                double u = stage == 1 ? t % WARDS : 0, q = stage == 1 && t > 60 ? Gait.ease((t - 60) / 8) : 0;      // thrown up when it is answered
+                if (u > 5 && u < 21 && q <= 0) {                   // nobody comes near while they pray: it sweeps them off, both hands
+                    double w = u < WARDED - 1 ? 0 : Gait.ease((u - WARDED + 1) / 3);
+                    c.snap = 2.4;
+                    c.lean = u < WARDED - 1 ? -12 : 16;
+                    c.nod = 0;
+                    c.jaw = 0.8;
+                    c.both(v(Mth.lerp(w, 0.25, 3.1), Mth.lerp(w, 2.2, 1.5), Mth.lerp(w, 1.8, 1.0)), v(Mth.lerp(w, 0, 0.75), 0.05, Mth.lerp(w, 0.8, 0.6)), v(1, 0.2, 0.2));
+                } else c.both(pray.lerp(wide, q).add(0, 0, 0.5 * (1 - k)), v(-0.12 + 0.6 * q, 1, 0.15), v(1 - q, 0, -q));
             }
             case "recoil" -> {                                     // hit in the eye: up and back, both hands over it, and it cannot get enough air
                 double q = stage == 0 ? in : stage == 1 ? 1 : out;

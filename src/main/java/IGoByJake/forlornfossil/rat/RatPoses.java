@@ -115,6 +115,18 @@ public final class RatPoses {
                     c.snap = 2.4;
                 } else pant(c, in, age);
             }
+            case "snare" -> {                                      // round on his hind feet, and the knot of tails goes out low past him
+                c.lash = Math.sin(age * 0.9) * 2 * in;
+                c.fore = 1 - 0.22 * in;
+                c.jaw = 0.5 * in;
+                c.snap = 1.6;
+            }
+            case "ambush" -> {
+                c.fore = stage == 0 ? 1 - 0.6 * in : 1;
+                c.hind = stage == 0 ? 1 - 0.6 * in : 1;
+                c.jaw = stage == 0 ? 0.2 : 1;
+                c.snap = 1.8;
+            }
             case "lash" -> {
                 double a = stage == 0 ? -40 * in : stage == 1 ? -40 + 90 * Gait.ease(t / 8) : 50 * in;
                 c.swing = a * side;

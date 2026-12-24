@@ -41,4 +41,28 @@ public final class Pack {
         ResourceLocation key = new ResourceLocation(id);
         return ForgeRegistries.MOB_EFFECTS.containsKey(key) ? ForgeRegistries.MOB_EFFECTS.getValue(key) : or;
     }
+
+    private static java.lang.reflect.Method pulls;
+    private static Object by;
+    private static boolean asked;
+
+    /** How hard it pulls here, against the Overworld's 1. */
+    public static double gravity(net.minecraft.world.entity.Entity e) {
+        if (!asked) {
+            asked = true;
+            try {
+                Class<?> api = Class.forName("earth.terrarium.adastra.api.systems.GravityApi");
+                by = api.getField("API").get(null);
+                pulls = api.getMethod("getGravity", net.minecraft.world.entity.Entity.class);
+            } catch (ReflectiveOperationException | LinkageError none) {
+                pulls = null;
+            }
+        }
+        if (pulls == null) return 1;
+        try {
+            return net.minecraft.util.Mth.clamp(((Number) pulls.invoke(by, e)).doubleValue(), 0.12, 2);
+        } catch (ReflectiveOperationException none) {
+            return 1;
+        }
+    }
 }

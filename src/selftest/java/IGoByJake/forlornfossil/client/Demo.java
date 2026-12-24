@@ -178,6 +178,10 @@ public final class Demo {
         shot("44b_wake", 22, p -> { });
         shot("45_breach_or_near", 34, p -> { });
         shot("46_sweep", 55, p -> { });
+        for (int i = 0; i < 9; i++) shot("46_sweep_" + i, i == 0 ? 14 : 4, i == 0 ? p -> {
+            coil.startMove(coilMove("sweep"));
+            look(p, coil.spot.add(9, 6, 9), coil.spot.add(0, 1, 0));
+        } : p -> { });
         shot("47_after", 26, p -> { });
         shot("48_constrict", 95, p -> {
             coil.setPhase(2);

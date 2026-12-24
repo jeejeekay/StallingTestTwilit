@@ -203,6 +203,30 @@ public class Fight<T extends PhasedBoss> {
         });
     }
 
+    /** How often each move was used, and how often somebody who keeps walking round was hit in the course of it. */
+    private final java.util.Map<String, int[]> tally = new java.util.TreeMap<>();
+    private String under = "";
+
+    public void tally() {
+        if (SelfTest.waited < 2) {
+            tally.clear();
+            under = "";
+        }
+        String id = boss.move() == null ? "" : boss.move().id;
+        if (!id.equals(under) && !id.isEmpty()) tally.computeIfAbsent(id, k -> new int[2])[0]++;
+        under = id;
+        if (prey == null || !hurt(prey)) return;
+        tally.computeIfAbsent(id.isEmpty() ? "(after)" : id, k -> new int[2])[1]++;
+        prey.setHealth(prey.getMaxHealth());
+        prey.invulnerableTime = 0;
+    }
+
+    public void tells() {
+        StringBuilder all = new StringBuilder();
+        tally.forEach((id, n) -> all.append(id).append(' ').append(n[1]).append('/').append(n[0]).append("  "));
+        check(name + ": hits per use", true, all.toString());
+    }
+
     /** Left to itself for this long, struck now and then, moved from act to act. */
     public void chooses(int ticks, int atLeast, float blow, float keepAbove) {
         step("chooses for itself, all through the fight", ticks + 10, () -> {
@@ -213,6 +237,7 @@ public class Fight<T extends PhasedBoss> {
             bait(d(0, 6));
             if (boss instanceof LairBoss b) b.rouse();
         }, () -> {
+            tally();
             double a = SelfTest.waited * 0.013, r = 7 + 5 * Math.sin(SelfTest.waited * 0.021);
             bait(d(Math.cos(a) * r, Math.sin(a) * r));
             if (SelfTest.waited % 25 == 0) blow(blow);
@@ -222,6 +247,7 @@ public class Fight<T extends PhasedBoss> {
             return SelfTest.waited >= ticks;
         });
         step("its own choices", 0, () -> { }, () -> {
+            tells();
             check(name + ": chosen", true, String.join(" ", moves) + String.format("; %.0f degrees over %.0f blocks, back bent up to %.0f, most in one tick %.1f", turned, travelled, bent, twirl));
             return moves.size() >= atLeast && boss.position().subtract(d(0, 0)).horizontalDistance() < arena.out && boss.getY() > centre.getY() + arena.deep;
         });
@@ -287,7 +313,7 @@ public class Fight<T extends PhasedBoss> {
         }
         if (!moved) {
             travelled += boss.position().subtract(stood).horizontalDistance();
-            double by = Math.abs(Mth.wrapDegrees(boss.getYRot() - faced));
+            double by = boss.stage() == IGoByJake.forlornfossil.boss.BossMove.Stage.RECOVER && boss.stageTicks() <= 1 && boss.doing("drop") ? 0 : Math.abs(Mth.wrapDegrees(boss.getYRot() - faced));      // off the ceiling: the same way round, said anew
             turned += by;
             if (by > twirl) {
                 twirl = by;

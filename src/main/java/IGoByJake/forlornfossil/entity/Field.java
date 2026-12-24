@@ -31,12 +31,14 @@ import java.util.function.Consumer;
  * everybody (client/Warning), on whatever surface it lies; all the rest are particles.
  */
 public class Field extends Entity {
-    public static final int RING = 0, MARK = 1, POOL = 2, COLUMN = 3, HEAP = 4, RIPPLE = 5;
+    public static final int RING = 0, MARK = 1, POOL = 2, COLUMN = 3, HEAP = 4, RIPPLE = 5, LANE = 6, FAN = 7;
     /** What a ring, a pool or a column is made of besides its light: the ground it runs over, spray, flames. */
     public static final int GROUND = 0, SPRAY = 1, FIRE = 2, LIGHT = 3;
     private static final EntityDataAccessor<Integer> STUFF = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
     /** Which way the surface looks that a mark lies on. */
     private static final EntityDataAccessor<Integer> SIDE = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
+    /** A lane: where it ends, from where it begins (x, z), and y ticks of its life for whatever runs along it. A fan: x = which way (radians), y = how far to either side. */
+    private static final EntityDataAccessor<org.joml.Vector3f> SHAPE = SynchedEntityData.defineId(Field.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> COLOUR = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
@@ -114,6 +116,30 @@ public class Field extends Entity {
     /** Shows and does nothing else: the blow comes from whoever put it there. */
     public static Field warn(LivingEntity owner, Vec3 at, double radius, int ticks) {
         return mark(owner, at, radius, ticks, 0, 0);
+    }
+
+    /** A strip along the floor that says: something comes down here. It fills from one end in so many ticks; then whatever it is runs along it, at this speed, and it is gone behind it. */
+    public static Field lane(LivingEntity owner, Vec3 from, Vec3 to, double wide, int ticks, double speed) {
+        Vec3 d = to.subtract(from);
+        int runs = (int) Math.min(60, Math.ceil(d.horizontalDistance() / Math.max(0.1, speed)));
+        Field f = make(owner, LANE, from, wide / 2, 1, ticks + runs, 0);
+        f.entityData.set(SHAPE, new org.joml.Vector3f((float) d.x, runs, (float) d.z));
+        return f;
+    }
+
+    /** A slice of the floor in front of something that is about to sweep: this way, so far to either side (degrees). */
+    public static Field fan(LivingEntity owner, Vec3 at, Vec3 way, double half, double radius, int ticks) {
+        Field f = make(owner, FAN, at, radius, 1, ticks, 0);
+        f.entityData.set(SHAPE, new org.joml.Vector3f((float) Math.atan2(way.z, way.x), (float) Math.toRadians(half), 0));
+        return f;
+    }
+
+    public org.joml.Vector3f shape() {
+        return entityData.get(SHAPE);
+    }
+
+    public int life() {
+        return entityData.get(LIFE);
     }
 
     /** Lies on a wall or a ceiling that looks this way. */
@@ -208,7 +234,7 @@ public class Field extends Entity {
         if (kind == MARK && side() != Direction.UP) {              // on a wall or overhead: whoever is up against it
             Vec3 n = Vec3.atLowerCornerOf(side().getNormal());
             if (last && (damage > 0 || touch != null)) for (LivingEntity e : Harm.foes(owner, level(), AABB.ofSize(position(), r * 2 + 1, r * 2 + 1, r * 2 + 1))) if (e.getBoundingBox().getCenter().distanceTo(position()) < r + 0.8) on(e, n.scale(0.5).add(0, 0.2, 0));
-        } else if (kind != HEAP && (kind != MARK || last)) for (LivingEntity e : Harm.foes(owner, level(), new AABB(getX() - now - 1, getY() - 1, getZ() - now - 1, getX() + now + 1, getY() + h, getZ() + now + 1))) {
+        } else if (kind < LANE && kind != HEAP && (kind != MARK || last)) for (LivingEntity e : Harm.foes(owner, level(), new AABB(getX() - now - 1, getY() - 1, getZ() - now - 1, getX() + now + 1, getY() + h, getZ() + now + 1))) {
             Vec3 d = e.position().subtract(position()).multiply(1, 0, 1);
             double far = d.length();
             Vec3 away = far < 0.01 ? Vec3.ZERO : d.scale(1 / far);
@@ -295,7 +321,8 @@ public class Field extends Entity {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return new AABB(position(), position()).inflate(reach() + 1, height() + 1, reach() + 1);
+        AABB box = new AABB(position(), position()).inflate(reach() + 1, height() + 1, reach() + 1);
+        return kind() == LANE ? box.expandTowards(shape().x, 0, shape().z) : box;
     }
 
     @Override
@@ -311,6 +338,7 @@ public class Field extends Entity {
         entityData.define(RADIUS, 1F);
         entityData.define(HEIGHT, 1F);
         entityData.define(STUFF, GROUND);
+        entityData.define(SHAPE, new org.joml.Vector3f());
         entityData.define(SIDE, Direction.UP.ordinal());
     }
 

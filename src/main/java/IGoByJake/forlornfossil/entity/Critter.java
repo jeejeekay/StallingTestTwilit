@@ -29,7 +29,7 @@ import javax.annotation.Nullable;
 public class Critter extends Monster {
     public enum Kind {
         CRABLET("crablet", 0.7F, 0.5F, 8, 3, 0.30, false, 6, 0xD9572E, SoundEvents.TURTLE_EGG_CRACK),
-        NEWT("newt", 0.8F, 0.45F, 7, 0, 0.3, false, 4, 0x9CFF3A, SoundEvents.SLIME_SQUISH_SMALL);
+        NEWT("newt", 0.8F, 0.5F, 8, 4, 0.37, false, 4, 0x9CFF3A, SoundEvents.SLIME_SQUISH_SMALL);
 
         public final String piece;
         final float wide, high;
@@ -181,11 +181,14 @@ public class Critter extends Monster {
             getLookControl().setLookAt(e, 30, 30);
         }
         boolean near = boss != null && turned ? boss.touches(getBoundingBox().inflate(0.7)) : getBoundingBox().inflate(0.35).intersects(e.getBoundingBox());
-        if (kind() == Kind.NEWT && boss != null) {                 // it does not bite. It swells up
-            if (wait <= 0 && distanceToSqr(e) < 2.2 * 2.2) lights(18);
+        if (kind() == Kind.NEWT && wait <= 0 && onGround() && !near && distanceToSqr(e) < 3.4 * 3.4) {              // the last bit of it in a hop, mouth first
+            setDeltaMovement(d.multiply(1, 0, 1).normalize().scale(0.42).add(0, 0.26, 0));
+            bites();
+            wait = 5;
             return;
         }
         if (wait > 0 || !near) return;
+        if (kind() == Kind.NEWT) bites();
         wait = kind().flies ? 45 : 22;
         swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         playSound(kind().cry, 1, 1.4F);
@@ -194,6 +197,19 @@ public class Critter extends Monster {
             boss.bitten(this, (float) kind().bite);
         } else if (boss != null) boss.strike(e, (float) kind().bite, d.multiply(1, 0, 1).normalize().scale(0.3).add(0, 0.15, 0));
         else doHurtTarget(e);
+    }
+
+    /** Until when its mouth is open. */
+    private int gape;
+
+    private void bites() {
+        level().broadcastEntityEvent(this, (byte) 71);
+    }
+
+    @Override
+    public void handleEntityEvent(byte what) {
+        if (what == 71) gape = tickCount + 9;
+        else super.handleEntityEvent(what);
     }
 
     private void lights(int ticks) {
@@ -214,6 +230,20 @@ public class Critter extends Monster {
         int fuse = entityData.get(FUSE);
         double big = fuse > 0 ? 1 + 0.6 * Math.max(0, 1 - fuse / 18.0) + 0.12 * Math.sin(age * 1.8) : 1;
         out.piece(look, b, f, up, big, fuse > 0 ? 1 / Math.sqrt(big) + 0.1 : 1, fuse > 0 ? 2 : 1);
+        if (k == Kind.NEWT) {                                      // a head too large for it, a tail that is never still
+            double open = Mth.clamp((gape - tickCount - partial) / 5.0, 0, 1), sway = 0.35 * Math.sin(walk * 1.1) * much + 0.06 * Math.sin(age * 0.13 + getId()), lift = 0.1 + 0.3 * open;
+            Vec3 w = f.add(l.scale(-sway * 0.5)).add(up.scale(lift)).normalize(), at2 = b.add(f.scale(0.24)).add(up.scale(0.24)), u2 = Pieces.square(w, up);
+            out.piece("newt_head", at2, w, u2, Math.sqrt(big), Math.sqrt(big), fuse > 0 ? 2 : 1);
+            Vec3 jw = w.scale(Math.cos(open * 0.9 + 0.06)).subtract(u2.scale(Math.sin(open * 0.9 + 0.06)));
+            out.piece("newt_jaw", at2.subtract(u2.scale(0.05)), jw, Pieces.square(jw, u2), Math.sqrt(big), Math.sqrt(big), 1);
+            Vec3 from = b.subtract(f.scale(0.3)).add(up.scale(0.2));
+            for (int i = 0; i < 3; i++) {
+                double a = (i + 1) * 0.42 * Math.sin(walk * 1.1 - i * 0.9) * much + 0.16 * (i + 1) * Math.sin(age * 0.12 - i * 0.8 + getId());
+                Vec3 t = f.scale(-Math.cos(a)).add(l.scale(Math.sin(a))).add(up.scale(-0.08 + 0.1 * i)).normalize();
+                out.piece("newt_tail", from, t, Pieces.square(t, up), 1 - 0.24 * i, 1, 1);
+                from = from.add(t.scale(0.27));
+            }
+        }
         for (int i = 0; i < k.limbs; i++) {
             int s = i % 2 == 0 ? 1 : -1, row = i / 2, rows = k.limbs / 2;
             if (k.flies) {
@@ -235,11 +265,11 @@ public class Critter extends Monster {
         if (source.getEntity() instanceof PhasedBoss && !turned) return false;
         if (kind() == Kind.NEWT && boss != null && !level().isClientSide && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             if (tumbles) return false;
-            if (amount >= getHealth()) {                           // struck down, it goes rolling away, and still goes off
+            if (amount > 0) {                                      // whatever hits it, off it goes, and there it goes off
                 tumbles = true;
                 Vec3 from = source.getSourcePosition(), d = from == null ? Vec3.ZERO : position().subtract(from).multiply(1, 0, 1);
                 if (source.getEntity() instanceof LivingEntity l && l.getLookAngle().horizontalDistance() > 0.2) d = l.getLookAngle().multiply(1, 0, 1);
-                setDeltaMovement(d.normalize().scale(0.85).add(0, 0.42, 0));
+                setDeltaMovement(d.normalize().scale(0.95).add(0, 0.42, 0));
                 hasImpulse = true;
                 setHealth(1);
                 entityData.set(FUSE, 0);
