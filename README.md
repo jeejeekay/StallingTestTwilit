@@ -12,7 +12,8 @@ A Minecraft **Forge 1.20.1** mod of boss fights in phases, made for a modpack wi
 | Radamander | under Venus, in the Glow Pit | `arena pit` |
 | Ferrox and Azur | under Mercury, in the Lode Yard | `arena lodeyard` |
 | Smeltcoil | not in the world yet | `arena smeltcoil` |
-| Cratersting | not in the world yet | `arena cratersting` |
+| Moonshear | not in the world yet; meant for the Moon | `arena crater` |
+| Crescent Ray | not in the world yet; meant for the sky over the Moon | `arena mare` |
 
 Every `arena` command starts with `/forlornfossil`. Build them in open space, and well away from anything you want to keep. `/locate structure forlornfossil:` finds the ones in the world. `/forlornfossil phase 2` skips ahead. There is a spawn egg for each.
 
@@ -141,16 +142,27 @@ A foundry machine grown into a snake, asleep in the lava under a crust of basalt
 
 It drops the Weld Lens (no use yet).
 
-## The Cratersting
-A scorpion grown out of moon rock, amethyst and diamond, asleep in the dust of its crater.
+## The Moonshear
+An antlion as long as a dune worm, with something of the bobbit worm in it. It lies under a crab in a crater; that is the last of the crab (with Cataclysm in the pack it is Cataclysm's own Amethyst Crab; without it there is none).
 
-- **Its shell halves every blow. Its legs don't.** Break three before the first heals and it goes down.
-- **In front:** claw swipes, a hammer blow that splits the ground, and three jabs of the sting. From far off it stabs the ground, and spikes come up at your feet or just ahead of them.
-- **Claws crossed**, shots from in front are turned aside and blows do half. Get round it.
-- **From four fifths it throws diamonds round you and leaps from one to the next.** The one it is making for shines. Break that one first, and it has nothing to land on.
-- **At half its health its young come off its back**, and it waltzes across the crater, one claw planted at a time. Jump the tail, or hit the planted claw.
+- **It is pearl white while it is calm.** When it is about to strike, every colour there is runs down it from the head, and its white lights run through them too.
+- **Close to it there is no staying.** It whips round itself and throws you off, which does not hurt, and steel does it only half as much as it should. Arrows do what they always do.
+- **The little moon is how you beat it.** It makes one between the points of its jaws and throws it. Strike it (or shoot it) and it goes back, goes off in its mouth, and down comes the head: there you can get at it. After the first time it has learned, and bats each one back to you once more.
+- An arrow into the moon while it is still being made breaks it.
+- **The gate:** jaws wide open, flat along the floor and across the crater. Jump it. **Under the sand:** a heap comes toward you, two points show, and then the rest; an arrow down there stops it. **From hole to hole:** it leaps over the crater and lives in the other hole from then on. It snips at you, and later coughs up what it has eaten.
 
-Bane of Arthropods works on it and on the Wreckhermit, and Smite on the fossil, wherever you hit them. It drops the Lodestar Sting (no use yet).
+It drops the **Moon Pearl**.
+
+## The Crescent Ray
+What a phantom becomes if it lives long enough. Asleep it is a very round rock in a ring of standing stones. It changes with the moon, and how much of the edge of its wings is lit tells you what it is about to do:
+
+- **Crescent:** it dives, and throws the light off its wings: flat ones you jump, upright ones you step past, or two at once that come round again from behind you. A stone stops them.
+- **Half:** one wing lit. Half the room is hit, then the other half; be on the dark side. Or it goes on edge and cuts right across the room.
+- **Full:** it closes its wings, is a moon, and comes down on you; then it rolls after you. It turns badly. **Get a stone between you and it: it breaks open on it, and that is its one stun.**
+- **Eclipse** (from two thirds of its health on): the light burns everywhere but in its shadow, and the shadow wanders.
+- **New:** nothing to be seen but, late, two eyes behind you. An arrow between them before it sets off, and it does not come. It also calls its young: ordinary phantoms.
+
+It cannot bear cats. It drops the **Crescent**.
 
 ## The bag
 `bag/` holds bosses and moves that have been taken out for now, with their code, pictures and notes: see `bag/README.md`. Nothing in there is part of the mod.

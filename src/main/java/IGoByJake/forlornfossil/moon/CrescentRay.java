@@ -135,18 +135,25 @@ public class CrescentRay extends Quarry {
 
     /** Client: the edge of its shadow, and what comes down outside of it. */
     private void corona(double t) {
-        double r = shadow(t), y = middle().y + 0.15;
+        double r = shadow(t), y = below() + 0.15;
         for (int i = 0; i < 26; i++) {
             double a = random.nextDouble() * Math.PI * 2;
             level().addParticle(new Mote(i % 3 == 0 ? 0xFFF4D8 : 0xFFB84A, 2.2F, 9), true, getX() + Math.cos(a) * r, y + random.nextDouble() * 0.3, getZ() + Math.sin(a) * r, -Math.sin(a) * 0.05, 0.05, Math.cos(a) * 0.05);
         }
         if (t < GRACE) return;
         for (int i = 0; i < 34; i++) {
-            double a = random.nextDouble() * Math.PI * 2, d = ARENA * Math.sqrt(random.nextDouble()), x = middle().x + Math.cos(a) * d, z = middle().z + Math.sin(a) * d;
+            double a = random.nextDouble() * Math.PI * 2, d = 1.4 * ARENA * Math.sqrt(random.nextDouble()), x = getX() + Math.cos(a) * d, z = getZ() + Math.sin(a) * d;
             if (Math.hypot(x - getX(), z - getZ()) < r + 0.3) continue;
             level().addParticle(new Mote(0xFFC860, 1.8F, 12), true, x, y + 3.5, z, 0, -0.32, 0);
             if (i % 5 == 0) level().addParticle(ParticleTypes.SMALL_FLAME, x, y, z, 0, 0.02, 0);
         }
+    }
+
+    /** Client: the floor under it; it has not been told where it lives. */
+    private double below() {
+        BlockPos.MutableBlockPos p = blockPosition().mutable();
+        for (int i = 0; i < 16; i++, p.move(0, -1, 0)) if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) return p.getY() + 1;
+        return getY() - 7;
     }
 
     private static final int GRACE = 26;

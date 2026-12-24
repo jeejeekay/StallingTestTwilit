@@ -96,4 +96,7 @@ Nothing swivels round on the spot.
 - The self-test measures it: how far a planted foot slid (nothing), how far the back bent, the most it turned in one tick.
 
 ## Many legs, by hand
-`cratersting/Rig` came before `Strider` and has more to it: legs that can be broken, and turning that depends on how hard the feet can push. Copy it when that is what the fight is about.
+`bag/cratersting/Rig` came before `Strider` and has more to it: legs that can be broken, and turning that depends on how hard the feet can push. Copy it when that is what the fight is about.
+
+## Colours that change in the game
+A piece's name may end in `;` and a colour as a plain number (`"seg;16711680"`): `LooseRenderer` dyes it. Paint such a piece in a material without a colour of its own (`pearl`, `lunar`, `spot` in `modelkit`), and the body's maths can run a rainbow down it (`moon/ShearBody`) or turn it from night to full moon (`moon/RayBody`).

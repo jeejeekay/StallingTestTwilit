@@ -41,11 +41,11 @@ final class MoonDemo {
         s.act("15_scythe", 0, "scythe", moon(2, 0), s.d(0, 0, 4), s.d(-15, 6, 9), s.d(0, 2.4, 0), 14, 5, 8);
         s.act("16_boulder", 0, "boulder", moon(3, 0), s.d(0, 0, 8), s.d(-12, 7, 14), s.d(0, 2, 4), 14, 6, 14);
         s.act("17_daze", 0, "daze", moon(3, 0), s.d(0, 0, 8), s.d(-6, 4, 9), s.d(0, 0.8, 0), 18, 14, 3);
-        s.act("18_eclipse", 1, "eclipse", moon(4, 1), s.d(0, 0, 9), s.d(-14, 8, 15), s.d(0, 2.5, 0), 34, 16, 7);
+        s.act("18_eclipse", 1, "eclipse", moon(4, 1), s.d(0, 0, 9), s.d(-7, 10, 15), s.d(0, 2.5, 0), 34, 16, 7);
         s.act("19_hunt", 0, "hunt", moon(0, 0), s.d(0, 0, 0), s.d(-3, 2.2, 12), s.d(0, 3.4, -6), 24, 5, 8);
-        s.act("20_brood", 1, "brood", moon(0, 1), s.d(0, 0, 9), s.d(-7, 4, 11), s.d(0, 5, 0), 18, 8, 5);
+        s.act("20_brood", 1, "brood", moon(0, 1), s.d(0, 0, 9), s.d(-3, 4, 8), s.d(0, 5, 0), 18, 8, 5);
         s.act("21_buffet", 0, "buffet", moon(1, 0), s.d(1, 0, 3), s.d(-8, 5, 9), s.d(0, 2.4, 0), 6, 3, 5);
-        s.act("22_death", 0, "death", moon(3, 0), s.d(0, 0, 8), s.d(-8, 5, 11), s.d(0, 4, 0), 24, 9, 8);
+        s.act("22_death", 0, "death", moon(3, 0), s.d(0, 0, 8), s.d(-3, 4, 11), s.d(0, 4, 0), 24, 9, 8);
     }
 
     private static java.util.function.Consumer<CrescentRay> moon(int m, int act) {

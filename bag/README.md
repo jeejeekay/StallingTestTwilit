@@ -17,12 +17,16 @@ What has been taken out of the mod but not thrown away: the code as it was, its 
 | **Runs through the walls it broke** | the herd, `herd/` | A row of small ones on a lane of crosses. |
 | **Lights that take aim** | Selenmoth, `beams`, `eclipse`, `strafe`, `lattice`, `moons` | Every bright spot on the body is a gun. White threads show where, half of them ahead of you. Rows of light across the floor; one long beam that is slower than you. |
 | **A stair, a lamp and somebody who wants it** | Selenmoth, `LampGarden` | Climb while she knocks you off; light it to bring her, put it out to drop her. |
+| **Walks on legs that break** | Cratersting, `Rig` | Eight legs that push the body round; break three and it falls. |
+| **Stars to leap to** | Cratersting, `constellation` | It throws four diamonds and jumps from one to the next; break the shining one and it misses. |
 | **Satellites** | Perigee, `launch`, `downlink` | Three things that look at you and burn what they see. |
 | **Tears out the floor** | Perigee, `grab`, `hurl` | Takes a piece of the arena and throws it. |
 | **Shorter legs each time** | Hoodoo Strider, `topple` | A boss that gets lower and faster as it is broken. |
 | **Goes under with you on it** | Driftback, `driftback/` | The arena fills with still water a layer at a time. Good for a boss that swims well; this one did not. |
 
 ## The bosses
+**Cratersting** (Moon, `cratersting/`). A scorpion of moon rock and amethyst. *Bagged in 0.12.0:* it struck mostly at the air, the leaping from star to star did nothing for the fight, and the Moon is a place of crabs and starfish: what lives there now is the Moonshear, which eats them. Its body maths (`Rig`, `Poses`) and its trophy's picture are here; its models are in `models.py`, its checks in `test-steps.txt`.
+
 **Gustwright** (Mars). A weaver bird that tied storms into knots: spears, walls of whirlwinds, a nest nothing got through. Cut the knots and it fell. *Bagged:* too noisy, too many boxes, the knots did not look as if they mattered, and the stun was too short.
 
 **Meridian** (Mercury). A mantis in mirror plates with a beam of sunlight; six mirrors on the floor to turn it back. *Bagged:* the light was no threat and the mirrors were in the wrong place. The four images are the good part.
