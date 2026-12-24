@@ -21,13 +21,13 @@ The arenas are built of the pack's own blocks: Ad Astra's, and Alex's Caves' whe
 If everyone leaves a fight, the place mends and its boss goes back to sleep.
 
 ## The red teeth
-**Something is about to land there, and it lands when the red has filled the ring.** It is the same for every boss, on floors, walls and ceilings. A row of them is something coming down that line. They come up once it has made up its mind: from then on it goes there and nowhere else.
+**Something is about to land there, and it lands when the red has filled the ring.** It is the same for every boss, on floors, walls and ceilings. **A red strip** with an arrow at its end is the same for something that comes along a line, and **a red slice** for something that sweeps: the light runs along it, and when it is through, so is the boss. They come up once it has made up its mind: from then on it goes there and nowhere else.
 
 **Stars round its head** mean it is helpless. That lasts six seconds at the most, or until a tenth of its health is gone. Most of them never are, unless you make it happen; it says how below.
 
 **A white thread** shows where a beam is going to be. The beam itself is in colour.
 
-**Stand in its face and keep hitting, and it throws you off.** That never hurts. A shield takes some of it, and Quicreate's gilded sword counts as a shield everywhere a shield does.
+**Stand in its face and keep hitting, or run round it close by, and it throws you off:** a good way out in front of it, where it wants you, and it has something ready for that. The throw itself never hurts. A shield takes some of it, and Quicreate's gilded sword counts as a shield everywhere a shield does.
 
 **Some of it is meant for where you will be.** Change direction.
 
@@ -40,7 +40,7 @@ The last of a herd of great horned beasts, with a stone of amber in its mouth an
 
 - When it **bites**, **bellows** or **draws breath**, the amber shows and sparks fall from it. Hit it with an arrow or a well-timed swing and it chokes, bolts blind, and runs face first into a wall or a pillar. Pillars do not survive that.
 - It **flips** you off its horns and waits underneath with its mouth open. On the way down you have one good shot at the amber.
-- Behind it, it kicks and lashes. Its breath throws you back and brings bones up where it goes: stand behind something. When it stamps, the floor runs out from it in two waves: jump.
+- Beside it, all of its weight comes at you sideways. Behind it, it kicks and lashes. Its breath throws you back and brings bones up where it goes: stand behind something. When it stamps, the floor runs out from it in two waves: jump.
 
 **After the second wall its face comes off.** Then it gallops round and round the hall along the wall, while the floor comes up in bone spikes, pillars and all. The only place left is by the wall, in front of it.
 
@@ -58,6 +58,9 @@ A rat the size of a horse, crowned with sculk, with twelve of his people riding 
 They are also what he can do: neck, shriek dead rats back up; shoulders, charge; ribs, bite whoever stands beside him; haunches, leap.
 
 - **Dead rats leave an echo in a hoard.** Hit or touch the hoard to still it, or the rat comes back.
+- **What he does, the sculk does again.** Where he has landed or raked, it happens once more a moment later. Do not go back there.
+- **A knot of tails** comes along the ground at you, and whoever it winds in is under his teeth. Step off the strip.
+- **He sinks into the sculk** and it runs for you: he comes up where the big mark is, the small ones are only sound.
 - **He is never helpless.** A raised shield stops a rake. He charges straight through hoards, throws his people at you, sends pulses up under you and grows sculk in rings, each with a gap.
 - **From four fifths** they can all let go at once and hunt as a pack, and he eats echoes to grow his hide again. Hurt him to stop it.
 - **In the last half** he screams in one straight line that goes through shields. A hoard stops it, once.
@@ -69,14 +72,13 @@ Beaten instead, he drops the **Echo Tooth**: a row of sculk spurs.
 ## The Driftback
 A snapping turtle that has been mistaken for an island. At sea it is a green hump with a head, going its way. **Leave it be and so will it. Strike it, and it comes up under you**, and you fight on its back. It needs open, deep water all round.
 
-**What you stand on is the fight.** Its back is six-sided plates in three colours, with dark grooves between, and it can throw any of them up like a lid. White shows which. A plate that is up stays up for a while.
+**It is made of parts:** four flippers, a tail and a head. In the water nobody can reach them.
 
-- **Stand behind a raised plate when it bites**, and its beak goes into its own shell and sticks there. That is the only thing that ever stops it. Raised plates also stop the jet and the waves.
-- **It brings plates up** under you and ahead of you, and wherever a flipper has come down, on the other side.
-- **Water comes up through the grooves**: be in the middle of a plate. Then it comes up through the middles: be anywhere else.
-- **From four fifths** a third of all plates goes up at a time, one colour after the other: go to the colour that has just been. The plates of its rim come loose and skim across in rows (jump, or stand between). It stretches over you and pours; walk away from it. And it leans over: everything slides to the low side unless a plate is in the way. Crouching helps.
-- **In the last half** it jumps, and rocks come down after it.
-- Head and neck are what to hit. Flippers and tail are plated.
+- **A flipper comes over the side and slaps the deck**, and a wall of spray runs right across. Jump it. Then the flipper lies there for a good while, soft: go and hit it. The others go on meanwhile, each from its own side, so keep one eye out for the next strip.
+- **Each part has only so much in it.** When a flipper or the tail is done for it slides back into the sea for good, and the head comes crashing down on the deck: hit that.
+- It also claps two flippers together, draws one across the deck like a rake (jump it), and brings its tail down along the middle.
+- **From the first one lost** the sea comes aboard, too high to jump. The three holes it breathes through start to bubble: stand on one, and it blows you up over the wave.
+- **What it has left it uses all the harder:** the bites come in threes, it leans over until everything slides (crouching helps), pours the sea over you, and in the end it jumps.
 
 It drops the **Tide Shell**, and there is only sea again.
 
@@ -95,10 +97,11 @@ It drops the **Deck Gun**.
 ## Dire Mole
 What the underzealots of the Forlorn Hollows pray to: black, hooded, red at every hem, sunk in the ground to its waist, with no face but a mouth and a wreath of arms. Its cave is their shrine.
 - **It feels footsteps.** Its hands go where it last felt you, so sneak or stand still and it digs in the wrong place. Not for long.
-- **Then it smells for you, and keeps the scent.** Your footprints glow in a colour of your own, and after a moment they lift off the ground and run to its nose. The arms stand open, and there is an eye between them. Now it always knows where you are, something keeps reaching down out of the dark for you, and it does its real magic: a fan of beams, a whirl of stones, fire along your own tracks.
+- **Then it smells for you, and keeps the scent.** Your footprints glow in a colour of your own, and after a moment they lift off the ground and run to its nose. The arms stand open, and there is an eye between them. Now it always knows where you are, something keeps reaching down out of the dark for you, and it does its real magic: pieces of the dark that come after you by your scent (**shoot them down, or cut them**), a whirl of stones, fire along your own tracks.
 - **Strike the eye** and that stops, and so does the mole. It has to do without its nose for a good while.
 - **When it digs after you**, an eye in the middle of the roof shows you yourself from above, and the bank of earth coming.
-- **Its people fight for it.** Underzealots (the real ones, when Alex's Caves is installed) come when it calls, one of them possessed; and in the rite they kneel in a ring. Kill them all or strike the eye to end it.
+- **Its people fight for it.** Underzealots (the real ones, when Alex's Caves is installed) come when it calls, one of them possessed.
+- **In the rite they kneel in a ring** for three and a half seconds, and it lets nobody near. Kill them all in that time and nothing comes of it. Otherwise the dark comes down over the room and keeps reaching for you, until you strike the eye.
 - The floor runs out in waves where its hands come down: jump. In the air it claps at you.
 
 It drops the **Star Nose**.
@@ -107,22 +110,22 @@ It drops the **Star Nose**.
 A salamander that goes where it likes: over the floor, up the wall, across the ceiling, and down on top of you.
 
 - **Drums stand about its pit, and they blow up.** Lead it into one and it lies on its back, seeing stars. They are back after a while.
-- **From the ceiling** it pours acid that follows you at a walk, and the floor stays acid behind it. It cannot stay up there long.
+- **Its tail goes right round it.** It runs in at you first, so standing beside it does not help: get out of the ring, or jump.
+- **From the ceiling** it pours acid that follows you, faster and faster, but it cannot turn on the spot. The floor stays acid behind it. It cannot stay up there long.
 - It gathers itself before everything it does: rump down for a lunge, chest down for a run, looks over its shoulder for the tail.
 - **From two thirds there are two of it**, one high, one low, with one life between them.
-- **From one third it sheds young ones** that run at you and burst. Knock one away and it bounces off and still bursts: into a drum, or into its mother.
+- **From one third it sheds young ones** that bite. Hit one, however lightly, and it bounces off and bursts there: into a drum, or into its mother.
 - Everything of its own is radioactive, and it adds up.
 
 It drops the **Radamander Gland**. Smaller ones live loose in the caves of Venus (and in the Toxic Caves), one at a time.
 
 ## Ferrox and Azur
-Twin rams, the two ends of a magnet, one life between them. There is nothing in them but iron, held in the air round a core that shines. The wall of their yard has plates of red and blue neodymium; there is one red spire in the middle.
+Twin rams, the two ends of a magnet, one life between them. There is nothing in them but iron, held in the air round a core that shines. The wall of their yard is blue neodymium; the spire in the middle is red.
 
-- **A wall does not stop them.** They come apart, go together again facing the other way, and are already on their way back: three times, then five, then seven. A white thread shows each run, but not for long, and every other one is meant for where you will be.
-- **The red one keeps to the outside, the blue one to the middle.**
-- **The same iron can be other things**: a wheel that rolls after you and cannot take a corner, or a swarm that hangs over you and drops.
-- They tear blocks out of the floor and throw them one by one, pull you in and push you out, and run round you with a line of sparks between them (jump it).
-- **Get them to run into each other.** That is the only thing that stops them.
+- **The blue one has the wall.** It rolls along it as a wheel and comes in at you, and the wall throws it back, again and again. It lays itself round you as a noose that runs in and out (jump it; its core is in the middle, for whoever dares). And it hangs over the spire as a thundercloud: marks are single bolts, a strip is a whole row of them.
+- **The red one has the spire.** From up there it throws everyone out to the wall. Then it takes aim and comes down head first, very fast. **If all it hits is the blue wall it sticks there**, seeing stars. It is also a hammer that comes down three times.
+- **From four fifths they are one wheel** twice as large, from wall to wall, and the floor jumps every time.
+- **Get them to run into each other.** That stops them too.
 
 They drop the **Twin Poles**.
 
@@ -132,7 +135,7 @@ A foundry machine grown into a snake, asleep in the lava under a crust of basalt
 - **It dives**, from above through the crust and from the crust into the lava. **Hold a shield up to any of its dives** and it writhes there on the crust, seeing stars. Hit it.
 - **It hunts you from below.** When the teeth come up under you, move.
 - Fall down a hole and the lava throws you out again. It hurts.
-- **It comes up**, points straight at the sky with its jaws wide, and three beams go round from the gaps between them: right underneath is safe, and so is behind a pillar.
+- **It comes up with its jaws open and something growing between them.** Then one beam goes round in half a second, as high as your knee, over all of the red slice: jump. **Shoot what it has in its mouth before that**, and it goes off there. That hurts it, but does not stop it.
 - **From four fifths** it sends a false trail (the real one has embers), spits slag over old holes, and stitches through the crust.
 - **In the last half** it closes a ring round you with its whole body. Slip through behind the tail.
 

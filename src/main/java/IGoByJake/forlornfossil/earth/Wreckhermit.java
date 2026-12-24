@@ -408,7 +408,7 @@ public class Wreckhermit extends Quarry {
         }
         if (q == 6) {
             Vec3 f = forward();
-            if (cut) for (int i = 0; i < 4; i++) Field.warn(this, floor(position().add(f.scale(3 + i * 1.5))), 0.8, CrabBody.SHUTS - 5 + i);
+            if (cut) Field.lane(this, floor(position().add(f.scale(2.2))), floor(position().add(f.scale(2.2))).add(f.scale(6)), 1.7, CrabBody.SHUTS - 5, 4);
             else Field.warn(this, floor(position().add(f.scale(4.4))), 2.3, CrabBody.SHUTS - 5);
         }
         if (q == CrabBody.SHUTS - 3) say(cut ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.RAVAGER_ATTACK, 3F, cut ? 0.9F : 0.7F);
@@ -460,7 +460,7 @@ public class Wreckhermit extends Quarry {
             if (t < 3) boss.turnTo(prey(), 10);
             if (t != 3) return;
             Vec3 f = boss.forward();
-            for (int i = 0; i < 4; i++) warn(boss.position().add(f.scale(3 + i * 2)), 1.6, 12 + i * 2);
+            lane(boss.position().add(f.scale(2)), boss.position().add(f.scale(10)), 3.4, 12, 1);
             boss.say(SoundEvents.RAVAGER_ROAR, 3F, 1.4F);
         }
 

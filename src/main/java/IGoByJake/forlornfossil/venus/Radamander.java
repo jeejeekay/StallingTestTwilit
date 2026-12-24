@@ -897,8 +897,7 @@ public class Radamander extends Paired {
             Vec3 rel = by.subtract(m).multiply(1, 0, 1);
             double along = rel.dot(way), far = -along + Math.sqrt(Math.max(0, along * along - rel.lengthSqr() + GlowPit.WALL * GlowPit.WALL));
             to = rel.add(way.scale(far));
-            warn(by, 2.2, 45);
-            for (int i = -1; i <= 1; i += 2) warn(by.add(way.scale(i * 4)), 1.5, 45 + i * 3);
+            lane(by.subtract(way.scale(6)), by.add(way.scale(6)), 3.4, 38, 0.9);
             Vec3 a = from, b = by.add(0, 1, 0);
             IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("cross") || boss.stage() != BossMove.Stage.WINDUP ? null : new Vec3[]{a, b}, 0.4, 28, 0, glow, 0).through();
             boss.say(SoundEvents.FROG_LONG_JUMP, 3F, 0.5F);

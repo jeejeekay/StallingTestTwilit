@@ -40,7 +40,7 @@ private final LairMove<MyBoss> slam = new LairMove<>(this, "slam", 20, 6, 16, 12
 | | |
 |---|---|
 | `Shot` | anything thrown: `.waits .homes .bounces .pierces .lands(...)`; `Shot.lob` aims an arc |
-| `warn`, `lane` | the red teeth, or a row of them. **Every blow has one**, 12 ticks or more before it lands, and **only once the aim is fixed**: turn first, then warn, then do not turn |
+| `warn`, `lane`, `fan` | the red teeth for a spot, a strip for something that comes along a line, a slice for something that sweeps. Never a row of marks. **Every blow has one**, 12 ticks or more before it lands, and **only once the aim is fixed**: turn first, then warn, then do not turn |
 | `Shot.froth`, `spreads`, `brief` | floor that is something else for a while (ice, acid), and then itself again |
 | `Field` | on the ground: `ring` (jump it), `pool` (don't stand in it), `column`; `.of(FIRE)` and so on says what it looks like |
 | `Mote` | a square of light in any colour: the particle to use when none of Minecraft's fits |
@@ -61,7 +61,11 @@ private final LairMove<MyBoss> slam = new LairMove<>(this, "slam", 20, 6, 16, 12
 
 - One idea per boss. If two bosses would be beaten the same way, change one.
 - **One opening, and the player makes it happen**: a shield in the right place, a lure into something hard. Not every missed blow: a boss that keeps falling over is no threat.
-- **It never lets itself be farmed**: `makesRoom()` returns a quick move that shoves and does no harm (`shove(reach, cone, flat, up)`). It comes by itself when it is crowded.
+- **It never lets itself be farmed**: `makesRoom()` returns a quick move that shoves and does no harm (`shove(reach, cone, flat, up)`). It comes by itself when it is crowded, or when somebody keeps to its flank, even in the middle of a recovery.
+- **A throw has a place it is meant for.** `shove` always sends people to `landing(who)`: some eleven blocks in front of the boss (`likes()`), on open floor, never into a wall. `sends(who, spot, up)` does it for any other spot, whatever the planet pulls. `punishes()` is what it does to them there.
+- **A move is only picked where it makes sense**: end it with `.suits(least, most, from, to)` (how far off, and how many degrees round from straight ahead; it reckons with where they are going).
+- **One thing leads to the next.** Recoveries are short (`BossMove` cuts them, but not for the ids in `WHOLE`), rests hardly there, and what somebody is thrown, dragged or driven into is the next move.
+- **While one part of it lies there to be hit, the rest goes on.** Nothing it does by itself may be a better opening than the stun.
 - **Half of what it aims is for where they will be**: `ahead(ticks)`. Not `getDeltaMovement()`, which is nothing for players on the server.
 - **What turns blows aside is smaller than it looks**: test with `meets(source, spot, radius)`, not with the whole box.
 - A guard is anything `guards(e, from)` says it is, so other mods' blocking swords count.
@@ -88,6 +92,7 @@ Nothing swivels round on the spot.
 - Feet that are down stay down; the body goes on without them until they have to step. The front leads, the back is towed, tails and trunks come last.
 - Four legs: `Gait.stride`. `HOOVES` walks in four beats, trots in diagonals and gallops, each growing out of the last; `SPRAWL` is for things that go on their belly.
 - Swings coil first, then travel outward.
+- `Fight.chooses` also reports `hits per use`: how often each move hit somebody who only keeps walking round. A move that never does has no zone, or no aim.
 - The self-test measures it: how far a planted foot slid (nothing), how far the back bent, the most it turned in one tick.
 
 ## Many legs, by hand
