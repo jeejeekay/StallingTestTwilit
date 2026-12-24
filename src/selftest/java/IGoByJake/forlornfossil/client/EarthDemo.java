@@ -52,8 +52,12 @@ final class EarthDemo {
             Demo.look(p, s.d(2, 8, 15), s.d(-6, 1, 3));
         });
         for (int i = 1; i < 6; i++) s.then("18_house_" + i, 18, p -> { });
-        s.act("19_harpoon", -1, "harpoon", null, s.d(0, 0, 12), s.d(-9, 5, 11), s.d(0, 2.4, 5), 20, 4, 7);
-        s.act("20_anchor", -1, "anchor", null, s.d(0, 0, 9), s.d(-11, 8, 12), s.d(0, 1.6, 0), 40, 12, 5);
+        s.act("19_harpoon", -1, "harpoon", b -> {
+            s.bait.setInvulnerable(false);
+            s.bait.setHealth(s.bait.getMaxHealth());
+        }, s.d(0, 0, 12), s.d(-9, 5, 11), s.d(0, 2.4, 5), 20, 3, 14);
+        s.then("19_harpoon_z", 2, p -> s.bait.setInvulnerable(true));
+        s.act("20_anchor", -1, "anchor", null, s.d(0, 0, 9), s.d(-11, 8, 12), s.d(0, 1.6, 0), 10, 3, 9);
         s.then("21_house2_0", 150, p -> {
             s.boss.endMove();
             s.boss.setPhase(2);
@@ -61,6 +65,8 @@ final class EarthDemo {
         });
         s.act("22_lamp", -1, "lamp", null, s.d(6, 0, 8), s.d(-9, 11, 16), s.d(0, 2, 0), 46, 22, 4);
         s.act("23_horn", -1, "horn", null, s.d(0, 0, 8), s.d(-9, 6, 11), mid, 24, 8, 3);
+        s.act("23_tower", -1, "tower", null, s.d(0, 0, 6), s.d(-10, 5, 8), s.d(0, 2, 2), 14, 4, 10);
+        s.act("23_flares", -1, "flares", null, s.d(0, 0, 12), s.d(-11, 6, 14), s.d(0, 5, 4), 24, 8, 6);
         s.then("24_naked_0", 24, p -> {
             s.boss.endMove();
             s.boss.setPhase(3);

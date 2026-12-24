@@ -17,7 +17,7 @@ import java.util.List;
 /** Everything the Rat King does, and how he picks. Who still rides on him decides what he can do. */
 final class RatMoves {
     private final RatKing boss;
-    final Move wake, leap, rake, charge, furrow, snapside, shriek, scatter, gnaw, scream, lash, snare, ambush, crosscut, cuff, hurl, pulse, bloom, shed, sniff, eat, death;
+    final Move wake, leap, rake, charge, furrow, snapside, shriek, scatter, gnaw, scream, lash, snare, ambush, crosscut, cuff, bloom, shed, sniff, eat, death;
     private int scattered = -1000;
 
     RatMoves(RatKing boss) {
@@ -39,15 +39,13 @@ final class RatMoves {
         eat = new Eat();
         crosscut = new Crosscut();
         cuff = new Cuff();
-        hurl = new Hurl();
-        pulse = new Pulse();
         bloom = new Bloom();
         shed = new Shed();
         death = new Death();
     }
 
     List<BossMove<?>> all() {
-        return List.of(wake, leap, rake, charge, furrow, snapside, shriek, scatter, gnaw, scream, lash, snare, ambush, crosscut, cuff, hurl, pulse, bloom, shed, sniff, eat, death);
+        return List.of(wake, leap, rake, charge, furrow, snapside, shriek, scatter, gnaw, scream, lash, snare, ambush, crosscut, cuff, bloom, shed, sniff, eat, death);
     }
 
     @Nullable
@@ -57,29 +55,27 @@ final class RatMoves {
         int phase = boss.phaseIndex(), loose = boss.kin().size();
         double far = e.position().subtract(boss.position()).horizontalDistance();
         float gap = boss.gap(e.position());
-        boolean before = Math.abs(gap) < 50, legs = boss.has(Hide.HAUNCHES), shoulders = boss.has(Hide.SHOULDERS);
+        boolean before = Math.abs(gap) < 50;
         List<BossMove<?>> can = new ArrayList<>();
         add(can, rake, far < 6.2 && before ? 7 : far < 10 ? 3 : 0);
         add(can, snare, far > 5 && far < 13 && Math.abs(gap) < 75 ? 7 : 0);
         add(can, ambush, far > 6 ? 5 + phase : 2);
-        add(can, snapside, far < 4.6 && !before && boss.has(gap < 0 ? Hide.LEFT : Hide.RIGHT) ? 8 : 0);
-        add(can, leap, legs && far > 5 && far < 16 ? 5 : 0);
-        add(can, charge, shoulders && far > 6 ? 4 : 0);
-        add(can, crosscut, phase == 2 || phase == 1 && !shoulders ? 5 : 0);
-        add(can, furrow, far < 14 && before ? legs ? 3 : 6 : 0);
+        add(can, snapside, far < 4.6 && !before && boss.has(gap < 0 ? Hide.LEFT : Hide.RIGHT) ? 12 : 0);
+        add(can, leap, far > 5 && far < 16 ? 5 : 0);
+        add(can, charge, far > 6 ? 6 : 0);
+        add(can, crosscut, phase >= 1 ? 4 : 0);
+        add(can, furrow, far < 14 && before ? 4 : 0);
         add(can, shriek, boss.has(Hide.MANE) && (boss.echoes() > 0 || loose > 3) ? 5 : 0);
-        add(can, scatter, phase >= 1 && boss.worn() >= 4 && boss.tickCount - scattered > 600 ? 9 : 0);
+        add(can, scatter, phase == 2 && boss.worn() >= 4 && boss.tickCount - scattered > 600 ? 9 : 0);
         add(can, gnaw, phase >= 1 && boss.echoes() > 0 && boss.worn() <= 6 ? 7 : 0);
         add(can, scream, phase >= 1 && far > 4 ? phase == 2 ? 6 : 3 : 0);
-        add(can, hurl, boss.worn() >= 4 && far > 4 ? 5 : 0);
-        add(can, pulse, far > 3 ? 4 + phase : 0);
         add(can, bloom, far < 8 ? 5 : 0);
         add(can, lash, Math.abs(gap) > 70 && far < 6.5 ? 9 : 0);
         return can.isEmpty() ? null : can.get(boss.getRandom().nextInt(can.size()));
     }
 
     private void add(List<BossMove<?>> to, BossMove<?> move, int times) {
-        times *= 2.5 * boss.fresh(move.id);
+        if (times > 0) times = (int) Math.max(1, times * 2.5 * boss.fresh(move.id));
         for (int i = 0; i < times; i++) to.add(move);
     }
 
@@ -411,50 +407,95 @@ final class RatMoves {
         }
     }
 
-    /** Head down and through. He cannot turn sharply at a gallop: put a hoard between you. */
+    /**
+     * Head down and through, in long bounds. Past you he throws his hind end out, comes round in a slide with the floor flying, and is
+     * on his way again; twice, or three times when he is hurt. He cannot turn once he runs: put a hoard between you.
+     */
     private final class Charge extends Move {
-        private Vec3 to = Vec3.ZERO;
+        private Vec3 way = Vec3.ZERO;
+        private int legs, since;
+        private boolean slides;
+        private final java.util.Set<LivingEntity> met = new java.util.HashSet<>();
 
         Charge() {
-            super("charge", 26, 80, 14);
+            super("charge", 20, 170, 12);
+        }
+
+        private void aims(int ticks) {
+            Vec3 d = boss.preyAhead(10).subtract(boss.position()).multiply(1, 0, 1);
+            way = d.lengthSqr() < 0.1 ? boss.forward() : d.normalize();
+            lane(boss.position().add(way.scale(1.5)), way, Math.min(24, d.length() + 7), 2, ticks, 0.75);
+        }
+
+        @Override
+        public void start() {
+            super.start();
+            legs = 2 + (boss.phaseIndex() == 2 ? 1 : 0);
+            slides = false;
+            since = 0;
+            boss.side(1);
         }
 
         @Override
         public void windup(int t) {
-            if (t < 12) boss.turnTo(prey(), 9);
-            else if (t > 12) boss.turnTo(to, 9);
-            if (t % 8 == 4) {
-                boss.say(SoundEvents.SCULK_BLOCK_STEP, 2F, 0.5F);
-                boss.burst(boss.soil(), boss.gait.now.foot[(t / 8) % 2], 14, 0.3, 0.15);
+            if (t < 9) boss.turnTo(prey(), 12);
+            else boss.turnTo(boss.position().add(way.scale(6)), 12);
+            if (t % 6 == 2) {
+                boss.say(SoundEvents.SCULK_BLOCK_STEP, 3F, 0.5F);
+                boss.burst(boss.soil(), boss.gait.now.foot[2 + t / 6 % 2], 16, 0.3, 0.2);
             }
-            if (t == 12) {
-                Vec3 d = prey().subtract(boss.position()).multiply(1, 0, 1).normalize();
-                to = boss.position().add(d.scale(26));               // that way, and no other
-                lane(boss.position().add(d.scale(2)), d, Math.min(22, prey().distanceTo(boss.position()) + 6), 2, 14, 0.62);
-            }
+            if (t == 9) aims(12);
             if (t == 2) boss.say(SoundEvents.WARDEN_SNIFF, 3F, 0.4F);
         }
 
         @Override
         public void active(int t) {
-            boss.run(to, 0.68, 3);
+            since++;
+            if (slides) {
+                boss.dash(way.scale(Math.max(0, 0.62 - since * 0.06)));
+                boss.burst(boss.soil(), boss.gait.now.hips.multiply(1, 0, 1).add(0, boss.getY() + 0.1, 0), 8, 0.8, 0.18);
+                if (since == 1) boss.say(SoundEvents.SCULK_BLOCK_BREAK, 4F, 0.5F);
+                boss.turnTo(boss.preyAhead(8), 23);
+                if (since < 9 || Math.abs(boss.gap(prey())) > 25 && since < 16) return;
+                aims(9);
+                met.clear();
+                slides = false;
+                since = 0;
+                boss.side(1);
+                boss.say(SoundEvents.WARDEN_ATTACK_IMPACT, 2F, 0.8F);
+                return;
+            }
+            boss.run(boss.position().add(way.scale(12)), 0.8, 4);
             BlockPos hoard = boss.hoardAhead(2.1);
             if (hoard != null && boss.pace() > 0.25) {
                 boss.smash(hoard);                               // straight through it, and what was in it flies on ahead
-                boss.loosenNear(boss.gait.now.chest, 1, 0.6);
                 for (int i = -2; i <= 2; i++) {
-                    Vec3 way = boss.forward().yRot(i * 0.32F);
-                    for (int k = 0; k < 4; k++) GroundSpike.raise(boss, GroundSpike.SCULK, boss.gait.now.head.add(way.scale(2.5 + k * 1.5)), way, 6 + k * 2, 1.1F);
+                    Vec3 on = boss.forward().yRot(i * 0.32F);
+                    for (int k = 0; k < 4; k++) GroundSpike.raise(boss, GroundSpike.SCULK, boss.gait.now.head.add(on.scale(2.5 + k * 1.5)), on, 6 + k * 2, 1.1F);
                 }
             }
-            AABB front = AABB.ofSize(boss.gait.now.head.add(boss.forward().scale(0.3)).add(0, -0.4, 0), 2, 2.4, 2);
-            for (LivingEntity e : boss.challengers()) if (front.intersects(e.getBoundingBox())) boss.strike(e, 10, boss.forward().scale(1.1).add(0, 0.5, 0));
-            boolean edge = boss.position().subtract(boss.middle()).horizontalDistance() > RatKing.ARENA - 0.8;
-            if (t > 14 && edge || t > 40 && to.subtract(boss.position()).dot(boss.forward()) < 0) boss.nextStage();
+            AABB front = AABB.ofSize(boss.gait.now.head.add(boss.forward().scale(0.3)).add(0, -0.4, 0), 2.2, 2.6, 2.2);
+            for (LivingEntity e : boss.challengers()) if (front.intersects(e.getBoundingBox()) && !met.contains(e)) {
+                met.add(e);
+                Vec3 off = e.position().subtract(boss.position()).multiply(1, 0, 1);
+                double left = off.x * way.z - off.z * way.x;
+                boss.strike(e, 10, way.scale(1.0).add(new Vec3(way.z, 0, -way.x).scale(left >= 0 ? 0.9 : -0.9)).add(0, 0.62, 0));     // off to one side, and up
+            }
+            Vec3 at = boss.position().subtract(boss.middle()), to = prey().subtract(boss.position()).multiply(1, 0, 1);
+            boolean edge = at.horizontalDistance() > RatKing.ARENA - 2.5 && at.dot(way) > 0;
+            if (since < 8 || !edge && (to.dot(way) > -4.5 || since < 14) && since < 45) return;
+            if (--legs <= 0) {
+                boss.nextStage();
+                return;
+            }
+            slides = true;
+            since = 0;
+            boss.side(-1);
         }
 
         @Override
         public void recover(int t) {
+            boss.side(1);
             boss.run(boss.position().add(boss.forward().scale(4)), 0.12, 3);
         }
     }
@@ -518,7 +559,7 @@ final class RatMoves {
 
         @Override
         public int rest() {
-            return 14;
+            return 5;
         }
     }
 
@@ -724,13 +765,13 @@ final class RatMoves {
     /** What was that? He stops dead, nose up, and then strolls over to it as if nothing had ever happened. */
     private final class Sniff extends Move {
         Sniff() {
-            super("sniff", 44, 900, 1);
+            super("sniff", 34, 900, 1);
         }
 
         @Override
         public void windup(int t) {
             if (boss.cheese != null) boss.lookAt = Vec3.atCenterOf(boss.cheese);
-            if (t > 20 && boss.cheese != null) boss.turnTo(Vec3.atCenterOf(boss.cheese), 4);
+            if (t > 14 && boss.cheese != null) boss.turnTo(Vec3.atCenterOf(boss.cheese), 4);
             if (t % 11 == 6) boss.say(SoundEvents.WARDEN_SNIFF, 3F, 0.5F);
         }
 
@@ -744,7 +785,7 @@ final class RatMoves {
             boss.lookAt = to;
             if (t % 40 == 20) boss.say(SoundEvents.WARDEN_SNIFF, 2F, 0.6F);
             Vec3 nose = boss.gait.now.head.add(boss.gait.now.headWay);
-            if (nose.subtract(to).horizontalDistance() > 1.1 && boss.position().subtract(to).horizontalDistance() > 2.2) boss.run(to, 0.13, 4);
+            if (nose.subtract(to).horizontalDistance() > 1.1 && boss.position().subtract(to).horizontalDistance() > 2.2) boss.run(to, 0.27, 6);
             else {
                 boss.turnTo(to, 5);
                 if (Math.abs(boss.gap(to)) < 20 || t > 860) boss.nextStage();
@@ -782,10 +823,10 @@ final class RatMoves {
         }
     }
 
-    /** Four dashes straight across, each started as the last one's slide runs out. Then every one of them sounds again, along the line he took. */
+    /** Three dashes straight across, each started as the last one's slide runs out. Then every one of them sounds again, along the line he took. */
     private final class Crosscut extends Move {
         Crosscut() {
-            super("crosscut", 14, RatPoses.DASH * 4, 46);
+            super("crosscut", 14, RatPoses.DASH * 3, 40);
         }
 
         private final List<Vec3[]> lines = new ArrayList<>();
@@ -853,10 +894,13 @@ final class RatMoves {
         }
     }
 
-    /** One swipe of his whole front, quick, round everyone who has got too close. It hurts nobody and sends them all flying. */
+    /**
+     * Up on his hind feet and round, all of him, faster than you can follow, with one swipe of his whole front at the end of it. It hurts
+     * nobody and sends them all flying. That is what you get for having been behind him.
+     */
     private final class Cuff extends Move {
         Cuff() {
-            super("cuff", 6, 6, 8);
+            super("cuff", 10, 6, 7);
         }
 
         @Override
@@ -868,7 +912,9 @@ final class RatMoves {
 
         @Override
         public void windup(int t) {
-            boss.turnTo(prey(), 14);
+            boss.turnTo(prey(), 27);
+            if (t == 1) boss.say(SoundEvents.SCULK_SHRIEKER_SHRIEK, 2F, 1.6F);
+            if (t > 3 && Math.abs(boss.gap(prey())) < 30) boss.nextStage();
         }
 
         @Override
@@ -879,75 +925,13 @@ final class RatMoves {
             boss.echo(boss.gait.now.chest.add(0, -0.4, 0), 22, 0.9, 0.05);
             for (LivingEntity e : boss.challengers()) {
                 Vec3 d = e.position().subtract(boss.position()).multiply(1, 0, 1);
-                if (d.length() < 6.5 && Math.abs(e.getY() - boss.getY()) < 4) boss.shove(e, (d.length() < 0.1 ? boss.forward() : d.normalize()).scale(1.5).add(0, 0.42, 0));
+                if (d.length() < 7.5 && Math.abs(e.getY() - boss.getY()) < 4) boss.shove(e, (d.length() < 0.1 ? boss.forward() : d.normalize()).scale(1.5).add(0, 0.42, 0));
             }
         }
 
         @Override
         public int rest() {
             return 3;
-        }
-    }
-
-    /** Shakes himself like a wet dog, and the rats on him let go one after another, each thrown at somebody: some where they are, some where they are going. */
-    private final class Hurl extends Move {
-        Hurl() {
-            super("hurl", 16, 36, 10);
-        }
-
-        @Override
-        public void windup(int t) {
-            boss.turnTo(prey(), 9);
-            boss.lookAt = prey();
-            if (t % 5 == 1) boss.say(SoundEvents.SCULK_CLICKING, 3F, 0.7F + t * 0.03F);
-        }
-
-        @Override
-        public void active(int t) {
-            boss.turnTo(prey(), 5);
-            if (t % 6 != 0) return;
-            Vec3 at = t / 6 % 2 == 0 ? prey() : boss.preyAhead(20);
-            warn(at, 1.3, 16);
-            boss.fling(at);
-            boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2F, 0.8F);
-        }
-    }
-
-    /** Listens, and stamps: the sound comes up out of the ground where you are, and where you will be, over and over. It throws you high. */
-    private final class Pulse extends Move {
-        private final List<Vec3> at = new ArrayList<>();
-
-        Pulse() {
-            super("pulse", 14, 74, 8);
-        }
-
-        @Override
-        public void start() {
-            super.start();
-            at.clear();
-        }
-
-        @Override
-        public void active(int t) {
-            boss.turnTo(prey(), 6);
-            boss.lookAt = prey();
-            int every = 11 - boss.phaseIndex();
-            if (t % every == 0 && t < 58) {
-                Vec3 to = boss.inside(t / every % 3 == 0 ? prey() : boss.preyAhead(t / every % 3 == 1 ? 14 : 22), 0.5);
-                at.add(to);
-                warn(to, 1.8, 16);
-                boss.say(SoundEvents.WARDEN_HEARTBEAT, 4F, 1.2F);
-                boss.echo(boss.gait.now.chest.add(0, -0.6, 0), 8, 0.6, 0.05);
-            }
-            if (t < 16 || (t - 16) % every != 0 || (t - 16) / every >= at.size()) return;
-            Vec3 now = at.get((t - 16) / every);
-            for (int i = 0; i < 4; i++) boss.burst(ParticleTypes.SONIC_BOOM, now.add(0, 0.4 + i * 1.3, 0), 1, 0, 0);
-            boss.echo(now.add(0, 0.2, 0), 12, 0.3, 3);
-            boss.level().playSound(null, now.x, now.y, now.z, SoundEvents.WARDEN_SONIC_BOOM, boss.getSoundSource(), 1.6F, 1.5F);
-            for (LivingEntity e : boss.challengers()) {
-                Vec3 d = e.position().subtract(now);
-                if (d.horizontalDistance() < 1.9 && d.y > -1.5 && d.y < 5.5) boss.strike(e, 7, d.multiply(0.15, 0, 0.15).add(0, 0.85, 0));
-            }
         }
     }
 
@@ -987,7 +971,7 @@ final class RatMoves {
         }
     }
 
-    /** A third of him is gone: he throws off part of his hide and everyone near him. */
+    /** A third of him is gone: he gets up and screams at the roof, all of them do, and whoever is near goes flying. Nobody lets go of him. */
     private final class Shed extends Move {
         Shed() {
             super("shed", 12, 30, 8);
@@ -997,10 +981,9 @@ final class RatMoves {
         public void active(int t) {
             if (t == 0) {
                 boss.shriek(0.9F);
-                boss.loosenNear(boss.gait.now.back, 4, 0.8);
                 for (LivingEntity e : boss.challengers()) {
                     Vec3 d = e.position().subtract(boss.position()).multiply(1, 0, 1);
-                    if (d.length() < 7) boss.strike(e, 4, d.normalize().scale(1.2).add(0, 0.4, 0));
+                    if (d.length() < 8) boss.shove(e, d.normalize().scale(1.2).add(0, 0.6, 0));
                 }
             }
             if (t % 4 == 0) boss.echo(boss.gait.now.back, 24, 1, 0.5);

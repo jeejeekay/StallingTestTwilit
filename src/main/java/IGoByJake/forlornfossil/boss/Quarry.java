@@ -122,6 +122,11 @@ public abstract class Quarry extends LairBoss {
         shake(false);
     }
 
+    /** The floor heaves away from here, and no more than that: where something heavy lands, or keeps landing. */
+    public final void ripples(Vec3 at, double reach) {
+        IGoByJake.forlornfossil.entity.Field.ripple(this, floor(at), reach, (int) (6 + reach * 2.2), glow, 0);
+    }
+
     /** The spot on the floor under this one. */
     public final Vec3 floor(Vec3 at) {
         return new Vec3(at.x, ground(at.x, at.z, middle().y + 0.5), at.z);

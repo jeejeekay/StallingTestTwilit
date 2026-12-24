@@ -77,7 +77,7 @@ public class Ram extends Paired {
 
     @Override
     protected BossPart[] createParts() {
-        return new BossPart[]{new BossPart(this, 1.4F, 1.3F), new BossPart(this, 1.9F, 1.9F), new BossPart(this, 1.7F, 1.7F)};
+        return new BossPart[]{new BossPart(this, 1.1F, 1.0F), new BossPart(this, 1.5F, 1.5F), new BossPart(this, 1.35F, 1.35F)};
     }
 
     @Override
@@ -246,7 +246,7 @@ public class Ram extends Paired {
     /** Finds its way round the spires, except when it is running something down. */
     @Override
     protected double girth() {
-        return doing("pincer") || doing("dash") || doing("roll") || doing("circuit") || doing("great") || doing("noose") || doing("storm") || doing("perch") ? 0 : 2.2;
+        return doing("pincer") || doing("dash") || doing("roll") || doing("circuit") || doing("great") || doing("noose") || doing("storm") || doing("perch") ? 0 : 1.8;
     }
 
     @Override
@@ -262,7 +262,7 @@ public class Ram extends Paired {
     private boolean meet(Ram t) {
         Vec3 a = position().subtract(t.position()), v = getDeltaMovement().subtract(t.getDeltaMovement());
         double p = v.lengthSqr() < 1.0E-4 ? 0 : Mth.clamp(-a.dot(v) / v.lengthSqr(), -0.2, 1);
-        return a.add(v.scale(p)).horizontalDistance() < 2.4;
+        return a.add(v.scale(p)).horizontalDistance() < 2.1;
     }
 
     /** Nobody sits out this fight on top of the spire: it hums, and then it throws them off. */
@@ -328,6 +328,11 @@ public class Ram extends Paired {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
+        leads("pull", "butt", "hammer", "noose");
+        leads("repel", "roll", "hammer", "dash", "volley");
+        leads("noose", "storm", "roll");
+        leads("hop", "hammer", "butt");
+        leads("volley", "dash", "perch");
         return List.of(new Act<>(this, "apart", 0.8, this::choose, this::circle, () -> { }), new Act<>(this, "together", 0.5, this::choose, this::circle, () -> both(true)),
                 new Act<>(this, "reversal", -1, this::choose, this::circle, () -> both(false)));
     }
@@ -347,9 +352,9 @@ public class Ram extends Paired {
             lookAt = p;
             return;
         }
-        if (givesGround(p, 3.4, 7, 0.26)) return;
+        if (givesGround(p, 5.5, 9, 0.3)) return;
         Vec3 to = p.subtract(m).multiply(1, 0, 1);                   // between you and the spire, never far from it
-        run(m.add((to.length() < 0.5 ? new Vec3(0, 0, 1) : to.normalize()).yRot(side() * 0.5F).scale(Mth.clamp(to.length() - 5, 5.5, 9))), 0.26, 6);
+        run(m.add((to.length() < 0.5 ? new Vec3(0, 0, 1) : to.normalize()).yRot(side() * 0.5F).scale(Mth.clamp(to.length() - 8, 5.5, 9))), 0.26, 6);
         lookAt = p;
     }
 
@@ -357,7 +362,9 @@ public class Ram extends Paired {
 
     private BossMove<?> choose() {
         Ram t = twin();
-        if (t != null && t.attacking() && random.nextInt(10) > 2 + 2 * act()) return null;       // mostly one at a time; less and less so
+        if (t != null && t.attacking() && random.nextInt(10) > 1 + 2 * act()) return null;       // mostly one at a time; less and less so
+        LivingEntity e = nearest();
+        if (e != null && e.invulnerableTime > 0 && random.nextInt(10) < 8) return null;            // they let you get up first
         int act = act();
         boolean free = t != null && t.move() == null;
         if (red()) {                                                // the spire
@@ -449,17 +456,17 @@ public class Ram extends Paired {
 
     /** Straight on, striking whoever is before its horns; says what else was. */
     private Met rush(Vec3 way, double speed, float damage) {
-        return rush(way, speed, damage, 1.7);
+        return rush(way, speed, damage, 1.35);
     }
 
     private Met rush(Vec3 way, double speed, float damage, double wide) {
         turnTo(position().add(way.scale(8)), 16);
         dash(way.scale(speed));
-        Vec3 nose = position().add(way.scale(3)), tail = position().subtract(way.scale(Math.max(0.5, speed)));
+        Vec3 nose = position().add(way.scale(2.3)), tail = position().subtract(way.scale(Math.max(0.5, speed)));
         List<LivingEntity> met = challengers().stream().filter(e -> Math.abs(e.getY() - getY()) < 2.6 && off(tail, nose, e.position()) < wide).toList();
         for (LivingEntity e : met) {                                 // thrown to the side it was already on, not carried along
             Vec3 d = e.position().subtract(position()), l = new Vec3(way.z, 0, -way.x);
-            if (strike(e, damage, way.scale(0.9).add(l.scale(d.dot(l) >= 0 ? 1.0 : -1.0)).add(0, 0.5, 0))) {
+            if (strike(e, damage, way.scale(1.3).add(l.scale(d.dot(l) >= 0 ? 1.7 : -1.7)).add(0, 0.66, 0))) {
                 say(SoundEvents.GOAT_RAM_IMPACT, 4F, 0.6F);
                 found = true;
             }
@@ -494,7 +501,7 @@ public class Ram extends Paired {
         @Override
         public void active(int t) {
             rounds(0.8);
-            for (LivingEntity e : near(boss.position().add(0, 1, 0), 1.9, -1)) if (boss.tickCount % 4 == 0) strike(e, 7, e.position().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(0.9).add(0, 0.4, 0));
+            for (LivingEntity e : near(boss.position().add(0, 1, 0), 1.5, -1)) if (boss.tickCount % 4 == 0) strike(e, 7, e.position().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(1.8).add(0, 0.6, 0));
             if (t > 34 + 12 * (boss.getId() % 3)) boss.startMove(roll);
         }
 
@@ -523,7 +530,7 @@ public class Ram extends Paired {
             found = false;
             legs++;
             Vec3 from = boss.position(), end = boss.middle().add(LodeYard.line(from.subtract(boss.middle()), way)).add(0, 1.2, 0);
-            lane(from.add(way.scale(1.6)), end, 2.4, wait, SPEED);
+            lane(from.add(way.scale(1.6)), end, 2, wait, SPEED);
             int leg = legs;
             IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("dash") || leg != legs || coil <= 0 ? null : new Vec3[]{boss.body.now.head, end}, 0.5, wait + 4, 0, colour(), 0).through();
             boss.level().playSound(null, end.x, end.y, end.z, SoundEvents.BEACON_POWER_SELECT, boss.getSoundSource(), 4F, 1.7F);
@@ -589,7 +596,7 @@ public class Ram extends Paired {
 
         private void strip() {
             Vec3 from = boss.position(), end = boss.middle().add(LodeYard.line(from.subtract(boss.middle()), way));
-            lane(from.add(way.scale(1.2)), from.add(way.scale(Math.min(11, end.subtract(from).horizontalDistance()))), 2.6, 7, Math.max(0.5, fast));
+            lane(from.add(way.scale(1.2)), from.add(way.scale(Math.min(11, end.subtract(from).horizontalDistance()))), 2.1, 7, Math.max(0.5, fast));
         }
 
         @Override
@@ -603,14 +610,14 @@ public class Ram extends Paired {
         @Override
         public void active(int t) {
             Vec3 to = (thrown % 2 == 0 ? prey() : ahead(10)).subtract(boss.position()).multiply(1, 0, 1);
-            double turn = Mth.wrapDegrees(Gait.yawOf(to) - Gait.yawOf(way)), most = 2.6 + 0.4 * act();
-            if (Math.abs(turn) < 75) way = Gait.forward(Gait.yawOf(way) + Mth.clamp(turn, -most, most));       // once past you it goes on to the wall
+            double turn = Mth.wrapDegrees(Gait.yawOf(to) - Gait.yawOf(way)), most = 1.2 + 0.25 * act();
+            if (Math.abs(turn) < 50) way = Gait.forward(Gait.yawOf(way) + Mth.clamp(turn, -most, most));       // once past you it goes on to the wall
             fast = Math.min(0.95 + 0.07 * act(), fast + 0.06);
             if (t % 9 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 2.5F, 0.6F + (float) fast * 0.5F);
             if (t % 2 == 0) boss.burst(boss.soil(), boss.position(), 8, 0.4, 0.15);
             if (rush(way, fast, 10) != Met.WALL || t < off) return;
             Vec3 n = LodeYard.off(boss.position().subtract(boss.middle())), back = way.subtract(n.scale(2 * way.dot(n))).multiply(1, 0, 1).normalize();
-            way = back.lerp(to.normalize(), to.normalize().dot(n) > 0 ? 0.75 : 0).normalize();
+            way = back.lerp(to.normalize(), to.normalize().dot(n) > 0 ? 0.5 : 0).normalize();
             off = t + 5;
             thrown++;
             boss.face((float) Gait.yawOf(way));
@@ -657,7 +664,7 @@ public class Ram extends Paired {
 
         private void strip() {
             Vec3 from = mid, end = boss.middle().add(LodeYard.line(from.subtract(boss.middle()), way));
-            lane(from.add(way.scale(1.5)), end, 3.8, 11, Math.max(0.6, fast));
+            lane(from.add(way.scale(1.5)), end, 3, 11, Math.max(0.6, fast));
         }
 
         @Override
@@ -678,12 +685,12 @@ public class Ram extends Paired {
                 if (Math.abs(turn) < 70 && t > off + 8) way = Gait.forward(Gait.yawOf(way) + Mth.clamp(turn, -1.2, 1.2));
                 fast = t < off + 7 ? fast * 0.7 : Math.min(0.92 + 0.06 * act(), fast + 0.07);
                 mid = mid.add(way.scale(fast));
-                Vec3 tail = mid.subtract(way.scale(1.4 + fast)), nose = mid.add(way.scale(2.6)), l = new Vec3(way.z, 0, -way.x);
-                if (fast > 0.25) for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 5.5 && off(tail, nose, e.position()) < 2.1) {
+                Vec3 tail = mid.subtract(way.scale(1.1 + fast)), nose = mid.add(way.scale(2)), l = new Vec3(way.z, 0, -way.x);
+                if (fast > 0.25) for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 5.5 && off(tail, nose, e.position()) < 1.7) {
                     Vec3 d = e.position().subtract(mid);
-                    if (strike(e, 14, way.scale(0.9).add(l.scale(d.dot(l) >= 0 ? 1.3 : -1.3)).add(0, 0.55, 0))) boss.say(SoundEvents.GOAT_RAM_IMPACT, 4F, 0.4F);
+                    if (strike(e, 14, way.scale(1.4).add(l.scale(d.dot(l) >= 0 ? 2 : -2)).add(0, 0.72, 0))) boss.say(SoundEvents.GOAT_RAM_IMPACT, 4F, 0.4F);
                 }
-                Vec3 ahead = mid.add(way.scale(2.8 + fast)).subtract(boss.middle()), n = LodeYard.off(ahead);
+                Vec3 ahead = mid.add(way.scale(2.2 + fast)).subtract(boss.middle()), n = LodeYard.off(ahead);
                 if (LodeYard.pole(ahead) != 0 && way.dot(n) < 0 && t > off + 8) {
                     way = way.subtract(n.scale(2 * way.dot(n))).multiply(1, 0, 1).normalize();
                     to = prey().subtract(mid).multiply(1, 0, 1).normalize();
@@ -733,7 +740,7 @@ public class Ram extends Paired {
                 if (Math.abs(off) > 0.8) boss.dash(to.subtract(boss.position()).multiply(1, 0, 1).normalize().scale(Mth.clamp(off * 0.16, -0.4, 0.75)));      // it wants you under the head of it
             } else boss.dash(Vec3.ZERO);
             Vec3 way = boss.forward(), from = boss.position(), head = from.add(way.scale(RamBody.HAFT));
-            if (q == 9) lane(from.add(way.scale(1)), from.add(way.scale(RamBody.HAFT + 1.4)), 3, RamBody.FALLS - 9, 99);
+            if (q == 9) lane(from.add(way.scale(1)), from.add(way.scale(RamBody.HAFT + 1.2)), 2.5, RamBody.FALLS - 9, 99);
             if (q == RamBody.FALLS - 4) boss.say(SoundEvents.TRIDENT_THROW, 4F, 0.4F);
             if (q != RamBody.FALLS) return;
             boss.say(SoundEvents.ANVIL_LAND, 5F, 0.4F);
@@ -741,9 +748,9 @@ public class Ram extends Paired {
             boss.burst(boss.soil(), head, 40, 1, 0.25);
             boss.burst(new Mote(colour(), 2.6F, 16), head.add(0, 0.4, 0), 34, 0.8, 0.45);
             Vec3 l = new Vec3(way.z, 0, -way.x);
-            for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 2.5 && off(from.add(way), head.add(way.scale(1.2)), e.position()) < 1.7) {
+            for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 2.5 && off(from.add(way), head.add(way.scale(1.2)), e.position()) < 1.5) {
                 double d = e.position().subtract(from).dot(l);
-                strike(e, 12, l.scale(d >= 0 ? 1 : -1).add(way.scale(0.4)).add(0, 0.45, 0));
+                strike(e, 12, l.scale(d >= 0 ? 1.9 : -1.9).add(way.scale(0.7)).add(0, 0.66, 0));
             }
             Field.ripple(boss, boss.floor(head), 8 + act(), 18, colour(), 5);
         }
@@ -763,9 +770,9 @@ public class Ram extends Paired {
         public void active(int t) {
             if (t == 0) {
                 from = boss.position();
-                mid = LodeYard.beside(boss.middle(), boss.inside(ahead(8), 6.8));
+                mid = LodeYard.beside(boss.middle(), boss.inside(ahead(8), 5.6));
                 Vec3 off = mid.subtract(boss.middle()).multiply(1, 0, 1);
-                if (off.length() < 10.4) mid = boss.middle().add((off.length() < 0.1 ? new Vec3(1, 0, 0) : off.normalize()).scale(10.4));      // clear of the spire
+                if (off.length() < 9.2) mid = boss.middle().add((off.length() < 0.1 ? new Vec3(1, 0, 0) : off.normalize()).scale(9.2));      // clear of the spire
             }
             boss.held = true;
             boss.setDeltaMovement(Vec3.ZERO);
@@ -821,7 +828,7 @@ public class Ram extends Paired {
             } else if (t < THUNDERS + FLIES) {
                 if (t == THUNDERS) {
                     at = LodeYard.beside(boss.middle(), boss.inside(ahead(20), 1.5));
-                    warn(at, 3.4, FLIES + LOCKS + 3);
+                    warn(at, 3.2, FLIES + LOCKS + 3);
                     boss.say(SoundEvents.BEACON_POWER_SELECT, 5F, 0.7F);
                 }
                 p = over.lerp(boss.floor(at).add(0, 7.5, 0), Gait.ease((t - THUNDERS) / (double) FLIES));
@@ -833,7 +840,7 @@ public class Ram extends Paired {
             boss.say(SoundEvents.GENERIC_EXPLODE, 3F, 0.7F);
             boss.shake(true);
             boss.burst(new Mote(colour(), 2.6F, 18), at.add(0, 0.4, 0), 60, 1.2, 0.5);
-            hits(near(boss.position().add(0, 1, 0), 3.6, -1), 13, 1.3, 0.55);
+            hits(near(boss.position().add(0, 1, 0), 3.4, -1), 13, 2.2, 0.7);
             Field.ripple(boss, boss.floor(at), 13 + 2 * act(), 26, colour(), 6);
             boss.nextStage();
         }
@@ -887,7 +894,7 @@ public class Ram extends Paired {
             boss.say(SoundEvents.WARDEN_SONIC_BOOM, 3F, 1.2F);
             boss.shake(true);
             boss.darts(new Hue(colour()), chest(), 50, 1.3, 0.2);
-            hits(near(boss.position().add(0, 1, 0), 5.2, -1), 8, 1.7, 0.6);
+            hits(near(boss.position().add(0, 1, 0), 5.2, -1), 8, 2.6, 0.7);
         }
     };
 
@@ -1015,15 +1022,15 @@ public class Ram extends Paired {
                 if (far() > 4) boss.run(prey(), 0.3, 9);
             }
             if (t != 6) return;
-            at = boss.position().add(boss.forward().scale(3.2));
-            warn(at, 2, 11);
+            at = boss.position().add(boss.forward().scale(2.7));
+            warn(at, 1.8, 11);
         }
 
         @Override
         public void active(int t) {
             if (t != 3) return;
             boss.say(SoundEvents.GOAT_RAM_IMPACT, 4F, 0.5F);
-            hits(near(at.add(0, 1, 0), 2.2, -1), 10, 1.0, 0.4);
+            hits(near(at.add(0, 1, 0), 2.0, -1), 10, 2.2, 0.6);
             boss.burst(boss.soil(), at, 30, 0.7, 0.2);
         }
     }.suits(0, 5, 0, 70);
@@ -1038,7 +1045,7 @@ public class Ram extends Paired {
             if (t != 6) return;
             from = boss.position();
             to = LodeYard.beside(boss.middle(), boss.inside(prey(), 1.5));
-            warn(to, 3, 30);
+            warn(to, 2.7, 30);
             boss.say(SoundEvents.GOAT_LONG_JUMP, 4F, 0.5F);
         }
 
@@ -1054,7 +1061,7 @@ public class Ram extends Paired {
             if (t != 0) return;
             boss.say(SoundEvents.ANVIL_LAND, 4F, 0.5F);
             boss.shake(false);
-            hits(near(boss.position().add(0, 1, 0), 3.2, -1), 10, 0.9, 0.5);
+            hits(near(boss.position().add(0, 1, 0), 2.9, -1), 10, 2, 0.66);
             Field.ripple(boss, boss.floor(boss.position()), 11 + 2 * act(), 24, colour(), 5);
         }
 
@@ -1133,7 +1140,7 @@ public class Ram extends Paired {
                 }
                 boss.turnTo(boss.position().add(way.scale(6)), 14);
                 if (q == 2) boss.say(SoundEvents.GOAT_PREPARE_RAM, 5F, 0.5F);
-                if (q == AIMS - LOCKED) lane(boss.middle().add(way.scale(3)), boss.middle().add(way.scale(LodeYard.WALL - 1)), 3, LOCKED, 2.6);
+                if (q == AIMS - LOCKED) lane(boss.middle().add(way.scale(3)), boss.middle().add(way.scale(LodeYard.WALL - 1)), 2.4, LOCKED, 2.6);
                 if (q % 3 == 0) boss.burst(new Mote(RED, 2.4F, 10), boss.body.now.head, 6, 0.4, 0.1);
                 return;
             }
@@ -1143,19 +1150,19 @@ public class Ram extends Paired {
             }
             Vec3 a = boss.middle().add(way.scale(gone));
             gone += stops > 0 ? 2.6 / (1 + stops) : 2.6;
-            Vec3 b = boss.middle().add(way.scale(Math.min(gone, LodeYard.WALL - 2.6)));
+            Vec3 b = boss.middle().add(way.scale(Math.min(gone, LodeYard.WALL - 2.2)));
             double down = Mth.clamp(1 - gone / 8, 0, 1);
             boss.setPos(b.x, boss.ground(b.x, b.z, boss.middle().y) + LodeYard.TALL * down, b.z);
             boss.face((float) Gait.yawOf(way));
             boss.burst(new Mote(RED, 2.4F, 12), boss.position().add(0, 1, 0), 8, 0.5, 0.05);
-            if (stops == 0) for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 3 && off(a, b.add(way.scale(1.8)), e.position()) < 1.8 && strike(e, 15, way.scale(1.2).add(0, 0.5, 0))) {
+            if (stops == 0) for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 3 && off(a, b.add(way.scale(1.5)), e.position()) < 1.5 && strike(e, 15, way.scale(2).add(0, 0.7, 0))) {
                 boss.say(SoundEvents.GOAT_RAM_IMPACT, 5F, 0.4F);
                 stops = 1;
             }
             if (stops > 0 && ++stops > 5) {
                 boss.lands();
                 boss.nextStage();
-            } else if (gone >= LodeYard.WALL - 2.6) {
+            } else if (gone >= LodeYard.WALL - 2.2) {
                 boss.lands();
                 boss.say(SoundEvents.ANVIL_LAND, 5F, 0.4F);
                 boss.say(SoundEvents.LODESTONE_COMPASS_LOCK, 5F, 0.8F);
@@ -1254,9 +1261,9 @@ public class Ram extends Paired {
                 boss.endMove();
                 return;
             }
-            if (t % 14 == 0 && !second()) Field.warn(boss, boss.floor(boss.position().lerp(o.position(), 0.5)), 4.4, 14);
+            if (t % 14 == 0 && !second()) Field.warn(boss, boss.floor(boss.position().lerp(o.position(), 0.5)), 3.7, 14);
             mid = boss.position().lerp(o.position(), 0.5);
-            double left = boss.run(mid.add(boss.position().subtract(mid).multiply(1, 0, 1).normalize().scale(2.7)), 0.6, 11);
+            double left = boss.run(mid.add(boss.position().subtract(mid).multiply(1, 0, 1).normalize().scale(2.1)), 0.6, 11);
             boss.lookAt = mid;
             Vec3 d = boss.position().subtract(mid);
             turn = Math.atan2(d.z, d.x);
@@ -1280,12 +1287,12 @@ public class Ram extends Paired {
             mid = LodeYard.beside(boss.middle(), boss.inside(mid.add(prey().subtract(mid).multiply(1, 0, 1).normalize().scale(Math.min(0.3, t * 0.006))), 4));
             for (Ram r : List.of(boss, o)) {
                 double a = turn + (r == boss ? 0 : Math.PI);
-                Vec3 at = mid.add(Math.cos(a) * 2.8, 0, Math.sin(a) * 2.8);
+                Vec3 at = mid.add(Math.cos(a) * 2.2, 0, Math.sin(a) * 2.2);
                 r.held = true;
                 r.setPos(at.x, r.ground(at.x, at.z, boss.middle().y), at.z);
                 r.setYRot((float) Gait.yawOf(mid.subtract(at)));
                 r.yBodyRot = r.yHeadRot = r.getYRot();
-                if (t % 3 == 0) for (LivingEntity e : at(at.add(0, 1.2, 0), 2.4)) if (r.strike(e, 8, new Vec3(-Math.sin(a), 0.5, Math.cos(a)))) r.say(SoundEvents.GOAT_RAM_IMPACT, 3F, 0.7F);
+                if (t % 3 == 0) for (LivingEntity e : at(at.add(0, 1, 0), 1.9)) if (r.strike(e, 8, new Vec3(-Math.sin(a) * 1.9, 0.66, Math.cos(a) * 1.9))) r.say(SoundEvents.GOAT_RAM_IMPACT, 3F, 0.7F);
                 if (t % 4 == 0) r.burst(new Hue(r.colour()), at.add(0, 1, 0), 3, 0.5, 0.1);
             }
             if (t % 9 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 3F, 0.6F + (float) fast);

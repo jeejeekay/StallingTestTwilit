@@ -159,6 +159,10 @@ public class Smeltcoil extends PhasedBoss {
         }
     }
 
+    /** Has what it was charging gone off in its own mouth yet? It learns from that. */
+    boolean choked;
+    private int outside;
+
     // ------------------------------------------------------------------ ticking
 
     @Override
@@ -178,7 +182,12 @@ public class Smeltcoil extends PhasedBoss {
             }
         } else if (near.isEmpty() && !dying()) {
             if (++alone > 200) settle();
-        } else alone = 0;
+        } else {
+            alone = 0;
+            boolean here = near.stream().anyMatch(e -> e.position().subtract(middle()).horizontalDistance() < ARENA + 3);
+            outside = here || dying() ? 0 : outside + 1;           // they stand on the bank and shoot: back into the lava with it
+            if (outside > 240 && (under() || outside > 400)) settle();
+        }
         super.customServerAiStep();
         if (!asleep()) spitsOut();
         Vec3 want = lookAt != null ? lookAt.subtract(centre()) : heading;
@@ -199,7 +208,8 @@ public class Smeltcoil extends PhasedBoss {
 
     /** Everyone is gone: heals, mends the crust and goes back to sleep. */
     private void settle() {
-        alone = 0;
+        alone = outside = 0;
+        choked = false;
         endMove();
         beam(NO_BEAM, null);
         entityData.set(ASLEEP, true);
@@ -436,6 +446,7 @@ public class Smeltcoil extends PhasedBoss {
         burst(new Mote(0xFF6A20, 4F, 16), at, 60, 0.4, 0.5);
         streaks(at, 34, 1.1, 0.6);
         for (LivingEntity e : challengers()) if (e.position().distanceTo(at) < 3.4) strike(e, 6, outward(e.position().subtract(at)).scale(0.9).add(0, 0.4, 0));
+        choked = true;
         startMove(moves.sink);
         super.hurt(damageSources().generic(), getMaxHealth() * 0.05F);
     }
@@ -458,12 +469,11 @@ public class Smeltcoil extends PhasedBoss {
     void wake(Vec3 below, int strength, boolean embers) {
         Vec3 at = new Vec3(below.x, floor() + 0.05, below.z);
         if (at.subtract(middle()).horizontalDistance() > ARENA + 1) return;
-        burst(ParticleTypes.LARGE_SMOKE, at, 1 + strength, 0.35, 0.015);
-        burst(ParticleTypes.FLAME, at, 3 + 2 * strength, 0.45, 0.03);
+        burst(new Mote(0x4A4450, 4F, 16, Mote.PUFF), at.add(0, 0.3, 0), 1 + strength / 2, 0.35, 0.05);
+        burst(new Mote(0xFF7A2A, 3.2F, 14, Mote.FLAME), at.add(0, 0.2, 0), 3 + strength, 0.45, 0.06);
         burst(stone(), at, 3, 0.4, 0.05);                          // the crust jumps a little as it passes
         if (embers) {
-            burst(ParticleTypes.LAVA, at, 1 + strength, 0.3, 0);
-            streaks(at, 3, 0.16, 2.2);
+            burst(new Mote(0xFFC05A, 3F, 18, Mote.EMBER), at.add(0, 0.4, 0), 3 + strength, 0.35, 0.12);
         }
     }
 

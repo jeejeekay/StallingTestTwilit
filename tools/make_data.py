@@ -84,7 +84,7 @@ for i, (name, how, tip) in ITEMS.items():
     put(f'{A}/models/item/{i}.json', {'parent': f'item/{how}', 'textures': {'layer0': f'{M}:item/{i}'}}); ENGLISH[f'item.{M}.{i}'] = name
 
 # ------------------------------------------------------------------ creatures: name, English, has an egg
-CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('Smeltcoil', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
+CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('The Volcano Dredge', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
              **{b: (BESTIARY[b][0], 1) for b in READY},
              'young_radamander': ('Young Radamander', 1), 'slag_glob': ('Slag', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
              'shot': ('Projectile', 0), 'field': ('Hazard', 0), 'ray': ('Beam', 0), 'prop': ('Thing', 0), 'critter': ('Small Fry', 0)}
@@ -147,7 +147,7 @@ for a, (biome, name, says, look, gen) in ARENAS.items():
     put(f'{D}/worldgen/structure_set/{n}.json', {'structures': [{'structure': f'{M}:{n}', 'weight': 1}], 'placement': {'type': 'minecraft:random_spread', 'spacing': gen['spacing'], 'separation': gen['separation'], 'salt': gen['salt']}})
 
 for p in ('streak', 'star_streak', 'soul_streak', 'hue_streak'): put(f'{A}/particles/{p}.json', {'textures': [f'{M}:streak']})
-put(f'{A}/particles/mote.json', {'textures': [f'{M}:mote']})
+put(f'{A}/particles/mote.json', {'textures': [f'{M}:{n}' for n in ('mote', 'ember', 'flame', 'puff', 'drop', 'grain', 'shard', 'star', 'wisp', 'bolt')]})
 put(f'{A}/particles/dizzy.json', {'textures': [f'{M}:dizzy']})
 
 # ------------------------------------------------------------------ advancements
@@ -161,7 +161,7 @@ bosses = ['forlorn_fossil', 'smeltcoil', 'rat_king', *READY]
 put(f'{D}/tags/entity_types/bosses.json', {'replace': False, 'values': [f'{M}:{b}' for b in bosses]})
 adv('root', f'{M}:mask_fragment', 'Forlorn Fossil', 'Hurt something far bigger than you', {'trigger': 'minecraft:player_hurt_entity', 'conditions': {'entity': {'type': f'#{M}:bosses'}}}, None, 'task')
 adv('win', f'{M}:herd_horn', 'Laid to Rest', 'Choke the Forlorn Fossil, break its face and put out the amber', kill('forlorn_fossil'))
-adv('smelt', f'{M}:weld_lens', 'Gone Cold', 'Break up the Smeltcoil', kill('smeltcoil'))
+adv('smelt', f'{M}:weld_lens', 'Gone Cold', 'Break up the Volcano Dredge', kill('smeltcoil'))
 adv('rat', f'{M}:echo_tooth', 'Uneasy Lies the Head', 'Bring down the Sculk Rat King', kill('rat_king'))
 for b in READY: adv(b, f'{M}:{BESTIARY[b][1][0]}', *BESTIARY[b][9], kill(b))
 adv('cheese', 'minecraft:yellow_glazed_terracotta', 'The Moon Is Made Of', 'End a fight with a block of cheese', {'trigger': 'minecraft:impossible'}, 'root', 'goal')

@@ -269,17 +269,33 @@ public final class EarthTest {
         }, () -> W.boss.naked() && W.during("house", 0));
         W.step("soft behind", 0, () -> W.bait(W.round(0, 12)), () -> at(W, 2, 8) > 13);
         W.step("a whaler", 200, () -> { }, () -> W.boss.hull() == CrabBody.WHALER && W.boss.move() == null);
-        W.step("harpoons you, and hauls", 120, () -> {
+        W.step("harpoons you, up in an arc, and down into its claw", 120, () -> {
             W.place(0, 0, 0);
             W.bait(W.d(0, 12));
             W.make("harpoon");
-        }, () -> Fight.hurt(W.prey) && W.prey.getDeltaMovement().z < -0.3);
+            W.count = 0;
+        }, () -> {
+            if (W.during("crush", 0) && W.boss.thrown() < 0 && W.prey.getY() > W.centre.getY() + 2.4) W.count = 1;
+            return W.count == 1 && W.during("crush", 1) && W.boss.caught() == W.prey.getId() && W.prey.distanceTo(W.boss) < 6;
+        });
+        W.step("a shield stops that", 90, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(0, 12));
+            W.make("harpoon");
+            W.count = 0;
+        }, () -> {
+            SelfTest.shield(W.prey, W.boss.position());
+            if (W.boss.doing("crush")) W.count = 9;
+            return W.count == 0 && W.during("harpoon", 2);
+        });
         W.step("swings the anchor", 110, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
+            W.prey.stopUsingItem();
             W.bait(W.d(0, 7));
             W.make("anchor");
-        }, () -> W.during("anchor", 1) && Fight.hurt(W.prey));
+        }, () -> W.during("anchor", 1) && Fight.hurt(W.prey) && W.prey.getDeltaMovement().horizontalDistance() > 0.4);
         W.step("a lightship", 260, () -> {
             W.boss.endMove();
             W.boss.setPhase(2);
@@ -289,9 +305,8 @@ public final class EarthTest {
             W.bait(W.d(0, 7));
             W.make("lamp");
         }, () -> W.around(Ray.class).size() == 4 && Fight.hurt(W.prey));
-        W.step("and goes on until the lantern is shot out", 400, () -> { }, () -> {
-            if (SelfTest.waited < 300) return false;
-            if (SelfTest.waited == 300) SelfTest.check("wreckhermit: the lamp is still going", W.during("lamp", 1), "");
+        W.step("shoot the lantern, and it is out", 100, () -> { }, () -> {
+            if (SelfTest.waited == 0) SelfTest.check("wreckhermit: the lamp is still going", W.during("lamp", 1), "");
             Vec3 l = CrabBody.lantern(W.boss.body.now), from = l.add(6, 0, 0);
             var a = new net.minecraft.world.entity.projectile.Arrow(SelfTest.level, from.x, from.y, from.z);
             a.setOwner(W.prey);
@@ -299,6 +314,22 @@ public final class EarthTest {
             a.setDeltaMovement(-1.8, 0, 0);
             SelfTest.level.addFreshEntity(a);
             return W.boss.stage().ordinal() == 2 || !W.boss.doing("lamp");
+        });
+        W.step("the whole lighthouse comes down on you", 90, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(0, 5));
+            W.make("tower");
+        }, () -> W.during("tower", 1) && Fight.hurt(W.prey));
+        W.step("lights go up, and come down where you are", 130, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(0, 10));
+            W.make("flares");
+            W.count = 0;
+        }, () -> {
+            W.count = Math.max(W.count, (int) W.around(Shot.class).stream().filter(s -> s.kind() == Shot.Kind.FLARE).count());
+            return W.count >= 3 && Fight.hurt(W.prey);
         });
         W.step("and then nothing", 80, () -> {
             W.boss.endMove();

@@ -10,7 +10,7 @@ import java.util.List;
 
 /** How the two rams hold themselves, and where their pieces go. The same on both sides. */
 public final class RamBody {
-    public static final double SIZE = 0.98;
+    public static final double SIZE = 0.74;
     public static final Gait.Build BUILD = Gait.Build.RAM.scaled(SIZE);
 
     private RamBody() {
@@ -209,7 +209,7 @@ public final class RamBody {
     /** One blow of it, and when in the course of that it comes down. */
     public static final int BLOW = 26, FALLS = 21;
     /** How far out the head of it is. */
-    public static final double HAFT = 6.2;
+    public static final double HAFT = 5.2;
 
     /** How high it is raised at this tick of its blows, in degrees. */
     public static double lift(double t) {
@@ -223,7 +223,7 @@ public final class RamBody {
         Vec3 up = new Vec3(0, 1, 0), d = way.scale(Math.cos(a)).add(up.scale(Math.sin(a))), top = up.scale(Math.cos(a)).subtract(way.scale(Math.sin(a))), l = up.cross(way).normalize();
         Vec3 from = foot.add(0, 0.7, 0), head = from.add(d.scale(HAFT));
         if (p.name.equals("core")) return new Part(p.name, head, d, top);
-        if (i % 3 == 0) return new Part(p.name, from.add(d.scale(0.2 + (i / 3) * 0.44)), d, top);
+        if (i % 3 == 0) return new Part(p.name, from.add(d.scale(0.2 + (i / 3) * 0.37)), d, top);
         int j = i - i / 3 - 1;
         Vec3 at = head.add(l.scale((j % 2 == 0 ? 0.52 : -0.52) * SIZE)).add(d.scale((j / 2 % 2 == 0 ? 0.5 : -0.5) * SIZE)).add(top.scale((j / 4 % 6 - 2.5) * 0.52 * SIZE));
         return new Part(p.name, at, top, d);
@@ -236,7 +236,7 @@ public final class RamBody {
 
     public static double noose(double t) {
         double u = (t - OPENS) / RUNS;
-        return u <= 0 ? 6.6 * Gait.ease(Mth.clamp(t / 16, 0, 1)) : 3.8 + 2.8 * Math.cos(Math.PI * Math.min(u, 3));
+        return u <= 0 ? 5.4 * Gait.ease(Mth.clamp(t / 16, 0, 1)) : 3.2 + 2.2 * Math.cos(Math.PI * Math.min(u, 3));
     }
 
     /** As a ring that lies knee high round a place, turning; what is left in the middle is only its core. */
