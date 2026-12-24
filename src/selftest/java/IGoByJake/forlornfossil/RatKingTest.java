@@ -186,7 +186,10 @@ public final class RatKingTest {
         F.step("two of them come off his back, and die", 90, () -> {
             check("rat king: hoards still standing", true, "" + standing());
             for (int[] c : HOARDS) SelfTest.level.setBlockAndUpdate(F.centre.offset(c[0], 2, c[1]), ForlornFossil.RAT_HOARD.get().defaultBlockState());
+            loose().forEach(Entity::discard);
+            wear(Hide.ALL);
         }, () -> {
+            if (SelfTest.waited % 12 == 8) check("rat king: so far", true, F.boss.worn() + " on him, " + loose().size() + " off, " + F.boss.echoes() + " echoes, " + F.boss.getHealth());
             if (F.boss.doing("shed")) return false;
             loose().forEach(RatKingTest::slay);
             if (F.boss.echoes() >= 2) return true;

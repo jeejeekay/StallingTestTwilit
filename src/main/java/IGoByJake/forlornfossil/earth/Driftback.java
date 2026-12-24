@@ -478,6 +478,13 @@ public class Driftback extends Quarry {
         return null;
     }
 
+    /** Off to the far side of the deck, but still where the neck reaches. */
+    @Override
+    public Vec3 landing(LivingEntity e) {
+        Vec3 at = e.position().subtract(middle());
+        return at.z > 3 ? floor(middle().add(at.x * -0.3, 0, -5)) : floor(middle().add(at.multiply(-1, 0, -1).normalize().scale(6)));
+    }
+
     public boolean open() {
         return doing("daze") && stage() == BossMove.Stage.ACTIVE;
     }
@@ -820,9 +827,24 @@ public class Driftback extends Quarry {
 
         /** Where it lies at this tick: from its mouth, and which way. */
         private Vec3[] lies(double t) {
-            double k = TurtleBody.SIZE, a = TurtleBody.pours(t);
+            double k = TurtleBody.SIZE, a = TurtleBody.pours(t) * TurtleBody.ROUND;
             Vec3 from = boss.middle().add(-boss.side() * 4.2 * a * k, 0, 17 * k), to = boss.middle().add(boss.side() * 15 * a * k, 0, -4 * k);
             return new Vec3[]{from, to.subtract(from).normalize()};
+        }
+
+        /** Where it breathes it blows, so long before the wall is there. */
+        private void blows(int t) {
+            for (Vec3 v : VENTS) {
+                if (rests(t + EARLY) || t + EARLY < 0 || off(t + EARLY, deck(v)) * off(t + EARLY + 1, deck(v)) > 0) continue;
+                Vec3 at = deck(v);
+                splash(at, 60, 0.7);
+                boss.darts(new IGoByJake.forlornfossil.entity.Hue(WATER), at.add(0, 0.4, 0), 24, 0.12, 1);
+                heard(at, SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, 3F, 1.4F);
+                for (LivingEntity e : boss.challengers()) if (e.position().subtract(at).horizontalDistance() < 2.1 && e.getY() < at.y + 3) {
+                    Harm.shove(e, new Vec3(0, 1.05, 0));
+                    e.fallDistance = -10;
+                }
+            }
         }
 
         /** On which side of it this place is. */
@@ -848,6 +870,7 @@ public class Driftback extends Quarry {
                 heard(deck(v), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 3F, 1F);
             }
             if (t > 6) breathes(0.12 + t * 0.006);
+            if (t >= length(BossMove.Stage.WINDUP) - EARLY) blows(t - length(BossMove.Stage.WINDUP));
             if (t == 14) lane(lies(0)[0], lies(0)[0].add(lies(0)[1].scale(20)), 2.6, 28, 99);
             Vec3 m = boss.body.now.head().add(boss.body.now.headWay.scale(1.4));
             if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (int i = 0; i < 4; i++) {     // drinks the sea in first
@@ -886,16 +909,7 @@ public class Driftback extends Quarry {
                 l.sendParticles(new Mote(0xF4FDFF, 4F, 6), p.x + goes.x * 0.6, y + (3.2 + 0.3 * Math.sin(d + t)) * high, p.z + goes.z * 0.6, 1, 0.25, 0.15, 0.25, 0);
                 if ((int) (d / 0.75) % 4 == t % 4) l.sendParticles(new Mote(WATER, 2.6F, 16, Mote.DROP), p.x, y + 3.2 * high, p.z, 0, goes.x, 0.7, goes.z, 0.22);
             }
-            for (Vec3 v : VENTS) if (off(t + EARLY, deck(v)) * off(t + EARLY + 1, deck(v)) <= 0 && !rests(t + EARLY)) {          // it is nearly there
-                Vec3 at = deck(v);
-                splash(at, 60, 0.7);
-                boss.darts(new IGoByJake.forlornfossil.entity.Hue(WATER), at.add(0, 0.4, 0), 24, 0.12, 1);
-                heard(at, SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, 3F, 1.4F);
-                for (LivingEntity e : boss.challengers()) if (e.position().subtract(at).horizontalDistance() < 2.1 && e.getY() < at.y + 3) {
-                    Harm.shove(e, new Vec3(0, 1.05, 0));
-                    e.fallDistance = -10;
-                }
-            }
+            blows(t);
             for (LivingEntity e : boss.challengers()) {
                 Vec3 d = e.position().subtract(boss.middle());
                 if (d.y > 2.9 || d.y < -2 || d.horizontalDistance() > ARENA + 1 || grown < 0.5) continue;

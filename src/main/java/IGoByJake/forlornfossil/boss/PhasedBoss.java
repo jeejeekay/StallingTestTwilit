@@ -372,7 +372,7 @@ public abstract class PhasedBoss extends Monster {
      * Where it would have this one land: a good way off in front of it, on open floor, not against a wall and with nothing in
      * the way. As straight ahead as there is room for.
      */
-    public final Vec3 landing(LivingEntity e) {
+    public Vec3 landing(LivingEntity e) {
         Vec3 mid = roomMiddle(), best = null;
         double most = -1.0E9;
         for (int k = 0; k < 3; k++) for (int i = 0; i <= 14; i++) {

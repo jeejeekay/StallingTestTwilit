@@ -132,7 +132,7 @@ public final class EarthTest {
             D.make("cannon");
             D.count = 0;
         }, () -> {
-            if (D.count == 0 && D.during("cannon", 1) && D.prey.getDeltaMovement().y > 0.8) D.count = 1;
+            if (D.count == 0 && D.boss.doing("cannon") && D.prey.getDeltaMovement().y > 0.8) D.count = 1;
             if (D.count > 0 && D.count < 60) {                      // as a player would go, over it and down again; the golem hangs where it is put
                 double t = D.count++, high = 1.05 * t - 0.0385 * t * t;
                 D.prey.setPos(D.d(v[0], Math.max(0, high), v[1]));

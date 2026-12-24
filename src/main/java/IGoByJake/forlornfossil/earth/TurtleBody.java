@@ -82,6 +82,8 @@ public final class TurtleBody {
 
     /** The water cannon: ticks from one side to the other, and how long it draws breath before it comes back. */
     public static final int POUR = 58, BREATH = 16;
+    /** How far to either side it goes: past the outermost hole it breathes through. */
+    public static final double ROUND = 1.4;
 
     /** How far round it has gone at this tick, from -1 to 1, and then back to -1. */
     public static double pours(double t) {
@@ -261,8 +263,7 @@ public final class TurtleBody {
                 snap = 1.5;
             }
             case "cannon" -> {                                      // laid along the deck from the head end, and round it goes, with the sea standing up behind it
-                double a = stage == 1 ? pours(t) : stage == 0 ? -1 : n;
-                if (stage == 2) a = -1;
+                double a = (stage == 1 ? pours(t) : -1) * 1.15;
                 want = v(-side * 6 * a, mix(5.4, 4.4, in), RIM + 0.5);
                 look = v(side * 15 * a, 0.8, -4);
                 jaw = stage == 1 ? 1.1 : 0.9 * in;
