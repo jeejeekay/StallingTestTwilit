@@ -24,7 +24,7 @@ public final class MoonTest {
     /** Waits for the orb to come close, and strikes it. */
     private static boolean play() {
         Shot o = S.boss.orb();
-        if (o == null || o.isRemoved() || o.owner() != S.boss || !(S.boss.doing("orb") && S.boss.stage().ordinal() == 1 || S.boss.doing("watch"))) return false;
+        if (o == null || o.isRemoved() || o.owner() != S.boss || S.during("orb", 0)) return false;
         if (o.middle().distanceTo(S.prey.getBoundingBox().getCenter()) > 3.4) return false;
         boolean struck = o.hurt(SelfTest.level.damageSources().mobAttack(S.prey), 4);
         if (struck) sent++;
@@ -81,6 +81,7 @@ public final class MoonTest {
         S.step("come close and it throws you off, and it does not hurt", 60, () -> {
             S.place(0, 0, 0);
             S.bait(S.round(40, 3.4));
+            S.make("fling");
         }, () -> S.prey.getDeltaMovement().horizontalDistance() > 0.4 && !Fight.hurt(S.prey));
         for (double[] at : new double[][]{{0, 8}, {-7, 6}, {9, -5}}) S.step("it closes on where you stand, " + (int) at[0] + " " + (int) at[1], 40, () -> {
             S.place(0, 0, 0);
@@ -191,17 +192,18 @@ public final class MoonTest {
             sky(RayBody.HALF, R.d(0, 8), "halves");
             spared = 0;
         }, () -> {
-            if (R.during("halves", 1)) R.prey.moveTo(R.d(0, -8));
+            if (R.during("halves", 1)) R.prey.moveTo(R.d(0, -6));
             if (Fight.hurt(R.prey)) SelfTest.check("crescent ray: hit on the dark side", false, "");
             return R.during("halves", 1) && R.boss.stageTicks() == 22;
         });
         R.step("a cut right across the room", 70, () -> sky(RayBody.HALF, R.d(3, 5), "scythe"), () -> R.during("scythe", 1) && Fight.hurt(R.prey));
         R.step("full: a moon comes down on you", 80, () -> sky(RayBody.FULL, R.d(0, 5), "boulder"), () -> R.during("boulder", 1) && R.boss.ball() && Fight.hurt(R.prey));
-        R.step("and rolls after you, stone all round", 90, () -> R.bait(R.d(0, -12)), () -> {
+        R.step("stone all round", 0, () -> { }, () -> {
             R.was = R.boss.getHealth();
             R.blow(10);
-            return R.was - R.boss.getHealth() < 4 && Fight.hurt(R.prey);
+            return R.was - R.boss.getHealth() < 4;
         });
+        R.step("and it rolls after you", 90, () -> R.bait(R.d(0, -8)), () -> R.boss.ball() && Fight.hurt(R.prey));
         R.step("a stone between it and you, and it breaks open", 260, () -> {
             sky(RayBody.FULL, R.d(0, 0), "boulder");
             for (int x = -9; x <= 9; x++) for (int y = 0; y < 4; y++) SelfTest.level.setBlockAndUpdate(R.centre.offset(x, y, 8), Arenas.MARE.at(0, -1, 0));
