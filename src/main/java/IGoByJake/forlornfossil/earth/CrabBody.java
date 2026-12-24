@@ -45,7 +45,7 @@ public final class CrabBody {
         c.hand[0] = v(0.35, 0.15 + 0.06 * Math.sin(age * 0.08), 1.7);
         c.hand[1] = v(-0.9 + 0.1 * Math.sin(age * 0.11), 0.5 + 0.22 * Math.max(0, Math.sin(age * 0.19)), 1.2);
         // held level, whatever the arm behind them does; only a blow lets them follow through
-        if (!(stage == 1 && (move.equals("pinch") || move.equals("frenzy") || move.equals("boomerang")) || move.equals("pinch") || move.equals("frenzy") || move.equals("bulwark") || move.equals("shove"))) c.point[0] = c.point[1] = v(0, asleep ? -0.35 : move.equals("wake") || move.equals("roar") || move.equals("horn") || move.equals("young") ? 0.9 : -0.1, 1);
+        if (!(stage == 1 && (move.equals("pinch") || move.equals("frenzy") || move.equals("boomerang") || move.equals("crush")) || move.equals("pinch") || move.equals("frenzy") || move.equals("bulwark") || move.equals("shove"))) c.point[0] = c.point[1] = v(0, asleep ? -0.35 : move.equals("wake") || move.equals("roar") || move.equals("horn") || move.equals("young") ? 0.9 : -0.1, 1);
         if (hull == NAKED) {
             c.height = 0.82;
             c.pitch = -5;
@@ -168,6 +168,17 @@ public final class CrabBody {
                 c.hand[a] = stage == 0 ? v(1.7 * sg(a), 1.3 * in, 1 - 1.5 * in) : stage == 1 && t < 8 ? v(0.2 * sg(a), 0.5, 2.8) : v(1.3 * sg(a), 0.9, 0.9);
                 c.twist = -sg(a) * (stage == 0 ? 30 * in : stage == 1 && t < 8 ? -30 : 0);
                 c.handSnap = 2.6;
+                c.snap = 1.6;
+            }
+            case "crush" -> {                                       // reaches for it, holds it up, shuts it, and swings
+                c.hand[0] = stage == 0 ? v(0.25, 0.5, 1.7 + 1.1 * in) : stage == 2 ? v(mix(0.35, -0.5, in), mix(0.15, 0.4, in), mix(1.7, 2.9, in))
+                        : t < 10 ? v(0.35, mix(0.5, 1.9, Gait.ease(t / 8)), 1.9) : t < 13 ? v(0.3, 1.35, 2.1) : t < 17 ? v(1.5, 1.7, 0.6) : v(-0.6, 0.7, 3.0);
+                if (stage == 1) c.point[0] = v(0, t < 10 ? 0.45 : t < 17 ? 0.5 : 0, 1);
+                c.hand[1] = v(-1.3, 0.8, 1.1);
+                c.twist = stage == 1 ? t < 13 ? 0 : t < 17 ? 24 : -26 : 0;
+                c.pitch = stage == 1 && t < 13 ? 9 : 0;
+                c.jaw = 1;
+                c.handSnap = stage == 1 && t >= 9 ? 3.2 : 1.8;
                 c.snap = 1.6;
             }
             case "house" -> {
@@ -298,6 +309,14 @@ public final class CrabBody {
         Vec3 a = d.scale(0.72).subtract(side.scale(0.72)).normalize(), b = d.scale(0.72).add(side.scale(0.72)).normalize(), hub = at.subtract(d.scale(0.9));
         out.piece("claw" + n, hub, a, up, 1.05, 1.05, 0.8);
         out.piece("finger" + n, hub.add(b.scale(0.5)), b, up, 1.1, 1.35, 0.8);
+    }
+
+    /** The same on its way home, shut on something. */
+    public static void grips(int i, Vec3 at, Vec3 way, Pieces.Sink out) {
+        String n = i == 0 ? "_l" : "_r";
+        Vec3 up = v(0, 1, 0), side = up.cross(way).normalize().scale(i == 0 ? -1 : 1), hub = at.subtract(way.scale(1.7)), finger = way.scale(Math.cos(0.4)).add(side.scale(Math.sin(0.4)));
+        out.piece("claw" + n, hub, way, up, 1, 1, 0.8);
+        out.piece("finger" + n, hub.add(way.scale(1.2)).add(side.scale(0.62)), finger, up, 1, 1, 0.8);
     }
 
     /** Links from here to there, sagging a little. */

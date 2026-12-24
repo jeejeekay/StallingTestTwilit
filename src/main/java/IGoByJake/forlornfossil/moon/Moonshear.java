@@ -563,7 +563,7 @@ public class Moonshear extends Quarry {
 
     private LairMove<Moonshear> snips() {
         LairMove<Moonshear> m = new LairMove<>(this, "snip", 14, 9, 9, 7) {
-            private boolean bitten;
+            private boolean bitten, again;
 
             @Override
             public void start() {
@@ -598,7 +598,9 @@ public class Moonshear extends Quarry {
 
             @Override
             public void recover(int t) {
-                if (t == 1 && act() > 0 && !bitten && !boss.lastMove().equals("snip") && far() > CLOSE && far() < 12) boss.startMove(this);          // missed: and again
+                if (t != 1) return;
+                again = !again && act() > 0 && !bitten && far() > CLOSE && far() < 12;
+                if (again) boss.startMove(this);                   // missed: once more
             }
         };
         m.suits(CLOSE, 13, 0, 180);

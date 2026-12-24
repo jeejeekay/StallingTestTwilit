@@ -15,7 +15,7 @@ def things():
     r.part('cannonball').box(-5, -5, -5, 10, 10, 10, 'iron')
     r.part('anchor').box(-2, -2, -14, 4, 4, 26, 'iron').box(-10, -2, -16, 20, 4, 4, 'iron').box(-6, -2, 8, 12, 4, 3, 'iron')
     r.part('harpoon').box(-1, -1, -16, 2, 2, 34, 'plank').box(-3, -1, -20, 6, 2, 6, 'iron')
-    r.part('claw').box(-4, -3, -9, 8, 7, 18, 'oldred')
+    r.part('claw').box(-4, -3, -9, 8, 7, 18, 'oldwine')
     r.part('froth').box(-6, -6, -6, 12, 12, 12, 'frost').part('fr_a', rot=(38, 24, 20)).box(-6, -6, -6, 12, 12, 12, 'frost').box(2, -9, 0, 7, 7, 7, 'frost').box(-9, 1, -3, 7, 7, 7, 'frost')
     q = r.part('reef'); q.box(-11, -9, -11, 22, 18, 22, 'shellrock').part('rf_a', rot=(30, 40, 12)).box(-10, -10, -10, 20, 20, 20, 'shellrock'); q.box(-6, -13, -6, 9, 5, 9, 'turtle').box(7, -3, -13, 6, 8, 7, 'turtle')
     r.part('mote').box(-4, -4, -4, 8, 8, 8, 'moonlit')
@@ -210,7 +210,7 @@ def driftback():
 
 def wreckhermit():
     """A crab, broad and heavy even where it is not a shipwreck. What it wears is not here: those are real blocks, put together in earth/Wrecks."""
-    m = Model('wreckhermit', (512, 256)); r = m.root; C, I, A = 'oldred', 'ivory', 'shieldsteel'
+    m = Model('wreckhermit', (512, 256)); r = m.root; C, I, A = 'oldwine', 'ivory', 'shieldsteel'
     q = r.part('carapace'); q.box(-23, -9, -24, 46, 15, 40, C).box(-18, -13, -20, 36, 6, 30, C).box(-19, 5, -22, 38, 6, 36, I)
     q.part('cp_f', (0, -2, -21), (0, 45, 0)).box(-14, -6, -14, 28, 12, 28, C); q.box(-16, -8, 14, 32, 18, 12, C)
     for i, (x, z) in enumerate(((-18, -17), (-7, -29), (7, -29), (18, -17))): q.part(f'cp_s{i}', (x, -8, z), (-30, x*1.6, 0)).box(-3, -8, -3, 6, 10, 6, C).box(-1.5, -12, -1.5, 3, 5, 3, I)

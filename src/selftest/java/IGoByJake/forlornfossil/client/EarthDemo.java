@@ -68,6 +68,11 @@ final class EarthDemo {
         });
         s.act("25_frenzy", -1, "frenzy", null, s.d(0, 0, 6), s.d(-8, 4, 8), s.d(0, 1.2, 3), 18, 7, 5);
         s.act("26_boomerang", -1, "boomerang", null, s.d(0, 0, 11), s.d(-9, 7, 10), s.d(0, 1.4, 6), 28, 7, 7);
+        s.act("26_crush", -1, "boomerang", b -> {
+            s.bait.setInvulnerable(false);                         // the claw only shuts on what it can hurt
+            s.bait.setHealth(s.bait.getMaxHealth());
+        }, s.d(0, 0, 9), s.d(-7, 4, 10), s.d(0.5, 1.6, 4), 40, 3, 18);
+        s.then("26_crush_z", 2, p -> s.bait.setInvulnerable(true));
         s.act("27_death", -1, "death", null, s.d(0, 0, 9), s.d(-6, 4, 7), s.d(0, 0.8, 0), 40, 26, 3);
     }
 
