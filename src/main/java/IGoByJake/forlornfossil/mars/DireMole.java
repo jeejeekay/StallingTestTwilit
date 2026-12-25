@@ -450,7 +450,7 @@ public class DireMole extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
-        breakers("slam", "bore");
+        breakers("slam", "bore", "grab");
         leads("cuff", "bore", "slam");
         leads("rake", "slam", "toss");
         leads("grab", "maelstrom", "rake");

@@ -93,7 +93,7 @@ final class SmeltMoves {
                 snaps = !snaps;
                 yield near && (!snaps || boss.hides()) ? snap : spin;
             }
-            case "spin" -> near && boss.getRandom().nextInt(3) == 0 ? snap : sink;
+            case "spin" -> near && (boss.hides() || boss.getRandom().nextInt(3) == 0) ? snap : sink;
             case "snap" -> sink;
             case "sink", "stitch" -> ++boss.dives > 3 ? launch : below();
             default -> boss.under() ? launch : circle;

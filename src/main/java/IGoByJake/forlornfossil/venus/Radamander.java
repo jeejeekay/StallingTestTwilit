@@ -154,16 +154,9 @@ public class Radamander extends Paired {
         if (anew) cling.snaps();
         double floor = cling.flat.y;
         body.tick(cling.flat, getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), level ? this::ground : (x, z, near) -> floor);
-        if (level().isClientSide) gills.tick(body.now, size(), does, air ? 1 : stage, t, n, asleep(), 1 - getHealth() / getMaxHealth(), Cling.back(cling.turn, new Vec3(0, -1, 0)), floor, tickCount);
+        if (level().isClientSide) gills.tick(body.now, size(), does, air ? 1 : stage, t, n, side(), asleep(), 1 - getHealth() / getMaxHealth(), Cling.back(cling.turn, new Vec3(0, -1, 0)), floor, tickCount);
         swellO = swell;
         swell = Mth.lerp(0.14, swell, move.equals("pulse") || move.equals("split") || move.equals("spit") && stage == 0 ? 1 : act() > 1 ? 0.45 : 0.1);
-        spinO = spin;
-        if (move.equals("skitter") && stage == 1 && side() > 0) spin += 0.85;
-        else if (spin != 0) {                                        // the rest of the way round, and on its feet
-            double full = Math.PI * 2, to = Math.ceil(spin / full - 0.05) * full;
-            spin = to - spin < 0.3 ? to : spin + Math.min(0.85, (to - spin) * 0.4);
-            if (spinO == to) spin = spinO = 0;
-        }
         meltO = melt;
         melt = Mth.lerp(0.1, melt, move.equals("death") ? 1 : 0);
         if (level().isClientSide && !asleep() && random.nextInt(4) == 0) {
@@ -176,7 +169,7 @@ public class Radamander extends Paired {
     public void draw(float partial, float age, Pieces.Sink out) {
         if (!body.ready() || small != half()) return;
         frame.between(body.before, body.now, partial);
-        Pieces.Sink to = cling.onto(partial, getPosition(partial), spun(Mth.lerp(partial, spinO, spin), out));
+        Pieces.Sink to = cling.onto(partial, getPosition(partial), out);
         NewtBody.place(frame, size(), age, asleep() ? 0.25 : 0.8, Mth.lerp(partial, swellO, swell), lick(partial), Mth.lerp(partial, meltO, melt), gills.arrives(partial), to);
         gills.place(frame, size(), partial, to);
     }
@@ -185,17 +178,6 @@ public class Radamander extends Paired {
     @Override
     public boolean glassy() {
         return true;
-    }
-
-    private double spin, spinO;
-
-    /** Everything turned so far about the line from its hips to its chest. */
-    private Pieces.Sink spun(double turn, Pieces.Sink out) {
-        if (turn == 0) return out;
-        Vec3 mid = frame.back, k = frame.foreWay.add(frame.hindWay).normalize();
-        double cos = Math.cos(turn), sin = Math.sin(turn);
-        java.util.function.UnaryOperator<Vec3> by = v -> v.scale(cos).add(k.cross(v).scale(sin)).add(k.scale(k.dot(v) * (1 - cos)));
-        return (n, at, w, u, wide, along, g) -> out.piece(n, mid.add(0, 0.25 * size(), 0).add(by.apply(at.subtract(mid))), by.apply(w), by.apply(u), wide, along, g);
     }
 
     /** How far its tongue is out just now. */
@@ -433,8 +415,12 @@ public class Radamander extends Paired {
         Vec3 m = Vec3.atCenterOf(p);
         for (int i = 0; i < 3 && level().getBlockState(p.above(i)).is(GlowPit.drum().getBlock()); i++) brief(p.above(i), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 900);
         shake(true);
+        burst(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, m, 1, 0, 0);
+        burst(net.minecraft.core.particles.ParticleTypes.LAVA, m, 24, 0.6, 0.3);
         Field.ring(this, floor(m), 6, 9, glow, 0);
-        blast(m, 4.6, 11);
+        spreads(m, 3.2, GlowPit.wet(), 160);                        // and what was in it is all over the floor
+        pool(m, 2.8, 140);
+        blast(m, 5, 12);
     }
 
     /** Is there a drum here? */
@@ -479,11 +465,11 @@ public class Radamander extends Paired {
     @Override
     protected List<BossPhase<?>> createPhases() {
         breakers("tail");
-        leads("swat", "skitter", "snap", "tongue");
-        leads("skitter", "tail", "snap");
+        leads("swat", "slip", "snap", "tongue");
+        leads("slip", "tail", "snap");
         leads("snap", "tail");
-        leads("tongue", "snap", "skitter");
-        leads("spit", "skitter", "pulse");
+        leads("tongue", "snap", "slip");
+        leads("spit", "slip", "pulse");
         return List.of(new Act<>(this, "whole", loose() ? -1 : 0.8, this::choose, this::slink, () -> { }), new Act<>(this, "halves", 0.5, this::choose, this::slink, () -> {
             if (!second()) startMove(split);
         }), new Act<>(this, "brood", -1, this::choose, this::slink, () -> shed = 0));
@@ -518,7 +504,7 @@ public class Radamander extends Paired {
         may(snap, far < 8 && !behind ? 8 : 1);
         may(tongue, far > 4 && far < 9 && !behind ? 4 : 0);
         may(spit, far > 5 ? 4 : 1);
-        may(skitter, far > 5 ? 7 : 3);
+        may(slip, far > 5 ? 7 : 3);
         may(pulse, 4);
         return pick();
     }
@@ -735,31 +721,37 @@ public class Radamander extends Paired {
     };
 
     /**
-     * Winds itself up like a spring, chest down and tail right round, and lets go: low over the floor, spinning about its own length
-     * like a crocodile with something in its mouth, to the wall. It kicks off that with all four feet and comes straight back, and the
-     * older it gets the more often. Where it has been the floor is wet.
+     * What an axolotl does in the water. It gathers itself with its chest on the floor, folds its legs back along its sides, and is off:
+     * flat on its belly over its own slime, in long strokes of the tail, right across the pit. Toward the end it lets its hind end come
+     * round, slides until it lies across its own way and throws its streamers open; and then it comes back, the older it gets the more
+     * often. Where it has been the floor stays acid. It does not steer, so it can be led into a drum, and that is the end of the drum.
      */
-    private final LairMove<Radamander> skitter = new LairMove<>(this, "skitter", 20, 150, 10, 8) {
-        private Vec3 way = Vec3.ZERO;
+    private final LairMove<Radamander> slip = new LairMove<>(this, "slip", 22, 220, 12, 8) {
+        /** What it is at: gliding, coming round, or gathering itself for the next one. Goes to the players as {@link #side()}. */
+        private static final int GLIDES = 1, SLIDES = -1, GATHERS = 2;
+        private Vec3 way = Vec3.ZERO, end = Vec3.ZERO, laid = Vec3.ZERO;
         private int legs, since;
-        private boolean coils;
+        private double round;
         private final java.util.Set<LivingEntity> met = new java.util.HashSet<>();
 
         private void aims(int ticks) {
-            way = soon(ticks + far() / 1.2).subtract(boss.position()).multiply(1, 0, 1).normalize();
-            Vec3 end = boss.position();
+            way = soon(ticks + far() / 1.4).subtract(boss.position()).multiply(1, 0, 1).normalize();
+            end = boss.position();
             for (int i = 0; i < (loose() ? 11 : 44) && (loose() || end.add(way).subtract(boss.middle()).horizontalDistance() < GlowPit.WALL - 1); i++) end = end.add(way);
-            lane(boss.position().add(way.scale(1.5)), end, 1.9, ticks, 1.2);
+            lane(boss.position().add(way.scale(1.5)), end, 1.9, ticks, 1.4);
             met.clear();
+        }
+
+        private void does(int what) {
+            boss.side(what);
+            since = 0;
         }
 
         @Override
         public void start() {
             super.start();
-            legs = loose() ? 1 : 2 + act();
-            since = 0;
-            coils = false;
-            boss.side(1);
+            legs = loose() ? 1 : act() > 0 ? 3 : 2;
+            does(GATHERS);
         }
 
         @Override
@@ -767,56 +759,95 @@ public class Radamander extends Paired {
             if (t < 7) boss.turnTo(prey(), 16);
             else boss.turnTo(boss.position().add(way.scale(5)), 16);
             if (t == 1) boss.say(SoundEvents.AXOLOTL_ATTACK, 3F, 0.4F);
-            if (t == 7) aims(13);
-            if (t > 9) boss.dash(way.scale(-0.05));                  // still drawing back
+            if (t == 7) aims(15);
+            if (t > 9) boss.dash(way.scale(-0.06));                  // still drawing back
         }
 
         @Override
         public void active(int t) {
+            if (t == 0) does(GLIDES);
             since++;
-            if (coils) {                                             // up against the wall with its feet on it
-                boss.dash(Vec3.ZERO);
-                boss.turnTo(boss.position().add(way.scale(5)), 40);
-                if (since < 9) return;
-                coils = false;
-                since = 0;
-                boss.side(1);
-                boss.say(SoundEvents.FROG_LONG_JUMP, 3F, 0.6F);
-                return;
-            }
-            Vec3 ahead = boss.position().add(way.scale(1.8));
-            BlockPos d = loose() ? null : drum(ahead.add(0, 0.5, 0), 2);
-            if (d != null) {                                        // it did not look where it was going
-                detonate(d);
-                return;
-            }
-            if (since == 1) boss.say(SoundEvents.TRIDENT_RIPTIDE_1, 3F, 0.6F);
-            boss.turnTo(boss.position().add(way.scale(8)), 30);
-            boss.dash(way.scale(Math.min(1.2, 0.5 + since * 0.18)));
-            boss.burst(new Mote(glow, 2.4F, 14, Mote.DROP), boss.position().add(0, 0.7, 0), 5, 0.6, 0.25);
-            if (since % 5 == 2) pool(boss.position().subtract(way.scale(1.5 * size())), 1, 80);
-            if (since % 6 == 0) boss.say(SoundEvents.SLIME_SQUISH, 2F, 1.2F);
-            Vec3 tail = boss.position().subtract(way.scale(1.4)), nose = boss.position().add(way.scale(1.8 * size())), l = new Vec3(way.z, 0, -way.x);
-            for (LivingEntity e : boss.challengers()) {
-                if (met.contains(e) || Math.abs(e.getY() - boss.getY()) > 2 || off(tail, nose, e.position()) > 1.5 * Math.max(0.7, size())) continue;
-                met.add(e);
-                double side = e.position().subtract(boss.position()).dot(l);
-                if (boss.strike(e, half() ? 7 : 10, way.scale(1.1).add(l.scale(side >= 0 ? 1.4 : -1.4)).add(0, 0.62, 0))) taints(e);
-            }
-            boolean wall = since > 3 && (loose() ? since > 11 : ahead.subtract(boss.middle()).horizontalDistance() > GlowPit.WALL - 1.6 && ahead.subtract(boss.middle()).dot(way) > 0);
-            if (!wall && since < 40) return;
+            if (boss.side() == GATHERS) gathers();
+            else if (!bumps()) goes();
+        }
+
+        /** Lies there with its streamers open a moment, and turns to you as it folds them again. */
+        private void gathers() {
             boss.dash(Vec3.ZERO);
-            if (--legs <= 0) {
-                boss.nextStage();
-                return;
+            if (since < 8) boss.turnTo(prey(), 9);
+            else boss.turnTo(boss.position().add(way.scale(5)), 24);
+            if (since == 8) aims(14);
+            if (since == 9) boss.say(SoundEvents.AXOLOTL_ATTACK, 3F, 0.5F);
+            if (since >= 22) does(GLIDES);
+        }
+
+        /** Is any of it up against a drum? */
+        private boolean bumps() {
+            if (loose()) return false;
+            Gait.Frame b = boss.body.now;
+            for (Vec3 p : new Vec3[]{boss.position().add(way.scale(1.8)), boss.position().add(way.scale(0.6)), b.chest, b.hips, b.tail[4]}) {
+                BlockPos d = drum(new Vec3(p.x, boss.getY() + 0.5, p.z), 1.7);
+                if (d == null) continue;
+                boss.dash(Vec3.ZERO);
+                detonate(d);
+                if (boss.move() == this) boss.upset(0.05F);         // whatever reached it of that: it went into it head first
+                return true;
             }
-            boss.burst(new Mote(glow, 3F, 14, Mote.DROP), ahead.add(0, 0.8, 0), 26, 0.6, 0.4);
+            return false;
+        }
+
+        private void goes() {
+            Vec3 at = boss.position(), l = new Vec3(way.z, 0, -way.x);
+            double left = end.subtract(at).dot(way) - 2.2, pace = Math.min(1.45, 0.16 + 0.17 * Math.max(0, left));
+            if (boss.side() == GLIDES) {
+                if (since == 1) {
+                    laid = at;
+                    boss.say(SoundEvents.FROG_LONG_JUMP, 3F, 0.6F);
+                    boss.say(SoundEvents.AXOLOTL_SWIM, 4F, 0.5F);
+                }
+                pace = Math.min(pace, 0.45 + since * 0.25);
+                boss.turnTo(at.add(way.scale(8)), 30);
+                if (left < (loose() ? 3 : 5.5)) {                   // and round comes the back of it
+                    round = prey().subtract(at).dot(l) >= 0 ? 1 : -1;
+                    boss.side(SLIDES);
+                    boss.say(SoundEvents.HONEY_BLOCK_SLIDE, 4F, 0.6F);
+                }
+            } else {
+                boss.turnTo(at.add(l.scale(round * 5)).add(way.scale(0.6)), 15);
+                boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, at.add(way.scale(0.8)).add(0, 0.2, 0), 7, 0.9, 0.2);
+            }
+            boss.dash(way.scale(pace));
+            leaves(at);
+            if (since % 7 == 0) boss.say(SoundEvents.AXOLOTL_SPLASH, 1.6F, 0.7F);
+            if (pace > 0.3) catches(l);
+            boolean stuck = since > 6 && boss.horizontalCollision;
+            if (left > 0.3 && !stuck && since < 60) return;
+            boss.dash(Vec3.ZERO);
             boss.say(SoundEvents.SLIME_BLOCK_BREAK, 3F, 0.6F);
-            boss.shake(false);
-            coils = true;
-            since = 0;
-            boss.side(-1);
-            aims(9);
+            if (--legs <= 0) boss.nextStage();
+            else does(GATHERS);
+        }
+
+        /** What is under it stays there: one long wet track, without a gap. */
+        private void leaves(Vec3 at) {
+            Vec3 behind = at.subtract(way.scale(1.2 * size()));
+            if (!loose()) boss.spreads(behind, 1.2, GlowPit.wet(), 140);
+            if (at.distanceTo(laid) < 1.9) return;
+            laid = at;
+            pool(behind, 1.3 * Math.max(0.75, size()), loose() ? 70 : 130);
+        }
+
+        /** Whoever it goes over, once: out to the side, and that is out of the acid too. */
+        private void catches(Vec3 l) {
+            Gait.Frame b = boss.body.now;
+            for (LivingEntity e : boss.challengers()) {
+                double y = e.getY();
+                if (met.contains(e) || Math.abs(y - boss.getY()) > 1.6) continue;
+                Vec3 nose = b.head.add(b.headWay.scale(size())), hips = b.hips;
+                if (off(new Vec3(hips.x, y, hips.z), new Vec3(nose.x, y, nose.z), e.position()) > 1.35 * Math.max(0.7, size())) continue;
+                met.add(e);
+                if (boss.strike(e, half() ? 7 : 10, way.scale(0.9).add(l.scale(e.position().subtract(boss.position()).dot(l) >= 0 ? 1.7 : -1.7)).add(0, 0.62, 0))) taints(e);
+            }
         }
 
         @Override

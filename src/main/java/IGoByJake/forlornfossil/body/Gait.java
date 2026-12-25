@@ -73,6 +73,8 @@ public final class Gait {
         /** Off the ground; legs stretched out (1) or drawn up (-1). */
         public boolean air;
         public double stretch;
+        /** Off the ground, on its belly: legs laid back along its sides (1), or all four of them out and dragging (-1). */
+        public double trail;
         /** Sideways lash of the tail, how fast poses are taken, front paw raised (0 left, 1 right). */
         public double lash, snap;
         public final double[] paw = new double[2];
@@ -92,7 +94,7 @@ public final class Gait {
         public void rest() {
             fore = hind = snap = 1;
             head = new Vec3(0, 0.25, 0.95);
-            nod = tilt = glance = stretch = lash = curl = rear = roll = swing = kick = bound = huddle = 0;
+            nod = tilt = glance = stretch = trail = lash = curl = rear = roll = swing = kick = bound = huddle = 0;
             jaw = 0.08;
             air = false;
             paw[0] = paw[1] = 0;
@@ -421,6 +423,12 @@ public final class Gait {
                 leg.t = 0.4;
                 double way = leg.front ? 1 : -1;
                 Vec3 want = h.add(forward(yaw).scale(way * cues.stretch * 1.1 * build.step())).add(0, (0.55 - 0.25 * cues.stretch) * build.step(), 0);
+                if (cues.trail != 0) {
+                    double turn = leg.front ? yaw : yawOf(now.hindWay);
+                    want = cues.trail > 0 ? h.add(left(turn).scale(-0.42 * leg.side * build.feet)).add(forward(turn).scale(-0.8 * (build.arm + build.forearm)))
+                            : h.add(left(turn).scale(0.2 * leg.side * build.feet)).add(forward(turn).scale(0.25 * build.arm));
+                    want = new Vec3(want.x, ground.at(want.x, want.z, pos.y) + (cues.trail > 0 ? 0.24 : 0.04) * build.stand, want.z);
+                }
                 leg.foot = leg.foot.add(going).lerp(want, 0.4);
                 leg.from = leg.foot;
                 leg.to = new Vec3(h.x, ground.at(h.x, h.z, pos.y), h.z);

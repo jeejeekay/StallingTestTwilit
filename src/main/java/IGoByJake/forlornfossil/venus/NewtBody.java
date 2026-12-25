@@ -73,28 +73,43 @@ public final class NewtBody {
                 c.fore = 1 + 0.15 * in;
                 c.snap = 1.6;
             }
-            case "skitter" -> {
-                if (stage == 0 || stage == 1 && side < 0) {         // a spring: chest on the floor, tail right round, trembling
+            case "slip" -> {
+                if (stage == 0 || stage == 1 && side == 2) {        // chest on the floor, hind end up and going from side to side: about to let go
                     double q = stage == 0 ? in : 1;
-                    c.head = new Vec3(0, -0.1, 0.75 - 0.3 * q).scale(k);
-                    c.fore = 1 - 0.5 * q;
-                    c.hind = 1 - 0.2 * q;
-                    c.swing = 34 * q + 2 * Math.sin(t * 2.3) * q;
-                    c.lash = 5 * q;
-                    c.glance = -24 * q;
-                    c.jaw = 0.5 * q;
-                    c.snap = 1.6;
-                } else if (stage == 1) {                           // straight as an arrow, legs along its sides
+                    c.head = new Vec3(0, -0.08, 0.75 - 0.24 * q).scale(k);
+                    c.fore = 1 - 0.45 * q;
+                    c.hind = 1 - 0.1 * q;
+                    c.swing = 13 * Math.sin(age * 0.55) * q;
+                    c.lash = 4 * Math.sin(age * 0.55 - 1) * q;
+                    c.jaw = 0.2 * q;
+                    c.snap = 1.5;
+                } else if (stage == 1 && side > 0) {               // swims: the stroke begins behind its shoulders and grows all the way to the tip of its tail
+                    double w = age * 0.72;
                     c.air = true;
-                    c.stretch = 1.1;
-                    c.head = new Vec3(0, 0.02, 1.05).scale(k);
-                    c.nod = 0;
-                    c.jaw = 0.6;
-                    c.lash = 0;
+                    c.trail = 1;
+                    c.fore = 0.66;
+                    c.hind = 0.6;
+                    c.head = new Vec3(0.08 * Math.sin(w + 2.4), -0.1, 1.02).scale(k);
+                    c.nod = 2;
+                    c.glance = 7 * Math.sin(w + 2.2);
+                    c.swing = 21 * Math.sin(w);
+                    c.lash = 4.6 * Math.sin(w - 1.2);
+                    c.jaw = 0.32;
                     c.snap = 2.2;
-                } else {
-                    c.fore = 1 - 0.4 * in;
+                } else if (stage == 1) {                           // comes round with all four feet out
+                    c.air = true;
+                    c.trail = -1;
+                    c.fore = c.hind = 0.66;
+                    c.head = new Vec3(0, 0.12, 0.85).scale(k);
+                    c.nod = 12;
+                    c.jaw = 0.8;
+                    c.lash = 2.5 * Math.sin(age * 0.5);
+                    c.snap = 1.7;
+                } else {                                           // and up again, shaking itself
+                    c.fore = 1 - 0.3 * in;
                     c.hind = 1 - 0.3 * in;
+                    c.nod = 10 * in;
+                    c.jaw = 0.5 * in;
                     c.lash = Math.sin(age * 0.8) * 3 * in;
                 }
             }

@@ -346,7 +346,7 @@ public final class SelfTest {
             for (int i = 0; i < SerpentBody.SEGMENTS; i++) for (int j = i + 3; j < SerpentBody.SEGMENTS; j++) if (coil.body.at(i).distanceTo(coil.body.at(j)) < 1.1) return false;
             return true;
         });
-        step("smeltcoil: four fifths health, it overheats", 1200, () -> { }, () -> {
+        step("smeltcoil: four fifths health, it overheats", 1200, () -> Listed.check("smeltcoil", coil), () -> {
             stand(shelf(6, 0, 3));
             if (coil.phaseIndex() == 0 && !coil.under()) strikeCoil(30);
             return coil.phaseIndex() == 1 && coil.doing("overheat");

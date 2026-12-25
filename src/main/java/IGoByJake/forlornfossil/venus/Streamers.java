@@ -35,7 +35,7 @@ public final class Streamers {
      * @param stage of the move, t ticks into it of n
      * @param hurt how far on the fight is, 0 to 1: the angrier it is, the less still they are
      */
-    private void cues(String move, int stage, double t, double n, boolean asleep, double hurt, double age) {
+    private void cues(String move, int stage, double t, double n, int side, boolean asleep, double hurt, double age) {
         double p = Mth.clamp(t / Math.max(1, n), 0, 1), in = stage == 0 ? Gait.ease(p) : stage == 1 ? 1 : 1 - Gait.ease(p);
         fan = 0.1 + 0.12 * hurt + 0.06 * Math.sin(age * 0.05);
         fore = -0.9;
@@ -91,13 +91,15 @@ public final class Streamers {
                 stiff = 0.35;
                 if (stage == 0) runs = t / 9 % 1;
             }
-            case "skitter" -> {                                    // rattles like a snake; then they lie along its sides
-                fan = stage == 0 ? in : stage == 2 ? 0.5 * in : 0.02;
-                fore = stage == 0 ? -0.35 : -1.3;
-                shake = stage == 0 ? 0.42 : 0.04;
-                quick = 1.7;
-                stiff = stage == 0 ? 0.6 : 0.2;
-                light = stage == 0 ? in : 0.1;
+            case "slip" -> {                                       // flat along its sides while it swims; as it comes round they burst open, all of them
+                boolean opens = stage == 1 && side < 0 || stage == 2;
+                fan = opens ? stage == 2 ? in : 1 : stage == 0 || side == 2 ? 0.3 * (stage == 0 ? 1 - in : 1) : 0;
+                fore = opens ? 0.2 : -1.3;
+                shake = opens ? 0.4 : stage == 0 || side == 2 ? 0.2 : 0.05;
+                quick = opens ? 1.3 : 0.5;
+                stiff = opens ? 0.5 : 0.16;
+                light = opens ? 1 : 0.25;
+                if (stage == 0) runs = p;
             }
             case "pulse", "meltdown", "split" -> {                 // the whole wheel, upright, and with every beat light runs in from the ends
                 fan = in;
@@ -167,8 +169,8 @@ public final class Streamers {
     }
 
     /** One tick. Down is which way things fall for it, wherever it hangs. */
-    public void tick(Gait.Frame f, double size, String move, int stage, double t, double n, boolean asleep, double hurt, Vec3 down, double floor, double age) {
-        cues(move, stage, t, n, asleep, hurt, age);
+    public void tick(Gait.Frame f, double size, String move, int stage, double t, double n, int side, boolean asleep, double hurt, Vec3 down, double floor, double age) {
+        cues(move, stage, t, n, side, asleep, hurt, age);
         fanned = Mth.lerp(0.3, fanned, fan);
         reached = Mth.lerp(0.35, reached, fore);
         shaken = Mth.lerp(0.3, shaken, shake);

@@ -189,6 +189,7 @@ public class Fight<T extends PhasedBoss> {
         int[] at = {-1};
         step("every move runs to its end", most, () -> {
             at[0] = -1;
+            Listed.check(name, boss);
             boss.endMove();
         }, () -> {
             boss.setHealth(boss.getMaxHealth() * 0.9F);
