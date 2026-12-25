@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "#forlornfossil:bosses",
+    "forlornfossil:young_toxolotl",
+    "forlornfossil:sculk_rat",
+    "forlornfossil:crescent_reflection",
+    "forlornfossil:boss_critter",
+    "forlornfossil:boss_shot",
+    "forlornfossil:boss_mark",
+    "forlornfossil:boss_beam",
+    "forlornfossil:boss_prop",
+    "forlornfossil:boss_slag",
+    "forlornfossil:boss_shard",
+    "forlornfossil:boss_spike"
+  ]
+}

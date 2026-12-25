@@ -15,25 +15,6 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "forlornfossil:mask_fragment",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 5,
-                "max": 9
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
           "name": "minecraft:bone_block",
           "functions": [
             {

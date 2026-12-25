@@ -53,6 +53,6 @@ public record Dizzy(int boss, int index) implements ParticleOptions {
 
     @Override
     public String writeToString() {
-        return "forlornfossil:dizzy " + boss + " " + index;
+        return "forlornfossil:boss_dizzy " + boss + " " + index;
     }
 }

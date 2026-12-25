@@ -1,5 +1,5 @@
 {
-  "type": "forlornfossil:arena",
+  "type": "forlornfossil:boss_arena",
   "biomes": "#forlornfossil:has_structure/wreck_shoals",
   "step": "surface_structures",
   "spawn_overrides": {

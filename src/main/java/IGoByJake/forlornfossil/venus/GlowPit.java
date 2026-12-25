@@ -14,12 +14,12 @@ public final class GlowPit extends Arena {
     public static final double WALL = 16.4, ROOF = 10;
 
     public GlowPit() {
-        super("pit", 22, -4, (int) ROOF + 4, "glow_pit");
+        super("pit", 22, -4, (int) ROOF + 4);
     }
 
     @Override
     public PhasedBoss lay(ServerLevelAccessor level, BlockPos centre) {
-        return Radamander.lay(level, centre);
+        return Toxolotl.lay(level, centre);
     }
 
     @Override

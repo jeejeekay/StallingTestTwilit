@@ -134,9 +134,9 @@ def limb(r, name, long, w1, w2, mat, over=1):
     return q
 
 
-def radamander():
-    """The Radamander: a long salamander with moss on its back and a belly like glass: its bones and its glowing stomach show. Six streamers for gills."""
-    m = Model('radamander', (512, 256)); r = m.root; S, T, G = 'slime', 'toxic', 'moss'
+def toxolotl():
+    """The Toxolotl: a long salamander with moss on its back and a belly like glass: its bones and its glowing stomach show. Six streamers for gills."""
+    m = Model('toxolotl', (512, 256)); r = m.root; S, T, G = 'slime', 'toxic', 'moss'
     r.part('chest').box(-8, -7, -12, 16, 13, 25, G, 'hide').box(-6, -8.4, -11, 12, 3, 23, G, 'hidetop')
     r.part('hips').box(-7.5, -6.6, -13, 15, 12, 25, G, 'hide').box(-5, -8, -12, 10, 3, 23, G, 'hidetop').box(-.5, -13, -10, 1, 6, 22, G, 'finleaf')
     r.part('spine').box(-8, -6.8, -5, 16, 13, 10, G, 'hide').box(-5.5, -8.2, -5, 11, 3, 10, G, 'hidetop')
@@ -319,8 +319,8 @@ def crescent_ray():
     return m
 
 
-ALL = {things: 'ThingsGeometry', dire_mole: 'DireMoleGeometry', radamander: 'RadamanderGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry', moonshear: 'MoonshearGeometry', crescent_ray: 'CrescentRayGeometry'}
+ALL = {things: 'ThingsGeometry', dire_mole: 'DireMoleGeometry', toxolotl: 'ToxolotlGeometry', ferrox_azur: 'FerroxAzurGeometry', driftback: 'DriftbackGeometry', wreckhermit: 'WreckhermitGeometry', moonshear: 'MoonshearGeometry', crescent_ray: 'CrescentRayGeometry'}
 SKINS = {ferrox_azur: {'_azur': {'ferro': 'azur', 'poleN': 'poleS'}}}      # and these in other materials
 
 # the piece of each that makes its trophy's picture: which piece, how it is turned, how large, its middle, and a turn in the picture
-CHARMS = {'crescent_ray': (0, 0, .75, (0, 0, 0), 0), 'moonshear': (24, 20, .8, (0, 0, 0), 0), 'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'radamander': (35, 24, .82, (0, 0, 0), 0)}
+CHARMS = {'crescent_ray': (0, 0, .75, (0, 0, 0), 0), 'moonshear': (24, 20, .8, (0, 0, 0), 0), 'wreckhermit': (58, 22, .58, (0, 1, -3), 0), 'driftback': (24, -62, .62, (0, 0, -4), 0), 'ferrox_azur': (0, 4, .66, (0, -2, 0), 0), 'toxolotl': (35, 24, .82, (0, 0, 0), 0)}

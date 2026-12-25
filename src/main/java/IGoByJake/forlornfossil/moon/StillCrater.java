@@ -20,7 +20,7 @@ public final class StillCrater extends Arena {
     private static final int[][] SPIRES = {{17, 7, 4}, {16, 9, 2}, {7, 18, 3}, {-12, 14, 5}, {-14, 13, 2}, {-19, -2, 3}, {-11, -15, 4}, {-10, -16, 2}, {6, -18, 5}, {8, -17, 2}, {18, -6, 3}};
 
     public StillCrater() {
-        super("crater", RADIUS + 5, -5, 22, "still_crater");
+        super("crater", RADIUS + 5, -5, 22);
     }
 
     /** How high the ground stands here. */

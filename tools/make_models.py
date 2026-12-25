@@ -15,9 +15,9 @@ def octa(part, name, r, z, d, mat, sq=1.0):
     part.box(-w/2, -h/2, z, w, h, d, mat).part(name, rot=(0, 0, 45)).box(-w/2, -w/2, z + .15, w, w, d, mat)
 
 
-def smelt_head():
+def dredge_head():
     """Built round 0,0,0, facing -z. Three drill petals close to a point and open on a furnace."""
-    m = Model('smeltcoil_head', (256, 256)); h = m.root.part('head')
+    m = Model('dredge_head', (256, 256)); h = m.root.part('head')
     octa(h, 'skull', 13, -8, 20, 'gunmetal'); octa(h, 'collar', 15, 8, 5, 'bronzed'); octa(h, 'brow', 14.5, -11, 4, 'bronzed')
     h.box(-6, -6, -13, 12, 12, 4, 'ember').part('throat', rot=(0, 0, 45)).box(-6, -6, -12.6, 12, 12, 4, 'ember')
     for i in range(3):
@@ -32,8 +32,8 @@ def smelt_head():
     return m
 
 
-def smelt_segment():
-    m = Model('smeltcoil_segment', (128, 128)); b = m.root.part('segment')
+def dredge_segment():
+    m = Model('dredge_segment', (128, 128)); b = m.root.part('segment')
     octa(b, 'barrel', 10, -10, 20, 'gunmetal'); octa(b, 'band', 11.5, -3, 6, 'bronzed')
     octa(b, 'seam', 8.5, -12, 3, 'ember')
     p = b.part('stack', (0, -9, 2), (-26, 0, 0)); p.box(-2, -9, -3, 4, 10, 7, 'harbor').box(-1, -9.6, -2, 2, 1, 5, 'ember')
@@ -41,8 +41,8 @@ def smelt_segment():
     return m
 
 
-def smelt_tail():
-    m = Model('smeltcoil_tail', (128, 128)); b = m.root.part('tail')
+def dredge_tail():
+    m = Model('dredge_tail', (128, 128)); b = m.root.part('tail')
     octa(b, 'barrel', 8, -10, 10, 'gunmetal'); octa(b, 'mid', 6, 0, 9, 'bronzed'); octa(b, 'seam', 6.5, -12, 3, 'ember')
     for i in range(3):
         q = b.part(f'hook_arm{i}', rot=(0, 0, i*120)).part(f'hook{i}', (0, -3, 7), (-34, 0, 0)); q.box(-2, -2, 0, 4, 4, 13, 'gunmetal')
@@ -175,7 +175,7 @@ if __name__ == '__main__':
     prev = os.path.join(ROOT, 'tools/preview')
     for d in (TEX, JAVA, prev): os.makedirs(d, exist_ok=True)
     for fn, cls in ((triceratops, 'FossilGeometry'), (face_pieces, 'FacePieceGeometry'), (rib_spike, 'RibSpikeGeometry'),
-                    (smelt_head, 'SmeltHeadGeometry'), (smelt_segment, 'SmeltSegmentGeometry'), (smelt_tail, 'SmeltTailGeometry'),
+                    (dredge_head, 'DredgeHeadGeometry'), (dredge_segment, 'DredgeSegmentGeometry'), (dredge_tail, 'DredgeTailGeometry'),
                     (rat_king, 'RatKingGeometry'), (sculk_rat, 'SculkRatGeometry'), (sculk_spur, 'SculkSpurGeometry'),
                     ) + tuple(bestiary.ALL.items()):
         m = fn(); m.pack(); tex, glow = m.paint()
@@ -196,7 +196,7 @@ if __name__ == '__main__':
         open(f'{JAVA}/{cls}.java', 'w').write(m.java('IGoByJake.forlornfossil.client.model', cls))
         print(m.name, 'texture rows used', m.used, 'of', m.size[1], 'cubes', sum(1 for _ in m.cubes()))
         if fn in (rat_king, triceratops) or fn in bestiary.ALL: continue                # loose pieces: the game puts them together
-        sc, ce = {'smeltcoil_head': (9, (0, 0, -4)), 'smeltcoil_segment': (11, (0, 0, 0)), 'smeltcoil_tail': (10, (0, 0, 6)),
+        sc, ce = {'dredge_head': (9, (0, 0, -4)), 'dredge_segment': (11, (0, 0, 0)), 'dredge_tail': (10, (0, 0, 6)),
                   'sculk_rat': (17, (0, 17, 1)), 'sculk_spur': (15, (0, 12, 0)), 'rib_spike': (13, (0, 10, 0)), 'face_pieces': (8, (0, 10, 0))}[m.name]
         if fn is face_pieces: v = [m.render(tex, 30, 12, sc, (340, 560), center=ce, hide=[f'piece{k}' for k in range(5) if k != q]) for q in range(5)]
         else: v = [m.render(tex, a, p, sc, (560, 560), center=ce) for a, p in ((35, 20), (0, 5), (90, 5))]

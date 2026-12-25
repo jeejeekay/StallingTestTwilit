@@ -106,7 +106,7 @@ def later_art():
     # trophies and the bottle: a piece of the boss itself, seen small
     import bestiary as B
     from modelkit import Model, Part
-    for name, model in (('radamander_gland', 'radamander'), ('twin_poles', 'ferrox_azur'), ('tide_shell', 'driftback'), ('deck_gun', 'wreckhermit'), ('moon_pearl', 'moonshear'), ('crescent', 'crescent_ray')):
+    for name, model in (('toxolotl_gland', 'toxolotl'), ('twin_poles', 'ferrox_azur'), ('tide_shell', 'driftback'), ('deck_gun', 'wreckhermit'), ('moon_pearl', 'moonshear'), ('crescent', 'crescent_ray')):
         piece = 'charm'; yaw, pitch, zoom, c, turn = B.CHARMS[model]
         m = getattr(B, model)(); m.pack(); tex, _ = m.paint(); keep = [p for p in m.root.kids if p.name == piece]; m.root.kids = keep; keep[0].rot = (0, turn, 0) if pitch > 60 else keep[0].rot
         k = (255, 0, 255); im = np.asarray(m.render(tex, yaw, pitch, zoom, (16, 16), center=c, bg=k)).astype(int); a = ~((im == k).all(2))
@@ -136,19 +136,8 @@ def item(name, rows, pal):
     os.makedirs(f'{A}/item', exist_ok=True); Image.fromarray(im).save(f'{A}/item/{name}.png')
 
 
-def items():
-    B = {str(i): ('brass', i) for i in range(7)}; N = {c: ('mask', i) for i, c in enumerate('abcdefg')}
-    G = {c: ('glow', i) for i, c in enumerate('hijklmn')}; I = {c: ('iron', i) for i, c in enumerate('pqrstuv')}; W = {c: ('wood', i) for i, c in enumerate('ABCDEFG')}
-    K = {c: ('star', i) for i, c in enumerate('0123456')}; Z = {c: ('dusk', i) for i, c in enumerate('abcdefg')}; Q = {c: ('rose', i) for i, c in enumerate('hijklmn')}
-    H = {c: ('ember', i) for i, c in enumerate('HIJKLMN')}; V = {c: ('bronzed', i) for i, c in enumerate('OPQRSTU')}
-    pal = {**B, **N, **G, **I, **W, **H, **V}
-    item('weld_lens', ['................', '.....STTS.......', '...STRQQRTS.....', '..SRPsttsPRQ....', '..TPsIJJIsPQ....', '.SRsIKLLKIsQP...', '.TQtJLNNLJtPO...', '.TQtJLNMLJtPO...', '.SRsIKLLKIsQO...', '..RPsIJJIsPO....', '..QQPsttsPQO....', '...PQOPPOPO.....', '.....OPPOsr.....', '..........srq...', '...........rq...', '................'], pal)
-    item('mask_fragment', ['................', '........df......', '......dfggd.....', '....dfgfeedc....', '..dfgfedeeedb...', '..cfeefeedcedb..', '...ceedffecdcb..', '...bdecefedccdb.',
-        '....cddcfdcdccb.', '....bcdkldccdba.', '.....bckjcccba..', '......bdcccba...', '......abccba....', '.......abba.....', '........a.......', '................'], pal)
-
-
 if __name__ == '__main__':
-    blocks(); items(); particle_art(); warren_art(); horn_art(); later_art()
+    blocks(); particle_art(); warren_art(); horn_art(); later_art()
     import glob
     fs = sorted(glob.glob(f'{A}/block/*.png')) + sorted(glob.glob(f'{A}/item/*.png'))
     s = Image.new('RGB', (8 * 136, ((len(fs) + 7) // 8) * 136), (70, 70, 80))

@@ -69,6 +69,6 @@ public record Mote(int colour, float size, int life, int look) implements Partic
 
     @Override
     public String writeToString() {
-        return "forlornfossil:mote " + colour + " " + size + " " + life + " " + look;
+        return "forlornfossil:boss_mote " + colour + " " + size + " " + life + " " + look;
     }
 }

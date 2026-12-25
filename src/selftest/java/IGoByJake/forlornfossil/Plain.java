@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Build-only: a piece of the Moon's plains with low waves in it, and one of those rays going by. */
 public final class Plain extends Arena {
     public Plain() {
-        super("plain", 34, -3, 22, "still_crater");
+        super("plain", 34, -3, 22);
     }
 
     @Override

@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -23,17 +22,17 @@ import javax.annotation.Nullable;
  * The same function builds it for a command, for a test and for world generation, piece by piece.
  */
 public abstract class Arena {
+    /** Every boss, and whatever they throw, call and put down. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> THINGS = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, ForlornFossil.id("boss_things"));
     public final String id;
     /** How far it reaches: round the middle, below the floor (a negative number) and above it. */
     public final int out, deep, top;
-    private final String biome;
 
-    protected Arena(String id, int out, int deep, int top, String biome) {
+    protected Arena(String id, int out, int deep, int top) {
         this.id = id;
         this.out = out;
         this.deep = deep;
         this.top = top;
-        this.biome = biome;
     }
 
     /** Null: leave what is there. */
@@ -49,11 +48,10 @@ public abstract class Arena {
         return null;
     }
 
-    /** Builds it round this point now, gives it its own air, and puts the boss in it. Whatever was left of an older one goes. */
+    /** Builds it round this point now, and puts the boss in it. Whatever was left of an older one goes. */
     public int build(ServerLevel level, BlockPos centre) {
         for (Entity e : level.getEntitiesOfClass(Entity.class, new AABB(centre).inflate(out + 30))) {
-            ResourceLocation type = ForgeRegistries.ENTITY_TYPES.getKey(e.getType());
-            if (!(e instanceof ItemEntity) && type != null && type.getNamespace().equals(ForlornFossil.MODID)) e.discard();
+            if (e.getType().is(THINGS)) e.discard();
         }
         int set = 0;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -61,7 +59,6 @@ public abstract class Arena {
             BlockState s = at(x, y, z);
             if (s != null && level.setBlock(p.setWithOffset(centre, x, y, z), s, Block.UPDATE_CLIENTS)) set++;
         }
-        if (biome != null) CrustPlan.colour(level, centre, biome);
         lay(level, centre);
         return set;
     }

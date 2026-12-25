@@ -19,7 +19,7 @@ public final class BoneyardPlan extends Arena {
     public static final int[][] PILLARS = {{9, 9}, {-9, 9}, {-9, -9}, {9, -9}};
 
     BoneyardPlan() {
-        super("boneyard", 31, -5, 24, "boneyard");
+        super("boneyard", 31, -5, 24);
     }
 
     @Override

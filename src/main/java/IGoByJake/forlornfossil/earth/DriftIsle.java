@@ -16,7 +16,7 @@ public final class DriftIsle extends Arena {
     private static final int[][] PALMS = {{5, 2, 7, 1}, {-5, 4, 8, -1}, {-2, -6, 6, 1}};
 
     public DriftIsle() {
-        super("isle", 27, -12, 14, "drift_isle");
+        super("isle", 27, -12, 14);
     }
 
     @Override

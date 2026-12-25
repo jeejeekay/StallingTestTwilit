@@ -16,7 +16,7 @@ import IGoByJake.forlornfossil.fossil.FacePiece;
 import IGoByJake.forlornfossil.fossil.FossilBoss;
 import IGoByJake.forlornfossil.fossil.HerdHornItem;
 import IGoByJake.forlornfossil.mars.DireMole;
-import IGoByJake.forlornfossil.venus.Radamander;
+import IGoByJake.forlornfossil.venus.Toxolotl;
 import IGoByJake.forlornfossil.mercury.Ram;
 import IGoByJake.forlornfossil.moon.CrescentRay;
 import IGoByJake.forlornfossil.moon.Moonshear;
@@ -26,8 +26,8 @@ import IGoByJake.forlornfossil.rat.EchoToothItem;
 import IGoByJake.forlornfossil.rat.RatKing;
 import IGoByJake.forlornfossil.rat.RatTrades;
 import IGoByJake.forlornfossil.rat.SculkRat;
-import IGoByJake.forlornfossil.smeltcoil.SlagGlob;
-import IGoByJake.forlornfossil.smeltcoil.Smeltcoil;
+import IGoByJake.forlornfossil.dredge.SlagGlob;
+import IGoByJake.forlornfossil.dredge.Dredge;
 import IGoByJake.forlornfossil.world.ArenaCommand;
 import IGoByJake.forlornfossil.world.ArenaPiece;
 import IGoByJake.forlornfossil.world.ArenaStructure;
@@ -73,8 +73,8 @@ import java.util.function.Supplier;
 public final class ForlornFossil {
     public static final String MODID = "forlornfossil";
 
-    /** What the Smeltcoil can drill through. */
-    public static final TagKey<Block> SMELTCOIL_BREAKS = TagKey.create(Registries.BLOCK, id("smeltcoil_breaks"));
+    /** What the Dredge can drill through. */
+    public static final TagKey<Block> DREDGE_BREAKS = TagKey.create(Registries.BLOCK, id("dredge_breaks"));
     /** What the Forlorn Fossil goes through face first. */
     public static final TagKey<Block> FOSSIL_BREAKS = TagKey.create(Registries.BLOCK, id("fossil_breaks"));
     /** What falls apart when the Rat King runs into a hoard. */
@@ -98,53 +98,50 @@ public final class ForlornFossil {
             .mapColor(MapColor.COLOR_BLACK).strength(1.5F, 6.0F).sound(SoundType.SCULK_CATALYST).lightLevel(s -> s.getValue(HoardBlock.ECHO) ? 9 : 0).noOcclusion().isValidSpawn((s, l, p, t) -> false)));
 
     /** A dart of light, drawn along the way it flies. */
-    public static final RegistryObject<SimpleParticleType> STREAK = PARTICLES.register("streak", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> STREAK = PARTICLES.register("boss_streak", () -> new SimpleParticleType(true));
     /** The same in starlight colours. */
-    public static final RegistryObject<SimpleParticleType> STAR_STREAK = PARTICLES.register("star_streak", () -> new SimpleParticleType(true));
     /** And in the colours of sculk. */
-    public static final RegistryObject<SimpleParticleType> SOUL_STREAK = PARTICLES.register("soul_streak", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> SOUL_STREAK = PARTICLES.register("boss_soul_streak", () -> new SimpleParticleType(true));
 
     /** And in any colour at all. */
-    public static final RegistryObject<Hue.Type> HUE_STREAK = PARTICLES.register("hue_streak", Hue.Type::new);
+    public static final RegistryObject<Hue.Type> HUE_STREAK = PARTICLES.register("boss_hue", Hue.Type::new);
 
     /** Squares of light, for everything that is not solid. */
-    public static final RegistryObject<Mote.Type> MOTE = PARTICLES.register("mote", Mote.Type::new);
-    public static final RegistryObject<IGoByJake.forlornfossil.entity.Dizzy.Type> DIZZY = PARTICLES.register("dizzy", IGoByJake.forlornfossil.entity.Dizzy.Type::new);
+    public static final RegistryObject<Mote.Type> MOTE = PARTICLES.register("boss_mote", Mote.Type::new);
+    public static final RegistryObject<IGoByJake.forlornfossil.entity.Dizzy.Type> DIZZY = PARTICLES.register("boss_dizzy", IGoByJake.forlornfossil.entity.Dizzy.Type::new);
 
     // what any of them may throw, set alight, plant or bring along
-    public static final RegistryObject<EntityType<Shot>> SHOT = thing("shot", Shot::new, 0.6F, 0.6F, 1);
-    public static final RegistryObject<EntityType<Field>> FIELD = thing("field", Field::new, 0.5F, 0.5F, 1);
-    public static final RegistryObject<EntityType<Ray>> RAY = thing("ray", Ray::new, 0.5F, 0.5F, 1);
-    public static final RegistryObject<EntityType<Prop>> PROP = thing("prop", Prop::new, 1.5F, 1.5F, 1);
-    public static final RegistryObject<EntityType<Critter>> CRITTER = mob("critter", Critter::new, 0.7F, 0.7F);
+    public static final RegistryObject<EntityType<Shot>> SHOT = thing("boss_shot", Shot::new, 0.6F, 0.6F, 1);
+    public static final RegistryObject<EntityType<Field>> FIELD = thing("boss_mark", Field::new, 0.5F, 0.5F, 1);
+    public static final RegistryObject<EntityType<Ray>> RAY = thing("boss_beam", Ray::new, 0.5F, 0.5F, 1);
+    public static final RegistryObject<EntityType<Prop>> PROP = thing("boss_prop", Prop::new, 1.5F, 1.5F, 1);
+    public static final RegistryObject<EntityType<Critter>> CRITTER = mob("boss_critter", Critter::new, 0.7F, 0.7F);
 
     public static final RegistryObject<EntityType<FossilBoss>> FORLORN_FOSSIL = boss("forlorn_fossil", FossilBoss::new, 2.8F, 3.4F);
-    public static final RegistryObject<EntityType<FacePiece>> FACE_PIECE = thing("face_piece", FacePiece::new, 1.5F, 2.2F, 1);
+    public static final RegistryObject<EntityType<FacePiece>> FACE_PIECE = thing("boss_shard", FacePiece::new, 1.5F, 2.2F, 1);
     /** Spurs of sculk and ribs. */
-    public static final RegistryObject<EntityType<GroundSpike>> GROUND_SPIKE = thing("ground_spike", GroundSpike::new, 0.9F, 1.8F, 20);
+    public static final RegistryObject<EntityType<GroundSpike>> GROUND_SPIKE = thing("boss_spike", GroundSpike::new, 0.9F, 1.8F, 20);
     public static final RegistryObject<EntityType<RatKing>> RAT_KING = boss("rat_king", RatKing::new, 2.4F, 2.6F);
     public static final RegistryObject<EntityType<SculkRat>> SCULK_RAT = mob("sculk_rat", SculkRat::new, 0.7F, 0.9F);
 
     public static final RegistryObject<EntityType<DireMole>> DIRE_MOLE = boss("dire_mole", DireMole::new, 2.8F, 3.4F);
-    public static final RegistryObject<EntityType<Radamander>> RADAMANDER = boss("radamander", Radamander::new, 2.2F, 1.4F);
+    public static final RegistryObject<EntityType<Toxolotl>> TOXOLOTL = boss("toxolotl", Toxolotl::new, 2.2F, 1.4F);
     /** The same thing, half the size, loose in the caves of Venus. */
-    public static final RegistryObject<EntityType<Radamander>> YOUNG_RADAMANDER = ENTITIES.register("young_radamander", () -> EntityType.Builder.<Radamander>of(Radamander::new, MobCategory.MONSTER).sized(1.6F, 1.0F).clientTrackingRange(8).updateInterval(1).fireImmune().build("young_radamander"));
+    public static final RegistryObject<EntityType<Toxolotl>> YOUNG_TOXOLOTL = ENTITIES.register("young_toxolotl", () -> EntityType.Builder.<Toxolotl>of(Toxolotl::new, MobCategory.MONSTER).sized(1.6F, 1.0F).clientTrackingRange(8).updateInterval(1).fireImmune().build("young_toxolotl"));
     public static final RegistryObject<EntityType<Ram>> FERROX_AZUR = boss("ferrox_azur", Ram::new, 1.0F, 1.4F);
     public static final RegistryObject<EntityType<Moonshear>> MOONSHEAR = boss("moonshear", Moonshear::new, 1.8F, 2.0F);
     public static final RegistryObject<EntityType<CrescentRay>> CRESCENT_RAY = boss("crescent_ray", CrescentRay::new, 2.4F, 1.6F);
     /** A reflection of that. */
-    public static final RegistryObject<EntityType<IGoByJake.forlornfossil.moon.Mirage>> MIRAGE = thing("mirage", IGoByJake.forlornfossil.moon.Mirage::new, 3.0F, 1.5F, 1);
+    public static final RegistryObject<EntityType<IGoByJake.forlornfossil.moon.Mirage>> MIRAGE = thing("crescent_reflection", IGoByJake.forlornfossil.moon.Mirage::new, 3.0F, 1.5F, 1);
     public static final RegistryObject<EntityType<Driftback>> DRIFTBACK = boss("driftback", Driftback::new, 1.0F, 1.0F);
     public static final RegistryObject<EntityType<Wreckhermit>> WRECKHERMIT = boss("wreckhermit", Wreckhermit::new, 2.8F, 2.6F);
 
-    public static final RegistryObject<EntityType<Smeltcoil>> SMELTCOIL = ENTITIES.register("smeltcoil", () ->
-            EntityType.Builder.of(Smeltcoil::new, MobCategory.MONSTER).sized(1.9F, 2.0F)
-                    .clientTrackingRange(12).updateInterval(1).fireImmune().build("smeltcoil"));
-    public static final RegistryObject<EntityType<SlagGlob>> SLAG_GLOB = ENTITIES.register("slag_glob", () ->
+    public static final RegistryObject<EntityType<Dredge>> DREDGE = ENTITIES.register("dredge", () ->
+            EntityType.Builder.of(Dredge::new, MobCategory.MONSTER).sized(1.9F, 2.0F)
+                    .clientTrackingRange(12).updateInterval(1).fireImmune().build("dredge"));
+    public static final RegistryObject<EntityType<SlagGlob>> SLAG_GLOB = ENTITIES.register("boss_slag", () ->
             EntityType.Builder.<SlagGlob>of(SlagGlob::new, MobCategory.MISC).sized(0.6F, 0.6F)
-                    .clientTrackingRange(8).updateInterval(2).fireImmune().build("slag_glob"));
-    public static final RegistryObject<Item> MASK_FRAGMENT = ITEMS.register("mask_fragment", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> WELD_LENS = ITEMS.register("weld_lens", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
+                    .clientTrackingRange(8).updateInterval(2).fireImmune().build("boss_slag"));
     public static final RegistryObject<Item> HERD_HORN = ITEMS.register("herd_horn", () -> new HerdHornItem(new Item.Properties().durability(160).rarity(Rarity.RARE).fireResistant()));
     /** What the later ones leave behind: each does a little of what its owner did. */
     public static final java.util.Map<String, RegistryObject<Item>> TROPHIES = new java.util.LinkedHashMap<>();
@@ -157,18 +154,18 @@ public final class ForlornFossil {
     public static final RegistryObject<Item> RAT_KING_EGG = ITEMS.register("rat_king_spawn_egg", () -> new ForgeSpawnEggItem(RAT_KING, 0x2B2730, 0x29DFEB, new Item.Properties()));
     public static final RegistryObject<Item> SCULK_RAT_EGG = ITEMS.register("sculk_rat_spawn_egg", () -> new ForgeSpawnEggItem(SCULK_RAT, 0x3A3540, 0xB07C74, new Item.Properties()));
     public static final RegistryObject<Item> DIRE_MOLE_EGG = egg("dire_mole", DIRE_MOLE, 0x26212C, 0xEE7C84);
-    public static final RegistryObject<Item> RADAMANDER_EGG = egg("radamander", RADAMANDER, 0x17241D, 0x9CFF3A);
-    public static final RegistryObject<Item> YOUNG_RADAMANDER_EGG = egg("young_radamander", YOUNG_RADAMANDER, 0x21332A, 0xC2FF78);
+    public static final RegistryObject<Item> TOXOLOTL_EGG = egg("toxolotl", TOXOLOTL, 0x17241D, 0x9CFF3A);
+    public static final RegistryObject<Item> YOUNG_TOXOLOTL_EGG = egg("young_toxolotl", YOUNG_TOXOLOTL, 0x21332A, 0xC2FF78);
     public static final RegistryObject<Item> FERROX_AZUR_EGG = egg("ferrox_azur", FERROX_AZUR, 0x6E2026, 0x1C387A);
     public static final RegistryObject<Item> MOONSHEAR_EGG = egg("moonshear", MOONSHEAR, 0xD9D6EC, 0xE05CC8);
     public static final RegistryObject<Item> CRESCENT_RAY_EGG = egg("crescent_ray", CRESCENT_RAY, 0x232A4E, 0xEAF2FF);
     public static final RegistryObject<Item> DRIFTBACK_EGG = egg("driftback", DRIFTBACK, 0x3E4446, 0xD0C9B0);
     public static final RegistryObject<Item> WRECKHERMIT_EGG = egg("wreckhermit", WRECKHERMIT, 0x54202A, 0x657A96);
-    public static final RegistryObject<Item> SMELTCOIL_EGG = ITEMS.register("smeltcoil_spawn_egg", () -> new ForgeSpawnEggItem(SMELTCOIL, 0x353035, 0xD0261C, new Item.Properties()));
+    public static final RegistryObject<Item> DREDGE_EGG = ITEMS.register("dredge_spawn_egg", () -> new ForgeSpawnEggItem(DREDGE, 0x353035, 0xD0261C, new Item.Properties()));
     public static final RegistryObject<Item> FOSSIL_EGG = ITEMS.register("forlorn_fossil_spawn_egg", () -> new ForgeSpawnEggItem(FORLORN_FOSSIL, 0xCDBB97, 0xF79A35, new Item.Properties()));
 
-    public static final RegistryObject<StructureType<ArenaStructure>> ARENA = STRUCTURES.register("arena", () -> () -> ArenaStructure.CODEC);
-    public static final RegistryObject<StructurePieceType> ARENA_PIECE = PIECES.register("arena", () -> (StructurePieceType.ContextlessType) ArenaPiece::new);
+    public static final RegistryObject<StructureType<ArenaStructure>> ARENA = STRUCTURES.register("boss_arena", () -> () -> ArenaStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> ARENA_PIECE = PIECES.register("boss_arena", () -> (StructurePieceType.ContextlessType) ArenaPiece::new);
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.forlornfossil")).icon(() -> new ItemStack(HERD_HORN.get()))
@@ -184,7 +181,7 @@ public final class ForlornFossil {
         STRUCTURES.register(bus);
         PIECES.register(bus);
         bus.addListener(ForlornFossil::attributes);
-        bus.addListener((net.minecraftforge.event.entity.SpawnPlacementRegisterEvent e) -> e.register(YOUNG_RADAMANDER.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+        bus.addListener((net.minecraftforge.event.entity.SpawnPlacementRegisterEvent e) -> e.register(YOUNG_TOXOLOTL.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 (type, level, why, at, random) -> net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, level, why, at, random) && !level.canSeeSky(at), net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE));
         bus.addListener((net.minecraftforge.event.entity.SpawnPlacementRegisterEvent e) -> e.register(CRESCENT_RAY.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
                 CrescentRay::mayCome, net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE));
@@ -200,8 +197,8 @@ public final class ForlornFossil {
         event.put(FORLORN_FOSSIL.get(), FossilBoss.attributes().build());
         event.put(RAT_KING.get(), RatKing.attributes().build());
         event.put(DIRE_MOLE.get(), DireMole.attributes().build());
-        event.put(RADAMANDER.get(), Radamander.attributes().build());
-        event.put(YOUNG_RADAMANDER.get(), Radamander.looseAttributes().build());
+        event.put(TOXOLOTL.get(), Toxolotl.attributes().build());
+        event.put(YOUNG_TOXOLOTL.get(), Toxolotl.looseAttributes().build());
         event.put(FERROX_AZUR.get(), Ram.attributes().build());
         event.put(MOONSHEAR.get(), Moonshear.attributes().build());
         event.put(CRESCENT_RAY.get(), CrescentRay.attributes().build());
@@ -209,7 +206,7 @@ public final class ForlornFossil {
         event.put(WRECKHERMIT.get(), Wreckhermit.attributes().build());
         event.put(CRITTER.get(), Critter.attributes().build());
         event.put(SCULK_RAT.get(), SculkRat.attributes().build());
-        event.put(SMELTCOIL.get(), Smeltcoil.attributes().build());
+        event.put(DREDGE.get(), Dredge.attributes().build());
     }
 
     /** Cheese, anywhere near him, and it is all over. */
