@@ -633,7 +633,7 @@ public abstract class LairBoss extends PhasedBoss {
         if (!(level() instanceof ServerLevel l)) return;
         for (int i = 0; i < count; i++) {
             double a = Math.PI * 2 * (i + random.nextDouble() * 0.7) / count;
-            l.sendParticles(kind, at.x, at.y, at.z, 0, Math.cos(a), lift * (0.3 + random.nextDouble()), Math.sin(a), speed * (0.7 + random.nextDouble() * 0.6));
+            IGoByJake.forlornfossil.entity.Harm.puffs(l, kind, at, 0, new Vec3(Math.cos(a), lift * (0.3 + random.nextDouble()), Math.sin(a)), speed * (0.7 + random.nextDouble() * 0.6));
         }
     }
 

@@ -901,7 +901,7 @@ public abstract class PhasedBoss extends Monster {
     }
 
     public final void burst(ParticleOptions type, Vec3 at, int count, double spread, double speed) {
-        if (level() instanceof ServerLevel l) l.sendParticles(type, at.x, at.y, at.z, count, spread, spread * 0.5, spread, speed);
+        IGoByJake.forlornfossil.entity.Harm.puffs(level(), type, at, count, new Vec3(spread, spread * 0.5, spread), speed);
     }
 
     public final void say(SoundEvent sound, float volume, float pitch) {

@@ -39,6 +39,15 @@ public final class Harm {
     }
 
     public static void burst(Level level, ParticleOptions type, Vec3 at, int count, double spread, double speed) {
-        if (level instanceof ServerLevel l) l.sendParticles(type, at.x, at.y, at.z, count, spread, spread, spread, speed);
+        puffs(level, type, at, count, new Vec3(spread, spread, spread), speed);
+    }
+
+    /** The game itself shows nobody a particle that is more than 32 blocks off. These rooms are larger than that: everybody in there is to see what comes. */
+    public static void puffs(Level level, ParticleOptions type, Vec3 at, int count, Vec3 spread, double speed) {
+        if (!(level instanceof ServerLevel l)) return;
+        for (net.minecraft.server.level.ServerPlayer p : l.players()) {
+            double far = p.distanceToSqr(at);
+            if (far < 72 * 72) l.sendParticles(p, type, far > 30 * 30, at.x, at.y, at.z, count, spread.x, spread.y, spread.z, speed);
+        }
     }
 }

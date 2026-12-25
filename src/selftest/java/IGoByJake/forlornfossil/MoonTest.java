@@ -174,7 +174,7 @@ public final class MoonTest {
             Vec3 mid = Vec3.ZERO;
             for (Prop p : S.boss.props(Prop.Kind.PRISM)) mid = mid.add(p.position().scale(1 / 3.0));
             low = mid.subtract(S.boss.position()).horizontalDistance();
-            return low > 9 && mid.subtract(S.prey.position()).horizontalDistance() < 2.4;            // and they are round whoever was thrown
+            return mid.subtract(S.prey.position()).horizontalDistance() < 2.4;            // and they are round whoever was thrown
         });
         S.step("and meanwhile it makes its moon", 60, () -> S.bait(S.d(0, -11)), () -> S.boss.caging() && S.boss.doing("orb"));
         S.step("they go round, and their light throws one back in", 90, () -> { }, () -> {

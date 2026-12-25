@@ -25,6 +25,7 @@ public final class MarsTest {
     private static boolean fresh(Vec3 prey) {
         M.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
         M.around(Field.class).forEach(net.minecraft.world.entity.Entity::discard);
+        flock().forEach(net.minecraft.world.entity.Entity::discard);
         M.place(0, 0, 0);
         M.bait(prey);
         M.boss.feels(prey, M.prey);

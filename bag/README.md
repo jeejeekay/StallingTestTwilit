@@ -57,10 +57,14 @@ What has been taken out of the mod but not thrown away: the code as it was, its 
 - Drawn lines and swirls. Particles are better.
 - Phases that change when the fight is nearly over.
 
-**Selenmoth** (the Moon). A moth of night sky with a moon on each wing, and a lamp on a crag to bring her down with. *Bagged* in 0.10.0, on the day it was rebuilt, for a flying boss that plays on the star crawlers instead. The lasers, the leading aim and the trailing ribbons (`body/Ribbon`, still in the mod, like `body/Wings`) are worth keeping.
+**Selenmoth** (the Moon). A moth of night sky with a moon on each wing, and a lamp on a crag to bring her down with. *Bagged* in 0.10.0, on the day it was rebuilt, for a flying boss that plays on the star crawlers instead. The lasers, the leading aim and the trailing ribbons (`Ribbon` and `Wings`, in `shared_0.18.0/`) are worth keeping.
 
 **Moves taken out in 0.15.0**, `moves_0.14.0/` (each file as it was in 0.14.0): the Driftback's spouts, water cannon and deck flip; the Dredge's three turning beams; the Rat King's snare and everything he did with quills; the Crescent Ray's mirror light; the rams' noose and great wheel. *Bagged:* too much going on at once, or never as good as the rest of the fight. The path of light from reflection to reflection is worth keeping.
 
 **Moves taken out in 0.17.0**, `moves_0.16.0/` (each file as it was in 0.16.0): the Dire Mole's burst out of the ground (`sink`, `erupt`) and its four heaps (`warrens`); every dig ends in the grab now. The Moonshear's five lobs of sand (`moonfall`), one spray of sand and crystals instead. *Bagged:* one good version of a thing beats three.
 
 **Moves taken out in 0.18.0**, `moves_0.17.0/` (each file as it was in 0.17.0): the Rat King's three dashes (`Crosscut`), for one quick Z of three jumps; the Toxolotl's dash (`skitter`, and `spun` for the turning), in which it went round its own length like a crocodile, for one long glide on its own slime. *Bagged:* neither looked like something the animal would do.
+
+**Moves taken out in 0.19.0**, `moves_0.18.0/` (each file as it was in 0.18.0): the Dire Mole's nose (`smell`, `scent`, the footprints that ran to it; `entity/Scent` is still there for its trophy); the Moonshear's leap out of its own hole and into the next, for a dive straight at you; the Driftback's two-boned flippers (`TurtleBody`), for arms that bend all along. *Bagged:* the scent said nothing the open eye does not say; the other two did not move like anything alive.
+
+**Shared code nothing used any more**, `shared_0.18.0/`: the bodies of the bagged bosses (`Wings`, `Crawler`, `Ribbon`, the heron and the mantis in `Strider`, the stag and the mammoth in `Gait`), small creatures that fly or change sides (`Critter`), eggs, springs and stars in the ground (`Prop`), a turning column (`Field`).
