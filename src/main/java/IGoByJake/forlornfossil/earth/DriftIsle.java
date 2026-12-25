@@ -90,11 +90,12 @@ public final class DriftIsle extends Arena {
     static BlockState shell(int x, int y, int z) {
         double r = Math.sqrt(x * x + z * z);
         if (r > girth(y)) return null;
-        if (seam(x, z)) return Blocks.DARK_PRISMARINE.defaultBlockState();
-        return (switch (kind(plate(x, z))) {                       // a plate is all of one kind, so that you can tell where it ends
-            case 0 -> Blocks.PRISMARINE_BRICKS;
-            case 1 -> Blocks.MOSS_BLOCK;
-            default -> Blocks.TUFF;
+        if (seam(x, z)) return Blocks.DEEPSLATE.defaultBlockState();
+        if (wave(x, 0, z, 3.2) > 0.34) return Blocks.MOSS_BLOCK.defaultBlockState();      // what grows on it does not care where a plate ends
+        return (switch (kind(plate(x, z))) {
+            case 0 -> Blocks.ANDESITE;
+            case 1 -> Blocks.TUFF;
+            default -> Blocks.STONE;
         }).defaultBlockState();
     }
 

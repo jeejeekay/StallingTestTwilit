@@ -83,6 +83,9 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'forge':    ['#8a1e04', '#c43c08', '#f46a14', '#ff9634', '#ffc060', '#ffe29c', '#fffbe8'],
     'shellrock':['#1c211c', '#323a30', '#4d5746', '#6c7760', '#8e987c', '#b2b99c', '#d8dcc0'],
     'turtle':   ['#101f1a', '#1c362c', '#2d5342', '#44755a', '#669876', '#92ba96', '#c4dcc0'],
+    'snapper':  ['#313639', '#464c4f', '#5f6669', '#7b8383', '#9ca5a0', '#bcc5bb', '#e1ead8'],   # an old grey turtle
+    'tarn':     ['#3e4934', '#4e5a41', '#62724f', '#7b8b60', '#96a775', '#b3c491', '#d1e0b0'],   # what grows on it
+    'beakhorn': ['#544f40', '#6f6a5a', '#938d78', '#b5ae95', '#d0c9b0', '#e4dec8', '#f3efdf'],
     'sand':     ['#5a4630', '#806644', '#a68a5e', '#c6ab7a', '#dfc898', '#efdfb8', '#fbf4dc'],
     'grass':    ['#16290f', '#264418', '#3a6422', '#54862f', '#74a843', '#9cc864', '#cbe594'],
     'oldwine':  ['#1a0b10', '#33131c', '#54202a', '#77343a', '#9a5450', '#bd8474', '#e2bda4'],   # an old shell, rubbed pale at every edge
@@ -603,7 +606,30 @@ def streamer(x, y, z, face, off, c):
     return t
 
 
-GLASS = {'hide': hide_of(-1), 'hidetop': hide_of(3), 'hidehead': hide_of(2, False), 'hidejaw': hide_of(-6, False), 'hidetail': hide_of(1, False), 'hidesolid': hide_solid, 'finleaf': finleaf, 'streamer': streamer}
+def toned(ramp, t): return np.concatenate([RAMPS[ramp][np.clip(np.round(t), 0, 6).astype(int)], np.full((*t.shape, 1), 255.)], 2).astype(np.uint8)
+
+
+def snapper(base, light=1.4):
+    """Grey hide in blocks of a few texels, now and then a paler scale; darker underneath."""
+    def f(x, y, z, face, off, c):
+        z = z + off; (_, y0, _), (_, H, _) = c['o'], c['s']; low = (y - y0) / max(H, 1)
+        return toned('snapper', base + (noise3(x + 90, y + 90, z + 90, 4) - .5) * 3 + np.where(noise3(x + 30, y * 1.6 + 40, z + 9, 6.5) > .72, light, 0) - np.where(low > .72, .9, 0) + (face == 'top') * .35)
+    return f
+
+
+def snapshell(x, y, z, face, off, c):
+    z = z + off * 3; t = 2.7 + (noise3(x + 11, y + 60, z, 5) - .5) * 3 + (face == 'top') * .5 - (face == 'bottom') * 1; (x0, y0, z0), (W, H, D) = c['o'], c['s']
+    out = toned('snapper', t); q = noise3(x + 7, y * .5 + 3, z + 70, 13) + (noise3(x, y, z, 3) - .5) * .2
+    if face not in ('bottom', 'front'): g = q > .6; out[g] = toned('tarn', 1.6 + (noise3(x + 5, y + 5, z + 5, 3) - .5) * 3.4 + (face == 'top') * .6)[g]
+    return out
+
+
+def beakhorn(x, y, z, face, off, c):
+    z = z + off; (_, y0, _), (_, H, _) = c['o'], c['s']
+    return toned('beakhorn', 3 + (noise3(x + 50, y * .7 + 9, z * .6 + 21, 4) - .5) * 3 + (face == 'top') * .6 - (face == 'bottom') * 1)
+
+
+GLASS = {'snap': snapper(2.7), 'snapbrow': snapper(3.4, 1), 'snapshell': snapshell, 'beakhorn': beakhorn, 'hide': hide_of(-1), 'hidetop': hide_of(3), 'hidehead': hide_of(2, False), 'hidejaw': hide_of(-6, False), 'hidetail': hide_of(1, False), 'hidesolid': hide_solid, 'finleaf': finleaf, 'streamer': streamer}
 
 
 STYLES = {'eyespot': eyespot, 'spars': spars, 'bands': bands}

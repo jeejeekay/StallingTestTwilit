@@ -70,14 +70,14 @@ He is fat and slow to come round. **His people are his armour.** From the front 
 Beaten instead, he drops the **Echo Tooth**: a row of sculk spurs.
 
 ## The Driftback
-A snapping turtle that has been mistaken for an island. At sea it is a green hump with a head, going its way. **Leave it be and so will it. Strike it, and it comes up under you**, and you fight on its back. It needs open, deep water all round.
+A snapping turtle that has been mistaken for an island. At sea it is a grey, mossy hump with a hooked beak, going its way. **Leave it be and so will it. Strike it, and it comes up under you**, and you fight on its back. It needs open, deep water all round.
 
-**It is made of parts:** four flippers, a tail and a head. In the water nobody can reach them.
+**It is made of parts:** four clawed arms, a tail and a head on a long neck. What wriggles on its tongue is not a worm. In the water nobody can reach them.
 
-- **A flipper comes over the side and slaps the deck**, and a ring of water runs right across. Jump it. Then the flipper lies there flat out for a good while, with its soft place shining: go and hit it. The others go on meanwhile, each from its own side.
+- **An arm comes over the side and slams down on the deck**, and a ring of water runs right across. Jump it. Then the arm lies there flat out for a good while, with its soft place shining: go and hit it. The others go on meanwhile, each from its own side.
 - **They do not always keep time.** Sometimes two come close together, sometimes the first one hangs in the air until you have jumped too soon. The strip on the deck is full exactly when it lands.
 - It also brings its tail down along the middle.
-- **Each part has only so much in it.** When a flipper or the tail is done for it slides back into the sea for good, and it flinches.
+- **Each part has only so much in it.** When an arm or the tail is done for it slides back into the sea for good, and it flinches.
 - **It bites once, and you can see it coming.** Hold up a shield and it is the turtle that lies there afterwards. Nothing else stuns it. Otherwise it tosses you in the air.
 - **It leans over** until everything slides (crouching helps), and small waves come aboard. The waves do nothing. The four crabs in the second one do.
 - **Late in the fight** it stretches its neck over you and pours the sea on you, and the floor runs out in rings round where it hits.
@@ -131,6 +131,7 @@ Twin rams, the two ends of a magnet, one life between them. There is nothing in 
 - **The blue one has the wall.** It rolls along it as a wheel and comes in at you, and the wall throws it back, again and again. And it hangs over the spire as a thundercloud: marks are single bolts, a strip is a whole row of them. **A blue light burns in the middle of it. Shoot that**, at any time, and there is no more storm, only a dazed ram.
 - **The red one has the spire.** From up there it throws everyone out to the wall. Then it takes aim and comes down head first, very fast. **If all it hits is the blue wall it sticks there**, seeing stars. It is also a hammer that comes down three times.
 - **They run round the wall together**, on opposite sides, up and down, with a line of lightning between them. Over it or under it.
+- **From four fifths they also go together tail to tail, one ram with a head at either end**, and that one never turns round: whichever head is nearer goes first, from wall to wall. It is still a magnet. When the **red head hits the blue wall it sticks**, and a light opens in the middle where the two of them meet: **shoot it, or hit them a few times**, and they fall apart, dazed. When the blue head hits the blue wall it is thrown straight back, and does not wait.
 - **Get them to run into each other.** That stops them too.
 
 They drop the **Twin Poles**.

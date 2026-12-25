@@ -228,11 +228,11 @@ public class Driftback extends Quarry {
     @Override
     protected BossPart[] createParts() {
         BossPart[] all = new BossPart[14];
-        all[HEAD] = new BossPart(this, 2.7F, 2.2F);
-        all[NECK] = new BossPart(this, 1.8F, 1.8F);
-        all[NECK + 1] = new BossPart(this, 1.8F, 1.8F);
+        all[HEAD] = new BossPart(this, 4F, 3.4F);
+        all[NECK] = new BossPart(this, 2.8F, 2.8F);
+        all[NECK + 1] = new BossPart(this, 2.8F, 2.8F);
         for (int i = 0; i < 8; i++) all[FLIPPER + i] = new BossPart(this, 3.5F, 1.3F);
-        for (int i = 0; i < 3; i++) all[TAIL + i] = new BossPart(this, 1.7F, 1.4F);
+        for (int i = 0; i < 3; i++) all[TAIL + i] = new BossPart(this, 2F, 1.7F);
         return all;
     }
 
@@ -240,7 +240,7 @@ public class Driftback extends Quarry {
     protected void placeParts(BossPart[] parts) {
         TurtleBody.Frame f = body.now;
         if (f.neck[0] == null) return;
-        parts[HEAD].middle(f.head().add(f.headWay.scale(0.45)));
+        parts[HEAD].middle(f.head().add(f.headWay.scale(0.9)));
         parts[NECK].middle(f.neck[7]);
         parts[NECK + 1].middle(f.neck[4]);
         for (int i = 0; i < 8; i++) parts[FLIPPER + i].middle(f.tip[i / 2].lerp(f.elbow[i / 2], i % 2 == 0 ? 0.12 : 0.46));
@@ -282,8 +282,10 @@ public class Driftback extends Quarry {
             Vec3 at = getPosition(partial), w = Gait.forward(getViewYRot(partial)), u = new Vec3(0, 1, 0).add(w.scale(0.03 * Math.sin(age * 0.05))).normalize(), l = u.cross(w).normalize();
             double nod = Math.sin(age * 0.045);
             out.piece("hump", at.add(0, 0.1, 0), w, u, 1.3, 1.3, 0.6);
-            Vec3 way = w.scale(0.98).add(l.scale(0.2 * Math.sin(age * 0.02))).normalize();
-            out.piece("head", at.add(w.scale(4.2)).add(0, -0.35 + 0.2 * nod, 0), way, u, 1, 1, 0.6);
+            Vec3 way = w.scale(0.98).add(l.scale(0.2 * Math.sin(age * 0.02))).normalize(), nose = at.add(w.scale(4.1)).add(0, 0.05 + 0.2 * nod, 0);
+            out.piece("neck", at.add(w.scale(2.4)).add(0, -0.35 + 0.1 * nod, 0), way, u, 0.55, 0.9, 0.6);
+            out.piece("head", nose, way, u, 0.55, 0.55, 0.6);
+            out.piece("jaw", nose, way, u, 0.55, 0.55, 0.6);
             for (int i = 0; i < 4; i++) {                          // paddling
                 double s = i % 2 == 0 ? 1 : -1, stroke = Math.sin(age * 0.06 + (i < 2 ? 0 : 2.4));
                 Vec3 arm = l.scale(s).add(w.scale((i < 2 ? 0.5 : -0.6) + 0.4 * stroke)).add(0, -0.3 - 0.25 * Math.cos(age * 0.06 + (i < 2 ? 0 : 2.4)), 0).normalize();
@@ -485,7 +487,7 @@ public class Driftback extends Quarry {
     @Override
     @Nullable
     public Vec3 dizzy() {
-        return body.ready() && open() ? body.now.head().add(0, 2.2, 0) : null;
+        return body.ready() && open() ? body.now.head().add(0, 3.2, 0) : null;
     }
 
     @Override
@@ -772,7 +774,7 @@ public class Driftback extends Quarry {
                 spot(at);
             }
             if (t == 4) cry(SoundEvents.CONDUIT_ACTIVATE, 5F, 0.5F);
-            if (t == 10) IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("flood") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{boss.body.now.head().add(boss.body.now.headWay.scale(1.5)), boss.middle().add(at)}, 2, 24, 110, WATER, 6)
+            if (t == 10) IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("flood") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{boss.body.now.mouth(), boss.middle().add(at)}, 2, 24, 110, WATER, 6)
                     .wet().through().touches(e -> Harm.shove(e, e.position().subtract(boss.middle().add(at)).multiply(1, 0, 1).normalize().scale(0.9).add(0, 0.3, 0)));
         }
 

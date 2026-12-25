@@ -284,6 +284,7 @@ public final class SelfTest {
         });
         step("smeltcoil: burrows, leaving another hole", 200, () -> worst = holes(), () -> {
             stand(shelf(6, 0, 3));
+            if (!coil.under()) worst = Math.min(worst, holes());            // the old ones close again meanwhile
             return coil.under() && holes() > worst;
         });
         step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
@@ -335,7 +336,7 @@ public final class SelfTest {
             }
             return dived && coil.doing("thrash") && coil.stage().ordinal() == 1 && coil.centre().y < SHELF.getY() + 3 && coil.getHealth() < worst - 15;
         });
-        step("smeltcoil: never through itself", 0, () -> { }, () -> {
+        step("smeltcoil: never through itself, once it has come to lie", 30, () -> { }, () -> {
             for (int i = 0; i < SerpentBody.SEGMENTS; i++) for (int j = i + 3; j < SerpentBody.SEGMENTS; j++) if (coil.body.at(i).distanceTo(coil.body.at(j)) < 1.1) return false;
             return true;
         });

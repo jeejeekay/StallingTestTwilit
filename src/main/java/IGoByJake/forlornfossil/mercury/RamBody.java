@@ -90,6 +90,16 @@ public final class RamBody {
                 c.nod = -16 - 16 * in;
                 c.jaw = 0.4 * in;
             }
+            case "janus" -> {                                       // one end of the two-headed one, waiting its turn
+                c.head = h(0.12 * Math.sin(age * 0.13), 0.12, 0.92);
+                c.nod = -30;
+                c.fore = 0.93;
+            }
+            case "trails" -> {                                      // and carried along backwards by the other end
+                c.head = h(0.1 * Math.sin(age * 0.5), 0.62, 0.6);
+                c.nod = 6;
+                c.jaw = 0.6;
+            }
             case "whirl" -> {
                 c.head = h(0, -0.1, 1);
                 c.nod = -36;
@@ -229,6 +239,25 @@ public final class RamBody {
         int j = i - i / 3 - 1;
         Vec3 at = head.add(l.scale((j % 2 == 0 ? 0.52 : -0.52) * SIZE)).add(d.scale((j / 2 % 2 == 0 ? 0.5 : -0.5) * SIZE)).add(top.scale((j / 4 % 6 - 2.5) * 0.52 * SIZE));
         return new Part(p.name, at, top, d);
+    }
+
+    /**
+     * One half of the two-headed ram: it stands with its back to the other one. The hips go up into one hump in the middle, the tails
+     * stand on that, and the core hangs where they meet. The seam is how far it is being pulled apart there.
+     */
+    public static Part half(Part p, int i, Vec3 at, Vec3 way, double seam) {
+        double k = SIZE;
+        Vec3 up = new Vec3(0, 1, 0), l = up.cross(way).normalize(), d = p.at.subtract(at);
+        int s = i % 2 == 0 ? 1 : -1;
+        double apart = 0.45 * seam * k;
+        return switch (p.name) {
+            case "hips" -> new Part(p.name, at.add(way.scale(-0.72 * k + apart)).add(0, 2.12 * k + apart, 0), way, up);
+            case "tail" -> new Part(p.name, at.add(way.scale(-0.95 * k + apart)).add(l.scale(0.42 * s * k)).add(0, 2.78 * k + apart, 0), up.subtract(way.scale(0.35)).normalize(), way);
+            case "core" -> new Part(p.name, at.add(way.scale(-0.5 * k)).add(0, 1.6 * k, 0), p.way, p.up);
+            case "thigh", "shin", "hoof" -> p;
+            case "chest", "spine", "plate" -> new Part(p.name, p.at.add(0, 0.24 * k, 0).add(way.scale(d.dot(way) < 0 ? apart : apart * 0.4)), p.way, p.up);
+            default -> new Part(p.name, p.at.add(0, 0.2 * k, 0), p.way, p.up);
+        };
     }
 
     /** As a swarm: everything going round the core, each at its own height. */

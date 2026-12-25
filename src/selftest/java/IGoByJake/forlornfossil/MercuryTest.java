@@ -180,7 +180,40 @@ public final class MercuryTest {
             R.bait(R.d(0, 12));
             R.make("whirl");
         }, () -> R.during("whirl", 1) && twin().doing("whirl") && Fight.hurt(R.prey) && R.boss.distanceTo(twin()) < 7);
-        R.everyMove(Set.of("wake", "death", "whirl", "arc", "pincer"), R.d(3, 7), 4600);
+        R.step("tail to tail they are one, with a head at either end, and it runs you down", 200, () -> {
+            R.boss.endMove();
+            twin().endMove();
+            R.place(4, 9, 0);
+            twin().setPos(R.d(-4, 9));
+            R.bait(R.d(0, 12));
+            R.make("janus");
+        }, () -> R.during("janus", 1) && twin().doing("janus") && Fight.hurt(R.prey) && R.boss.distanceTo(twin()) < 2.6 && R.boss.forward().dot(twin().forward()) < -0.95);
+        R.step("from wall to wall, and never the same end first; the red one sticks, and the light shows", 260, () -> R.count = 0, () -> {
+            R.prey.setHealth(R.prey.getMaxHealth());
+            if (R.boss.brews(0) != null && R.boss.brews(0).size() > 1) R.count++;
+            return R.count > 3 && R.boss.doing("janus") && LodeYard.pole(R.boss.position().add(R.boss.forward().scale(3)).subtract(R.boss.middle())) == -1;
+        });
+        R.step("shoot that, and there are two of them, flat on the floor", 40, () -> {
+            var o = R.boss.brews(0);
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(SelfTest.level, o.at().x, o.at().y + 4, o.at().z);
+            arrow.setOwner(R.prey);
+            arrow.setDeltaMovement(0, -1.5, 0);
+            SelfTest.level.addFreshEntity(arrow);
+        }, () -> R.boss.doing("clash") && twin().doing("clash"));
+        R.step("left to itself it runs its course, and they go their own ways", 700, () -> {
+            R.boss.endMove();
+            twin().endMove();
+            R.place(4, 9, 0);
+            twin().setPos(R.d(-4, 9));
+            R.bait(R.d(0, 12));
+            R.make("janus");
+            R.count = 0;
+        }, () -> {
+            R.prey.setHealth(R.prey.getMaxHealth());
+            if (R.during("janus", 1)) R.count++;
+            return R.count > 100 && !R.boss.doing("janus") && !twin().doing("janus") && !R.boss.open();
+        });
+        R.everyMove(Set.of("wake", "death", "janus", "whirl", "arc", "pincer"), R.d(3, 7), 4600);
         R.dies(60, 3, 30, 1200, Fight.trophy("twin_poles"), () -> R.around(Ram.class).isEmpty());
         R.chooses(2400, 6, 8, 80);
         R.settles(() -> R.boss.red() && twin() != null && twin().asleep(), 10);
