@@ -3,7 +3,7 @@
 Most of a new boss is its moves. Everything round them is shared.
 
 ## The short way
-1. **A body.** Pick one and give it a build (sizes and weights): `Gait` (four legs; `Beast` hangs the pieces on it), `Strider` (any number of legs, plus arms), `Wings` (fliers), `Crawler` (one long foot). For something odd, write a small simulation like `TurtleBody` or `MoleBody` (a trunk standing in the ground that pulls itself along by its hands). Plain maths only: it runs on both sides, and outside the game.
+1. **A body.** Pick one and give it a build (sizes and weights): `Gait` (four legs; `Beast` hangs the pieces on it), `Strider` (any number of legs, plus arms) (fliers and crawlers are in `bag/shared_0.18.0`). For something odd, write a small simulation like `TurtleBody` or `MoleBody` (a trunk standing in the ground that pulls itself along by its hands). Plain maths only: it runs on both sides, and outside the game.
 2. **A pose for each move**, in `<Name>Body.pose(...)`: it only fills the body's *cues* (how high, where the head or a hand should be). The body gets there in its own time.
 3. **A model of loose pieces** in `tools/bestiary.py`: each built round its own joint, length along -z, back toward -y. Then `python3 tools/make_models.py`.
 4. **The boss**, a class that extends `Quarry`. Each move is a `LairMove` field; making one is enough for it to be known.
@@ -45,11 +45,11 @@ private final LairMove<MyBoss> slam = new LairMove<>(this, "slam", 20, 6, 16, 12
 | `Field` | on the ground: `ring` (jump it), `pool` (don't stand in it), `column`; `.of(FIRE)` and so on says what it looks like |
 | `Mote` | a square of light in any colour: the particle to use when none of Minecraft's fits |
 | `Pack` | another mod's effect or particle, or one of Minecraft's where that mod is missing |
-| `Ray` | a line that burns, seen as particles; white while it only shows where |
+| `Ray` | a line that burns: a rope of light, a jet (`wet()`) or one smooth beam (`plain()`). Nothing of it shows before it burns, so put a red mark on the floor |
+| `Enters` | how all of these get into the world: at the end of the tick, once they are completely described. Never add an effect with `addFreshEntity` |
 | `Field.ripple` | the floor itself runs out in a wave: real blocks lifted. Jump it |
 | `Pieces.lifts`, pieces called `"#"` | real blocks of whatever ground is there, drawn as part of the creature |
 | `tugs(...)` | pulls players without fighting their own steps: call it on both sides, in `tick()` |
-| `Ribbon` | something long and light that trails |
 | `Prop` | a solid thing of its own in the room: struck (`broken`), used (`touched`), sprung off |
 | `Critter` | small fry; `.turned()` ones are on your side |
 | `GroundSpike` | things coming up out of the ground |
@@ -61,7 +61,7 @@ private final LairMove<MyBoss> slam = new LairMove<>(this, "slam", 20, 6, 16, 12
 
 - One idea per boss. If two bosses would be beaten the same way, change one.
 - **One opening, and the player makes it happen**: a shield in the right place, a lure into something hard. Not every missed blow: a boss that keeps falling over is no threat.
-- **It never lets itself be farmed**: `makesRoom()` returns a quick move that shoves and does no harm (`shove(reach, cone, flat, up)`). It comes by itself when it is crowded, or when somebody keeps to its flank, even in the middle of a recovery.
+- **It never lets itself be farmed**: `makesRoom()` returns a quick move that shoves and does no harm (`shove(reach, cone, up)`; to a spot of your own, `hurls(who, to, up)`). It comes by itself when it is crowded, or when somebody keeps to its flank, even in the middle of a recovery.
 - **A throw has a place it is meant for.** `shove` always sends people to `landing(who)`: some eleven blocks in front of the boss (`likes()`), on open floor, never into a wall. `sends(who, spot, up)` does it for any other spot, whatever the planet pulls. `punishes()` is what it does to them there.
 - **A move is only picked where it makes sense**: end it with `.suits(least, most, from, to)` (how far off, and how many degrees round from straight ahead; it reckons with where they are going).
 - **One thing leads to the next.** Recoveries are short (`BossMove` cuts them, but not for the ids in `WHOLE`), rests hardly there, and what somebody is thrown, dragged or driven into is the next move.
