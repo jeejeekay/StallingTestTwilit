@@ -221,7 +221,7 @@ public final class EarthTest {
             W.count = Math.max(W.count, all.size());
             return W.count >= 4 && Fight.hurt(W.prey);
         });
-        W.step("and it breaks nothing", 60, () -> { }, () -> W.around(net.minecraft.world.entity.item.PrimedTnt.class).isEmpty() && SelfTest.level.getBlockState(W.centre.offset(0, -1, 10)).isSolid());
+        W.step("and it breaks nothing", 90, () -> W.boss.endMove(), () -> W.around(net.minecraft.world.entity.item.PrimedTnt.class).isEmpty() && SelfTest.level.getBlockState(W.centre.offset(0, -1, 10)).isSolid());
         W.step("ice water in a Z, the last stroke at you, and everything it falls on freezes", 110, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);

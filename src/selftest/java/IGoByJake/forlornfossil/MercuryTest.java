@@ -171,7 +171,7 @@ public final class MercuryTest {
             R.boss.endMove();
             twin().endMove();
             R.place(7, 0, 0);
-            R.bait(R.d(0, 9));
+            R.bait(R.d(-5, -2));
             R.make("perch");
         }, () -> {
             twin().endMove();

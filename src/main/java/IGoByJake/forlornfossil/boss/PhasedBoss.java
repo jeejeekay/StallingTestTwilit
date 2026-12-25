@@ -413,7 +413,7 @@ public abstract class PhasedBoss extends Monster {
             y += v;
             v = (v - pull) * 0.98;
             goes += slows;
-            slows *= 0.91;
+            slows *= t == 0 && who.onGround() ? 0.91 * 0.6 : 0.91;            // the floor holds on to whoever stands on it for one more tick
         }
         goes += slows * 1.2;
         Vec3 push = d.lengthSqr() < 0.01 ? Vec3.ZERO : d.scale(1 / goes);
@@ -422,6 +422,20 @@ public abstract class PhasedBoss extends Monster {
         who.hurtMarked = true;
         who.hasImpulse = true;
         who.fallDistance = 0;
+        flying.put(who, tickCount);
+    }
+
+    /** Those it has thrown and who are still in the air. Coming down again does not hurt: whatever a throw does to somebody, the move itself has done. */
+    private final java.util.Map<LivingEntity, Integer> flying = new java.util.WeakHashMap<>();
+
+    private void catches() {
+        flying.entrySet().removeIf(f -> {
+            LivingEntity e = f.getKey();
+            int since = tickCount - f.getValue();
+            if (!e.isAlive() || since > 120 || since > 3 && e.onGround()) return true;
+            e.fallDistance = 0;
+            return false;
+        });
     }
 
     /** The move it throws people off with when it is crowded: quick, harmless, and it sends them a good way back. Null = it has none, or not now. */
@@ -763,7 +777,10 @@ public abstract class PhasedBoss extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide) return;
+        if (!level().isClientSide) {
+            catches();
+            return;
+        }
         boolean dazed = dizzy() != null;
         if (dazed && !starry) for (int i = 0; i < 4; i++) level().addAlwaysVisibleParticle(new IGoByJake.forlornfossil.entity.Dizzy(getId(), i), true, getX(), getY(), getZ(), 0, 0, 0);
         starry = dazed;

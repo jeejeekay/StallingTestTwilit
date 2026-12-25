@@ -80,7 +80,7 @@ public final class VenusTest {
             if (H.count == 0) H.bait(H.d(0, 0));
             return H.count > 0 && H.boss.side() == 2 && H.during("slip", 1) && H.boss.getZ() > H.d(0, 9).z && H.around(Field.class).stream().filter(f -> f.kind() == Field.POOL).count() >= 7;
         });
-        H.step("the next one comes back from there", 80, () -> { }, () -> H.during("slip", 1) && H.boss.side() == 1 && H.boss.getZ() < H.d(0, 4).z);
+        H.step("the next one comes back from there", 80, () -> H.bait(H.d(0, -8)), () -> H.during("slip", 1) && H.boss.side() == 1 && H.boss.getZ() < H.d(0, 4).z);
         H.step("it slips into a drum: that goes up, and it lies on its back", 90, () -> {
             H.boss.endMove();
             H.around(Field.class).forEach(net.minecraft.world.entity.Entity::discard);

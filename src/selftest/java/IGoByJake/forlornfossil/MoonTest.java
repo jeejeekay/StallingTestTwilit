@@ -102,11 +102,15 @@ public final class MoonTest {
             S.blow(10);
             return S.was - S.boss.getHealth() < 6;
         });
-        S.step("come close and it throws you off, and it does not hurt", 60, () -> {
+        S.step("come close and it throws you off, right across the crater, and it does not hurt", 60, () -> {
             S.place(0, 0, 0);
             S.bait(S.round(40, 3.4));
             S.make("fling");
-        }, () -> S.prey.getDeltaMovement().horizontalDistance() > 1.2 && S.prey.getDeltaMovement().y < 0.6 && !Fight.hurt(S.prey));
+        }, () -> {
+            double far = S.prey.position().subtract(S.d(0, 0)).horizontalDistance();
+            if (S.prey.onGround() && far > 6 && SelfTest.waited > 20) SelfTest.check("moonshear: how far", far > 12 && far < 16.5, String.format("%.1f blocks", far));
+            return S.prey.onGround() && far > 12 && !Fight.hurt(S.prey) && SelfTest.waited > 20;
+        });
         for (double[] at : new double[][]{{0, 8}, {-7, 6}, {9, -5}}) S.step("it closes on where you stand, " + (int) at[0] + " " + (int) at[1], 40, () -> {
             S.place(0, 0, 0);
             S.bait(S.d(at[0], at[1]));

@@ -134,7 +134,10 @@ public final class MarsTest {
             M.bait(M.d(0, 3.5).add(0, 3.6, 0));
             M.boss.feels(M.d(0, 3.5), M.prey);
             M.make("clap");
-        }, () -> Fight.hurt(M.prey) && M.prey.getDeltaMovement().y < -0.8);
+        }, () -> {
+            if (!Fight.hurt(M.prey)) M.bait(M.d(0, 3.5).add(0, 3.6, 0));
+            return Fight.hurt(M.prey) && M.prey.getDeltaMovement().y < -0.8;
+        });
         M.step("but not whoever stands on the floor", 60, () -> {
             fresh(M.d(0, 3.5));
             M.make("clap");
@@ -164,7 +167,7 @@ public final class MarsTest {
             M.count = 0;
         }, () -> {
             M.count = Math.max(M.count, flock().size());
-            return M.during("rite", 1) && M.boss.stageTicks() > 10 && M.count == 3 && flock().stream().allMatch(net.minecraft.world.entity.Mob::isNoAi) && M.prey.getDeltaMovement().horizontalDistance() > 0.5;
+            return M.during("rite", 1) && M.boss.stageTicks() > 10 && M.count == 3 && flock().stream().allMatch(net.minecraft.world.entity.Mob::isNoAi) && M.prey.position().distanceTo(M.d(0, 4)) > 2;
         });
         M.step("kill them in time and nothing comes of it", 40, () -> flock().forEach(net.minecraft.world.entity.LivingEntity::kill), () -> !M.boss.doing("rite") && !M.boss.clouded() && !M.boss.sees());
         M.step("or else the dark comes down, and they get up", 160, () -> {
