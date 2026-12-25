@@ -6,8 +6,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What can be seen of the Driftback round the edge of its own shell: a neck as long as a ship's mast with a head on it, four
- * flippers and a tail, each a chain or a pair of bones that is pulled where a move wants it and comes along late. All
+ * What can be seen of the Driftback round the edge of its own shell: a neck that goes out over the water and comes back with a head
+ * as large as a cart on it, four clawed arms and a tail, each a chain or a pair of bones that is pulled where a move wants it and comes along late. All
  * places are from the middle of the deck, its head end toward +z.
  */
 public final class TurtleBody {
@@ -18,6 +18,8 @@ public final class TurtleBody {
     public static final double RIM = 17, SEA = -2.4, VERTEBRA = 1.95, BONE = 1.75;
     /** Its flippers are a good deal larger than the rest of it asks for. */
     private static final double FIN = 1.15, UPPER = 5 * FIN, PADDLE = 9.5 * FIN;
+    /** From the end of its neck to the middle of its head; from there it is as far again to the root of the beak. And how high that is with its chin on the deck. */
+    private static final double SKULL = 2.5, CHIN = 2.6;
     private static final Vec3 NAPE = new Vec3(0, -2.6, RIM - 1.5), RUMP = new Vec3(0, -2.4, -RIM + 1);
     private static final Vec3[] SHOULDER = new Vec3[4];
 
@@ -43,8 +45,14 @@ public final class TurtleBody {
         /** How flat each flipper lies on the deck: 0 in the water or in the air, 1 stretched out on it. */
         public final double[] flat = new double[4];
 
+        /** The middle of its head; the neck ends a good way behind that. */
         public Vec3 head() {
-            return neck[NECK];
+            return neck[NECK].add(headWay.scale(SKULL * SIZE)).add(headUp.scale(0.34 * SIZE));
+        }
+
+        /** The end of its beak, and in between. */
+        public Vec3 mouth() {
+            return head().add(headWay.scale(3.2 * SIZE)).subtract(headUp.scale(1.1 * SIZE));
         }
 
         public void between(Frame a, Frame b, double t) {
@@ -166,7 +174,7 @@ public final class TurtleBody {
         }
         Vec3 way = prey.subtract(v(0, 0, RIM)).multiply(1, 0, 1);
         double lead = Mth.clamp(prey.x * 0.7, -10, 10);
-        want = v(lead + 2.4 * Math.sin(age * 0.021), 5.4 + 0.7 * Math.sin(age * 0.05), RIM + 3.2);
+        want = v(lead + 2.4 * Math.sin(age * 0.021), 8.6 + 0.7 * Math.sin(age * 0.05), RIM + 5.6);
         look = prey.add(0, 0.8, 0);
         if (asleep) {
             want = v(0, -9, RIM + 4);
@@ -179,7 +187,7 @@ public final class TurtleBody {
         switch (move) {
             case "wake" -> {
                 double up = stage == 0 ? 0 : 1;
-                want = v(0, mix(-9, 9.5, up), RIM + 4);
+                want = v(0, mix(-9, 12, up), RIM + 6);
                 look = up > 0 ? v(0, 7, 0) : v(0, -9, RIM + 14);
                 jaw = stage == 1 && t > 16 ? 1 : 0.06;
                 snap = 0.6;
@@ -188,32 +196,32 @@ public final class TurtleBody {
             case "snap" -> {
                 Vec3 d = NAPE.subtract(spot).multiply(1, 0, 1).normalize();
                 if (stage == 0) {
-                    want = spot.add(d.scale(6.5)).add(0, mix(5.4, 7.2, in), 0);
+                    want = spot.add(d.scale(10)).add(0, mix(8.6, 9.4, in), 0);
                     look = spot;
                     jaw = 0.75 * in;
                     snap = 1.2;
                 } else if (stage == 1) {
-                    want = spot.add(d.scale(1.5)).add(0, 1.0, 0);
-                    look = spot.add(d.scale(-3)).add(0, 0.2, 0);
+                    want = spot.add(d.scale(5)).add(0, CHIN + 0.9, 0);
+                    look = spot.add(d.scale(-3)).add(0, CHIN - 0.6, 0);
                     jaw = t < 3 ? 1.1 : 0;
                     snap = 3.4;
                 } else {                                            // chin on the deck, working itself loose
-                    want = spot.add(d.scale(1.7)).add(0.25 * Math.sin(age * 0.5), 0.95 + 0.12 * Math.sin(age * 0.37), 0);
-                    look = spot.add(d.scale(-4)).add(0.8 * Math.sin(age * 0.23), 0.3, 0);
+                    want = spot.add(d.scale(5.2)).add(0.25 * Math.sin(age * 0.5), CHIN + 0.3 + 0.12 * Math.sin(age * 0.37), 0);
+                    look = spot.add(d.scale(-4)).add(0.8 * Math.sin(age * 0.23), CHIN - 0.5, 0);
                     jaw = 0.15 + 0.12 * Math.sin(age * 0.5);
                     if (p > 0.82) want = want.add(d.scale(5)).add(0, 4.4, 0);
                 }
             }
             case "daze" -> {                                        // that hurt: up it goes, and down on the deck, and there it lies
                 if (stage == 0) {
-                    want = v(2, 13, RIM - 5);
+                    want = v(2, 14, RIM + 1);
                     look = v(6, 22, 0);
                     jaw = 1.1;
                     snap = 2.4;
                 } else {
                     double k = stage == 2 ? 1 - in : 0;
-                    want = v(1.5 + 0.2 * Math.sin(age * 0.1), 0.95 + 5 * k, 6.2 + 7 * k);
-                    look = want.add(-3 + 0.7 * Math.sin(age * 0.08), -0.1 + k, -6);
+                    want = v(1.5 + 0.2 * Math.sin(age * 0.1), CHIN + 5 * k, 10 + 7 * k);
+                    look = want.add(-3 + 0.7 * Math.sin(age * 0.08), -0.3 + k, -9);
                     jaw = 0.4 + 0.1 * Math.sin(age * 0.2);
                     tilt = -26 * (1 - k);
                     snap = stage == 1 ? 2.6 : 1;
@@ -221,7 +229,7 @@ public final class TurtleBody {
                 high = -5;
             }
             case "flood" -> {                                       // stretches right up over the deck and lets it all out
-                want = v(spot.x * 0.55, mix(5.4, 12.5, in), mix(RIM + 3.2, Math.min(8.5, spot.z * 0.5 + 7), in));
+                want = v(spot.x * 0.55, mix(8.6, 14.5, in), mix(RIM + 5.6, Math.min(14, spot.z * 0.5 + 12), in));
                 look = spot;
                 jaw = stage == 1 ? 1.15 : 0.8 * in;
                 snap = 1.5;
@@ -271,8 +279,8 @@ public final class TurtleBody {
             }
             case "death" -> {
                 double d = stage == 0 ? 0 : 1;
-                want = stage == 0 ? v(3 * Math.sin(t * 0.3), 9, RIM - 2) : v(2 * side, 0.9, 6.5);
-                look = stage == 0 ? v(0, 16, -4) : want.add(side * 3, -0.1, -6);
+                want = stage == 0 ? v(3 * Math.sin(t * 0.3), 12, RIM + 3) : v(2 * side, CHIN, 10);
+                look = stage == 0 ? v(0, 16, -4) : want.add(side * 3, -0.3, -9);
                 jaw = stage == 0 ? 1 : 0.35;
                 tilt = side * 34 * d;
                 high = -5 * d - 3;
@@ -315,7 +323,7 @@ public final class TurtleBody {
         headWay = fresh ? w : headWay.lerp(w, Math.min(0.8, 0.12 * snap));
         headWay = headWay.lengthSqr() < 1.0E-3 ? w : headWay.normalize();
         // the neck: up out of the water, over, and down behind the head
-        Vec3 out = v(0, 0.35, 1), back = headAt.subtract(headWay.scale(4.5)).add(0, 1.6, 0), one = NAPE.add(out.scale(Mth.clamp(9 - reach.length() * 0.2, 4, 8))).add(0, Math.max(1.2, 5 - reach.length() * 0.1), 0);
+        Vec3 out = v(0, 0.35, 1), back = headAt.subtract(headWay.scale(5)).add(0, 0.6, 0), one = NAPE.add(out.scale(Mth.clamp(11 - reach.length() * 0.3, 4, 9))).add(0, Math.max(1.2, 5 - reach.length() * 0.1), 0);
         for (int i = 0; i <= NECK; i++) {
             double q = i / (double) NECK, r = 1 - q;
             now.neck[i] = c.add(NAPE.scale(r * r * r).add(one.scale(3 * r * r * q)).add(back.scale(3 * r * q * q)).add(headAt.scale(q * q * q)).scale(SIZE));
@@ -379,14 +387,19 @@ public final class TurtleBody {
             d = d.scale(1 / l);
             back = Pieces.square(d, back);
             Vec3 up = Pieces.square(d, back.lerp(f.headUp, 0.6 * Gait.ease((i + 0.5) / NECK - 0.3)));
-            out.piece("neck", a, d, up, K * (1.08 - 0.035 * i), BIG * l / VERTEBRA * 1.08, glow);
+            double wide = K * (1.06 - 0.026 * i);
+            out.piece("neck", a, d, up, wide, BIG * l / VERTEBRA * 1.1, glow);
+            if (i % 2 == 1 && i < NECK - 1) out.piece("neck_scute", a, d, up, wide, wide, glow);
         }
         Vec3 w = f.headWay, u = f.headUp, h = f.head();
         out.piece("head", h, w, u, K, K, glow);
         double open = f.jaw * 0.62;
         Vec3 jw = w.scale(Math.cos(open)).subtract(u.scale(Math.sin(open))), ju = u.scale(Math.cos(open)).add(w.scale(Math.sin(open)));
-        Vec3 hinge = h.add(u.scale(-0.62 * SIZE)).add(w.scale(-0.7 * SIZE));
-        out.piece("jaw", hinge, jw, ju, K, K, glow);
+        out.piece("jaw", h, jw, ju, K, K, glow);
+        for (int i = 0; i < 4; i++) {                               // and on its tongue something that anyone would take for a worm
+            Vec3 at = h.add(jw.scale((1.4 + 0.72 * i) * SIZE)).subtract(ju.scale((0.72 - 0.26 * Math.abs(Math.sin(age * 0.17 - i))) * SIZE)).add(ju.cross(jw).scale(0.36 * Math.sin(age * 0.25 - i * 0.9) * (i + 1) / 4 * SIZE));
+            out.piece("worm", at, jw, ju, K * (1 - 0.1 * i), K, 0.9);
+        }
         for (int i = 0; i < 4; i++) {
             Vec3 s = f.hinge[i], way = f.tip[i].subtract(f.elbow[i]).normalize(), arm = f.elbow[i].subtract(s).normalize();
             Pieces.bone("flipper_arm", s, f.elbow[i], back(i, arm), UPPER / BIG, K * FIN, glow, out);
@@ -407,8 +420,8 @@ public final class TurtleBody {
         if (f.shown > 0.02) for (int i = 0; i < 18; i++) {
             double a = Math.PI * 2 * (i + 0.5) / 18, rise = Math.min(1, f.shown * 1.6 - 0.03 * (i % 6));
             if (rise <= 0) continue;
-            Vec3 o = v(Math.sin(a), 0, Math.cos(a)), way = o.add(0, -0.42, 0).normalize();
-            out.piece(i % 3 == 1 ? "scute_horn" : "scute", c.add(o.scale((RIM - 1.6) * SIZE)).add(0, (-1.5 - 2.4 * (1 - rise)) * SIZE, 0), way, Pieces.square(way, v(0, 1, 0)), K, K, glow);
+            Vec3 o = v(Math.sin(a), 0, Math.cos(a)), way = o.add(0, -0.16, 0).normalize();
+            out.piece(i % 2 == 1 ? "scute_horn" : "scute", c.add(o.scale((RIM - 1.6) * SIZE)).add(0, (-1.5 - 2.4 * (1 - rise)) * SIZE, 0), way, Pieces.square(way, v(0, 1, 0)), K, K, glow);
         }
     }
 }

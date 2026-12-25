@@ -5,7 +5,7 @@ Few and large: a creature here is about as many boxes as a warden or a sniffer h
 outline alone. What was here before (and six more creatures) is in bag/shared/bestiary.py."""
 import math
 import numpy as np
-from modelkit import Model
+from modelkit import Model, RAMPS
 SIDES = ((1, 'l'), (-1, 'r'))
 
 
@@ -193,39 +193,41 @@ def eight(part, name, r, z, d, mat, sq=1.0):
 
 
 def driftback():
-    """The ends of a turtle the size of an island. Drawn larger than it is made; and the whole of one, for when it is only passing."""
-    m = Model('driftback', (1024, 512)); r = m.root; r.old = True; T, S = 'turtle', 'shellrock'
-    # a snapping turtle: hooked beak, heavy brows, spikes under the chin
-    q = r.part('head'); q.box(-11, -9, -12, 22, 15, 26, T).part('hd_o', (0, -1, 0), (0, 0, 45)).box(-10, -10, -9, 20, 20, 20, T); q.box(-9, -8, -24, 18, 12, 14, T).part('hd_beak', (0, -4, -22), (16, 0, 0)).box(-7, -4, -8, 14, 9, 10, 'ivory').part('hd_hook', (0, 3, -6), (34, 0, 0)).box(-3, -2, -5, 6, 9, 5, 'ivory')
-    q.box(-8, 3.4, -23, 16, 2, 12, 'ivory')
+    """The ends of a grey snapping turtle the size of an island (mock-up A2). Drawn larger than it is made; and the whole of one, for when it is only passing.
+    The numbers are those of the mock-up: x to its left, y up, z the way it looks, from the middle of the piece; 'f' makes model pixels of them."""
+    m = Model('driftback', (1024, 512)); r = m.root; K, B, S, I = 'snap', 'snapbrow', 'snapshell', 'beakhorn'
+    def lay(q, pre, f, boxes):
+        for i, (w, h, d, (x, y, z), style, *turn) in enumerate(boxes):
+            W, H, D = (max(1, round(v * f)) for v in (w, h, d)); mat = style if style in RAMPS and style != I else 'turtle'; st = None if mat != 'turtle' else style
+            if turn: q.part(f'{pre}{i}', (x*f, -y*f, -z*f), (math.degrees(turn[0]), -math.degrees(turn[1]) if len(turn) > 1 else 0, 0)).box(-W/2, -H/2, -D/2, W, H, D, mat, st)
+            else: q.box(x*f - W/2, -y*f - H/2, -z*f - D/2, W, H, D, mat, st)
+    two = lambda g: [g(1), g(-1)]
+    # the head of the oldest there is, in this one's hide: long and wedged, brows, cheeks, and a beak of horn
+    f = 1.35 * 1.22
+    lay(r.part('head'), 'hd', f, [(23, 18, 21, (0, 3, 0), K), (17, 8, 18, (0, 13.4, -6), B, .32), (18, 16, 13, (0, 3, 15), K), (13, 17, 10, (0, 1, 25), K), (9, 15, 7, (0, -5, 31), I, .35), (5, 8, 5, (0, -13, 30), I, .6), (6, 3.6, 24, (0, 11.6, 16), B, .2)]
+        + two(lambda s: (6, 13, 17, (s*11.6, -2, -1), B, 0, s*.08)) + two(lambda s: (6, 4, 16, (s*9.6, 9.4, 7), B, .16, s*-.2)) + two(lambda s: (6, 6, 15, (s*9, 11, -13), B, .42, s*.35)) + two(lambda s: (1.7, 1.4, 2.4, (s*3.4, 6.8, 29.4), 'dark'))
+        + two(lambda s: (1.6, 4.4, 5.4, (s*11.2, 5, 6.6), 'sun')) + two(lambda s: (2.2, 4.6, 1.5, (s*11.2, 5, 6.6), 'dark')))
+    lay(r.part('jaw'), 'jw', f, [(19, 6, 22, (0, -9, 6), K), (14, 7, 12, (0, -9, 20), K), (8, 5, 6, (0, -7.4, 27), I, -.3), (12, 2, 22, (0, -5.4, 9), 'gullet')] + two(lambda s: (4, 5, 14, (s*9.6, -9, 2), B)))
+    r.part('worm').box(-2.5, -2.5, -4, 5, 5, 8, 'nose')                 # on its tongue. It is not a worm
+    f = 1.35
+    lay(r.part('neck'), 'nk', f, [(27, 21, 12.4, (0, 0, 4.8), K), (19.4, 25.6, 11, (0, 0, 4.8), K)]); q = r.part('neck_scute'); lay(q, 'ns', f, [(12, 6, 10, (0, 14, 5), S), (6, 6, 6, (0, 18, 4), S, -.4), (3.4, 5, 3.4, (0, 21.6, 2.6), I, -.4)])
+    # arms, not flippers: plated above, five claws
+    f = 1.175
+    lay(r.part('flipper_arm'), 'fa', f, [(21, 21, 38, (0, 0, 16.6), K), (16, 4, 28, (0, 11.6, 16), S), (9, 3.4, 20, (0, 14.4, 17), S)])
     for s, n in SIDES:
-        q.part(f'hd_brow{n}', (s*9, -9, -9), (6, s*8, s*24)).box(-4, -3, -9, 8, 5, 16, S).part(f'hd_sp{n}', (0, -2, 4), (-40, 0, 0)).box(-1.5, -7, -1.5, 3, 8, 3, S)
-        q.box(9.6 if s > 0 else -11.6, -6, -12, 2, 5, 6, 'lantern'); q.part(f'hd_cheek{n}', (s*11, 1, 3), (0, s*-14, 0)).box(-2, -5, -6, 4, 11, 12, T)
-    for i in range(3): q.part(f'hd_cr{i}', (0, -11, -2 + i*7), (-30, 0, 0)).box(-2, -6 + i, -2, 4, 8, 4, S)
-    q = r.part('jaw'); q.box(-9, -1, -25, 18, 6, 32, T).box(-7, -2.4, -24, 14, 2, 24, 'blood').part('jw_hook', (0, -1, -24), (-26, 0, 0)).box(-3, -5, -3, 6, 7, 5, 'ivory')
-    for s, n in SIDES: q.box(6.6 if s > 0 else -8.6, -3.4, -24, 2, 3, 18, 'ivory'); q.part(f'jw_b{n}', (s*5, 5, -8), (30, 0, s*-12)).box(-1, 0, -1, 2, 8, 2, T)
-    q = r.part('neck'); q.box(-8, -8, -15, 16, 16, 17, T).part('nk_o', rot=(0, 0, 45)).box(-8, -8, -14, 16, 16, 15, T); q.box(-5, -11, -12, 10, 4, 9, S).part('nk_s', (0, -10, -7), (-28, 0, 0)).box(-2, -7, -2, 4, 8, 4, S)
-    for s, n in SIDES: q.part(f'nk_f{n}', (s*8, 4, -7), (0, 0, s*-20)).box(-2, 0, -4, 4, 8, 7, T)
-    q = r.part('flipper_arm'); q.box(-7, -7, -40, 14, 14, 43, T).part('fa_o', rot=(0, 0, 45)).box(-7, -7, -38, 14, 14, 40, T)
-    for i in range(3): q.box(-8 + i, -8 + i*.4, -10 - i*12, 16 - i*2, 3, 6, T)      # folds in the skin, no more
-    for s, n in SIDES:
-        # a paddle, broad and flat, that lies on the deck like a rug: straight along its leading edge, and full behind
-        q = r.part(f'flipper_{n}'); x = lambda a, w: a if s > 0 else -a - w
-        q.box(x(-9, 20), -3, -22, 20, 6, 24, T); q.box(x(-11, 34), -2.5, -58, 34, 5, 38, T); q.box(x(-9, 24), -2, -74, 24, 4, 17, T)
-        q.box(x(-9, 9), -5, -60, 9, 4, 58, T); q.box(x(-9, 30), 2, -56, 30, 1.4, 34, 'ivory')      # the bone along its front, and a pale palm
-        for i in range(3): q.part(f'fl_c{n}{i}', (s*(-4 + i*8), 0, -73), (0, s*(14 - i*14), 0)).box(-1.8, -1.6, -7, 3.6, 3.2, 8, 'ivory')
-        q = r.part(f'soft_{n}'); q.box(x(3, 17), -3.7, -52, 17, 1.6, 26, 'lantern'); q.box(x(6, 11), -3.9, -66, 11, 1.8, 11, 'lantern')      # where it is soft: shown while it lies there
-    q = r.part('tail'); q.box(-6, -5, -13, 12, 10, 15, T).part('tl_o', rot=(0, 0, 45)).box(-5.4, -5.4, -12, 11, 11, 13, T); q.box(-8, -8, -12, 16, 5, 12, S); q.part('tl_s', (0, -6, -5), (-26, 0, 0)).box(-1.5, -9, -3, 3, 11, 7, S)
-    for s, n in SIDES: q.part(f'tl_s{n}', (s*5, -4, -6), (-20, 0, s*46)).box(-1, -5, -2, 2, 7, 4, S)
-    q = r.part('tail_tip'); q.box(-5, -4, -16, 10, 8, 18, T).part('tt_c', (0, 0, -16), (0, 45, 0)).box(-6, -5, -6, 12, 10, 12, S)
-    for i in range(4): q.part(f'tt_{i}', (0, 0, -16), (0, 0, i*90 + 45)).part(f'tt_a{i}', (0, -6, 0), (-24, 0, 0)).box(-1.5, -8, -1.5, 3, 9, 3, 'ivory')
-    # the rim: each plate laps the next
-    q = r.part('scute'); q.box(-24, -4, -38, 48, 7, 44, S).box(-19, -7, -30, 38, 4, 32, S).box(-13, -9, -22, 26, 3, 20, S).part('sc_e', (0, 0, -36), (14, 0, 0)).box(-20, -3, -10, 40, 6, 12, S)
-    q = r.part('scute_horn'); q.box(-24, -4, -38, 48, 7, 44, S).box(-19, -7, -30, 38, 4, 32, S).part('sh_a', (0, -6, -16), (-34, 0, 0)).box(-9, -14, -8, 18, 17, 16, S).part('sh_b', (0, -13, 0), (-14, 0, 0)).box(-6, -11, -5, 12, 13, 11, S).part('sh_c', (0, -10, 0), (-14, 0, 0)).box(-3, -9, -3, 6, 11, 6, 'ivory')
-    q.part('sh_e', (0, 0, -36), (14, 0, 0)).box(-20, -3, -10, 40, 6, 12, S)
-    r.part('hump').box(-30, -13, -34, 60, 15, 68, S).box(-20, -20, -23, 40, 8, 46, 'grass')
-    q = r.part('charm'); q.box(-9, -9, -4, 18, 18, 5, S).box(-6, -6, -7, 12, 12, 4, S).box(-3, -3, -9, 6, 6, 3, 'lantern')
-    for i in range(6): q.part(f'cm_{i}', rot=(0, 0, i*60)).box(-4, -13, -2, 8, 6, 3, T)
+        lay(r.part(f'flipper_{n}'), f'fl{n}', f, [(20, 16, 39, (0, 3, 16), K), (15, 3.6, 29, (0, 12, 15), S), (9, 3, 19, (0, 14.6, 16), S), (28, 10, 25, (0, 1.6, 47), K), (20, 3.4, 17, (0, 7.6, 45), S)] + [(4, 4, 11, ((i - 2)*5.8, -.6 - abs(i - 2)*.3, 62 - abs(i - 2)*1.6), I, .12, (i - 2)*.12) for i in range(5)])
+        lay(r.part(f'soft_{n}'), f'so{n}', f, [(18, 1.4, 15, (0, 9.4, 45), 'lantern'), (7, 1.4, 16, (0, 16.4, 16), 'lantern')])      # where it is soft: shown while it lies there
+    f = 1.35
+    lay(r.part('tail'), 'tl', f, [(16, 13, 11.4, (0, 0, 4), K), (11.4, 15, 10.4, (0, 0, 4), K), (11, 4, 9, (0, 8, 4), S), (4, 8, 6, (0, 12.4, 3), S, -.35), (2.4, 4, 3.4, (0, 17, 1.4), I, -.35)])
+    lay(r.part('tail_tip'), 'tt', f, [(13, 11, 15, (0, 0, 6), K), (9, 8, 13, (0, 0, 18), K), (9, 4, 12, (0, 6.4, 7), S), (3.4, 7, 5, (0, 9.6, 4), I, -.4), (3, 6, 4.4, (0, 7.4, 15), I, -.4), (5, 5, 9, (0, 0, 27), I)])
+    # the rim: a plate, a blunt spike on it, every other one longer
+    f = 2.7
+    for n, g in (('scute', 1.), ('scute_horn', 1.35)):
+        lay(r.part(n), n[:2] + n[-1], f, [(18, 8.4, 14, (0, 0, 4), S), (13.4, 4, 10, (0, 4.6, 2), S), (11, 6.6, 9*g, (0, 1.6, 12), S, -.34), (5.4, 4.6, 6.6*g, (0, 3.4 + g, 15 + 4*g), I, -.34)])
+    q = r.part('hump'); lay(q, 'hu', 1., [(60, 15, 68, (0, 5.5, 0), S), (44, 5, 50, (0, 15, 0), S), (26, 4, 30, (0, 19, 0), S)])
+    for i in range(14): a = (i + .5) / 14 * math.tau; q.part(f'hs{i}', (math.sin(a)*31, -4, -math.cos(a)*35), (-20, -math.degrees(a), 0)).box(-6, -4, -7, 12, 8, 12, 'turtle', S).box(-3, -3, -13, 6, 5, 8, 'turtle', I)
+    q = r.part('charm'); q.box(-9, -9, -4, 18, 18, 5, 'turtle', S).box(-6, -6, -7, 12, 12, 4, 'turtle', B).box(-3, -3, -9, 6, 6, 3, 'lantern')
+    for i in range(6): q.part(f'cm_{i}', rot=(0, 0, i*60)).box(-4, -13, -2, 8, 6, 3, 'turtle', I)
     return m
 
 
