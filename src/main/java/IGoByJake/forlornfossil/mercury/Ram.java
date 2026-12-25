@@ -395,9 +395,9 @@ public class Ram extends Paired {
     private BossMove<?> choose() {
         Ram t = twin();
         if (t != null && t.attacking()) return null;               // one at a time, and turn about: the other one only gets into place
-        if (t != null && first().blueLast == second() && ++passes < 45) return null;
+        if (t != null && ((Ram) first()).blueLast == second() && ++passes < 45) return null;
         passes = 0;
-        first().blueLast = second();
+        ((Ram) first()).blueLast = second();
         LivingEntity e = nearest();
         if (e != null && e.invulnerableTime > 0 && random.nextInt(10) < 8) return null;            // they let you get up first
         int act = act();
