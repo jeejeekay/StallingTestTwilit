@@ -114,12 +114,20 @@ public final class TurtleBody {
     /** The middle of what wriggles on its tongue. */
     public static Vec3 tongue(Frame f) {
         Vec3[] j = jaw(f);
-        return j[0].add(j[1].scale(2.9 * SIZE)).add(j[2].scale(0.9 * SIZE));
+        return j[0].add(j[1].scale(2.4 * SIZE)).add(j[2].scale(0.9 * SIZE));
+    }
+
+    /** How far over the water its beak is held while that pours, in radians. */
+    static double LIFTS = 0.6;
+
+    /** Far back between its jaws, where the water comes from. */
+    public static Vec3 throat(Frame f) {
+        return f.head().add(f.headWay.scale(1.5 * SIZE)).subtract(f.headUp.scale(1.3 * SIZE));
     }
 
     /** The upper half of its beak: over the root of the tongue, and the hook of it. Whatever comes from in front of it or from above ends there. */
     public static Vec3 beak(Frame f, boolean hook) {
-        return f.head().add(f.headWay.scale((hook ? 4.55 : 3.2) * SIZE)).add(f.headUp.scale((hook ? -0.2 : 0.7) * SIZE));
+        return f.head().add(f.headWay.scale((hook ? 4.9 : 2.3) * SIZE)).add(f.headUp.scale((hook ? -1.8 : 0.7) * SIZE));
     }
 
     /** Where that flipper comes down. */
@@ -251,7 +259,9 @@ public final class TurtleBody {
             }
             case "flood" -> {                                       // stretches right up over the deck and lets it all out
                 want = v(spot.x * 0.55, mix(8.6, 14.5, in), mix(RIM + 5.6, Math.min(14, spot.z * 0.5 + 12), in));
-                look = spot;
+                Vec3 d = spot.subtract(want), flat = d.multiply(1, 0, 1);      // the water goes between its jaws: the beak is lifted off it as far as the lower one hangs under it
+                double steep = Math.atan2(d.y, flat.length()) + LIFTS * in;
+                look = want.add((flat.length() < 0.5 ? v(0, 0, -1) : flat.normalize()).scale(20 * Math.cos(steep))).add(0, 20 * Math.sin(steep), 0);
                 jaw = stage == 1 ? 1.9 : 1.8 * in;
                 snap = 1.5;
             }
@@ -438,6 +448,18 @@ public final class TurtleBody {
         if (fresh) before.between(now, now, 0);
     }
 
+    /** Mock-ups of its rim: 0 as it is; 1 the same plates, sunk; 2 laid on the slope; 3 in steps; 4 only outside the steps. Every one of them is made in its place, measured from the middle of the deck. */
+    public static int RIMS = 0;
+
+    private static void rim(Vec3 c, Vec3 o, int i, double a, double low, double glow, Pieces.Sink out) {
+        Vec3 up = v(0, 1, 0), at = c.add(0, -low, 0);
+        String n = i % 2 == 1 ? "_horn" : "";
+        out.piece("rim" + RIMS + n, at, o, up, BIG * SIZE, BIG * SIZE, glow);
+        if (RIMS != 3) return;
+        double b = a + Math.PI / 18;                               // the second row between the plates of the first
+        out.piece("rim3_out" + n, at, v(Math.sin(b), 0, Math.cos(b)), up, BIG * SIZE, BIG * SIZE, glow);
+    }
+
     /** How big its pieces are drawn, against how they were made. */
     private static final double BIG = 2, K = BIG * SIZE;
     private static final String[] ARM = {"arm_0", "arm_1", "arm_2", "arm_3", "arm_4"}, SOFT = {"", "soft_1", "soft_2", "soft_3", ""};
@@ -484,6 +506,10 @@ public final class TurtleBody {
             double a = Math.PI * 2 * (i + 0.5) / 18, rise = Math.min(1, f.shown * 1.6 - 0.03 * (i % 6));
             if (rise <= 0) continue;
             Vec3 o = v(Math.sin(a), 0, Math.cos(a)), way = o.add(0, -0.16, 0).normalize();
+            if (RIMS > 0) {
+                rim(c, o, i, a, 2.4 * (1 - rise) * SIZE, glow, out);
+                continue;
+            }
             out.piece(i % 2 == 1 ? "scute_horn" : "scute", c.add(o.scale((RIM - 1.6) * SIZE)).add(0, (-1.5 - 2.4 * (1 - rise)) * SIZE, 0), way, Pieces.square(way, v(0, 1, 0)), K, K, glow);
         }
     }

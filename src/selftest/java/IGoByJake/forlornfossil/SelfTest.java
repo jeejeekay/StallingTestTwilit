@@ -10,7 +10,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
@@ -27,7 +26,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
-/** Build-only. Plays the mod on a real server: an iron golem stands in for the rider. */
+/** Build-only. Plays the mod on a real server: a {@link Dummy} stands in for the player. */
 @Mod.EventBusSubscriber(modid = ForlornFossil.MODID)
 public final class SelfTest {
     public static final BlockPos CENTRE = new BlockPos(8, 0, 8);
@@ -41,7 +40,7 @@ public final class SelfTest {
     private static int beams;
     private static boolean begun, done;
     static ServerLevel level;
-    private static IronGolem rider;
+    private static Dummy rider;
     private static Vec3 last;
     private static final Set<String> MOVES = new HashSet<>();
     private static final Joints COIL = new Joints();
@@ -187,7 +186,7 @@ public final class SelfTest {
         return Vec3.atBottomCenterOf(SHELF).add(x, y, z);
     }
 
-    /** Stands the golem here, healthy; the serpent goes for it. */
+    /** Stands the dummy here, healthy; the serpent goes for it. */
     /** Has it hold up a shield, facing this. */
     static void shield(net.minecraft.world.entity.Mob who, Vec3 from) {
         Vec3 d = from.subtract(who.position());
@@ -201,14 +200,14 @@ public final class SelfTest {
 
     private static void stand(Vec3 at) {
         if (rider == null || rider.isRemoved()) {
-            rider = EntityType.IRON_GOLEM.create(level);
-            rider.setNoAi(true);
+            rider = new Dummy(level);
             rider.moveTo(at.x, at.y, at.z);
             level.addFreshEntity(rider);
         }
         rider.stopRiding();
         rider.setHealth(rider.getMaxHealth());
         rider.setDeltaMovement(Vec3.ZERO);
+        rider.fallDistance = 0;
         rider.moveTo(at.x, at.y, at.z);
         if (coil != null) coil.setTarget(rider);
     }
