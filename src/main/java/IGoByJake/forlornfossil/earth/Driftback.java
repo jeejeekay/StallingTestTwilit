@@ -654,7 +654,6 @@ public class Driftback extends Quarry {
                 }
                 if (!strike(e, 11, Vec3.ZERO)) continue;
                 Harm.shove(e, new Vec3(0, 1.25, 0));               // tossed, like a fish
-                e.fallDistance = -10;
                 cry(SoundEvents.TURTLE_AMBIENT_LAND, 4F, 0.6F);
             }
         }

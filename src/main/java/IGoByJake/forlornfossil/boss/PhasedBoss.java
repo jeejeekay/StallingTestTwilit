@@ -421,21 +421,7 @@ public abstract class PhasedBoss extends Monster {
         who.setDeltaMovement(push.x, up, push.z);
         who.hurtMarked = true;
         who.hasImpulse = true;
-        who.fallDistance = 0;
-        flying.put(who, tickCount);
-    }
-
-    /** Those it has thrown and who are still in the air. Coming down again does not hurt: whatever a throw does to somebody, the move itself has done. */
-    private final java.util.Map<LivingEntity, Integer> flying = new java.util.WeakHashMap<>();
-
-    private void catches() {
-        flying.entrySet().removeIf(f -> {
-            LivingEntity e = f.getKey();
-            int since = tickCount - f.getValue();
-            if (!e.isAlive() || since > 120 || since > 3 && e.onGround()) return true;
-            e.fallDistance = 0;
-            return false;
-        });
+        who.fallDistance = 0;                       // the fall counts from this throw on, and coming down from it hurts like any other
     }
 
     /** The move it throws people off with when it is crowded: quick, harmless, and it sends them a good way back. Null = it has none, or not now. */
@@ -777,10 +763,7 @@ public abstract class PhasedBoss extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide) {
-            catches();
-            return;
-        }
+        if (!level().isClientSide) return;
         boolean dazed = dizzy() != null;
         if (dazed && !starry) for (int i = 0; i < 4; i++) level().addAlwaysVisibleParticle(new IGoByJake.forlornfossil.entity.Dizzy(getId(), i), true, getX(), getY(), getZ(), 0, 0, 0);
         starry = dazed;
