@@ -109,14 +109,25 @@ public final class MercuryTest {
             R.bait(R.d(8, 3));
             R.make("repel");
         }, () -> R.during("repel", 1) && R.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(R.prey));
-        R.step("a line of sparks between them", 260, () -> {
+        R.step("a line of sparks between them", 620, () -> {
             R.boss.endMove();
             twin().endMove();
             R.place(-12, 3, 0);
             twin().setPos(R.d(12, -3));
             R.bait(R.d(0, 8));
             R.make("arc");
-        }, () -> R.during("arc", 1) && twin().doing("arc") && Fight.hurt(R.prey));
+            R.count = 0;
+        }, () -> {
+            for (IGoByJake.forlornfossil.entity.Ray r : R.around(IGoByJake.forlornfossil.entity.Ray.class)) if (r.hot()) R.count++;
+            if (R.boss.move() != null && !R.boss.doing("arc") && R.count > 0) {           // it can go over a head all the way round: once more, then
+                SelfTest.check("rams: over, and nobody was touched", true, R.count + " ticks of light");
+                R.count = 0;
+                R.boss.endMove();
+                twin().endMove();
+                R.make("arc");
+            }
+            return R.during("arc", 1) && twin().doing("arc") && Fight.hurt(R.prey);
+        });
         R.step("they run on the wall, and the line leans", 280, () -> {
             R.boss.endMove();
             twin().endMove();

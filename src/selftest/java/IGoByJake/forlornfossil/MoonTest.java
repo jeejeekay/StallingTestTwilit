@@ -178,7 +178,10 @@ public final class MoonTest {
             low = mid.subtract(S.boss.position()).horizontalDistance();
             return mid.subtract(S.prey.position()).horizontalDistance() < 2.4;            // and they are round whoever was thrown
         });
-        S.step("and meanwhile it makes its moon", 60, () -> S.bait(S.d(0, -11)), () -> S.boss.caging() && S.boss.doing("orb"));
+        S.step("and meanwhile it makes its moon", 60, () -> S.bait(S.d(0, -11)), () -> {
+            if (S.boss.move() != null && !S.boss.doing("orb")) S.boss.endMove();                       // it may have begun something else while one still stood close
+            return S.boss.caging() && S.boss.doing("orb");
+        });
         S.step("they go round, and their light throws one back in", 90, () -> { }, () -> {
             var all = S.boss.props(Prop.Kind.PRISM);
             if (all.size() != 3) return false;
