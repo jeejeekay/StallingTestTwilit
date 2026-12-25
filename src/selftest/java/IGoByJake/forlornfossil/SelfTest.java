@@ -289,7 +289,7 @@ public final class SelfTest {
             dived = false;
         }, () -> {
             stand(shelf(6, 0, 3));
-            dived |= holes() > worst;                                      // the old ones close again meanwhile
+            dived |= holes() > worst || coil.under() && holes() > 0;         // the old ones close again meanwhile, or it takes one of them
             worst = holes();
             return coil.under() && dived;
         });

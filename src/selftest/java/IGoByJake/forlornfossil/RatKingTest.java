@@ -225,10 +225,12 @@ public final class RatKingTest {
         F.step("one side, the other side, and at you", 90, () -> {
             F.place(0, -8, 0);
             F.travelled = 0;
+            F.count = 0;
             F.make("zigzag");
         }, () -> {
+            if (F.prey != null && Fight.hurt(F.prey)) F.count++;            // the bait is made whole again every tick
             F.bait(F.d(0, 0));
-            return F.during("zigzag", 2) && F.travelled > 12 && Fight.hurt(F.prey) && !F.boss.noPhysics && !F.boss.isNoGravity();
+            return F.during("zigzag", 2) && F.travelled > 12 && F.count > 0 && !F.boss.noPhysics && !F.boss.isNoGravity();
         });
         F.step("a shield stops the harm of it, and you fly all the same", 120, () -> {
             F.place(0, -8, 0);

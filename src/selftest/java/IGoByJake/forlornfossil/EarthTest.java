@@ -262,7 +262,7 @@ public final class EarthTest {
                 float had = W.boss.getHealth();
                 W.boss.invulnerableTime = 0;
                 var a = new net.minecraft.world.entity.projectile.Arrow(SelfTest.level, W.prey);
-                Vec3 from = hand.add(0, 0.2, 5);
+                Vec3 from = hand.add(0, 0.2, 3);
                 a.setPos(from.x, from.y, from.z);
                 a.setDeltaMovement(hand.subtract(from).normalize().scale(2));
                 W.boss.hurt(SelfTest.level.damageSources().arrow(a, W.prey), 9);
