@@ -15,6 +15,7 @@ final class EarthDemo {
         s.open(s.d(16, 14, 24), s.d(-20, 7, 22), s.d(-13, 6, 11), 8);
         Vec3 far = s.d(-22, 13, 20), mid = s.d(0, 2, 3);
         s.then("04_whole_0", 40, p -> Demo.look(p, s.d(22, 26, 30), s.d(0, 0, 0)));
+        rim(s);
         s.act("10_idle", 0, "", null, s.d(3, 0, 5), s.d(-14, 7, 4), s.d(2, 3, 14), 40, 24, 3);
         s.act("11_snap", 0, "snap", null, s.d(1, 0, 4), s.d(-12, 5, 0), s.d(1, 2.5, 7), 20, 5, 7);
         s.act("12_slam", 0, "slam", null, s.d(6, 0, 7), s.d(-9, 6, -4), s.d(5, 2, 7), 2, 3, 30);
@@ -26,6 +27,32 @@ final class EarthDemo {
         s.act("17_roll", 1, "roll", null, s.d(0, 0, 2), s.d(-3, 5, -10), s.d(1, 1, 2), 14, 3, 20);
         s.act("19_drum", 2, "drum", null, s.d(0, 0, 0), s.d(-16, 12, -14), mid, 18, 5, 12);
         s.act("22_death", 2, "death", null, s.d(0, 0, 0), s.d(-11, 7, 0), s.d(1, 2, 9), 34, 24, 4);
+    }
+
+    /** The rim, with somebody as tall as a player on every step: they walk on its plates, not in them. */
+    private static void rim(Stage<Driftback> s) {
+        s.then("40_rim_far", 30, p -> {
+            s.boss.endMove();
+            s.boss.setNoAi(true);
+            double[][] at = {{9.4, 0}, {11.4, -1}, {13.2, -2}, {15, -3.3}};
+            for (int i = 0; i < 4; i++) {
+                IGoByJake.forlornfossil.Dummy who = new IGoByJake.forlornfossil.Dummy(p.level());
+                who.setNoAi(true);
+                double a = Math.toRadians(90 - 6 + i * 5);
+                Vec3 v = s.d(Math.sin(a) * at[i][0], at[i][1], Math.cos(a) * at[i][0]);
+                who.moveTo(v.x, v.y, v.z, -90, 0);
+                who.yBodyRot = who.yHeadRot = -90;
+                p.level().addFreshEntity(who);
+            }
+            Demo.look(p, s.d(30, 11, -10), s.d(9, -1, 0));
+        });
+        s.then("40_rim_along", 12, p -> Demo.look(p, s.d(14.5, 1.4, -9.5), s.d(11.8, -0.8, 1)));
+        s.then("40_rim_water", 12, p -> Demo.look(p, s.d(21, 0, 3.5), s.d(11, -0.7, 0)));
+        s.then("40_rim_deck", 12, p -> Demo.look(p, s.d(6.5, 2.6, -6), s.d(12.6, -1.4, 0.5)));
+        s.then("40_rim_z", 4, p -> {
+            p.serverLevel().getEntitiesOfClass(IGoByJake.forlornfossil.Dummy.class, new net.minecraft.world.phys.AABB(s.centre).inflate(30), e -> e != s.bait).forEach(net.minecraft.world.entity.Entity::discard);
+            s.boss.setNoAi(false);
+        });
     }
 
     static void wreckhermit() {

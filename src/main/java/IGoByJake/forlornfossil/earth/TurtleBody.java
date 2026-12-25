@@ -493,8 +493,11 @@ public final class TurtleBody {
         if (f.shown > 0.02) for (int i = 0; i < 18; i++) {
             double a = Math.PI * 2 * (i + 0.5) / 18, rise = Math.min(1, f.shown * 1.6 - 0.03 * (i % 6));
             if (rise <= 0) continue;
-            Vec3 o = v(Math.sin(a), 0, Math.cos(a)), way = o.add(0, -0.16, 0).normalize();
-            out.piece(i % 2 == 1 ? "scute_horn" : "scute", c.add(o.scale((RIM - 1.6) * SIZE)).add(0, (-1.5 - 2.4 * (1 - rise)) * SIZE, 0), way, Pieces.square(way, v(0, 1, 0)), K, K, glow);
+            Vec3 o = v(Math.sin(a), 0, Math.cos(a));
+            Vec3 up = v(0, 1, 0), at = c.add(0, -2.4 * (1 - rise) * SIZE, 0);              // two rows like roof tiles, one on each step of the ground: whoever climbs up there walks on them, not in them
+            String horn = i % 2 == 1 ? "_horn" : "";
+            out.piece("scute" + horn, at, o, up, K, K, glow);
+            out.piece("scute_low" + horn, at, v(Math.sin(a + Math.PI / 18), 0, Math.cos(a + Math.PI / 18)), up, K, K, glow);
         }
     }
 }
