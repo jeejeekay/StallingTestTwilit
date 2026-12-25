@@ -165,6 +165,8 @@ public final class MoonTest {
         }, () -> Fight.hurt(S.prey));
         S.step("thrown off, its crystals come down round where one lands and light by themselves", 60, () -> {
             S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
+            S.boss.props(Prop.Kind.PRISM).forEach(net.minecraft.world.entity.Entity::discard);          // it may have done so a moment ago
+            Fight.set(Moonshear.class, S.boss, "caged", -999);
             S.boss.endMove();
             S.place(0, 0, 0);
             S.bait(S.round(40, 3.4));
