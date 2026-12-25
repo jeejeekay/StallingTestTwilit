@@ -83,8 +83,8 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'forge':    ['#8a1e04', '#c43c08', '#f46a14', '#ff9634', '#ffc060', '#ffe29c', '#fffbe8'],
     'shellrock':['#1c211c', '#323a30', '#4d5746', '#6c7760', '#8e987c', '#b2b99c', '#d8dcc0'],
     'turtle':   ['#101f1a', '#1c362c', '#2d5342', '#44755a', '#669876', '#92ba96', '#c4dcc0'],
-    'snapper':  ['#1b1f21', '#2b3032', '#3e4446', '#545a5a', '#6d7470', '#868d85', '#a2a99b'],   # an old grey turtle
-    'tarn':     ['#2c3524', '#39432f', '#4a573a', '#5e6b48', '#748259', '#8c9a70', '#a5b18a'],   # what grows on it
+    'snapper':  ['#313639', '#464c4f', '#5f6669', '#7b8383', '#9ca5a0', '#bcc5bb', '#e1ead8'],   # an old grey turtle
+    'tarn':     ['#3e4934', '#4e5a41', '#62724f', '#7b8b60', '#96a775', '#b3c491', '#d1e0b0'],   # what grows on it
     'beakhorn': ['#544f40', '#6f6a5a', '#938d78', '#b5ae95', '#d0c9b0', '#e4dec8', '#f3efdf'],
     'sand':     ['#5a4630', '#806644', '#a68a5e', '#c6ab7a', '#dfc898', '#efdfb8', '#fbf4dc'],
     'grass':    ['#16290f', '#264418', '#3a6422', '#54862f', '#74a843', '#9cc864', '#cbe594'],
@@ -618,7 +618,7 @@ def snapper(base, light=1.4):
 
 
 def snapshell(x, y, z, face, off, c):
-    z = z + off * 3; t = 2.5 + (noise3(x + 11, y + 60, z, 5) - .5) * 3 + (face == 'top') * .5 - (face == 'bottom') * 1; (x0, y0, z0), (W, H, D) = c['o'], c['s']
+    z = z + off * 3; t = 2.7 + (noise3(x + 11, y + 60, z, 5) - .5) * 3 + (face == 'top') * .5 - (face == 'bottom') * 1; (x0, y0, z0), (W, H, D) = c['o'], c['s']
     out = toned('snapper', t); q = noise3(x + 7, y * .5 + 3, z + 70, 13) + (noise3(x, y, z, 3) - .5) * .2
     if face not in ('bottom', 'front'): g = q > .6; out[g] = toned('tarn', 1.6 + (noise3(x + 5, y + 5, z + 5, 3) - .5) * 3.4 + (face == 'top') * .6)[g]
     return out
@@ -629,7 +629,7 @@ def beakhorn(x, y, z, face, off, c):
     return toned('beakhorn', 3 + (noise3(x + 50, y * .7 + 9, z * .6 + 21, 4) - .5) * 3 + (face == 'top') * .6 - (face == 'bottom') * 1)
 
 
-GLASS = {'snap': snapper(2.4), 'snapbrow': snapper(3.4, 1), 'snapshell': snapshell, 'beakhorn': beakhorn, 'hide': hide_of(-1), 'hidetop': hide_of(3), 'hidehead': hide_of(2, False), 'hidejaw': hide_of(-6, False), 'hidetail': hide_of(1, False), 'hidesolid': hide_solid, 'finleaf': finleaf, 'streamer': streamer}
+GLASS = {'snap': snapper(2.7), 'snapbrow': snapper(3.4, 1), 'snapshell': snapshell, 'beakhorn': beakhorn, 'hide': hide_of(-1), 'hidetop': hide_of(3), 'hidehead': hide_of(2, False), 'hidejaw': hide_of(-6, False), 'hidetail': hide_of(1, False), 'hidesolid': hide_solid, 'finleaf': finleaf, 'streamer': streamer}
 
 
 STYLES = {'eyespot': eyespot, 'spars': spars, 'bands': bands}
