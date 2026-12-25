@@ -72,6 +72,13 @@ final class MercuryDemo {
             b.moveTo(me.x, me.y, me.z);
             b.other().moveTo(at.x, at.y, at.z);
         }, s.d(3, 0, 13), s.d(-9, 8, 18), s.d(0, 1, 9), 60, 16, 4);
+        s.act("18_janus", 1, "janus", b -> {
+            if (b.other() == null) return;
+            b.other().endMove();
+            Vec3 at = s.d(-4, 0, 8), me = s.d(4, 0, 8);
+            b.moveTo(me.x, me.y, me.z);
+            b.other().moveTo(at.x, at.y, at.z);
+        }, s.d(12, 0, 8), s.d(3, 6, 17), s.d(3, 1, 7), 20, 6, 24);
         s.act("19_clash", 1, "clash", beside, s.d(0, 0, 15), s.d(-6, 4, 13), s.d(0, 1, 8.5), 30, 14, 2);
         s.act("20_death", 2, "death", b -> {
             if (b.other() == null) return;
