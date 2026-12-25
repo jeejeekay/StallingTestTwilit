@@ -25,7 +25,7 @@ public final class MercuryTest {
 
     static void rams() {
         R.gait = () -> R.boss.body;
-        R.builds("lode_yard");
+        R.builds();
         R.generates("lode_yard");
         R.step("two of them, asleep", 20, () -> { }, () -> twin() != null && twin().asleep() && R.bodies().size() == 1 && R.around(Ram.class).size() == 2);
         R.step("both wake", 140, () -> R.bait(R.d(2, 4)), () -> !R.boss.asleep() && !twin().asleep() && R.boss.move() == null);
