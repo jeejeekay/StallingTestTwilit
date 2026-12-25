@@ -13,9 +13,8 @@ public final class CrabBody {
     public static final String[] HULLS = {"galleon", "whaler", "lightship"};
     /** Ticks of one blow with a claw, and into each at which it lands. The cutter reaches far and narrow, the crusher comes down close by and wide. */
     public static final int PINCH = 26, SHUTS = 14;
-    /** Which claw is which, and how far the cutter gets from its wrist. */
+    /** Which claw is which. */
     public static final int CRUSHER = 0, CUTTER = 1;
-    public static final double REACH = 4.2;
     /** How far out the anchor swings. */
     public static final double CHAIN = 7.6;
     /** How long the anchor takes to go round; how far out the top of the lighthouse comes down, and when. */

@@ -56,7 +56,6 @@ public class Shot extends Entity {
         /** Off the belly of the ray. It sticks where it falls. */
         STAR("star", 0.7F, 0.05, 1, Turn.SPIN, 0xEAF2FF, SoundEvents.AMETHYST_BLOCK_HIT),
         FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT),
-        /** One of the Rat King's. It sticks where it falls, and goes home again. */
         /** Something that swims out of the dark, mostly mouth, with smoke for a tail. */
         GLOOM("", 0.8F, 0.0, 1, Turn.POINT, 0x9C1108, SoundEvents.SOUL_ESCAPE),
         /** What the Dredge fires out of its mouth. Nothing stops it but the first thing in its way. */
@@ -114,7 +113,7 @@ public class Shot extends Entity {
         if (kind == Kind.CLOD) s.entityData.set(STUFF, net.minecraft.world.level.block.Block.getId(under(owner)));
         s.setPos(from.x, from.y - kind.size / 2, from.z);
         s.setDeltaMovement(way);
-        owner.level().addFreshEntity(s);
+        Enters.soon(s);
         return s;
     }
 

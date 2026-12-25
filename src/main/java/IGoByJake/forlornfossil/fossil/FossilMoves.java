@@ -965,7 +965,7 @@ final class FossilMoves {
             dust(boss.position(), 60, 2.4);
             for (LivingEntity e : boss.challengers()) {
                 Vec3 d = e.position().subtract(boss.gait.now.chest.lerp(boss.gait.now.hips, 0.4)).multiply(1, 0, 1);
-                if (d.length() < 7.5 && Math.abs(e.getY() - boss.getY()) < 5) boss.shove(e, (d.lengthSqr() < 0.01 ? boss.forward() : d.normalize()).scale(1.7).add(0, 0.45, 0));
+                if (d.length() < 7.5 && Math.abs(e.getY() - boss.getY()) < 5) boss.shove(e, 0.45);
             }
         }
 

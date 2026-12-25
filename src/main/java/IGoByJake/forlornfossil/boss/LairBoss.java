@@ -134,16 +134,12 @@ public abstract class LairBoss extends PhasedBoss {
         return false;
     }
 
-    /** One of the small ones that came with it has died; one that has changed sides has bitten it. */
+    /** One of the small ones that came with it has died. */
     public void lost(IGoByJake.forlornfossil.entity.Critter c) {
     }
 
     /** One of them has burst. */
     public void bursts(IGoByJake.forlornfossil.entity.Critter c) {
-    }
-
-    public void bitten(IGoByJake.forlornfossil.entity.Critter by, float amount) {
-        take(amount, null);
     }
 
     /** Which of its textures it wears: "" or an ending of the file name, such as "_cracked". */
@@ -233,10 +229,6 @@ public abstract class LairBoss extends PhasedBoss {
     /** How far from the middle it can go now. */
     public final double reach() {
         return arena() + (outside > 30 ? chases() : 0);
-    }
-
-    public final boolean chasing() {
-        return outside > 30 && chases() > 0;
     }
 
     /** Somebody who stands outside and shoots: it goes after them if it can. Out of its reach, or for too long, and it goes home and heals. */

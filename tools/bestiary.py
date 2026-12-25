@@ -40,6 +40,8 @@ def things():
     q = r.part('star')                                           # one of its own
     for i in range(4): a = i * 45; q.part(f'st_{i}', rot=(0, 0, a)).box(-1.4 if i % 2 else -1.8, -(6 if i % 2 else 10), -1.4, 2.8 if i % 2 else 3.6, 12 if i % 2 else 20, 2.8, 'spot' if i % 2 == 0 else 'starlight')
     r.part('filing').box(-1.5, -1.5, -12, 3, 3, 24, 'iron')
+    # ---- water: so much of the crest of a wave, on its way toward -z; foam on top, and where it breaks over
+    r.part('swell').box(-10, -5, -6, 20, 5, 15, 'brine').box(-10, -9, -6, 20, 4.5, 10, 'brine').box(-10, -12, -9, 20, 3.5, 9, 'brine').box(-10, -13.6, -9.6, 20, 2, 6, 'spume').box(-10, -11, -11, 20, 2.6, 2.6, 'spume').box(-10, -1.6, -9, 20, 1.6, 3, 'spume')
     # ---- planted: these point up, so their height is along -z
     r.part('egg').box(-7, -6, -16, 14, 12, 16, 'eggshell').box(-5, -4, -18, 10, 8, 2, 'eggshell')
     q = r.part('prism'); q.box(-4, -4, -22, 8, 8, 22, 'diamond').part('pr_a', (0, 0, -22), (0, 0, 45)).box(-2.8, -2.8, -8, 5.6, 5.6, 8, 'diamond')     # cut crystal, standing
@@ -211,12 +213,13 @@ def driftback():
     r.part('worm').box(-2.5, -2.5, -4, 5, 5, 8, 'nose')                 # on its tongue. It is not a worm
     f = 1.35
     lay(r.part('neck'), 'nk', f, [(27, 21, 12.4, (0, 0, 4.8), K), (19.4, 25.6, 11, (0, 0, 4.8), K)]); q = r.part('neck_scute'); lay(q, 'ns', f, [(12, 6, 10, (0, 14, 5), S), (6, 6, 6, (0, 18, 4), S, -.4), (3.4, 5, 3.4, (0, 21.6, 2.6), I, -.4)])
-    # arms, not flippers: plated above, five claws
-    f = 1.175
-    lay(r.part('flipper_arm'), 'fa', f, [(21, 21, 38, (0, 0, 16.6), K), (16, 4, 28, (0, 11.6, 16), S), (9, 3.4, 20, (0, 14.4, 17), S)])
-    for s, n in SIDES:
-        lay(r.part(f'flipper_{n}'), f'fl{n}', f, [(20, 16, 39, (0, 3, 16), K), (15, 3.6, 29, (0, 12, 15), S), (9, 3, 19, (0, 14.6, 16), S), (28, 10, 25, (0, 1.6, 47), K), (20, 3.4, 17, (0, 7.6, 45), S)] + [(4, 4, 11, ((i - 2)*5.8, -.6 - abs(i - 2)*.3, 62 - abs(i - 2)*1.6), I, .12, (i - 2)*.12) for i in range(5)])
-        lay(r.part(f'soft_{n}'), f'so{n}', f, [(18, 1.4, 15, (0, 9.4, 45), 'lantern'), (7, 1.4, 16, (0, 16.4, 16), 'lantern')])      # where it is soft: shown while it lies there
+    # arms: five pieces each, that bend one after the other. Broad and heavy at the shoulder, flat and broad like a paddle, five blunt claws at the end
+    lay(r.part('arm_0'), 'a0', 1., [(23, 20, 41, (0, 0, 17), K), (17, 24, 36, (0, 0, 17), K), (15, 4, 25, (0, 12, 16), S)])
+    lay(r.part('arm_1'), 'a1', 1., [(28, 17, 28, (0, 0, 10.8), K), (20, 20, 25, (0, 0, 10.8), K), (18, 4, 17, (0, 10.4, 11), S), (8, 3, 11, (0, 13, 11), S)])
+    lay(r.part('arm_2'), 'a2', 1., [(33, 13, 25, (0, 0, 9.6), K), (24, 16, 22, (0, 0, 9.6), K), (20, 3.4, 15, (0, 8.6, 10), S), (9, 3, 9, (0, 11, 10), S)])
+    lay(r.part('arm_3'), 'a3', 1., [(34, 10, 22, (0, 0, 8.4), K), (26, 12.6, 20, (0, 0, 8.4), K), (18, 3, 12, (0, 7, 8.4), S)])
+    lay(r.part('arm_4'), 'a4', 1., [(30, 8, 14, (0, 0, 5), K), (24, 10, 13, (0, .4, 5), K), (13, 2.6, 8, (0, 5.8, 5), S)] + [(4.4, 4.6, 11 - abs(i - 2) * 1.2, ((i - 2)*6, -.8, 15 - abs(i - 2)*1.8), I, .1, (i - 2)*.13) for i in range(5)])
+    for k, (w, d, y) in enumerate(((21, 18, 12.6), (24, 16, 10.4), (22, 13, 8.7)), 1): lay(r.part(f'soft_{k}'), f'so{k}', 1., [(w, 1.4, d, (0, y - 2.4, 21.6*.5 if k == 1 else 9.6 if k == 2 else 8.4), 'lantern')])      # where it is soft: shown while it lies there
     f = 1.35
     lay(r.part('tail'), 'tl', f, [(16, 13, 11.4, (0, 0, 4), K), (11.4, 15, 10.4, (0, 0, 4), K), (11, 4, 9, (0, 8, 4), S), (4, 8, 6, (0, 12.4, 3), S, -.35), (2.4, 4, 3.4, (0, 17, 1.4), I, -.35)])
     lay(r.part('tail_tip'), 'tt', f, [(13, 11, 15, (0, 0, 6), K), (9, 8, 13, (0, 0, 18), K), (9, 4, 12, (0, 6.4, 7), S), (3.4, 7, 5, (0, 9.6, 4), I, -.4), (3, 6, 4.4, (0, 7.4, 15), I, -.4), (5, 5, 9, (0, 0, 27), I)])

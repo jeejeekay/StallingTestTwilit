@@ -108,9 +108,9 @@ public abstract class LairMove<B extends Quarry> extends BossMove<B> {
     }
 
     /** Sends everyone within reach away without hurting them; true if anyone was. */
-    protected final boolean shove(double reach, double cone, double flat, double up) {
+    protected final boolean shove(double reach, double cone, double up) {
         List<LivingEntity> all = near(boss.position().add(0, 1.2, 0), reach, cone);
-        for (LivingEntity e : all) boss.shove(e, away(e, flat, up));
+        for (LivingEntity e : all) boss.shove(e, up);
         return !all.isEmpty();
     }
 

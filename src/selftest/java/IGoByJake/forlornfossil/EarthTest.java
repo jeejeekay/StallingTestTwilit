@@ -73,7 +73,7 @@ public final class EarthTest {
             D.count = 0;
         }, () -> {
             if (Fight.hurt(D.prey)) D.count = 1;
-            return D.count == 1 && D.during("slam", 1) && D.boss.stageTicks() > 30 && D.boss.body.now.tip[D.boss.side() & 3].y < D.d(0, 1, 0).y && D.boss.body.now.elbow[D.boss.side() & 3].y < D.d(0, 1.2, 0).y && D.boss.body.now.flat[D.boss.side() & 3] > 0.95;
+            return D.count == 1 && D.during("slam", 1) && D.boss.stageTicks() > 30 && D.boss.body.now.tip[D.boss.side() & 3].y < D.d(0, 1, 0).y && D.boss.body.now.fin[D.boss.side() & 3][2].y < D.d(0, 1.2, 0).y && D.boss.body.now.flat[D.boss.side() & 3] > 0.95;
         });
         D.step("soft, as long as it is there; one that is in the water nobody can hurt", 0, () -> { }, () -> {
             int i = D.boss.side() & 3;
@@ -122,15 +122,17 @@ public final class EarthTest {
             D.prey.setPos(D.d(4, -3));
             return Fight.hurt(D.prey) && D.boss.body.now.head().y > D.d(0, 5, 0).y;
         });
-        D.step("an arrow into the bait on its tongue while the water runs, and down it goes", 170, () -> {
+        D.step("an arrow into the bait on its tongue from right under it, and down it goes; from far off its beak is in the way", 170, () -> {
+            D.count = 0;
             D.boss.endMove();
             D.boss.setHealth(D.boss.getMaxHealth());
             D.bait(D.d(4, -3));
             D.make("flood");
         }, () -> {
-            if (!D.during("flood", 1) || D.boss.stageTicks() < 20) return D.boss.doing("daze");
+            if (!D.during("flood", 1) || D.boss.stageTicks() < 20) return D.boss.doing("daze") && D.count == 1;
             if (D.boss.stageTicks() % 4 != 0) return false;
-            Vec3 on = IGoByJake.forlornfossil.earth.TurtleBody.tongue(D.boss.body.now), from = on.add(D.d(0, 0).subtract(on).multiply(1, 0, 1).normalize().scale(5)).add(0, -3, 0);
+            D.count = D.boss.stageTicks() < 48 ? 0 : 1;               // from the far end of the deck first: those end in its beak
+            Vec3 on = IGoByJake.forlornfossil.earth.TurtleBody.tongue(D.boss.body.now), from = on.add(0, -4.6, D.count == 0 ? -12 : -0.6);
             var a = new net.minecraft.world.entity.projectile.Arrow(SelfTest.level, D.prey);
             a.setPos(from.x, from.y, from.z);
             Vec3 v = on.subtract(from).normalize().scale(2.6);

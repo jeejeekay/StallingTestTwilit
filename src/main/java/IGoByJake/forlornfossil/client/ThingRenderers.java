@@ -56,7 +56,7 @@ public final class ThingRenderers {
         return new Thing<>(c, 0.4F, Critter::draw);
     }
 
-    /** Only a mark and lifted ground are drawn; everything else about a field is particles. */
+    /** Only marks, lifted ground and waves are drawn; everything else about a field is particles. */
     public static class Fields extends Thing<Field> {
         public Fields(EntityRendererProvider.Context context) {
             super(context, 0, Field::draw);
@@ -67,11 +67,11 @@ public final class ThingRenderers {
             if (e.kind() == Field.MARK) Warning.draw(e, e.getPosition(partial), e.side(), e.reach(), e.done(partial), e.tickCount, pose, buffers);
             else if (e.kind() == Field.LANE) Warning.lane(e, partial, pose, buffers);
             else if (e.kind() == Field.FAN) Warning.fan(e, partial, pose, buffers);
-            else if (e.kind() == Field.HEAP || e.kind() == Field.RIPPLE) super.render(e, yaw, partial, pose, buffers, light);
+            else if (e.kind() == Field.HEAP || e.kind() == Field.RIPPLE || e.kind() == Field.WAVE) super.render(e, yaw, partial, pose, buffers, light);
         }
     }
 
-    /** See {@link Beams}. While it only shows where it will be it is particles ({@link Ray}). */
+    /** See {@link Beams}. Before it burns there is nothing to draw. */
     public static class Rays extends EntityRenderer<Ray> {
         public Rays(EntityRendererProvider.Context context) {
             super(context);
@@ -84,8 +84,13 @@ public final class ThingRenderers {
 
         @Override
         public void render(Ray e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-            if (!e.hot()) return;
+            if (!e.hot() && !e.beam()) return;
             Vec3 from = e.getPosition(partial), to = e.endO.lerp(e.endN, partial).subtract(from);
+            if (e.beam()) {                                         // reaches out, thin; then it swells, and that is when it burns
+                double there = Math.min(1, e.warmth(partial)), over = Mth.clamp(e.left(partial) / 4, 0, 1), much = e.hot() ? Mth.clamp((e.warmth(partial) - 1) * e.warns() / 3 + 0.35, 0, 1) : 0.35;
+                Beams.beam(pose, buffers, Vec3.ZERO, to.scale(there * there * (3 - 2 * there)), e.width() * much * over, e.colour(), e.tickCount + partial);
+                return;
+            }
             double wide = e.width() * Mth.clamp((e.warmth(partial) - 1) * e.warns() / 3 + 0.3, 0, 1) * Mth.clamp(e.left(partial) / 3, 0, 1);
             if (e.jet()) Beams.jet(pose, buffers, Vec3.ZERO, to, wide * 1.5, e.colour(), e.tickCount + partial);
             else Beams.rope(pose, buffers, Vec3.ZERO, to, wide, e.colour(), e.second(), e.tickCount + partial, Mth.clamp(1 - e.left(partial) / 14, 0, 1));

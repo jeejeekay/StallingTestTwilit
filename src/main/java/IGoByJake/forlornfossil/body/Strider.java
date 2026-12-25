@@ -56,11 +56,6 @@ public final class Strider {
         public static final Build CRAB = both(List.of(
                 new Leg(new Vec3(1.35, -0.1, 0.9), new Vec3(3.9, 0, 2.2), 2.1, 2.55, 0.1, true), new Leg(new Vec3(1.45, -0.1, 0), new Vec3(4.4, 0, 0.1), 2.2, 2.65, 0.1, true), new Leg(new Vec3(1.3, -0.1, -0.9), new Vec3(3.8, 0, -2.1), 2.1, 2.55, 0.1, true)),
                 List.of(new Arm(new Vec3(1.3, 0, 1.5), 1.7, 1.5, new Vec3(1.0, 0.2, 1.6), true)), 1.75, 1.15, 6, 3, 0.85, 0, 1.2, new Vec3(0, 0.25, 1.9));
-        public static final Build HERON = both(List.of(new Leg(new Vec3(0.7, -0.2, 0), new Vec3(0.85, 0, 0.15), 3.6, 3.9, 0.35, false)),
-                List.of(new Arm(new Vec3(0, 0.5, 1.5), 1.9, 1.9, new Vec3(0, 1.9, 1.3), true)), 7.0, 1.5, 9, 5, 1.7, 0.45, 0.8, new Vec3(0, 0.5, 1.5));
-        public static final Build MANTIS = both(List.of(
-                new Leg(new Vec3(0.4, -0.1, 0.1), new Vec3(1.9, 0, 1.0), 1.7, 2.1, 0.1, true), new Leg(new Vec3(0.4, -0.1, -0.7), new Vec3(2.0, 0, -1.7), 1.8, 2.2, 0.1, true)),
-                List.of(new Arm(new Vec3(0.45, 1.5, 1.0), 1.5, 1.6, new Vec3(0.35, 0.1, 1.1), false)), 2.3, 1.05, 5, 2.6, 0.8, 0.1, 1.4, new Vec3(0, 2.0, 1.1));
     }
 
     public static final class Cues {

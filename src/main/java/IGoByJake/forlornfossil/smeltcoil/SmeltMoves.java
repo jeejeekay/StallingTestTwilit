@@ -616,7 +616,7 @@ final class SmeltMoves {
                 if (gone.contains(e) || d.horizontalDistance() > 8 || d.y > 5) continue;
                 if (t < 12 && Math.abs(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(d.z, d.x) - angle))) > 45) continue;
                 gone.add(e);
-                boss.shove(e, Smeltcoil.outward(d).scale(1.55).add(0, 0.5, 0));
+                boss.shove(e, 0.5);
             }
         }
 
@@ -672,7 +672,7 @@ final class SmeltMoves {
                 boss.say(SoundEvents.RAVAGER_ROAR, 4F, 0.6F);
                 for (LivingEntity e : boss.challengers()) {        // whoever is still there
                     Vec3 d = e.position().subtract(boss.spot);
-                    if (d.horizontalDistance() < 6.5 && Math.abs(d.y) < 4) boss.shove(e, Smeltcoil.outward(d).scale(1.6).add(0, 0.7, 0));
+                    if (d.horizontalDistance() < 6.5 && Math.abs(d.y) < 4) boss.shove(e, 0.7);
                 }
             }
             if (t == LOCKS) IGoByJake.forlornfossil.entity.Field.fan(boss, boss.at(boss.spot, 0), new Vec3(Math.cos(base), 0, Math.sin(base)), 70, Math.min(26, far + 1), length(Stage.WINDUP) - LOCKS).turns(1);

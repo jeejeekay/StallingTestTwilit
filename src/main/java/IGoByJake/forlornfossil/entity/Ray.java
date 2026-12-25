@@ -23,14 +23,17 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** A straight line that burns. First it is thin and harmless and shows where it will be; then it is not. */
+/**
+ * A straight line that burns. Before it does there is nothing of it to be seen: what warns of it is the red mark on the floor, as with everything
+ * else. Only light between two crystals ({@link #plain}) is seen on its way from one to the other.
+ */
 public class Ray extends Entity {
     private static final EntityDataAccessor<Vector3f> END = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> WARN = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> COLOUR = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> WIDTH = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.FLOAT);
-    /** The other of its two colours; -1 = it is a jet, of water or the like. */
+    /** The other of its two colours; -1 = it is a jet, of water or the like; -2 = one plain beam. */
     private static final EntityDataAccessor<Integer> SECOND = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.INT);
     @Nullable
     private LivingEntity owner;
@@ -52,7 +55,7 @@ public class Ray extends Entity {
         noPhysics = true;
     }
 
-    /** @param warn ticks it only shows; live = ticks it burns after that */
+    /** @param warn ticks before it burns; live = ticks it burns after that */
     public static Ray cast(LivingEntity owner, Supplier<Vec3[]> aim, double width, int warn, int live, int colour, float damage) {
         Ray r = new Ray(ForlornFossil.RAY.get(), owner.level());
         r.owner = owner;
@@ -64,8 +67,7 @@ public class Ray extends Entity {
         r.entityData.set(WIDTH, (float) width);
         r.entityData.set(SECOND, paler(colour));
         r.follow();
-        owner.level().addFreshEntity(r);
-        return r;
+        return Enters.soon(r);
     }
 
     private static int paler(int c) {
@@ -82,6 +84,16 @@ public class Ray extends Entity {
     public Ray wet() {
         entityData.set(SECOND, -1);
         return this;
+    }
+
+    /** One smooth beam of one colour, with nothing wound round it. While it warns it reaches out from the one end to the other. */
+    public Ray plain() {
+        entityData.set(SECOND, -2);
+        return this;
+    }
+
+    public boolean beam() {
+        return entityData.get(SECOND) == -2;
     }
 
     public boolean jet() {
@@ -183,21 +195,11 @@ public class Ray extends Entity {
         }
     }
 
-    /** Client: a thin white row of motes while it only shows; once it burns, what flies up where it ends. */
+    /** Client: what flies up where it ends, once it burns. */
     private void show() {
         Vec3 a = position(), d = endN.subtract(a);
         double l = d.length();
-        if (l < 0.1) return;
-        Vec3 way = d.scale(1 / l);
-        if (!hot()) {
-            if (jet()) return;                                       // water shows by the red mark where it will come down
-            int n = (int) Math.min(130, l / 0.8);
-            for (int i = 0; i < n; i++) {
-                Vec3 p = a.add(way.scale((i + random.nextDouble()) * l / n));
-                level().addParticle(new Mote(0xFFFFFF, 0.8F, 4), true, p.x, p.y, p.z, way.x * 0.1, way.y * 0.1, way.z * 0.1);
-            }
-            return;
-        }
+        if (!hot() || l < 0.1 || beam()) return;
         for (int i = 0; i < 4; i++) {
             double r = random.nextDouble() * Math.PI * 2, s = 0.1 + random.nextDouble() * 0.2;
             if (jet()) level().addParticle(new Mote(i == 0 ? 0xF4FDFF : colour(), 3.4F, 14, i == 0 ? Mote.PUFF : Mote.DROP), true, endN.x, endN.y + 0.2, endN.z, Math.cos(r) * s, 0.12 + s, Math.sin(r) * s);

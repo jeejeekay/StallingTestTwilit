@@ -27,19 +27,19 @@ import java.util.function.Consumer;
 
 /**
  * A place where something is happening: a ring running outward along the ground (jump it), a mark that says where
- * something is about to land, a pool that burns, a column that turns and wanders. The mark is the same red cross for
+ * something is about to land, a pool that burns. The mark is the same red cross for
  * everybody (client/Warning), on whatever surface it lies; all the rest are particles.
  */
 public class Field extends Entity {
-    public static final int RING = 0, MARK = 1, POOL = 2, COLUMN = 3, HEAP = 4, RIPPLE = 5, LANE = 6, FAN = 7;
-    /** What a ring, a pool or a column is made of besides its light: the ground it runs over, spray, flames. */
+    public static final int RING = 0, MARK = 1, POOL = 2, HEAP = 3, RIPPLE = 4, LANE = 5, FAN = 6, WAVE = 7;
+    /** What a ring or a pool is made of besides its light: the ground it runs over, spray, flames. */
     public static final int GROUND = 0, SPRAY = 1, FIRE = 2, LIGHT = 3;
     /** Of a warning: what comes here beats a shield aside. It is edged with gold instead of pale red. */
     public static final int BREAKS = 4;
     private static final EntityDataAccessor<Integer> STUFF = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
     /** Which way the surface looks that a mark lies on. */
     private static final EntityDataAccessor<Integer> SIDE = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
-    /** A lane: where it ends, from where it begins (x, z), and y ticks of its life for whatever runs along it. A fan: x = which way (radians), y = how far to either side. */
+    /** A wave: which way it runs, and y where along that way the middle of the room is. A lane: where it ends, from where it begins (x, z), and y ticks of its life for whatever runs along it. A fan: x = which way (radians), y = how far to either side. */
     private static final EntityDataAccessor<org.joml.Vector3f> SHAPE = SynchedEntityData.defineId(Field.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
@@ -73,7 +73,7 @@ public class Field extends Entity {
         f.entityData.set(RADIUS, (float) radius);
         f.entityData.set(HEIGHT, (float) height);
         f.setPos(at);
-        owner.level().addFreshEntity(f);
+        Enters.soon(f);
         return f;
     }
 
@@ -84,10 +84,20 @@ public class Field extends Entity {
         return f;
     }
 
-    /** The same, and the ground itself is the wave: every block of it is lifted as it passes. */
+    /** The same, and the ground itself is the wave: every block of it is lifted as it passes. Made of {@link #SPRAY}, it is the crest of a wave of water. */
     public static Field ripple(LivingEntity owner, Vec3 at, double radius, int ticks, int colour, float damage) {
         Field f = make(owner, RIPPLE, at, radius, 1.1, ticks, colour);
         f.damage = damage;
+        return f;
+    }
+
+    /**
+     * A wall of water right across a round floor, on its way in this direction. It rises where it is put and sinks away at the end of its time.
+     * Move it by hand; the blow comes from whoever does.
+     */
+    public static Field wave(LivingEntity owner, Vec3 at, Vec3 way, Vec3 middle, double radius, double high, int ticks) {
+        Field f = make(owner, WAVE, at, radius, high, ticks, 0);
+        f.entityData.set(SHAPE, new org.joml.Vector3f((float) way.x, (float) middle.dot(way), (float) way.z));
         return f;
     }
 
@@ -101,12 +111,6 @@ public class Field extends Entity {
     public static Field pool(LivingEntity owner, Vec3 at, double radius, int ticks, int colour, float damage) {
         Field f = make(owner, POOL, at, radius, 0.8, ticks, colour);
         f.damage = damage;
-        return f;
-    }
-
-    public static Field column(LivingEntity owner, Vec3 at, double radius, double height, int ticks, int colour) {
-        Field f = make(owner, COLUMN, at, radius, height, ticks, colour);
-        f.every = 1;
         return f;
     }
 
@@ -295,12 +299,20 @@ public class Field extends Entity {
             for (int i = 0; i < n; i++) {
                 double a = Math.PI * 2 * (i + random.nextDouble()) / n, x = getX() + Math.cos(a) * now, z = getZ() + Math.sin(a) * now, out = r / entityData.get(LIFE) * 0.5;
                 puff(new Mote(c, 1.7F, 7), x, y + random.nextDouble() * 0.25, z, Math.cos(a) * out, 0.05 + random.nextDouble() * 0.06, Math.sin(a) * out);
-                if (stuff == SPRAY) puff(random.nextInt(3) == 0 ? ParticleTypes.CLOUD : ParticleTypes.SPLASH, x, y, z, Math.cos(a) * out, 0.2 + random.nextDouble() * 0.2, Math.sin(a) * out);
+                if (stuff == SPRAY) puff(ParticleTypes.SPLASH, x, y + 0.5, z, Math.cos(a) * out, 0.2 + random.nextDouble() * 0.2, Math.sin(a) * out);
                 else if (stuff == FIRE && i % 2 == 0) puff(ParticleTypes.FLAME, x, y, z, Math.cos(a) * out * 0.5, 0.06, Math.sin(a) * out * 0.5);
                 else if (stuff == GROUND && i % 2 == 0) {
                     ParticleOptions dirt = ground(x, z);
                     if (dirt != null) puff(dirt, x, y, z, Math.cos(a) * 0.1, 0.3, Math.sin(a) * 0.1);
                 }
+            }
+        } else if (kind == WAVE) {
+            Vec3 w = new Vec3(shape().x, 0, shape().z), l = new Vec3(w.z, 0, -w.x);
+            double half = half(position(), w);
+            for (int i = 0; i < half; i++) {
+                Vec3 p = position().add(l.scale((random.nextDouble() * 2 - 1) * half)).add(w.scale(0.5));
+                puff(new Mote(0xF4FDFF, 2.6F, 9, Mote.DROP), p.x, p.y + h, p.z, w.x * 0.2, 0.1 + random.nextDouble() * 0.12, w.z * 0.2);
+                if (i % 2 == 0) puff(ParticleTypes.SPLASH, p.x, p.y + 0.2, p.z, w.x * 0.3, 0.2, w.z * 0.3);
             }
         } else if (kind == POOL) {
             boolean ends = done(0) > 0.92;
@@ -311,18 +323,25 @@ public class Field extends Entity {
                 if (stuff == FIRE && i % 3 == 0) puff(ParticleTypes.FLAME, x, y, z, 0, 0.02 + random.nextDouble() * 0.03, 0);
                 if (stuff == SPRAY && i % 3 == 0) puff(ParticleTypes.SPLASH, x, y, z, 0, 0.1, 0);
             }
-        } else if (kind == COLUMN) {
-            boolean under = level().isWaterAt(net.minecraft.core.BlockPos.containing(getX(), getY() + 1.2, getZ()));       // in the sea a column is bubbles going up
-            for (int i = 0; i < 4 + r * 4; i++) {
-                double up = random.nextDouble(), a = tickCount * 0.5 + up * 6 + (i % 3) * 2.1, w = r * (0.45 + 0.6 * up), x = getX() + Math.cos(a) * w, z = getZ() + Math.sin(a) * w;
-                if (under) {
-                    puff(ParticleTypes.BUBBLE_COLUMN_UP, x, getY() + up * h, z, 0, 0.3, 0);
-                    continue;
-                }
-                puff(new Mote(c, 1.8F, 8), x, getY() + up * h, z, -Math.sin(a) * 0.2, 0.12, Math.cos(a) * 0.2);
-                if (i % 3 == 0) puff(stuff == SPRAY ? ParticleTypes.BUBBLE_POP : stuff == FIRE ? ParticleTypes.FLAME : ParticleTypes.POOF, x, getY() + up * h, z, -Math.sin(a) * 0.12, 0.1, Math.cos(a) * 0.12);
-            }
         }
+    }
+
+    /** How far it reaches to either side of here, on a round floor. */
+    private double half(Vec3 at, Vec3 way) {
+        double off = at.dot(way) - shape().y;
+        return Math.sqrt(Math.max(0, reach() * reach() - off * off));
+    }
+
+    /** The crest of a wave stands on whatever is under it, solid from every side; this much of it above the ground. How high it is as it was made. */
+    private static final double CREST = 0.85;
+
+    private void crest(double x, double z, Vec3 way, double full, double high, IGoByJake.forlornfossil.body.Pieces.Sink out) {
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int y = Mth.floor(getY() - 0.4), low = y - 2; y >= low; y--) {
+            if (level().getBlockState(p.set(Mth.floor(x), y, Mth.floor(z))).getCollisionShape(level(), p).isEmpty()) continue;
+            out.piece("swell", new Vec3(x, y + 1 - full + high, z), way, new Vec3(0, 1, 0), full / CREST, full / CREST, 0);
+            return;
+        }                                                          // nothing there but the sea: it has gone over the edge
     }
 
     /** A heap and a ripple are the blocks of the floor, lifted. */
@@ -332,6 +351,24 @@ public class Field extends Entity {
         if (kind() == HEAP) {
             double up = Math.min(1, Math.min(age / 5, (1 - done(partial)) * 8));
             IGoByJake.forlornfossil.body.Pieces.lifts(at, 0, r * 1.7, d -> 0.85 * up * Math.exp(-d * d / (r * r * 0.9)), out);
+        } else if (kind() == WAVE) {
+            Vec3 w = new Vec3(shape().x, 0, shape().z), l = new Vec3(w.z, 0, -w.x);
+            double half = half(at, w), full = height(), up = Mth.clamp(Math.min(age / 8, (life() - age) / 3), 0, 1), wide = 1.18 * full / CREST;
+            int n = (int) Math.ceil(half / wide);
+            for (int i = -n; i <= n; i++) {
+                double off = i * wide, high = full * up * (0.93 + 0.07 * Math.sin(i * 1.3 + age * 0.4));
+                if (Math.abs(off) > half) continue;
+                Vec3 p = at.add(l.scale(off)).add(w.scale(0.1 * Math.sin(i * 0.9 + age * 0.3)));
+                crest(p.x, p.z, w, full, high, out);
+            }
+        } else if (kind() == RIPPLE && entityData.get(STUFF) == SPRAY) {
+            double now = Math.max(0.6, r * done(partial)), full = 0.78, up = Mth.clamp(Math.min(age / 3, (life() - age) / 6), 0, 1);
+            int n = (int) Math.max(6, Math.ceil(Math.PI * 2 * now / (1.16 * full / CREST)));
+            for (int i = 0; i < n; i++) {
+                double a = Math.PI * 2 * i / n;
+                Vec3 w = new Vec3(Math.cos(a), 0, Math.sin(a));
+                crest(at.x + w.x * now, at.z + w.z * now, w, full, full * up * (0.92 + 0.08 * Math.sin(i * 1.7 + age * 0.35)), out);
+            }
         } else if (kind() == RIPPLE) {
             double now = r * done(partial), high = 0.75 * Math.min(1, 2.2 * (1 - done(partial)) + 0.25);
             IGoByJake.forlornfossil.body.Pieces.lifts(at, Math.max(0, now - 1.5), now + 1.5, d -> high * Math.pow(Math.max(0, Math.cos((d - now) / 1.5 * Math.PI / 2)), 1.5), out);

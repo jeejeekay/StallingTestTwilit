@@ -115,7 +115,7 @@ public final class ForlornFossil {
     public static final RegistryObject<EntityType<Shot>> SHOT = thing("shot", Shot::new, 0.6F, 0.6F, 1);
     public static final RegistryObject<EntityType<Field>> FIELD = thing("field", Field::new, 0.5F, 0.5F, 1);
     public static final RegistryObject<EntityType<Ray>> RAY = thing("ray", Ray::new, 0.5F, 0.5F, 1);
-    public static final RegistryObject<EntityType<Prop>> PROP = thing("prop", Prop::new, 1.5F, 1.5F, 3);
+    public static final RegistryObject<EntityType<Prop>> PROP = thing("prop", Prop::new, 1.5F, 1.5F, 1);
     public static final RegistryObject<EntityType<Critter>> CRITTER = mob("critter", Critter::new, 0.7F, 0.7F);
 
     public static final RegistryObject<EntityType<FossilBoss>> FORLORN_FOSSIL = boss("forlorn_fossil", FossilBoss::new, 2.8F, 3.4F);
@@ -193,6 +193,7 @@ public final class ForlornFossil {
         MinecraftForge.EVENT_BUS.addListener(ForlornFossil::placed);
         MinecraftForge.EVENT_BUS.addListener(DireMole::trodden);
         MinecraftForge.EVENT_BUS.addListener(IGoByJake.forlornfossil.earth.Drifting::tick);
+        MinecraftForge.EVENT_BUS.addListener(IGoByJake.forlornfossil.entity.Enters::tick);
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {

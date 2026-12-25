@@ -584,7 +584,7 @@ public class Wreckhermit extends Quarry {
             boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 4F, 0.5F);
             boss.say(SoundEvents.TURTLE_EGG_CRACK, 3F, 0.5F);
             boss.burst(boss.soil(), boss.position(), 60, 2.4, 0.25);
-            shove(7.5, -1, 1.6, 0.42);
+            shove(7.5, -1, 0.42);
         }
     };
 
@@ -632,7 +632,7 @@ public class Wreckhermit extends Quarry {
             for (LivingEntity e : near(boss.position().add(way.scale(1.4)).add(0, 1, 0), 2.9, -1)) if (guards(e, boss.position())) {
                 boss.say(SoundEvents.SHIELD_BLOCK, 4F, 0.6F);
                 boss.burst(ParticleTypes.CRIT, e.getEyePosition(), 24, 0.6, 0.5);
-                boss.shove(e, way.scale(1).add(0, 0.3, 0));
+                boss.shove(e, 0.3);
                 boss.startMove(tipped);
                 return;
             }
@@ -1013,6 +1013,7 @@ public class Wreckhermit extends Quarry {
             boss.say(SoundEvents.BEACON_ACTIVATE, 5F, 0.7F);
             for (int i = 0; i < 2; i++) {
                 int arm = i;
+                warn(out(arm), WIDE, 32);
                 Ray.cast(boss, () -> !boss.doing("lamp") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{CrabBody.lantern(boss.body.now), out(arm)}, 1.3, 32, LAMPED, glow, 7).and(0xFFF3B0).through();
             }
         }

@@ -98,6 +98,8 @@ RAMPS = {  # dark -> light, hue shifted (shadows cooler, lights toward cream)
     'lantern':  ['#0e5a48', '#1a8a6a', '#30b88c', '#58e0b0', '#96f4d0', '#ccfce8', '#f6fffb'],
     'wool':     ['#1c100e', '#321e18', '#4c3024', '#6a4632', '#8a6044', '#a9805e', '#c9a582'],
     'ivory':    ['#4c3f34', '#776653', '#a28f74', '#c6b495', '#dfd1b2', '#f0e6cd', '#fcf8ea'],
+    'brine':    ['#17586e', '#1f7186', '#2b8a9f', '#3da3b6', '#56bccb', '#78d2dc', '#a4e6ea'],
+    'spume':    ['#a9dbe4', '#c4eaef', '#d9f4f6', '#e9fafb', '#f4fdfe', '#fbffff', '#ffffff'],
     'ice':      ['#2a5a80', '#4480a8', '#68a6c8', '#92c8e0', '#bae2f0', '#dcf3fa', '#fafeff'],
     'frost':    ['#5a9cc8', '#80bce0', '#a6d6f0', '#c8e9f9', '#e0f5fd', '#f2fbff', '#ffffff'],
     'eggshell': ['#3a3350', '#5a4f74', '#7d6f98', '#a596b8', '#cdbfd4', '#e6dce6', '#faf4f6'],
@@ -395,7 +397,7 @@ def paint_face(w, h, mat, style, face, seed, cracks):
             for s in (-1, 1): d = np.hypot(a - (c + s * n * .25), b % 6 - 2.5); t[d < 1.6] = 4.4; t[d < .8] = 5.8; t[(d >= 1.6) & (d < 2.3)] -= .7
         t[np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) == 0] -= .6
         return t
-    if mat in ('pearl', 'blade', 'clear', 'gullet', 'lunar'):                 # smooth: light runs down it from above, one long wet streak along the back
+    if mat in ('pearl', 'blade', 'clear', 'gullet', 'lunar', 'brine', 'spume'):                 # smooth: light runs down it from above, one long wet streak along the back
         rng = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w].astype(float); up = face in ('top', 'bottom')
         t = np.full((h, w), 3.1) + (1.0 if face == 'top' else -1.1 if face == 'bottom' else .7 - 1.7 * y / max(1, h - 1)) + (smooth_noise(rng, w, h, 9) - .5) * .9
         if face == 'top' and mat == 'pearl' and w > 8: t += 1.5 * np.exp(-((x - w * .36) / max(1.5, w * .1)) ** 2)

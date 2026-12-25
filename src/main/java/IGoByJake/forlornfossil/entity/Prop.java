@@ -19,40 +19,28 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 
-/**
- * A solid thing that belongs to a fight: it grows out of the ground, can be stood on or hidden behind, sprung off, struck
- * till it breaks, turned by hand. Its boss is told ({@link LairBoss#broken}).
- */
+/** A thing of its own that a boss has standing in the room, struck till it breaks. Its boss is told ({@link LairBoss#broken}). */
 public class Prop extends Entity {
     public enum Kind {
-        /** One arrow will do. */
-        EGG("egg", 0.9F, 1.1F, 3, true, 0, 0xE6DCE6, SoundEvents.SNIFFER_EGG_CRACK, SoundEvents.SNIFFER_EGG_HATCH),
-        /** A star off the ray's belly, stuck in the ground. Struck, it goes back up. */
-        STAR("fallen", 1.0F, 1.5F, 3, false, 0, 0xEAF2FF, SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK),
         /** Light runs from one crystal to the next. A blow or two breaks it. */
-        PRISM("prism", 1.0F, 1.9F, 5, false, 0, 0x9BF2EA, SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK);
+        PRISM("prism", 1.0F, 1.9F, 5, 0x9BF2EA, SoundEvents.AMETHYST_BLOCK_HIT, SoundEvents.AMETHYST_CLUSTER_BREAK);
 
         public final String piece;
         final float wide, high, tough;
-        final boolean solid;
-        final double springs;
         public final int colour;
         final SoundEvent touched, broken;
 
-        Kind(String piece, float wide, float high, float tough, boolean solid, double springs, int colour, SoundEvent touched, SoundEvent broken) {
+        Kind(String piece, float wide, float high, float tough, int colour, SoundEvent touched, SoundEvent broken) {
             this.piece = piece;
             this.wide = wide;
             this.high = high;
             this.tough = tough;
-            this.solid = solid;
-            this.springs = springs;
             this.colour = colour;
             this.touched = touched;
             this.broken = broken;
@@ -60,13 +48,11 @@ public class Prop extends Entity {
     }
 
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.INT);
-    /** Whatever the fight needs it to remember; also which look it has. */
-    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> WORN = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> TURN = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.FLOAT);
     @Nullable
     private LairBoss boss;
-    private int life = Integer.MAX_VALUE, shook, sprang;
+    private int shook;
     private float turn, turnO;
     private boolean hangs;
 
@@ -80,13 +66,8 @@ public class Prop extends Entity {
         p.entityData.set(KIND, kind.ordinal());
         p.entityData.set(TURN, (float) yaw);
         p.setPos(at);
-        boss.level().addFreshEntity(p);
+        Enters.soon(p);
         return p;
-    }
-
-    public Prop lives(int ticks) {
-        life = ticks;
-        return this;
     }
 
     /** Stays in the air where it is put. */
@@ -95,25 +76,8 @@ public class Prop extends Entity {
         return this;
     }
 
-    public Prop state(int to) {
-        entityData.set(STATE, to);
-        return this;
-    }
-
-    public int state() {
-        return entityData.get(STATE);
-    }
-
     public float yaw() {
         return entityData.get(TURN);
-    }
-
-    public void yaw(double to) {
-        entityData.set(TURN, (float) Mth.wrapDegrees(to));
-    }
-
-    public Vec3 faces() {
-        return Gait.forward(yaw());
     }
 
     public Kind kind() {
@@ -132,33 +96,17 @@ public class Prop extends Entity {
     public void tick() {
         super.tick();
         if (shook > 0) shook--;
-        if (sprang > 0) sprang--;
         turnO = turn;
         turn += Mth.wrapDegrees(yaw() - turn) * 0.35F;
-        Kind k = kind();
-        if (k.springs > 0 && tickCount > 6) for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().move(0, 0.25, 0).inflate(-0.1, 0, -0.1), LivingEntity::isAlive)) spring(e, k);
         if (level().isClientSide) return;
         if (boss == null || boss.isRemoved() || boss.asleep()) {
             discard();
-            return;
-        }
-        if (tickCount > life) {
-            crumble(null);
             return;
         }
         if (!hangs && tickCount % 4 == 0) {
             double floor = LairBoss.ground(level(), getX(), getZ(), getY());
             if (floor < getY() - 0.02) setPos(getX(), Math.max(floor, getY() - 0.8), getZ());
         }
-    }
-
-    /** Off it goes, higher if it wants to (sneak to stay). Each player's own game does it for them. */
-    private void spring(LivingEntity e, Kind k) {
-        if (e instanceof LairBoss || e.getDeltaMovement().y > 0.2 || e.getY() < getY() + getBbHeight() - 0.35 || e.isShiftKeyDown()) return;
-        sprang = 8;
-        e.fallDistance = 0;
-        if (level().isClientSide ? e instanceof Player p && p.isLocalPlayer() : !(e instanceof Player)) e.setDeltaMovement(e.getDeltaMovement().x * 1.15, k.springs, e.getDeltaMovement().z * 1.15);
-        if (!level().isClientSide) playSound(SoundEvents.SLIME_BLOCK_FALL, 1.2F, 0.7F);
     }
 
     /** Broken, by someone or by nobody. */
@@ -198,16 +146,11 @@ public class Prop extends Entity {
 
     public void draw(float partial, float age, Pieces.Sink out) {
         Kind k = kind();
-        double grow = Gait.ease(Math.min(1, age / 9)), size = 1, squash = sprang > 0 ? 1 - 0.35 * Math.sin((sprang - partial) / 8 * Math.PI) : 1;
+        double grow = Gait.ease(Math.min(1, age / 9));
         double shake = shook > 0 ? 0.12 * Math.sin(age * 2.7) * (shook - partial) / 8 : 0, worn = entityData.get(WORN) / k.tough;
-        Vec3 f = Gait.forward(turnO + Mth.wrapDegrees(turn - turnO) * partial), l = new Vec3(f.z, 0, -f.x), up = new Vec3(0, 1, 0).add(l.scale(shake)).add(f.scale(0.12 * worn)).normalize(), at = getPosition(partial);
+        Vec3 f = Gait.forward(turnO + Mth.wrapDegrees(turn - turnO) * partial + age * 2.4), l = new Vec3(f.z, 0, -f.x), up = new Vec3(0, 1, 0).add(l.scale(shake)).add(f.scale(0.12 * worn)).normalize(), at = getPosition(partial);
         // these are modelled standing: their length is their height, so up is the way they point
-        out.piece(k.piece, at, up, Pieces.square(up, f.scale(-1)), grow * size / Math.sqrt(squash), grow * size * squash, 0.7 + 0.3 * Math.sin(age * 0.1));
-    }
-
-    @Override
-    public boolean canBeCollidedWith() {
-        return kind().solid && !isRemoved();
+        out.piece(k.piece, at, up, Pieces.square(up, f.scale(-1)), grow, grow, 0.7 + 0.3 * Math.sin(age * 0.1));
     }
 
     @Override
@@ -235,7 +178,6 @@ public class Prop extends Entity {
     @Override
     protected void defineSynchedData() {
         entityData.define(KIND, 0);
-        entityData.define(STATE, 0);
         entityData.define(WORN, 0F);
         entityData.define(TURN, 0F);
     }

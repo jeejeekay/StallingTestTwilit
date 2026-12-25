@@ -36,6 +36,7 @@ public final class FossilPoses {
         c.lash = Math.sin(age * 0.07) * 0.5;
         c.fore = 0.97 + 0.01 * Math.sin(age * 0.08);
         c.jaw = face ? 0.04 : 0.1 + 0.05 * Math.sin(age * 0.11);
+        c.snap = 1.3;                                              // out of one thing and into the next without dawdling
         if (asleep) return;
         switch (move) {
             case "wake" -> {
@@ -66,15 +67,9 @@ public final class FossilPoses {
             }
             case "bellow" -> bellow(c, in, age);
             case "charge" -> {
-                c.head = new Vec3(0, -0.45 * in, 1.1);
-                c.nod = -22 * in;
-                c.fore = 1 - 0.1 * in;
-                if (stage == 0) c.paw[(int) (t / 6) % 2] = Math.max(0, Math.sin(t / 6 * Math.PI)) * 0.4;
-                if (stage == 1) run(c, age, 5.6);
-                if (stage == 2) {
-                    c.tilt = Math.sin(t * 0.9) * 14 * in;
-                    c.nod = 10 * in;
-                }
+                if (stage == 0) winds(c, t, n, side);
+                else if (stage == 1) goes(c, t, age);
+                else brakes(c, t, p, side);
             }
             case "flip" -> {
                 double up = stage == 0 ? 0 : stage == 1 ? Gait.ease(t / SCOOP) : in;
@@ -106,22 +101,27 @@ public final class FossilPoses {
                     c.fore = 1 - 0.1 * in;
                 }
             }
-            case "kick" -> {
-                double up = stage == 0 ? in * 0.25 : stage == 1 ? Math.sin(p * Math.PI) : 0;
-                c.hind = 1 + 0.42 * up;
-                c.kick = stage == 1 ? up : 0;
-                c.fore = 1 - 0.16 * up;
-                c.head = new Vec3(0, -0.45 * up, 1.0);
-                c.lash = 2 * up;
-                c.snap = stage == 1 ? 2.2 : 1;
+            case "kick" -> {                                       // gathers itself forward over its shoulders, and out they go
+                double up = stage == 1 ? Math.sin(p * Math.PI) : 0, gather = stage == 0 ? in : stage == 1 ? 1 - up : 0;
+                c.hind = 1 - 0.14 * gather + 0.42 * up;
+                c.kick = up;
+                c.fore = 1 - 0.1 * gather - 0.18 * up;
+                c.arch = 0.22 * gather - 0.12 * up;
+                c.head = new Vec3(0, 0.1 - 0.55 * up - 0.2 * gather, 1.0 + 0.1 * up);
+                c.nod = -10 * up;
+                c.glance = 34 * side * gather;                     // a look behind it first
+                c.lash = 2.4 * up;
+                c.snap = stage == 1 ? 2.2 : 1.6;
             }
             case "tail" -> {
-                double a = stage == 0 ? -34 * in : stage == 1 ? -34 + 78 * Gait.ease(t / 9) : 44 * in;
+                double a = stage == 0 ? -30 * in : stage == 1 ? -30 + 68 * Gait.ease(t / 11) : 38 * in;
                 c.swing = a * side;
                 c.lash = (stage == 0 ? -3 * in : stage == 1 ? 5 : 1.5 * in) * side;
                 c.glance = -a * side * 0.7;
-                c.hind = 1 - 0.1 * in;
-                c.snap = stage == 1 ? 1.7 : 1;
+                c.hind = 1 - 0.12 * in;
+                c.roll = a * side * 0.22;                          // leans into it, all of it
+                c.head = new Vec3(-a * side / 90, 0.1, 1.0);
+                c.snap = stage == 1 ? 1.7 : 1.4;
             }
             case "flinch" -> {
                 c.rear = stage == 1 ? 0.42 * Math.sin(p * Math.PI) : 0;
@@ -132,10 +132,11 @@ public final class FossilPoses {
                 c.snap = 1.7;
             }
             case "rampage" -> {                                    // head down, all over the place
-                c.head = new Vec3(Math.sin(age * 0.8) * 0.2, -0.3 * in, 1.1);
-                c.nod = -16 * in;
-                c.tilt = Math.sin(age * 0.7) * 15 * in;
-                run(c, age, 5.2);
+                goes(c, stage == 1 ? t : 0, age);
+                c.head = c.head.add(Math.sin(age * 0.8) * 0.2, 0.1 * Math.sin(age * 0.53), 0);
+                c.tilt = Math.sin(age * 0.7) * 17;
+                c.roll = Math.sin(age * 0.41) * 7;
+                c.swing = Math.sin(age * 0.33) * 12;
                 c.lash = Math.sin(age * 0.9) * 2;
             }
             case "crash" -> {
@@ -167,23 +168,29 @@ public final class FossilPoses {
                 c.snap = 2.2;
             }
             case "dive" -> {
-                if (stage == 0) {                                  // rears back, then runs at it with its head low
-                    double back = Gait.ease(t / 10) * (1 - Gait.ease((t - 14) / 8));
-                    c.hind = 1 - 0.3 * back;
-                    c.rear = 0.3 * back;
-                    c.head = new Vec3(0, 0.4 * back - 0.3 * (1 - back), 1.05);
-                    c.nod = 26 * back - 14 * (1 - back);
-                    c.jaw = 0.6 * back;
-                    c.bound = t > 18 ? 6.5 : 0;
-                } else if (stage == 1 && t < FLIES) {              // stretched going up, folded and nose down coming down
-                    double d = t / FLIES;
+                if (stage == 0) {                                  // rears back, runs at it with its head low, and sinks into its hips before it lets go
+                    double back = Gait.ease(t / 10) * (1 - Gait.ease((t - 13) / 7)), sinks = Gait.ease((t - 31) / 6);
+                    c.hind = 1 - 0.26 * back - 0.3 * sinks;
+                    c.fore = 1 + 0.06 * sinks;
+                    c.rear = 0.34 * back;
+                    c.arch = 0.25 * sinks;
+                    c.head = new Vec3(0, 0.45 * back - 0.35 * (1 - back) + 0.35 * sinks, 1.05 - 0.15 * sinks);
+                    c.nod = 28 * back - 16 * (1 - back) + 24 * sinks;
+                    c.jaw = 0.6 * back + 0.3 * sinks;
+                    c.lash = Math.sin(age * 0.5) * 1.2;
+                    c.snap = 1.7;
+                } else if (stage == 1 && t < FLIES) {              // thrown out long going up, gathered over the top, nose and forefeet first coming down
+                    double d = t / FLIES, over = Gait.ease((d - 0.3) / 0.6);
                     c.air = true;
-                    c.stretch = d < 0.5 ? 1 : 1 - 3.4 * (d - 0.5);
-                    c.head = new Vec3(0, 0.5 - 1.1 * d, 1.05);
-                    c.nod = 34 - 80 * d;
+                    c.stretch = 1 - 1.5 * Gait.ease((d - 0.25) / 0.3) + 1.4 * Gait.ease((d - 0.62) / 0.3);
+                    c.heels = d < 0.3 ? 1 : 1 - 1.8 * Gait.ease((d - 0.3) / 0.3);
+                    c.pitch = Mth.lerp(over, 30, -40) * Math.min(1, t / 3);
+                    c.arch = Mth.lerp(Gait.ease((d - 0.2) / 0.35), -0.25, 0.45);
+                    c.head = new Vec3(0, 0.45 - 0.75 * over, 1.12);
+                    c.nod = Mth.lerp(over, 34, -52);
                     c.jaw = 0.7;
-                    c.fore = 1.1 - 0.35 * d;
-                    c.snap = 1.6;
+                    c.lash = Math.sin(t * 0.45) * 1.6;
+                    c.snap = 1.9;
                 } else {
                     double up = stage == 1 ? Gait.ease((t - LIES) / 8) : in;
                     c.fore = 0.6 + 0.5 * up;
@@ -195,20 +202,21 @@ public final class FossilPoses {
                     c.snap = 1.7;
                 }
             }
-            case "gallop", "barrel" -> {                           // flat out, neck stretched, the whole back working
-                if (move.equals("barrel") && stage == 0) {
-                    c.head = new Vec3(0, -0.45 * in, 1.05);
-                    c.nod = -20 * in;
-                    c.paw[(int) (t / 7) % 2] = Math.max(0, Math.sin(t / 7 * Math.PI)) * 0.45;
-                    return;
-                }
-                c.bound = 6.4;
-                c.head = new Vec3(0.1 * side, -0.12 * in, 1.15);
-                c.nod = (move.equals("barrel") ? -20 : -6) * in;
-                c.roll = move.equals("gallop") ? -8 * side * in : 0;
-                c.lash = Math.sin(age * 0.5) * 1.2;
-                c.jaw = 0.4 * in;
-                c.snap = 1.3;
+            case "barrel" -> {
+                if (stage == 0) winds(c, t, n, side);
+                else if (stage == 1) goes(c, t, age);
+                else brakes(c, t, p, side);
+            }
+            case "gallop" -> {                                     // flat out, neck stretched, the whole back working, leaning into the bend
+                double on = stage == 0 ? in : 1;
+                c.head = new Vec3(-0.16 * side * on, -0.1 * on + 0.08 * Math.sin(age * 0.37), 1.0 + 0.18 * on);
+                c.nod = -5 * on + 5 * Math.sin(age * 0.37 + 0.8);
+                c.roll = -11 * side * on;
+                c.swing = 9 * side * on;                           // the hips run a little wide
+                c.arch = 0.12 * Math.sin(age * 0.74);
+                c.lash = Math.sin(age * 0.5) * 1.2 - 0.8 * side * on;
+                c.jaw = 0.4 * on;
+                c.snap = 1.5;
             }
             case "tumble" -> {                                     // over on its side, legs in the air, and up again
                 double q = stage == 0 ? Gait.ease(t / 9) : stage == 1 ? 1 : 1 - Gait.ease(p);
@@ -222,17 +230,34 @@ public final class FossilPoses {
                 c.lash = Math.sin(age * 0.3) * 1.5 * q;
                 c.snap = 1.9;
             }
-            case "shrug", "barge" -> {                                     // horns one way, hips the other
-                double a = (stage == 0 ? -46 * in : stage == 1 ? -46 + 104 * Gait.ease(t / 5) : 58 * in) * side;
+            case "barge" -> {                                      // away from you with all of its weight, low, eyes on you; and then the whole wall of it comes over
+                double away = stage == 0 ? Gait.ease(p * 1.2) : stage == 1 ? 1 - Gait.ease(t / 2.5) : 0, over = stage == 0 ? 0 : stage == 1 ? Gait.ease(t / 3) : in;
+                c.roll = side * (-13 * away + 21 * over);
+                c.fore = 1 - 0.2 * away - 0.05 * over;
+                c.hind = 1 - 0.22 * away - 0.03 * over;
+                c.arch = 0.2 * away - 0.05 * over;
+                c.swing = side * (9 * away - 38 * over);           // its hips go along
+                c.glance = side * (46 * away + 24 * over);
+                c.tilt = side * (-14 * away + 20 * over);
+                c.head = new Vec3(side * (0.25 * away - 0.35 * over), -0.2 * away - 0.1 * over, 0.95);
+                c.nod = -10 * Math.max(away, over);
+                c.lash = side * (2.5 * away - 4 * over);
+                c.jaw = 0.5 * over;
+                c.snap = stage == 0 ? 1.9 : 2.2;
+            }
+            case "shrug" -> {                                      // horns one way, hips the other, and it runs down it like water off a dog
+                double a = (stage == 0 ? -40 * in : stage == 1 ? -40 + 92 * Gait.ease(t / 6) : 52 * in) * side, late = (stage == 0 ? -40 * in : stage == 1 ? -40 + 92 * Gait.ease((t - 2) / 6) : 52 * in) * side;
                 c.glance = a;
                 c.tilt = -a * 0.5;
-                c.swing = -a * 0.7;
-                c.lash = -a / 9;
-                c.head = new Vec3(-a / 60 * 0.5, -0.25 * in, 1.05);
+                c.roll = -late * 0.2;
+                c.swing = -late * 0.45;
+                c.lash = -late / 8;
+                c.head = new Vec3(-a / 120, -0.25 * in, 1.05);
                 c.nod = -14 * in;
                 c.fore = 1 - 0.12 * in;
+                c.hind = 1 - 0.08 * in;
                 c.jaw = 0.5 * in;
-                c.snap = 2.3;
+                c.snap = 2.1;
             }
             case "stamp" -> {
                 double k = stage == 1 ? (t < 13 ? t : t - 13) : 0, up = stage == 0 ? Gait.ease(p) : stage == 1 ? t < 13 ? 1 - Gait.ease(t / 3) + 0.7 * Gait.ease((t - 7) / 6) : 0.7 * (1 - Gait.ease(k / 3)) : 0;
@@ -284,15 +309,54 @@ public final class FossilPoses {
         c.hind = 1 - 0.08 * in;
     }
 
-    /** At full tilt with its horns down: long low bounds, the back working, everything pushed forward. */
-    private static void run(Gait.Cues c, double age, double bound) {
-        c.bound = bound;
-        c.head = new Vec3(c.head.x, -0.5, 1.22);
-        c.nod = -26;
-        c.fore = 0.86;
-        c.hind = 1.04;
-        c.jaw = Math.max(c.jaw, 0.35);
+    /**
+     * What goes before a run: the head goes down and one forefoot rakes the floor, twice, long strokes; then all of it leans back into its hips
+     * like something on a spring, and drops its shoulders. From there it is off.
+     */
+    private static void winds(Gait.Cues c, double t, double n, double side) {
+        double rake = Math.min(1, t / 5) * (1 - Gait.ease((t - n * 0.5) / 4)), back = Gait.ease((t - n * 0.42) / (n * 0.3)) * (1 - Gait.ease((t - n + 5) / 5)), drop = Gait.ease((t - n + 6) / 6);
+        int foot = side > 0 ? 0 : 1;
+        double q = t * Math.PI * 2 / 8, stroke = Math.sin(q);      // forward through the air, back along the ground
+        c.paw[foot] = 0.95 * rake * Math.max(0, 0.4 + 0.6 * Math.cos(q));
+        c.reach[foot] = new Vec3(0.95, -1.6 - 0.35 * stroke, 1.35 * stroke + 0.4);
+        c.head = new Vec3(0.12 * side * rake * stroke, -0.28 * Math.min(1, t / 7) - 0.24 * drop, 1.08 - 0.26 * back + 0.12 * drop);
+        c.nod = -16 * Math.min(1, t / 7) + 8 * back - 12 * drop;
+        c.tilt = 7 * stroke * rake * side;
+        c.fore = 1 - 0.06 * rake + 0.02 * back - 0.2 * drop;
+        c.hind = 1 - 0.27 * back - 0.06 * drop;
+        c.arch = 0.1 * rake + 0.22 * back;
+        c.roll = 4 * stroke * rake;
+        c.lash = Math.sin(t * 0.5) * (0.8 + back);
+        c.jaw = 0.12 + 0.25 * back;
+        c.snap = 1.6;
+    }
+
+    /** At full tilt with its horns down. The first bound is the longest: everything is thrown forward, and only then does it find its stride. */
+    private static void goes(Gait.Cues c, double t, double age) {
+        double first = 1 - Gait.ease((t - 2) / 7), beat = Math.sin(age * 0.8);
+        c.head = new Vec3(0, -0.5 + 0.28 * first + 0.06 * beat, 1.2 + 0.1 * first);
+        c.nod = -26 + 16 * first + 4 * beat;
+        c.fore = 0.88 + 0.2 * first;
+        c.hind = 1.04 - 0.16 * first;
+        c.arch = -0.2 * first + 0.1 * beat;
+        c.jaw = 0.35;
         c.lash = Math.sin(age * 0.6) * 1.6;
-        c.snap = 1.5;
+        c.snap = 1.7;
+    }
+
+    /** All four feet against it, hips low and sliding round, the head thrown up; then it shakes that off. */
+    private static void brakes(Gait.Cues c, double t, double p, double side) {
+        double digs = Gait.ease(t / 3) * (1 - Gait.ease((p - 0.45) / 0.55)), shakes = Gait.ease((p - 0.3) / 0.3) * (1 - Gait.ease((p - 0.75) / 0.25));
+        c.hind = 1 - 0.19 * digs;
+        c.fore = 1 + 0.01 * digs;
+        c.arch = 0.16 * digs;
+        c.swing = 17 * side * digs;
+        c.roll = 8 * side * digs;
+        c.head = new Vec3(0, 0.32 * digs, 0.95 - 0.1 * digs);
+        c.nod = 14 * digs;
+        c.tilt = Math.sin(t * 1.5) * 18 * shakes;
+        c.lash = 2.4 * side * digs;
+        c.jaw = 0.3 * digs;
+        c.snap = 1.8;
     }
 }

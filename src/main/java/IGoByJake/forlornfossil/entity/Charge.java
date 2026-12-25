@@ -28,7 +28,7 @@ public class Charge extends PrimedTnt {
         Vec3 d = to.subtract(from);
         c.setDeltaMovement(d.x / runs, (d.y + falls) / runs, d.z / runs);
         c.setFuse(flies + lies);
-        owner.level().addFreshEntity(c);
+        Enters.soon(c);
         return c;
     }
 

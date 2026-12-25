@@ -618,7 +618,7 @@ public class Ram extends Paired {
 
     /**
      * Straight at you, or at where you will be, to the wall behind you. There it goes together again the other way about and comes
-     * straight back; and again, and again. Every time the white thread shows first, but not for long.
+     * straight back; and again, and again. Every time the strip on the floor shows first, but not for long.
      */
     private final LairMove<Ram> dash = new LairMove<>(this, "dash", 20, 320, 10, 8) {
         private static final double SPEED = 1.45;
@@ -636,8 +636,6 @@ public class Ram extends Paired {
             legs++;
             Vec3 from = boss.position(), end = boss.middle().add(LodeYard.line(from.subtract(boss.middle()), way)).add(0, 1.2, 0);
             lane(from.add(way.scale(1.6)), end, 2, wait, SPEED);
-            int leg = legs;
-            IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("dash") || leg != legs || coil <= 0 ? null : new Vec3[]{boss.body.now.head, end}, 0.5, wait + 4, 0, colour(), 0).through();
             boss.level().playSound(null, end.x, end.y, end.z, SoundEvents.BEACON_POWER_SELECT, boss.getSoundSource(), 4F, 1.7F);
         }
 
@@ -916,7 +914,7 @@ public class Ram extends Paired {
             boss.say(SoundEvents.LODESTONE_COMPASS_LOCK, 5F, 1.4F);
             boss.say(SoundEvents.TRIDENT_RIPTIDE_1, 3F, 1.3F);
             for (int i = 0; i < 3; i++) boss.darts(new Mote(colour(), 2.2F, 9), boss.position().add(0, 0.5 + i * 0.7, 0), 24, 0.9, 0.02);
-            shove(7, -1, 1.7, 0.42);
+            shove(7, -1, 0.42);
         }
     };
 
@@ -1016,6 +1014,10 @@ public class Ram extends Paired {
             if (second()) return;
             if (t == 6) {
                 boss.say(SoundEvents.BEACON_ACTIVATE, 5F, 1.4F);
+                double on = spins;                                  // where the two of them will be when it burns
+                for (int k = t + 1; k <= t + 25; k++) on += boss.side() * Math.min(1, (k + 4) / 24.0) * (0.044 + 0.005 * act());
+                Vec3 across = new Vec3(Math.cos(on), 0, Math.sin(on)).scale(LodeYard.WALL);
+                lane(boss.middle().add(across), boss.middle().subtract(across), 1.6, 24, 9);
                 IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("arc") || !o.doing("arc") || boss.stage() != BossMove.Stage.ACTIVE ? null : new Vec3[]{boss.heart(), o.heart()}, 0.6, 24, 170, RED, 6).and(BLUE).through();
             }
             if (t % 12 == 0 && t > 20) boss.say(Pack.sound("alexscaves:tesla_fire", SoundEvents.TRIDENT_HIT), 1.4F, 1.3F);

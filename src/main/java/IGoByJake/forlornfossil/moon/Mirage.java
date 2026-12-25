@@ -49,7 +49,7 @@ public class Mirage extends Entity {
         m.owner = ray;
         m.puts(centre, HANGS);
         m.setYRot(ray.getYRot());
-        ray.level().addFreshEntity(m);
+        IGoByJake.forlornfossil.entity.Enters.soon(m);
         return m;
     }
 

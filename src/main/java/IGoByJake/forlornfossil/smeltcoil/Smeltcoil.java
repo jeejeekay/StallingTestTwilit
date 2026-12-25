@@ -356,7 +356,7 @@ public class Smeltcoil extends PhasedBoss {
             Vec3 d = e.position().subtract(at);
             if (Math.abs(d.y) > 3) continue;
             if (d.horizontalDistance() < r + 0.7) strike(e, up ? 12 : 8, outward(d).scale(0.7).add(0, up ? 0.95 : 0.5, 0));
-            if (clears && d.horizontalDistance() < 8) shove(e, outward(d).scale(1.6).add(0, 0.7, 0));
+            if (clears && d.horizontalDistance() < 8) shove(e, 0.7);
         }
     }
 

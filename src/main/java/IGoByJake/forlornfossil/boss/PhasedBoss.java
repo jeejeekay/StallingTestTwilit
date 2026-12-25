@@ -65,12 +65,7 @@ public abstract class PhasedBoss extends Monster {
     private float turnSpeed, headLead;
     private double pace;
     private boolean turned;
-    // client: where it was facing, for the parts that trail behind
-    private static final int TRAIL = 40;
-    private final float[] yawTrail = new float[TRAIL];
-    private int trailAt;
-    private boolean trailFilled;
-    private float rate, rateO, turnedAll, turnedAllO;
+    /** Client: its stars are up. */
     private boolean starry;
 
     protected PhasedBoss(EntityType<? extends PhasedBoss> type, Level level) {
@@ -381,12 +376,17 @@ public abstract class PhasedBoss extends Monster {
      * the way. As straight ahead as there is room for.
      */
     public Vec3 landing(LivingEntity e) {
+        return landing(e, likes(), 3);
+    }
+
+    /** The same, this far off, and no nearer than that to the wall. */
+    protected final Vec3 landing(LivingEntity e, double wide, double rim) {
         Vec3 mid = roomMiddle(), best = null;
         double most = -1.0E9;
         for (int k = 0; k < 3; k++) for (int i = 0; i <= 14; i++) {
-            double turn = Math.toRadians((i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * 14), far = likes() * (1 - 0.2 * k);
+            double turn = Math.toRadians((i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * 14), far = wide * (1 - 0.2 * k);
             Vec3 p = position().add(forward().yRot((float) turn).scale(far)), off = p.subtract(mid).multiply(1, 0, 1);
-            double edge = roomSize() - off.length(), score = -Math.abs(turn) * 2 - k * 1.2 + Math.min(0, edge - 3) * 3;
+            double edge = roomSize() - off.length(), score = -Math.abs(turn) * 2 - k * 1.2 + Math.min(0, edge - rim) * 3;
             if (score <= most || !clear(e.position().add(0, 2.1, 0), new Vec3(p.x, e.getY() + 2.1, p.z))) continue;
             most = score;
             best = p;
@@ -394,8 +394,8 @@ public abstract class PhasedBoss extends Monster {
         if (best != null) return best;
         Vec3 out = e.position().subtract(position()).multiply(1, 0, 1), over = mid.subtract(position()).multiply(1, 0, 1);      // walls on all sides: across the room, or the way they stand
         Vec3 way = over.length() > 4 ? over : out.lengthSqr() < 0.1 ? forward() : out;
-        Vec3 far = position().add(way.normalize().scale(likes())), in = far.subtract(mid).multiply(1, 0, 1);
-        return in.length() < roomSize() - 2 ? far : mid.add(in.normalize().scale(roomSize() - 2));
+        Vec3 far = position().add(way.normalize().scale(wide)), in = far.subtract(mid).multiply(1, 0, 1);
+        return in.length() < roomSize() - rim + 1 ? far : mid.add(in.normalize().scale(roomSize() - rim + 1));
     }
 
     private boolean clear(Vec3 a, Vec3 b) {
@@ -430,9 +430,14 @@ public abstract class PhasedBoss extends Monster {
         return null;
     }
 
-    /** Sends someone away without hurting them, to where it wants them ({@link #landing}). A shield does not help against it. */
-    public final void shove(LivingEntity who, Vec3 push) {
-        sends(who, landing(who), Math.max(0.66, push.y));
+    /** Sends someone away without hurting them, to where it wants them ({@link #landing}), at least so steeply. A shield does not help against it. */
+    public final void shove(LivingEntity who, double up) {
+        hurls(who, landing(who), Math.max(0.66, up));
+    }
+
+    /** The same, to this very spot and exactly so steeply: the flatter, the harder. */
+    public final void hurls(LivingEntity who, Vec3 to, double up) {
+        sends(who, to, up);
         threw = true;
         Vec3 at = who.getBoundingBox().getCenter();
         burst(new IGoByJake.forlornfossil.entity.Mote(0xFFFFFF, 2.8F, 8), at, 14, 0.35, 0.2);
@@ -704,7 +709,7 @@ public abstract class PhasedBoss extends Monster {
     /**
      * Call every tick while it should turn to something. The body gathers speed, brakes in time to stop on the mark
      * and follows through if it is told to stop early; the head gets there first. {@code most} is the top speed in
-     * degrees a tick. The model shows the rest (see {@link #yawAgo} and {@link #turnRate}).
+     * degrees a tick.
      */
     public final void turnTo(Vec3 at, float most) {
         double dx = at.x - getX(), dz = at.z - getZ();
@@ -755,44 +760,10 @@ public abstract class PhasedBoss extends Monster {
         turned = false;
     }
 
-    /** Client: how far round it was this many ticks ago, compared with now, in degrees. Parts that trail use this. */
-    public final float yawAgo(float ticks, float partial) {
-        float back = Mth.clamp(ticks + 1 - partial, 0, TRAIL - 2);
-        int whole = (int) back;
-        float then = Mth.lerp(back - whole, trail(whole), trail(whole + 1)), now = Mth.lerp(partial, trail(1), trail(0));
-        return then - now;
-    }
-
-    private float trail(int back) {
-        return yawTrail[Math.floorMod(trailAt - back, TRAIL)];
-    }
-
-    /** Client: degrees a tick, smoothed. Positive turns to its right. */
-    public final float turnRate(float partial) {
-        return Mth.lerp(partial, rateO, rate);
-    }
-
-    /** Client: every degree it has ever turned, for feet that step while turning. */
-    public final float turnedInAll(float partial) {
-        return Mth.lerp(partial, turnedAllO, turnedAll);
-    }
-
     @Override
     public void tick() {
         super.tick();
         if (!level().isClientSide) return;
-        float last = trail(0), by = trailFilled ? Mth.wrapDegrees(getYRot() - last) : 0;
-        if (!trailFilled) {
-            java.util.Arrays.fill(yawTrail, getYRot());
-            trailFilled = true;
-        }
-        float now = trail(0) + by;                                 // kept unwrapped, so it never jumps at 180
-        trailAt = (trailAt + 1) % TRAIL;
-        yawTrail[trailAt] = now;
-        rateO = rate;
-        rate = Mth.lerp(0.35F, rate, by);
-        turnedAllO = turnedAll;
-        turnedAll += Math.abs(rate);
         boolean dazed = dizzy() != null;
         if (dazed && !starry) for (int i = 0; i < 4; i++) level().addAlwaysVisibleParticle(new IGoByJake.forlornfossil.entity.Dizzy(getId(), i), true, getX(), getY(), getZ(), 0, 0, 0);
         starry = dazed;

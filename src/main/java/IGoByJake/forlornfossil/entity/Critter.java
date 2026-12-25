@@ -28,25 +28,23 @@ import javax.annotation.Nullable;
 /** The small fry of these fights: each boss's own young, guests and hangers-on. They come with it and go with it. */
 public class Critter extends Monster {
     public enum Kind {
-        CRABLET("crablet", 0.7F, 0.5F, 8, 3, 0.30, false, 6, 0xD9572E, SoundEvents.TURTLE_EGG_CRACK),
-        NEWT("newt", 0.8F, 0.5F, 8, 4, 0.37, false, 4, 0x9CFF3A, SoundEvents.SLIME_SQUISH_SMALL);
+        CRABLET("crablet", 0.7F, 0.5F, 8, 3, 0.30, 6, 0xD9572E, SoundEvents.TURTLE_EGG_CRACK),
+        NEWT("newt", 0.8F, 0.5F, 8, 4, 0.37, 4, 0x9CFF3A, SoundEvents.SLIME_SQUISH_SMALL);
 
         public final String piece;
         final float wide, high;
         final double health, bite, speed;
-        final boolean flies;
         final int limbs;
         final int colour;
         final SoundEvent cry;
 
-        Kind(String piece, float wide, float high, double health, double bite, double speed, boolean flies, int limbs, int colour, SoundEvent cry) {
+        Kind(String piece, float wide, float high, double health, double bite, double speed, int limbs, int colour, SoundEvent cry) {
             this.piece = piece;
             this.wide = wide;
             this.high = high;
             this.health = health;
             this.bite = bite;
             this.speed = speed;
-            this.flies = flies;
             this.limbs = limbs;
             this.colour = colour;
             this.cry = cry;
@@ -54,14 +52,9 @@ public class Critter extends Monster {
     }
 
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Critter.class, EntityDataSerializers.INT);
-    /** Drawn as somebody on your side. */
-    private static final EntityDataAccessor<Boolean> FRIEND = SynchedEntityData.defineId(Critter.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> BOSS = SynchedEntityData.defineId(Critter.class, EntityDataSerializers.INT);
     @Nullable
     private LairBoss boss;
-    /** It has changed sides and fights its own boss. */
-    private boolean turned;
-    private boolean meek;
     /** Ticks until this one bursts; 0 = not about to. */
     private static final EntityDataAccessor<Integer> FUSE = SynchedEntityData.defineId(Critter.class, EntityDataSerializers.INT);
     private boolean tumbles;
@@ -86,7 +79,7 @@ public class Critter extends Monster {
         c.moveTo(at.x, at.y, at.z, way.lengthSqr() < 0.01 ? boss.getRandom().nextFloat() * 360 : (float) Gait.yawOf(way), 0);
         c.setDeltaMovement(way);
         c.setTarget(boss.nearest());
-        boss.level().addFreshEntity(c);
+        Enters.soon(c);
         return c;
     }
 
@@ -96,31 +89,11 @@ public class Critter extends Monster {
         getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(k.bite);
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(k.speed);
         setHealth((float) k.health);
-        setNoGravity(k.flies);
     }
 
     public Critter lives(int ticks) {
         life = ticks;
         return this;
-    }
-
-    /** From now on it is on the other side. */
-    public Critter turned() {
-        turned = true;
-        entityData.set(FRIEND, true);
-        setTarget(boss);
-        return this;
-    }
-
-    /** It wants nothing but to be with the big one. */
-    public Critter meek() {
-        meek = true;
-        setTarget(null);
-        return this;
-    }
-
-    public boolean friendly() {
-        return turned;
     }
 
     public Kind kind() {
@@ -159,30 +132,15 @@ public class Critter extends Monster {
             discard();
             return;
         }
-        if (meek && boss != null) {
-            if (distanceTo(boss) > 3.5 && tickCount % 5 == 0) getNavigation().moveTo(boss.getX(), boss.getY(), boss.getZ(), 1.15);
-            getLookControl().setLookAt(boss, 30, 30);
-            return;
-        }
-        LivingEntity e = turned ? boss : boss instanceof IGoByJake.forlornfossil.boss.Quarry q ? q.mark() : boss != null ? boss.nearest() : level().getNearestPlayer(this, 24);
+        LivingEntity e = boss instanceof IGoByJake.forlornfossil.boss.Quarry q ? q.mark() : boss != null ? boss.nearest() : level().getNearestPlayer(this, 24);
         setTarget(e);
-        if (e == null && kind().flies) setDeltaMovement(getDeltaMovement().scale(0.9).add(Math.cos(tickCount * 0.1 + getId()) * 0.02, 0, Math.sin(tickCount * 0.1 + getId()) * 0.02));
         if (e == null || isNoAi()) return;
         if (wait > 0) wait--;
-        Vec3 to = turned && boss != null ? boss.position() : e.getBoundingBox().getCenter();
+        Vec3 to = e.getBoundingBox().getCenter();
         Vec3 d = to.subtract(position().add(0, getBbHeight() / 2, 0));
-        if (kind().flies) {                                       // swoops, sweeps past, comes round again
-            double a = tickCount * 0.13 + getId();
-            Vec3 want = wait > 0 ? d.add(Math.cos(a) * 4, 2.6 + Math.sin(a * 0.7), Math.sin(a) * 4) : d;
-            setDeltaMovement(getDeltaMovement().scale(0.88).add(want.normalize().scale(kind().speed * 0.17)));
-            Vec3 v = getDeltaMovement();
-            if (v.horizontalDistanceSqr() > 1.0E-3) setYRot((float) Gait.yawOf(v));
-            yBodyRot = yHeadRot = getYRot();
-        } else {
-            if (tickCount % 5 == getId() % 5) getNavigation().moveTo(to.x, e.getY(), to.z, 1);
-            getLookControl().setLookAt(e, 30, 30);
-        }
-        boolean near = boss != null && turned ? boss.touches(getBoundingBox().inflate(0.7)) : getBoundingBox().inflate(0.35).intersects(e.getBoundingBox());
+        if (tickCount % 5 == getId() % 5) getNavigation().moveTo(to.x, e.getY(), to.z, 1);
+        getLookControl().setLookAt(e, 30, 30);
+        boolean near = getBoundingBox().inflate(0.35).intersects(e.getBoundingBox());
         if (kind() == Kind.NEWT && wait <= 0 && onGround() && !near && distanceToSqr(e) < 3.4 * 3.4) {              // the last bit of it in a hop, mouth first
             setDeltaMovement(d.multiply(1, 0, 1).normalize().scale(0.42).add(0, 0.26, 0));
             bites();
@@ -191,13 +149,10 @@ public class Critter extends Monster {
         }
         if (wait > 0 || !near) return;
         if (kind() == Kind.NEWT) bites();
-        wait = kind().flies ? 45 : 22;
+        wait = 22;
         swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         playSound(kind().cry, 1, 1.4F);
-        if (turned) {
-            boss.invulnerableTime = 0;
-            boss.bitten(this, (float) kind().bite);
-        } else if (boss != null) boss.strike(e, (float) kind().bite, d.multiply(1, 0, 1).normalize().scale(0.3).add(0, 0.15, 0));
+        if (boss != null) boss.strike(e, (float) kind().bite, d.multiply(1, 0, 1).normalize().scale(0.3).add(0, 0.15, 0));
         else doHurtTarget(e);
     }
 
@@ -224,8 +179,8 @@ public class Critter extends Monster {
         Kind k = kind();
         Vec3 at = getPosition(partial), f = Gait.forward(Mth.rotLerp(partial, yBodyRotO, yBodyRot)), up = new Vec3(0, 1, 0), l = new Vec3(f.z, 0, -f.x);
         float walk = walkAnimation.position(partial), much = Math.min(1, walkAnimation.speed(partial) * 1.4F);
-        double bob = k.flies ? 0.12 * Math.sin(age * 0.5) : 0.05 * Math.abs(Math.sin(walk * 1.1)) * much, die = deathTime > 0 ? Math.min(1, (deathTime + partial) / 10) : 0;
-        up = up.add(l.scale(die * 3 + (k.flies ? 0 : 0.12 * Math.sin(walk * 1.1) * much))).normalize();
+        double bob = 0.05 * Math.abs(Math.sin(walk * 1.1)) * much, die = deathTime > 0 ? Math.min(1, (deathTime + partial) / 10) : 0;
+        up = up.add(l.scale(die * 3 + 0.12 * Math.sin(walk * 1.1) * much)).normalize();
         f = Pieces.square(up, f);
         if (k == Kind.NEWT && entityData.get(FUSE) > 0) {           // beaten: tail over head, and it ends up on its back
             double q = Mth.clamp((BOUNCES - entityData.get(FUSE) + partial) / (BOUNCES - 6.0), 0, 1), turn = -Math.PI * 5 * (1 - (1 - q) * (1 - q)), wriggle = q < 1 ? 0 : 0.2 * Math.sin(age * 1.6);
@@ -234,7 +189,7 @@ public class Critter extends Monster {
             f = f2;
             up = Pieces.square(f, up2);
         }
-        Vec3 b = at.add(0, bob + (k.flies ? getBbHeight() * 0.5 : 0), 0);
+        Vec3 b = at.add(0, bob, 0);
         String look = k.piece;
         int fuse = entityData.get(FUSE);
         double big = fuse > 0 ? 1 + 0.6 * Math.max(0, 1 - fuse / 18.0) + 0.12 * Math.sin(age * 1.8) : 1;
@@ -255,23 +210,17 @@ public class Critter extends Monster {
         }
         for (int i = 0; i < k.limbs; i++) {
             int s = i % 2 == 0 ? 1 : -1, row = i / 2, rows = k.limbs / 2;
-            if (k.flies) {
-                double a = 0.9 * Math.sin(age * 1.5 + getId());
-                Vec3 out2 = l.scale(s * Math.cos(a)).add(up.scale(Math.sin(a)));
-                out.piece(look + "_limb", b.add(l.scale(0.12 * s)), out2, Pieces.square(out2, f), 1, 1, 1);
-            } else {
-                double z = rows == 1 ? 0 : (row / (rows - 1.0) - 0.5) * getBbWidth() * 1.1, a = 0.8 * Math.sin(walk * 1.1 + (s + 1) * 1.57 + row * 2.2) * much;
-                boolean crab = k == Kind.CRABLET;
-                Vec3 hip = b.add(l.scale(s * getBbWidth() * (crab ? 0.42 : 0.26))).add(f.scale(z)).add(0, k == Kind.NEWT ? 0.2 : crab ? 0.25 : getBbHeight() * 0.42, 0);
-                Vec3 way = crab || k == Kind.NEWT ? l.scale(s).add(f.scale(a)).add(0, -0.7, 0).normalize() : up.scale(-1).add(f.scale(a)).normalize();
-                out.piece(look + "_limb", hip, way, Pieces.square(way, f), 1, 1, 1);
-            }
+            double z = rows == 1 ? 0 : (row / (rows - 1.0) - 0.5) * getBbWidth() * 1.1, a = 0.8 * Math.sin(walk * 1.1 + (s + 1) * 1.57 + row * 2.2) * much;
+            boolean crab = k == Kind.CRABLET;
+            Vec3 hip = b.add(l.scale(s * getBbWidth() * (crab ? 0.42 : 0.26))).add(f.scale(z)).add(0, k == Kind.NEWT ? 0.2 : crab ? 0.25 : getBbHeight() * 0.42, 0);
+            Vec3 way = crab || k == Kind.NEWT ? l.scale(s).add(f.scale(a)).add(0, -0.7, 0).normalize() : up.scale(-1).add(f.scale(a)).normalize();
+            out.piece(look + "_limb", hip, way, Pieces.square(way, f), 1, 1, 1);
         }
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.getEntity() instanceof PhasedBoss && !turned) return false;
+        if (source.getEntity() instanceof PhasedBoss) return false;
         if (kind() == Kind.NEWT && boss != null && !level().isClientSide && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             if (tumbles) return false;
             if (amount > 0) {                                      // whatever hits it, off it goes, and there it goes off
