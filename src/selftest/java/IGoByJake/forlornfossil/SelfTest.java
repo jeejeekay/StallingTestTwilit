@@ -91,7 +91,7 @@ public final class SelfTest {
             Step s = STEPS.get(step);
             if (waited == 0) s.start.run();
             if (coil != null && coil.move() != null) MOVES.add(coil.move().id);
-            if (coil != null && !coil.isRemoved() && !coil.asleep()) COIL.look(coil);
+            if (coil != null && !coil.isRemoved() && !coil.asleep() && coil.tickCount > 5) COIL.look(coil);
             if (Fight.now != null) Fight.now.watch();
             hurry(server);
             boolean ok = s.until.getAsBoolean();

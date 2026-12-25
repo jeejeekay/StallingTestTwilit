@@ -38,7 +38,7 @@ final class Joints {
 
     private static Map<String, Joint> joints(PhasedBoss boss, float partial) {
         Map<String, Joint> all = new HashMap<>();
-        Vec3 from = boss.position();
+        Vec3 from = boss instanceof Smeltcoil ? Vec3.ZERO : boss.getPosition(partial);              // that one is as long as its way: it is measured where it is
         if (boss instanceof Smeltcoil s) for (int i = 0; i < SerpentBody.SEGMENTS; i++) all.put("segment " + i, new Joint(s.body.at(i, partial).subtract(from), Vec3.ZERO));
         else if (boss instanceof BeastBoss b) {
             if (!b.gait.ready()) return all;
