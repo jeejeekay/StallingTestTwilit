@@ -208,12 +208,21 @@ public class Fight<T extends PhasedBoss> {
     private final java.util.Map<String, int[]> tally = new java.util.TreeMap<>();
     private String under = "";
 
+    private String also = "";
+
     public void tally() {
         if (SelfTest.waited < 2) {
             tally.clear();
             under = "";
         }
         String id = boss.move() == null ? "" : boss.move().id;
+        for (T b : around(kind)) if (b != boss) {                  // and the other one, if there are two
+            String its = b.move() == null ? "" : b.move().id;
+            if (!its.equals(also) && !its.isEmpty()) tally.computeIfAbsent("+" + its, k -> new int[2])[0]++;
+            also = its;
+        }
+        tally.computeIfAbsent("(ticks)", k -> new int[2])[0]++;
+        if (around(kind).stream().anyMatch(b -> b.move() != null)) tally.get("(ticks)")[1]++;
         if (!id.equals(under) && !id.isEmpty()) tally.computeIfAbsent(id, k -> new int[2])[0]++;
         under = id;
         if (prey == null || !hurt(prey)) return;

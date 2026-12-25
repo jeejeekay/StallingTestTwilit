@@ -346,6 +346,13 @@ public final class SelfTest {
             return coil.phaseIndex() == 1 && coil.doing("overheat");
         });
         step("smeltcoil: stitches through the crust", 2400, () -> { }, () -> sees("stitch"));
+        step("smeltcoil: with its head in the ground the rest of it can still be hurt", 600, () -> { }, () -> {
+            stand(shelf(6, 0, 3));
+            if (!coil.doing("stitch") || !coil.under() || coil.getParts()[3].getBoundingBox().minY < SHELF.getY() + 1) return false;
+            float had = coil.getHealth();
+            strikeCoil(4);
+            return coil.getHealth() < had;
+        });
         step("smeltcoil: a shield stops any of its dives", 2400, () -> { }, () -> {
             if (coil.doing("stitch") || coil.doing("sink") || coil.doing("burrow")) {
                 stand(coil.spot);
