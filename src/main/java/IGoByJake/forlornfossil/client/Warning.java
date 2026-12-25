@@ -299,13 +299,18 @@ public final class Warning {
 
     private static Track track(Entity e, Shape shape) {
         Track t = TRACKS.get(e);
+        boolean gold = e instanceof Field f && f.breaking();
+        if (t != null && t.gold != gold) {                         // that it breaks shields may be known a tick later than that it is there
+            t.close();
+            t = null;
+        }
         if (t != null && t.shape.equals(shape)) return t;
         if (t != null && shape.kind == Shape.ROUND) {
             t.follows(shape);
             return t;
         }
         if (t != null) t.close();
-        TRACKS.put(e, t = new Track(shape, e instanceof Field f && f.breaking()));
+        TRACKS.put(e, t = new Track(shape, gold));
         return t;
     }
 

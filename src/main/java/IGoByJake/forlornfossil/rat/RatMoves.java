@@ -536,7 +536,8 @@ final class RatMoves {
 
         @Override
         public void windup(int t) {
-            boss.turnTo(prey(), 12);
+            if (t < 9) boss.turnTo(prey(), 12);
+            else boss.turnTo(boss.position().add(at[1].subtract(at[0]).multiply(1, 0, 1).normalize().scale(5)).add(prey().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(3)), 14);
             boss.lookAt = prey();
             if (t == 1) boss.say(SoundEvents.WARDEN_TENDRIL_CLICKS, 3F, 1.5F);
             if (t != 5) return;
@@ -553,7 +554,13 @@ final class RatMoves {
                 boss.noPhysics = true;
             }
             int k = t < RatPoses.ZIG[2] ? 0 : t < RatPoses.ZIG[4] ? 1 : 2, begins = RatPoses.ZIG[k * 2], ends = RatPoses.ZIG[k * 2 + 1];
-            boss.turnTo(k == 2 ? at[3] : prey(), 20);
+            if (k == 2) boss.turnTo(at[3], 24);
+            else {                                                 // he goes where he looks, and he is round for the next one before his feet are down; only his eyes stay on you
+                boolean next = t > begins + 3;
+                Vec3 way = next ? k == 0 ? at[2].subtract(at[1]) : prey().subtract(at[2]) : at[k + 1].subtract(at[k]), eyes = prey().subtract(boss.position());
+                boss.turnTo(boss.position().add(way.multiply(1, 0, 1).normalize().scale(5)).add(eyes.multiply(1, 0, 1).normalize().scale(1.6)), 26);
+                boss.lookAt = prey();
+            }
             if (t == RatPoses.ZIG[3]) {                            // both feet down, and there you are
                 Vec3 d = boss.preyAhead(6).subtract(at[2]).multiply(1, 0, 1);
                 at[3] = boss.inside(at[2].add((d.lengthSqr() < 1 ? boss.forward() : d.normalize()).scale(Mth.clamp(d.length() + 1.6, 4, 13))), 1);

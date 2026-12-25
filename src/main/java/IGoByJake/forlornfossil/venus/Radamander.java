@@ -149,7 +149,11 @@ public class Radamander extends Paired {
         NewtBody.pose(body, does, air ? 1 : stage, t, n, asleep(), side(), tickCount + (second() ? 40 : 0));
         boolean level = grip() == FLOOR;
         boolean anew = level && Math.abs(cling.turn.w) < 0.999F && cling.flat.distanceToSqr(position()) > 0.01;         // down again: its flat world is the real one once more
-        if (anew) body.again();
+        if (anew) {
+            Vec3[] hangs = new Vec3[body.now.tail.length];
+            for (int i = 0; i < hangs.length; i++) if (body.now.tail[i] != null) hangs[i] = cling.place(body.now.tail[i]);
+            body.again(hangs);
+        }
         cling.tick(position(), entityData.get(HELD), level);
         if (anew) cling.snaps();
         double floor = cling.flat.y;

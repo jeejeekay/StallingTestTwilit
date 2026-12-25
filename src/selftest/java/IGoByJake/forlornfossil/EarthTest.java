@@ -226,8 +226,10 @@ public final class EarthTest {
             W.bait(W.d(1, 12));
             W.make("froth");
             W.count = 0;
+            W.travelled = 0;
         }, () -> {
             if (Fight.hurt(W.prey) && W.boss.stageTicks() > 34) W.count = 1;
+            if (W.prey.getTicksFrozen() > 0) W.travelled = 1;              // it thaws again while the ice is still growing
             if (W.count == 0) return false;
             int ice = 0, high = 0;
             for (int x = -12; x <= 12; x++) for (int z = -2; z <= 20; z++) for (int y = -2; y <= 1; y++) if (SelfTest.level.getBlockState(W.centre.offset(x, y, z)).is(net.minecraft.tags.BlockTags.ICE)) {
@@ -235,7 +237,7 @@ public final class EarthTest {
                 if (y >= 0) high++;
             }
             if (ice > 90) SelfTest.check("wreckhermit: ice", true, ice + " blocks, " + high + " of them standing");
-            return ice > 90 && high > 3 && W.prey.getTicksFrozen() > 0;
+            return ice > 90 && high > 3 && W.travelled > 0;
         });
         W.step("a mortar bomb is TNT too", 120, () -> {
             W.boss.endMove();

@@ -60,22 +60,30 @@ public final class RatPoses {
                     c.tilt = Math.sin(t * 0.7) * 10 * low;
                     c.head = new Vec3(0, -0.45 * low, 1.1);
                     if (side == BOUNDS) c.glance = 34 * Math.sin(t * 0.55) * low;      // this way? that way?
+                    double off = Gait.ease((t - n + 4) / 4);       // the last moment: chest up, all of him on his hind legs
+                    c.pitch = 20 * off;
+                    c.arch = 0.3 * low - 0.35 * off;
+                    c.head = c.head.add(0, 0.4 * off, 0.1 * off);
+                    if (off > 0) c.snap = 2;
                 } else if (stage == 1) {
                     boolean hops = side == BOUNDS && t < HOP * 2;
                     double q = hops ? t % HOP / HOP : side == BOUNDS ? (t - HOP * 2) / (FLIES[BOUNDS] - HOP * 2.0) : t / FLIES[POUNCE];
                     c.air = true;
-                    c.stretch = q < 0.5 ? 1.35 : 1.35 - 2.9 * Gait.ease((q - 0.5) / 0.5);      // long going up, all four feet first coming down
+                    jumps(c, q, hops ? 24 : 40);
                     c.lash = 4 * Math.sin(q * 6);
-                    c.roll = hops ? (t < HOP ? 16 : -16) * Math.sin(q * Math.PI) : 0;
+                    c.roll = hops ? (t < HOP ? 24 : -24) * Math.sin(q * Math.PI) : 0;
                     c.swing = hops ? c.roll : 0;
-                    c.head = new Vec3(0, 0.1, 1.25);
-                    c.nod = -10 - 34 * q;
+                    c.head = new Vec3(0, Mth.lerp(q, 0.4, -0.15), 1.25);
+                    c.nod = 22 - 62 * q;
                     c.jaw = hops ? 0.4 : 1;
                     c.snap = 2;
                 } else {                                           // lands on his hands, and his hind end comes round past him
                     double skid = 1 - Gait.ease(p);
+                    double over = Math.sin(Math.PI * Math.min(1, p * 2.6));                             // his hind end is still in the air when his hands are down
                     crouch(c, 0.95 * skid);
                     c.fore = 1 - 0.5 * skid;
+                    c.pitch = -24 * over;
+                    c.arch = 0.4 * over;
                     c.swing = 42 * Math.sin(Math.min(1, p * 2.2) * Math.PI) ;
                     c.glance = -30 * skid;
                     c.tilt = 14 * Math.sin(t * 1.3) * skid;
@@ -235,11 +243,15 @@ public final class RatPoses {
             c.jaw = 0.5 * up;
             c.paw[0] = c.paw[1] = 0.8 * up + 0.3 * Math.sin(t * 0.9) * up;
             c.lash = 2.5 * Math.sin(t * 0.6);
+            c.pitch = 12 * sink;
+            c.arch = 0.35 * sink;
             c.snap = 1.5;
         } else if (stage == 1) {
             double q = t / FLIES[FLOP];
             c.air = true;
-            c.stretch = q < 0.75 ? 1.5 : 1.7;                       // everything out to all sides, all the way down
+            c.stretch = c.heels = q < 0.75 ? 1.5 : 1.7;             // everything out to all sides, all the way down
+            c.pitch = q < 0.45 ? 46 * (1 - Gait.ease(q / 0.45)) - 6 : -6 - 8 * Gait.ease((q - 0.45) / 0.3) + 14 * Gait.ease((q - 0.8) / 0.2);      // flat as a board by the time he comes down
+            c.arch = -0.4 * Gait.ease(q / 0.4);
             c.roll = 9 * Math.sin(t * 0.8);
             c.paw[0] = c.paw[1] = 0.9;
             c.head = new Vec3(0, 0.45 - 0.5 * q, 1.1);
@@ -284,6 +296,8 @@ public final class RatPoses {
             double skid = 1 - Gait.ease(p);
             c.fore = 1 - 0.58 * skid;
             c.hind = 1 + 0.1 * Math.sin(Math.PI * Math.min(1, p * 2));
+            c.pitch = -26 * Math.sin(Math.PI * Math.min(1, p * 2.6));
+            c.arch = 0.45 * Math.sin(Math.PI * Math.min(1, p * 2.6));
             c.swing = side * 58 * Math.sin(Math.min(1, p * 1.9) * Math.PI);
             c.roll = -side * 14 * Math.sin(Math.min(1, p * 1.9) * Math.PI);
             c.glance = -side * 34 * skid;
@@ -300,6 +314,8 @@ public final class RatPoses {
             double w = k == 0 ? 1 : Gait.ease((t - ZIG[3]) / 3), still = k == 0 ? 0 : 1;
             c.fore = 1 - 0.5 * w;
             c.hind = 1 - (0.2 + 0.16 * still) * w;
+            c.arch = 0.35 * w;
+            c.pitch = still * 18 * Gait.ease((t - ZIG[4] + 3) / 3);     // up comes his chest
             c.roll = way * 15 * (1 - still);
             c.swing = way * 26 * (1 - 0.7 * still);
             c.head = new Vec3(0, -0.45, 1.05 - 0.25 * still);
@@ -312,18 +328,18 @@ public final class RatPoses {
         }
         c.air = true;
         if (k < 2) {
-            c.stretch = q < 0.45 ? 1.25 : 1.25 - 2.3 * Gait.ease((q - 0.45) / 0.55);
-            c.roll = -way * 34 * Math.sin(Math.PI * Math.min(1, q * 1.15));
-            c.swing = way * (38 * Math.cos(Math.PI * q) - 8);         // trails, and passes him
+            jumps(c, q, 26);
+            c.roll = -way * 30 * Math.sin(Math.PI * Math.min(1, q * 1.15));
+            c.swing = -way * 34 * Gait.ease((q - 0.35) / 0.65);        // turns in the air: his hind end is thrown out for the next one
             c.head = new Vec3(way * 0.42 * (1 - q), 0.12, 1.12);
-            c.glance = way * 26 * (1 - Gait.ease(q * 1.4)) - way * 14 * q;
             c.lash = -way * 9 * Math.cos(Math.PI * q);
             c.paw[way > 0 ? 0 : 1] = 0.9 * Math.sin(Math.PI * q);
             c.reach[way > 0 ? 0 : 1] = new Vec3(1.35, 0.05, 0.75);
             c.jaw = 0.45;
         } else {
             double up = Math.sin(Math.PI * Math.min(1, q * 1.5)), dives = Gait.ease((q - 0.45) / 0.5);
-            c.stretch = Mth.lerp(dives, 1.7, 0.9);
+            jumps(c, q, 42);
+            c.stretch = Math.max(c.stretch, 1);
             c.roll = side * 26 * Math.sin(q * Math.PI * 2);
             c.swing = -side * 14 * Math.sin(q * Math.PI * 2);
             c.head = new Vec3(0, Mth.lerp(dives, 0.5, -0.1), 1.25);
@@ -334,6 +350,18 @@ public final class RatPoses {
             c.lash = 8 * up;
         }
         c.snap = 2.8;
+    }
+
+    /**
+     * A jump, q = 0 to 1 of it: nose up and hind legs long behind him, drawn together at the top, then nose down with his hands far out in front and
+     * his feet already under him. How steep is up to how high it goes.
+     */
+    private static void jumps(Gait.Cues c, double q, double steep) {
+        double up = 1 - Gait.ease(q / 0.5), down = Gait.ease((q - 0.45) / 0.45);
+        c.pitch = steep * (up - 1.05 * down);
+        c.stretch = 0.7 * up + 1.45 * down - 0.2;
+        c.heels = 1.7 * up - 1.15 * down;
+        c.arch = -0.15 * up + 0.5 * Math.sin(Math.PI * Mth.clamp((q - 0.2) / 0.8, 0, 1));
     }
 
     /** Asleep it is a heap: everyone tucked in, noses under tails. */

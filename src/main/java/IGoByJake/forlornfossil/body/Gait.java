@@ -82,6 +82,10 @@ public final class Gait {
         public final Vec3[] reach = new Vec3[2];
         /** Curled up on the ground, 0 to 1. */
         public double curl;
+        /** Tipped nose up (+) or nose down (-) about its middle, in degrees; how much more its back is arched up (+) or hollowed (-), in blocks. For jumps. */
+        public double pitch, arch;
+        /** Off the ground: legs stretched out and drawn up as {@link #stretch}, but the hind ones alone. NaN = like the front ones. */
+        public double heels;
         /** Up on its hind legs, 0 to 1; rolled over to its right, in degrees; hips swung out sideways (+ left). */
         public double rear, roll, swing;
         /** Hind feet thrown out behind, 0 to 1. */
@@ -94,8 +98,9 @@ public final class Gait {
         public void rest() {
             fore = hind = snap = 1;
             head = new Vec3(0, 0.25, 0.95);
-            nod = tilt = glance = stretch = trail = lash = curl = rear = roll = swing = kick = bound = huddle = 0;
+            nod = tilt = glance = stretch = trail = pitch = arch = lash = curl = rear = roll = swing = kick = bound = huddle = 0;
             jaw = 0.08;
+            heels = Double.NaN;
             air = false;
             paw[0] = paw[1] = 0;
             reach[0] = reach[1] = null;
@@ -183,13 +188,14 @@ public final class Gait {
     public final Cues cues = new Cues();
     public Landing landing = (leg, at, force) -> { };
     private boolean started;
+    private Vec3[] hung;
     private int made;
     private Vec3 pos = Vec3.ZERO, going = Vec3.ZERO, hipSpot = Vec3.ZERO, headAt = Vec3.ZERO, headWay = new Vec3(0, 0, 1);
     /** When in the bound each foot comes down, and what share of it the foot stays down. */
     private static final double[] BEAT = {0.6, 0.45, 0.1, 0};
     private static final double DOWN = 0.32;
     private double beat, horse;
-    private double yaw, turning, foreY, foreV, hindY, hindV, lean, leanV, bound, gallop, jaw, tilt, floorFore, floorHind, rear, roll, swing;
+    private double yaw, turning, foreY, foreV, hindY, hindV, lean, leanV, bound, gallop, jaw, tilt, floorFore, floorHind, rear, roll, swing, pitch, arch;
     private final Vec3[] tail, held = new Vec3[2];
     private final double[] pawed = new double[2];
 
@@ -233,6 +239,13 @@ public final class Gait {
     /** The next tick puts it together afresh, wherever it is then. */
     public void again() {
         started = false;
+        hung = null;
+    }
+
+    /** The same, but its tail stays where it is in the air: here. */
+    public void again(Vec3[] tail) {
+        started = false;
+        hung = tail;
     }
 
     /** How sharply the back is bent, in degrees: + when the head end has gone right. */
@@ -262,7 +275,8 @@ public final class Gait {
             foreY = hindY = build.stand;
             foreV = hindV = lean = leanV = 0;
             floorFore = floorHind = at.y;
-            for (int i = 0; i <= build.tail; i++) tail[i] = hipSpot.add(forward(face).scale(-build.tailBone * i)).add(0, build.stand, 0);
+            for (int i = 0; i <= build.tail; i++) tail[i] = hung != null && hung.length > i && hung[i] != null ? hung[i] : hipSpot.add(forward(face).scale(-build.tailBone * i)).add(0, build.stand, 0);
+            hung = null;
         }
         Vec3 moved = at.subtract(pos);
         going = going.lerp(moved, 0.5);
@@ -422,7 +436,8 @@ public final class Gait {
                 leg.down = false;
                 leg.t = 0.4;
                 double way = leg.front ? 1 : -1;
-                Vec3 want = h.add(forward(yaw).scale(way * cues.stretch * 1.1 * build.step())).add(0, (0.55 - 0.25 * cues.stretch) * build.step(), 0);
+                double out = leg.front || Double.isNaN(cues.heels) ? cues.stretch : cues.heels;
+                Vec3 want = h.add(forward(yaw).scale(way * out * 1.1 * build.step())).add(0, (0.55 - 0.25 * Math.abs(out)) * build.step() + way * Math.sin(Math.toRadians(pitch)) * build.spine * 0.6, 0);
                 if (cues.trail != 0) {
                     double turn = leg.front ? yaw : yawOf(now.hindWay);
                     want = cues.trail > 0 ? h.add(left(turn).scale(-0.42 * leg.side * build.feet)).add(forward(turn).scale(-0.8 * (build.arm + build.forearm)))
@@ -537,16 +552,25 @@ public final class Gait {
             double a = rear * 0.92, l = build.spine * 0.96;
             c = c.lerp(h.add(flat.scale(Math.cos(a) * l)).add(0, Math.sin(a) * l, 0), Math.min(1, rear * 3));
         }
+        pitch = Mth.lerp(Math.min(0.8, 0.32 * cues.snap), pitch, cues.pitch);
+        arch = Mth.lerp(Math.min(0.8, 0.3 * cues.snap), arch, cues.arch);
+        if (Math.abs(pitch) > 0.2) {                               // round its middle, as anything that has left the ground goes
+            Vec3 m = c.lerp(h, 0.5), d = c.subtract(m), flat = d.multiply(1, 0, 1);
+            double a = Math.atan2(d.y, flat.length()) + Math.toRadians(pitch), l = d.length();
+            Vec3 to = flat.normalize().scale(Math.cos(a) * l).add(0, Math.sin(a) * l, 0);
+            c = m.add(to);
+            h = m.subtract(to);
+        }
         Vec3 along = c.subtract(h).normalize();
         double r = Math.toRadians(lean + roll);
         now.chest = c;
         now.hips = h;
         if (stride == Stride.SPRAWL) f = forward(yaw + Math.sin(b + 1.6) * 15 * moving);
-        now.foreWay = f.scale(0.72).add(along.scale(0.28)).add(0, (c.y - h.y) * 0.12, 0).normalize().lerp(along, Math.min(1, rear * 1.4)).normalize();
+        now.foreWay = f.scale(0.72).add(along.scale(0.28)).add(0, (c.y - h.y) * 0.12, 0).normalize().lerp(along, Math.min(1, rear * 1.4 + Math.abs(pitch) / 22)).normalize();
         now.hindWay = along;
         now.foreUp = tilted(now.foreWay, r);
         now.hindUp = tilted(now.hindWay, Math.toRadians(lean * 0.6 + roll));
-        now.back = c.lerp(h, 0.5).add(now.foreWay.subtract(along).scale(0.55)).add(0, 0.1 + build.hump + 0.22 * gallop * build.bob * Math.cos(bound + 1.2) + cues.curl * 0.12, 0);
+        now.back = c.lerp(h, 0.5).add(now.foreWay.subtract(along).scale(0.55)).add(0, 0.1 + build.hump + arch + 0.22 * gallop * build.bob * Math.cos(bound + 1.2) + cues.curl * 0.12, 0);
     }
 
     /** Upright for something pointing this way, tipped over to its right by so much. */

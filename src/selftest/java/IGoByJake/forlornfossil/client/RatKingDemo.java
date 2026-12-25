@@ -27,7 +27,7 @@ final class RatKingDemo {
         s.act("10_prowl", 0, "", all, s.d(0, 0, 7), s.d(0, 10, -9), s.d(0, 0.5, 4), 20, 7, 6);
         s.act("11_bare", 0, "", none, s.d(0, 0, 9), quarter, mid, 8, 6, 2);
         s.act("12_furrow", 1, "furrow", all, s.d(-6, 0, 9), s.d(-12, 12, 6), s.d(-2, 0, 5), 14, 7, 9);
-        for (int k = 0; k < 3; k++) s.act("13_leap" + k, 0, "leap", all, s.d(0, 0, 10), s.d(-12, 4, 5), s.d(0, 2, 5), 3, 3, 23);
+        for (int k = 0; k < 3; k++) s.act("13_leap" + k, 0, "leap", all, s.d(0, 0, 10), s.d(-9, 2.6, 5), s.d(0, 1.8, 5), 15, 2, 23);
         s.act("14_rake", 0, "rake", all, s.d(0, 0, 5), s.d(-5, 4, 10), s.d(0, 1.5, 2.5), 8, 3, 11);
         s.act("15_chomp", 0, "chomp", all, s.d(0, 0, 4.4), s.d(-9, 3.4, 6), s.d(0, 1.8, 2.5), 2, 3, 16);
         s.act("16_chomp_front", 0, "chomp", none, s.d(0, 0, 4.4), s.d(-4, 2.6, 9.5), s.d(0, 1.8, 2), 6, 3, 9);
