@@ -468,7 +468,7 @@ public final class ShearBody {
             out.piece("seg" + hide(f, i, age), a, d, top, wide, run, gleam(f, i));
             out.piece("seg_back" + hide(f, i + 1.6, age), a, d, top, wide, run, gleam(f, i));
             if (i < BONES - 2) for (int s = -1; s <= 1; s += 2) {
-                double on = lamp(f, i), big = k * (0.85 + 0.75 * on);
+                double on = lamp(f, i), big = k * (0.8 + 0.42 * on);
                 out.piece("spot" + light(f, i), a.add(d.scale(far * 0.5)).add(side.scale(s * 11.2 / 16 * wide)), side.scale(s), top, big, k, 0.3 + 0.7 * on);
                 Vec3 up = side.scale(s * 0.62).add(top.scale(0.78)), at = a.add(d.scale(far * 0.5)).add(side.scale(s * 8.6 / 16 * wide)).add(top.scale(8.8 / 16 * wide));       // and on its shoulders, so that they are seen from in front too
                 out.piece("spot" + light(f, i), at, up, Pieces.square(up, d), big * 0.92, k, 0.3 + 0.7 * on);

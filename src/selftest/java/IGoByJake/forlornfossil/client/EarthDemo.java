@@ -42,7 +42,7 @@ final class EarthDemo {
         s.act("15_flick", 0, "flick", null, s.d(0, 0, 4), s.d(-7, 4, 8), mid, 5, 3, 3);
         s.act("15_tipped", 0, "tipped", null, s.d(0, 0, 9), s.d(-7, 4, 8), mid, 26, 12, 2);
         s.act("16_burrow", 0, "burrow", null, s.d(0, 0, 9), s.d(-9, 5, 11), s.d(0, 1, 4), 26, 12, 6);
-        s.act("17_froth", 0, "froth", null, s.d(0, 0, 10), s.d(-9, 7, 13), s.d(0, 1, 5), 20, 6, 10);
+        s.act("17_froth", 0, "froth", null, s.d(0, 0, 10), s.d(-13, 11, 15), s.d(0, 0, 6), 18, 7, 11);
         s.then("18_house_0", 24, p -> {
             s.boss.endMove();
             s.boss.setPhase(1);
@@ -60,7 +60,7 @@ final class EarthDemo {
             s.boss.setPhase(2);
             Demo.look(p, s.d(6, 8, 9), s.d(-8, 1, -8));
         });
-        s.act("22_lamp", -1, "lamp", null, s.d(6, 0, 8), s.d(-9, 11, 16), s.d(0, 2, 0), 46, 22, 4);
+        s.act("22_lamp", -1, "lamp", null, s.d(6, 0, 8), s.d(-13, 14, 18), s.d(0, 1, 2), 40, 12, 8);
         s.act("23_horn", -1, "horn", null, s.d(0, 0, 8), s.d(-9, 6, 11), mid, 24, 8, 3);
         s.act("23_tower", -1, "tower", null, s.d(0, 0, 6), s.d(-10, 5, 8), s.d(0, 2, 2), 14, 4, 10);
         s.act("23_flares", -1, "flares", null, s.d(0, 0, 12), s.d(-11, 6, 14), s.d(0, 5, 4), 24, 8, 6);

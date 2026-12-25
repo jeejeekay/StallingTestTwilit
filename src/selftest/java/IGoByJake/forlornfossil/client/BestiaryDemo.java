@@ -35,7 +35,9 @@ final class BestiaryDemo {
         }, s.d(0, 0, 4), s.d(-6, 4, 7), s.d(0, 2.6, 1.5), 20, 5, 11);
         s.then("18_grab_z", 2, p -> s.bait.setInvulnerable(true));
         java.util.function.Consumer<DireMole> eyed = b -> { b.endMove(); IGoByJake.forlornfossil.Fight.set(DireMole.class, b, "marked", s.bait); b.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Boolean>) IGoByJake.forlornfossil.Fight.get(DireMole.class, null, "SCENTED"), true); };
-        s.act("19_eye", 0, "", eyed, mid8, s.d(-9, 4, 13), s.d(0, 3.6, 2), 30, 12, 4);
+        s.act("19_eye", 0, "", eyed, mid8, s.d(-8, 1.7, 14), s.d(0, 6.5, 0), 40, 12, 4);
+        s.act("19_roams", 0, "", b -> { eyed.accept(b); b.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Boolean>) IGoByJake.forlornfossil.Fight.get(DireMole.class, null, "ROAMS"), true); }, mid8, s.d(-8, 1.7, 14), s.d(0, 6.5, 0), 40, 50, 4);
+        s.then("19_roams_z", 2, p -> s.boss.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Boolean>) IGoByJake.forlornfossil.Fight.get(DireMole.class, null, "ROAMS"), false));
         s.then("19_hunter", 2, p -> IGoByJake.forlornfossil.Fight.set(DireMole.class, s.boss, "storm", 118));
         for (int i = 0; i < 12; i++) s.then("19_hunter_" + i, 7, p -> s.boss.endMove());
         s.act("19_maelstrom", 1, "maelstrom", eyed, mid8, s.d(-13, 8, 12), s.d(0, 2, 1), 30, 16, 6);

@@ -59,7 +59,7 @@ public class Shot extends Entity {
         /** One of the Rat King's. It sticks where it falls, and goes home again. */
         QUILL("quill", 0.5F, 0.03, 1, Turn.POINT, 0x5FE3DC, SoundEvents.AMETHYST_CLUSTER_HIT),
         /** Something that swims out of the dark, mostly mouth, with smoke for a tail. */
-        GLOOM("shade", 0.8F, 0.0, 1, Turn.POINT, 0x9C1108, SoundEvents.SOUL_ESCAPE),
+        GLOOM("", 0.8F, 0.0, 1, Turn.POINT, 0x9C1108, SoundEvents.SOUL_ESCAPE),
         /** What the Dredge fires out of its mouth. Nothing stops it but the first thing in its way. */
         COMET("", 1.3F, 0.0, 1, Turn.POINT, 0xFF5A14, SoundEvents.GENERIC_EXPLODE),
         /** A signal light. Nothing but fire and the smoke behind it. */
@@ -277,9 +277,21 @@ public class Shot extends Entity {
                     Vec3 o = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(0.9 + getBbWidth());
                     level().addParticle(new Mote(k.colour, 1.5F, 8), true, m.x + o.x, m.y + o.y, m.z + o.z, -o.x * 0.16, -o.y * 0.16, -o.z * 0.16);
                 }
-            } else if (k == Kind.GLOOM) {
-                Vec3 m = middle();
-                for (int i = 0; i < 4; i++) level().addParticle(new Mote(i == 0 ? 0x2A0608 : 0x0A0608, 3.6F - i * 0.4F, 12), true, m.x + random.nextGaussian() * 0.14 - aim.x * (0.8 + i * 0.35), m.y + random.nextGaussian() * 0.14 - aim.y * (0.8 + i * 0.35), m.z + random.nextGaussian() * 0.14 - aim.z * (0.8 + i * 0.35), 0, 0.01, 0);
+            } else if (k == Kind.GLOOM) {                          // smoke, and nothing but smoke: a round head, two coals in it, and a tail that writhes
+                Vec3 m = middle(), l = aim.cross(new Vec3(0, 1, 0));
+                l = l.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : l.normalize();
+                Vec3 u = l.cross(aim).normalize();
+                for (int i = 0; i < 9; i++) level().addParticle(new Mote(i % 4 == 0 ? 0x2A0608 : 0x0A0608, 5.6F - i % 3, 5, Mote.PUFF), true, m.x + random.nextGaussian() * 0.2, m.y + random.nextGaussian() * 0.2, m.z + random.nextGaussian() * 0.2, v.x * 0.7, v.y * 0.7, v.z * 0.7);
+                for (int i = 1; i < 9; i++) {
+                    double wag = 0.5 * Math.sin(tickCount * 0.55 - i * 0.7) * Math.min(1, i / 3.0);
+                    Vec3 p = m.subtract(aim.scale(0.3 * i)).add(l.scale(wag)).add(u.scale(0.3 * wag));
+                    level().addParticle(new Mote(i % 3 == 0 ? 0x5A0E08 : 0x0A0608, 5.2F - i * 0.42F, 7, Mote.PUFF), true, p.x, p.y, p.z, v.x * 0.4, v.y * 0.4, v.z * 0.4);
+                }
+                for (int i = -1; i <= 1; i += 2) {
+                    Vec3 p = m.add(aim.scale(0.42)).add(l.scale(i * 0.24)).add(u.scale(0.12)).add(v);
+                    level().addParticle(new Mote(0xFF2A14, 2.2F, 2), true, p.x, p.y, p.z, v.x, v.y, v.z);
+                }
+                if (tickCount % 2 == 0) level().addParticle(new Mote(0xE81C0C, 2.4F, 16, Mote.EMBER), true, m.x - aim.x * 2, m.y - aim.y * 2, m.z - aim.z * 2, 0, 0.02, 0);
             } else if (k == Kind.COMET) {
                 Vec3 m = middle();
                 for (int i = 0; i < 9; i++) level().addParticle(new Mote(i % 3 == 0 ? 0xFFE0A0 : i % 3 == 1 ? 0xFF8A2A : 0xC81E10, 5F - i * 0.35F, 7 + i, i % 2 == 0 ? Mote.FLAME : Mote.EMBER), true, m.x - v.x * i / 9 + random.nextGaussian() * 0.2, m.y - v.y * i / 9 + random.nextGaussian() * 0.2, m.z - v.z * i / 9 + random.nextGaussian() * 0.2, 0, 0.01, 0);

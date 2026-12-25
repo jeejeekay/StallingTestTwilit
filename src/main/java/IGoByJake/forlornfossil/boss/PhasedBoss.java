@@ -182,7 +182,12 @@ public abstract class PhasedBoss extends Monster {
         return level().isClientSide ? tickCount - seenAt : Math.max(0, stageTick - 1);
     }
 
+    /** The scene it dies in. Once that has begun nothing else does, whatever was still under way. */
+    @Nullable
+    private BossMove<?> ending;
+
     public final void startMove(BossMove<?> next) {
+        if (dying && ending != null && next != ending) return;
         if (move != null) move.stop();
         reckons();
         move = next;
@@ -307,6 +312,7 @@ public abstract class PhasedBoss extends Monster {
         BossPhase<?> phase = phase();
         phase.tick();
         if (isRemoved()) return;
+        if (dying && ending != null && move != ending) startMove(ending);
         if (move == null) {
             phase.idle();
             if (pressed()) rest = Math.min(rest, 2);
@@ -599,6 +605,7 @@ public abstract class PhasedBoss extends Monster {
         if (getHealth() <= 1) {
             dying = true;
             beaten();
+            ending = move;
         } else passPhases();
         showProgress();
     }
@@ -665,6 +672,7 @@ public abstract class PhasedBoss extends Monster {
             setHealth(1);
             dying = true;
             beaten();
+            ending = move;
             return;
         }
         super.die(source);

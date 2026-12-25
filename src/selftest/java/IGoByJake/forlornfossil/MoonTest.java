@@ -164,10 +164,13 @@ public final class MoonTest {
             return low > 6;
         });
         S.step("and meanwhile it makes its moon", 60, () -> S.bait(S.d(0, -11)), () -> S.boss.caging() && S.boss.doing("orb"));
-        S.step("they close on whoever stays between them", 90, () -> { }, () -> {
+        S.step("they go round, and their light throws one back in", 90, () -> { }, () -> {
             var all = S.boss.props(Prop.Kind.PRISM);
-            if (all.size() == 3) S.prey.moveTo(all.get(0).position().add(all.get(1).position()).add(all.get(2).position()).scale(1 / 3.0));
-            return Fight.hurt(S.prey);
+            if (all.size() != 3) return false;
+            Vec3 mid = all.get(0).position().add(all.get(1).position()).add(all.get(2).position()).scale(1 / 3.0), v = S.prey.getDeltaMovement();
+            if (Fight.hurt(S.prey) && v.horizontalDistance() > 0.4) return v.dot(mid.subtract(S.prey.position())) > 0;
+            S.prey.moveTo(all.get(0).position().lerp(all.get(1).position(), 0.5));
+            return false;
         });
         S.step("one of them broken, and it is over, and it feels it", 260, () -> S.was = 0, () -> {
             S.bait(S.round(40, 3.4));

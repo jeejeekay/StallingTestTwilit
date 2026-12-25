@@ -749,7 +749,7 @@ public class Moonshear extends Quarry {
                 for (LivingEntity e : boss.challengers()) {
                     Vec3 d = e.position().subtract(h);
                     double on = d.dot(way), off = Math.abs(d.dot(left));
-                    if (on < -1.4 || on > 4.2 || off > 3.7 || e.getY() > h.y + 0.15 || e.getY() < h.y - 3 || cut.contains(e)) continue;
+                    if (on < -1.4 || on > 4.2 || off > 3.7 || e.getY() > boss.floor(h).y + 1.2 || e.getY() < h.y - 3 || cut.contains(e)) continue;
                     cut.add(e);
                     boss.strike(e, 9, way.scale(0.9).add(left.scale(Math.signum(d.dot(left)) * 0.5)).add(0, 0.45, 0));
                 }
