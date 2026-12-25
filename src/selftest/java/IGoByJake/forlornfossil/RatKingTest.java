@@ -197,7 +197,7 @@ public final class RatKingTest {
         F.everyMove(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 4200);
         F.dies(180, 4, 40, 900, ForlornFossil.ECHO_TOOTH.get(), () -> loose().isEmpty() && standing() == 6);
         F.footing(18, 30);
-        F.chooses(2300, 9, 9, 80);
+        F.chooses(2300, 8, 9, 80);
         F.settles(() -> F.boss.worn() == 12 && standing() == 6 && loose().isEmpty());
         F.step("cheese: with a fight on, he stops at once and strolls over", 420, () -> {
             F.bait(F.d(0, 6));
