@@ -182,7 +182,8 @@ public final class MoleBody {
         turn += (cues.turn + look * -1 - turn) * k;
         tilt += (cues.tilt - tilt) * k;
 
-        f.at = new Vec3(at.x, ground.at(at.x, at.z, at.y), at.z);
+        double floor = ground.at(at.x, at.z, at.y);
+        f.at = new Vec3(at.x, now.base == null ? floor : now.at.y + Mth.clamp(floor - now.at.y, -0.5, 0.5), at.z);          // over a step it goes, and not through it in one go
         f.rise = rise;
         f.jaw = jaw;
         f.sniff = sniff;
@@ -222,7 +223,7 @@ public final class MoleBody {
                 double q = Math.min(0.85, 0.42 * snap);
                 f.hand[i] = was == null ? want : moves(was.add(going), want, q, 0.7 + 0.55 * snap);
                 f.point[i] = was == null ? a.normalize() : Turning.toward(now.point[i], a.normalize(), q, 48, UP);
-                f.back[i] = was == null ? Pieces.square(f.point[i], b) : turned(now.back[i], f.point[i], b, q);
+                f.back[i] = was == null ? Pieces.square(f.point[i], b) : Turning.turned(now.back[i], f.point[i], b, q);
                 step[i] = -1;
                 planted[i] = null;
                 continue;
@@ -246,7 +247,7 @@ public final class MoleBody {
                 f.hand[i] = from[i].lerp(home.add(wristUp), p).add(0, arc * 0.95 * SIZE, 0).add(left.scale(s * arc * 0.35 * SIZE));
                 Vec3 a = aim.add(way.scale(arc * 1.1)).add(0, arc * 0.5, 0).normalize();       // the blades come up flat and go in point first
                 f.point[i] = was == null ? a : Turning.toward(now.point[i], a, 0.5, 48, UP);
-                f.back[i] = was == null ? Pieces.square(f.point[i], back) : turned(now.back[i], f.point[i], back, 0.5);
+                f.back[i] = was == null ? Pieces.square(f.point[i], back) : Turning.turned(now.back[i], f.point[i], back, 0.5);
                 if (step[i] >= 1) {
                     step[i] = 0;
                     dug |= 1 << i;
@@ -263,23 +264,17 @@ public final class MoleBody {
             Vec3 d = f.hand[i].subtract(f.shoulder[i]);
             double far = d.length(), most = UPPER + FORE, reach = Mth.clamp(far, Math.abs(UPPER - FORE) + 0.1, most * 0.985);
             Vec3 line = d.scale(1 / Math.max(far, 1.0E-4)), pole = chestLeft.scale(s * 1.0).add(0, 0.3, 0).subtract(f.chestWay.scale(0.35));
-            pole = f.pole[i] = now.pole[i] == null ? Pieces.square(line, pole) : turned(now.pole[i], line, pole, 0.3);
+            pole = f.pole[i] = now.pole[i] == null ? Pieces.square(line, pole) : Turning.turned(now.pole[i], line, pole, 0.3);
             double along = Mth.clamp((UPPER * UPPER - FORE * FORE + reach * reach) / (2 * reach), -UPPER, UPPER), high = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
             Vec3 elbow = line.scale(along * Math.max(1, far / reach)).add(pole.scale(high));
             if (now.elbow[i] != null) elbow = moves(now.elbow[i].subtract(now.shoulder[i]), elbow, 1, 0.75);
             f.elbow[i] = f.shoulder[i].add(elbow);
             Vec3 bend = f.chestWay.scale(-1), one = elbow.normalize(), two = f.hand[i].subtract(f.elbow[i]).normalize();
-            f.upper[i] = now.upper[i] == null ? Pieces.square(one, bend) : turned(now.upper[i], one, bend, 0.3);
-            f.fore[i] = now.fore[i] == null ? Pieces.square(two, bend) : turned(now.fore[i], two, bend, 0.3);
+            f.upper[i] = now.upper[i] == null ? Pieces.square(one, bend) : Turning.turned(now.upper[i], one, bend, 0.3);
+            f.fore[i] = now.fore[i] == null ? Pieces.square(two, bend) : Turning.turned(now.fore[i], two, bend, 0.3);
         }
         before = now.base == null ? f : now;
         now = f;
-    }
-
-    /** The back of something that points this way now: what it was, brought round a little to where it ought to be. Never over in one go. */
-    private static Vec3 turned(Vec3 was, Vec3 way, Vec3 wants, double part) {
-        Vec3 is = Pieces.square(way, was);
-        return Pieces.square(way, Turning.toward(is, Pieces.square(way, wants), part, 32, way.cross(is)));
     }
 
     /** So much of the way there, but no farther than this in one tick: an arm is heavy, it does not just appear somewhere else. */

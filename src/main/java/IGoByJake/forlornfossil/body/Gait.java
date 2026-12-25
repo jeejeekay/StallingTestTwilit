@@ -141,10 +141,22 @@ public final class Gait {
         public Vec3 chest = Vec3.ZERO, hips = Vec3.ZERO, foreWay = new Vec3(0, 0, 1), foreUp = new Vec3(0, 1, 0), hindWay = foreWay, hindUp = foreUp,
                 back = Vec3.ZERO, neck = Vec3.ZERO, head = Vec3.ZERO, headWay = foreWay, headUp = foreUp;
         public final Vec3[] top = new Vec3[LEGS], bend = new Vec3[LEGS], ankle = new Vec3[LEGS], foot = new Vec3[LEGS], tail;
+        /** Which way the front of each bone of each leg looks (upper, lower, hock, leg by leg), and the back of each of the tail. See {@link Turning#turned}. */
+        private final Vec3[] front = new Vec3[LEGS * 3], tailUp;
         public double jaw;
+
+        public Vec3 front(int leg, int bone) {
+            Vec3 v = front[leg * 3 + bone];
+            return v == null ? leg < 2 ? foreWay : hindWay : v;
+        }
+
+        public Vec3 tailUp(int i) {
+            return tailUp[i] == null ? hindUp : tailUp[i];
+        }
 
         public Frame(Build build) {
             tail = new Vec3[build.tail + 1];
+            tailUp = new Vec3[build.tail];
         }
 
         public Vec3 foreLeft() {
@@ -174,6 +186,8 @@ public final class Gait {
             jaw = Mth.lerp(t, a.jaw, b.jaw);
             Vec3[][] x = {top, bend, ankle, foot, tail}, p = {a.top, a.bend, a.ankle, a.foot, a.tail}, q = {b.top, b.bend, b.ankle, b.foot, b.tail};
             for (int i = 0; i < x.length; i++) for (int j = 0; j < x[i].length; j++) x[i][j] = p[i][j] == null || q[i][j] == null ? q[i][j] : p[i][j].lerp(q[i][j], t);
+            for (int i = 0; i < front.length; i++) front[i] = a.front[i] == null || b.front[i] == null ? b.front[i] : way(a.front[i], b.front[i], t);
+            for (int i = 0; i < tailUp.length; i++) tailUp[i] = a.tailUp[i] == null || b.tailUp[i] == null ? b.tailUp[i] : way(a.tailUp[i], b.tailUp[i], t);
         }
 
         private static Vec3 way(Vec3 a, Vec3 b, double t) {
@@ -267,6 +281,8 @@ public final class Gait {
         boolean fresh = !started || at.distanceToSqr(pos) > 100;
         if (fresh) {
             started = true;
+            java.util.Arrays.fill(now.front, null);
+            java.util.Arrays.fill(now.tailUp, null);
             made++;
             pos = at;
             yaw = face;
@@ -639,6 +655,10 @@ public final class Gait {
             b.ankle[i] = ankle;
             b.foot[i] = foot;
             b.bend[i] = joint(top, ankle, one, two, toward);
+            Vec3 faces = leg.front ? b.foreWay : b.hindWay;
+            fronts(b.front, i * 3, b.bend[i].subtract(top), faces);
+            fronts(b.front, i * 3 + 1, ankle.subtract(b.bend[i]), faces);
+            fronts(b.front, i * 3 + 2, foot.subtract(ankle), faces);
         }
         // the tail: every piece hangs from the one before and comes along late
         Vec3 root = b.hips.add(b.hindWay.scale(-0.55 * build.step())).add(b.hindUp.scale(0.22 * build.step())), way = b.hindWay.scale(-1).add(0, 0.1 - cues.curl * 0.4, 0).normalize();
@@ -650,7 +670,14 @@ public final class Gait {
             tail[i] = tail[i - 1].add((d.lengthSqr() < 1.0E-5 ? way : d.normalize()).scale(build.tailBone));
             if (tail[i].y < floorHind + 0.15) tail[i] = new Vec3(tail[i].x, floorHind + 0.15, tail[i].z);
             b.tail[i] = tail[i];
+            fronts(b.tailUp, i - 1, tail[i].subtract(tail[i - 1]), b.hindUp);
         }
+    }
+
+    private static void fronts(Vec3[] all, int i, Vec3 bone, Vec3 wants) {
+        if (bone.lengthSqr() < 1.0E-6) return;
+        Vec3 d = bone.normalize();
+        all[i] = all[i] == null ? Pieces.square(d, wants) : Turning.turned(all[i], d, wants, 0.3);
     }
 
     static Vec3 joint(Vec3 a, Vec3 b, double one, double two, Vec3 toward) {

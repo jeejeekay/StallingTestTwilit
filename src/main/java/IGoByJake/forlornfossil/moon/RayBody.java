@@ -360,15 +360,18 @@ public final class RayBody {
             });
         }
         Vec3 root = c.subtract(w.scale(13 * PX)).add(u.scale(2 * PX));
+        Vec3 back = u, along = w.scale(-1);
         for (int i = 0; i < TAIL; i++) {
             Vec3 a = i == 0 ? root : f.tail[i - 1], d = f.tail[i].subtract(a);
             double far = d.length();
             if (far < 0.01) continue;
             d = d.scale(1 / far);
-            out.piece("tail" + shimmer(i * 0.7 + 1, age, 0.1), a, d, Pieces.square(d, u), k * (1.15 - i * 0.1), far / (14 * PX) * k, 0);
+            back = Pieces.square(d, Pieces.carry(back, along, d));
+            along = d;
+            out.piece("tail" + shimmer(i * 0.7 + 1, age, 0.1), a, d, back, k * (1.15 - i * 0.1), far / (14 * PX) * k, 0);
             if (i == TAIL - 1) {
                 double lit = Math.max(f.lit[0][4], f.lit[1][4]) * there;
-                out.piece("tail_blade;" + mix(0x30407A, light, lit), f.tail[i], d, Pieces.square(d, u), k, k, 0.75 * lit);
+                out.piece("tail_blade;" + mix(0x30407A, light, lit), f.tail[i], d, back, k, k, 0.75 * lit);
             }
         }
     }

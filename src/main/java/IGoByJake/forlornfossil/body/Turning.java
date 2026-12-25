@@ -25,6 +25,15 @@ public final class Turning {
         return a.scale(Math.cos(step)).add(side.normalize().scale(Math.sin(step))).normalize();
     }
 
+    /**
+     * The back of a bone that points this way now: what it was a tick ago, brought round a little to where it ought to be. However the bone goes,
+     * straight through the way its back should face as well, it never turns over from one tick to the next.
+     */
+    public static Vec3 turned(Vec3 was, Vec3 way, Vec3 wants, double part) {
+        Vec3 is = Pieces.square(way, was);
+        return Pieces.square(way, toward(is, Pieces.square(way, wants), part, 32, way.cross(is)));
+    }
+
     static void mid(Vec3[] to, Vec3[] a, Vec3[] b, double t) {
         for (int i = 0; i < to.length; i++) to[i] = a[i] == null || b[i] == null ? b[i] : a[i].lerp(b[i], t);
     }

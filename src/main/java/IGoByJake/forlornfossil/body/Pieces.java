@@ -23,6 +23,33 @@ public final class Pieces {
         return u.lengthSqr() < 1.0E-5 ? (Math.abs(way.y) < 0.9 ? square(way, new Vec3(0, 1, 0)) : square(way, new Vec3(0, 0, 1))) : u.normalize();
     }
 
+    /**
+     * The front of a bone of a leg, for one that swings to and fro past this side of the body: where the body faces while it hangs down, up when it
+     * points ahead, down when it is laid back. So it goes round with the bone, and never changes over.
+     */
+    public static Vec3 front(Vec3 bone, Vec3 way, Vec3 left) {
+        double out = bone.dot(left);
+        return bone.cross(left).add(way.scale(out * out));
+    }
+
+    /** The same for a leg that stands out to the side: its outward side while it hangs down. */
+    public static Vec3 front(Vec3 bone, Vec3 way) {
+        return front(bone, way, new Vec3(0, 1, 0).cross(way).normalize());
+    }
+
+    /** From one link of a chain to the next: turned just as far as the link is, and no farther. What was square to the one is square to the other. */
+    public static Vec3 carry(Vec3 v, Vec3 from, Vec3 to) {
+        Vec3 sum = from.add(to);
+        double c = 1 + from.dot(to);
+        return c < 1.0E-3 ? v : v.subtract(sum.scale(sum.dot(v) / c)).add(to.scale(2 * from.dot(v)));
+    }
+
+    /** One bone of a leg, see {@link #front}. */
+    public static void leg(String name, Vec3 a, Vec3 b, Vec3 way, double full, double wide, double glow, Sink out) {
+        Vec3 d = b.subtract(a);
+        if (d.lengthSqr() > 1.0E-8) bone(name, a, b, front(d.normalize(), way), full, wide, glow, out);
+    }
+
     /** A bone from one joint to the next; full = how long the piece is as built. */
     public static void bone(String name, Vec3 a, Vec3 b, Vec3 front, double full, double wide, double glow, Sink out) {
         Vec3 way = b.subtract(a);

@@ -328,8 +328,8 @@ public final class CrabBody {
         for (int i = 0; i < f.hip.length; i++) {
             Strider.Leg g = Strider.Build.CRAB.legs().get(i);
             Vec3 o = f.foot[i].subtract(f.body).multiply(1, 0, 1).normalize();
-            Pieces.bone("femur", f.hip[i], f.knee[i], o, g.a(), 1, glow, out);
-            Pieces.bone("tibia", f.knee[i], f.ankle[i].add(0, -0.1, 0), o, g.b() + 0.1, 1, glow, out);
+            Pieces.leg("femur", f.hip[i], f.knee[i], o, g.a(), 1, glow, out);
+            Pieces.leg("tibia", f.knee[i], f.ankle[i].add(0, -0.1, 0), o, g.b() + 0.1, 1, glow, out);
         }
         for (int i = 0; i < 2; i++) {
             String n = i == 0 ? "_l" : "_r";

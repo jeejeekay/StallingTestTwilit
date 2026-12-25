@@ -454,12 +454,14 @@ public final class ShearBody {
 
     public static void place(Frame f, double age, Pieces.Sink out) {
         double k = SIZE;
-        Vec3 w = f.way, u = f.up, l = u.cross(w).normalize(), h = f.head(), side = l;
+        Vec3 w = f.way, u = f.up, l = u.cross(w).normalize(), h = f.head(), side = l, along = w.scale(-1);
         for (int i = 0; i < BONES; i++) {
             Vec3 a = f.spine[i], d = f.spine[i + 1].subtract(a);
             double far = d.length();
             if (far < 0.01) continue;
             d = d.scale(1 / far);
+            side = Pieces.carry(side, along, d);                    // turned with the body, link by link: it never changes sides
+            along = d;
             side = side.subtract(d.scale(side.dot(d)));
             side = side.lengthSqr() < 1.0E-4 ? Pieces.square(d, l) : side.normalize();
             Vec3 top = side.cross(d).normalize();

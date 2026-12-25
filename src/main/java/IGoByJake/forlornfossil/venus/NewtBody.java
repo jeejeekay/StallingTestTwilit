@@ -218,7 +218,7 @@ public final class NewtBody {
         }
         for (int i = 1; i < f.tail.length - 1; i++) {
             Vec3 way = f.tail[i - 1].subtract(f.tail[i]).normalize();
-            out.piece("~vert", f.tail[i], way, Pieces.square(way, f.hindUp), size * (0.9 - 0.07 * i), size * 0.9, 0);
+            out.piece("~vert", f.tail[i], way, Pieces.square(way, f.tailUp(i - 1)), size * (0.9 - 0.07 * i), size * 0.9, 0);
         }
         out.piece("~skull", f.head, w, u, size, size, 0);
         // its stomach: it is what lights it up from inside, and it fills before anything bad
