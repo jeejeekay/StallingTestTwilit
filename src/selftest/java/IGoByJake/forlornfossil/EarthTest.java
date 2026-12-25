@@ -266,21 +266,6 @@ public final class EarthTest {
         }, () -> W.boss.naked() && W.during("house", 0));
         W.step("soft behind", 0, () -> W.bait(W.round(0, 12)), () -> at(W, 2, 8) > 13);
         W.step("a whaler", 200, () -> { }, () -> W.boss.hull() == CrabBody.WHALER && W.boss.move() == null);
-        /*DBG*/
-        StringBuilder log = new StringBuilder();
-        for (int k = 0; k < 8; k++) W.step("harpoon again " + k, 120, () -> {
-            log.append(" ## ");
-            W.place(0, 0, 0);
-            W.bait(W.d(0, 12));
-            W.make("harpoon");
-            W.count = 0;
-        }, () -> {
-            if (W.boss.stageTicks() < 1 || W.during("harpoon", 1)) log.append(W.boss.move() == null ? "-" : W.boss.move().id + W.boss.stage().ordinal()).append(String.format("[%.1f %.1f %.1f] ", W.prey.getX() - W.centre.getX(), W.prey.getY() - W.centre.getY(), W.prey.getZ() - W.centre.getZ()));
-            if (W.during("crush", 0) && W.boss.thrown() < 0 && W.prey.getY() > W.centre.getY() + 2.4) W.count = 1;
-            return W.count == 1 && W.during("crush", 1) && W.boss.caught() == W.prey.getId() && W.prey.distanceTo(W.boss) < 8;
-        });
-        W.step("harpoon log", 0, () -> { }, () -> { SelfTest.check("harpoon log", true, log.toString()); return true; });
-        /*END*/
         W.step("harpoons you, up in an arc, and down into its claw", 120, () -> {
             W.place(0, 0, 0);
             W.bait(W.d(0, 12));
