@@ -630,16 +630,18 @@ final class SmeltMoves {
 
     /**
      * It stands high out of its hole and looks at you. Then it turns its head away to its left, and back it comes past you to the other side
-     * with a beam in its mouth that draws a line over the floor, as far off as you are. In towards it, or away; or behind a pillar. In the
-     * last stretch it comes back the other way.
+     * with its head down low and a beam in its mouth that cuts along just over the floor, out to a little past where you are. In under its chin,
+     * or behind a pillar. In the last stretch it comes back the other way.
      */
     private final class Spin extends Move {
-        private static final int LOCKS = 8, AWAY = 24, TAKES = 26;
+        private static final int LOCKS = 15, AWAY = 29, TAKES = 26;
         private static final double SIDE = Math.toRadians(70);
+        /** So far past you it reaches: it goes through you, not along the ground in front of you. */
+        private static final double PAST = 3.5;
         private double base, angle, far;
 
         Spin() {
-            super("spin", 32, TAKES * 2 + 10, 7);
+            super("spin", 37, TAKES * 2 + 10, 7);
         }
 
         private boolean back() {
@@ -647,7 +649,7 @@ final class SmeltMoves {
         }
 
         private void stands(int t) {
-            boss.swim(boss.at(boss.spot, 6.6).add(Math.sin(t * 0.11) * 0.8, 0.3 * Math.sin(t * 0.2), Math.cos(t * 0.11) * 0.8), 0.14, 12, 0);
+            boss.swim(boss.at(boss.spot, t < LOCKS ? 6.6 : 3.5).add(Math.sin(t * 0.11) * 0.8, 0.3 * Math.sin(t * 0.2), Math.cos(t * 0.11) * 0.8), t < LOCKS ? 0.14 : 0.24, 12, 0);
             boss.lookAt = end();
         }
 
@@ -666,7 +668,7 @@ final class SmeltMoves {
                 Vec3 d = preyOrMiddle().subtract(boss.spot).multiply(1, 0, 1);
                 if (d.lengthSqr() < 0.1) d = Smeltcoil.outward(boss.heading);
                 base = angle = Math.atan2(d.z, d.x);
-                far = Mth.clamp(d.length(), 6, 22);
+                far = Mth.clamp(d.length() + PAST, 7, 25);           // only once whoever it threw off has come down again
             }
             if (t == 0) {
                 boss.say(SoundEvents.RAVAGER_ROAR, 4F, 0.6F);
@@ -675,7 +677,7 @@ final class SmeltMoves {
                     if (d.horizontalDistance() < 6.5 && Math.abs(d.y) < 4) boss.shove(e, Smeltcoil.outward(d).scale(1.6).add(0, 0.7, 0));
                 }
             }
-            if (t == LOCKS) IGoByJake.forlornfossil.entity.Field.fan(boss, boss.at(boss.spot, 0), new Vec3(Math.cos(base), 0, Math.sin(base)), 70, Math.min(24, far + 2.5), length(Stage.WINDUP) - LOCKS).turns(1);
+            if (t == LOCKS) IGoByJake.forlornfossil.entity.Field.fan(boss, boss.at(boss.spot, 0), new Vec3(Math.cos(base), 0, Math.sin(base)), 70, Math.min(26, far + 1), length(Stage.WINDUP) - LOCKS).turns(1);
             if (t > LOCKS) angle = base - SIDE * Mth.clamp(IGoByJake.forlornfossil.body.Gait.ease(Mth.clamp((t - LOCKS) / (double) (AWAY - LOCKS), 0, 1)), 0, 1);
             if (t == AWAY - 6) {
                 boss.say(SoundEvents.WARDEN_SONIC_CHARGE, 4F, 1.5F);
@@ -694,9 +696,9 @@ final class SmeltMoves {
             double p = t < TAKES ? (t + 1) / (double) TAKES : t < TAKES + 8 ? 1 : 1 - (t - TAKES - 7) / (double) TAKES;
             p = Mth.clamp(p, 0, 1);
             angle = base - SIDE + 2 * SIDE * (0.35 * p + 0.65 * p * p * (3 - 2 * p));
-            double now = Mth.clamp(preyOrMiddle().subtract(boss.spot).horizontalDistance(), 5, 23);
-            far += Mth.clamp(now - far, -0.1, 0.1);                 // it reaches after you, slower than you walk
-            stands(t + 32);
+            double now = Mth.clamp(preyOrMiddle().subtract(boss.spot).horizontalDistance() + PAST, 6.5, 26);
+            far += Mth.clamp(now - far, -0.3, 0.3);                 // it reaches after you, as fast as you run
+            stands(t + 37);
             boss.burst(new IGoByJake.forlornfossil.entity.Mote(0xFFC05A, 3F, 14, IGoByJake.forlornfossil.entity.Mote.EMBER), end(), 4, 0.25, 0.08);
             boss.burst(Smeltcoil.stone(), end(), 5, 0.25, 0.2);
             if (t >= (back() ? TAKES * 2 + 8 : TAKES)) boss.nextStage();

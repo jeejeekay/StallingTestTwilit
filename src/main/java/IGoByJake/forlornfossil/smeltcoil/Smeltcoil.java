@@ -625,7 +625,10 @@ public class Smeltcoil extends PhasedBoss {
 
     @Override
     protected boolean sheltered() {
-        return asleep() || under();
+        if (asleep()) return true;
+        if (!under()) return false;
+        for (SerpentPart p : parts) if (p.getBoundingBox().maxY > floor() + 0.1) return false;      // whatever of it is out of the ground can be hurt
+        return true;
     }
 
     @Override

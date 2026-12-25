@@ -24,7 +24,7 @@ final class MoonDemo {
         for (int i = 0; i < 6; i++) s.then("14_cage_" + i, 12, p -> { });
         s.act("15_erupt", 0, "erupt", b -> { }, s.d(4, 0, 8), s.d(-6, 5, 14), s.d(3, 1, 7), 12, 6, 9);
         s.act("16_leap", 0, "leap", b -> { }, s.d(0, 0, 13), s.d(-17, 5, 7), s.d(0, 3, 7), 5, 5, 14);
-        s.act("17_moonfall", 0, "moonfall", b -> { }, s.d(0, 0, 12), s.d(-15, 6, 10), s.d(0, 3, 6), 12, 6, 12);
+        s.act("17_spray", 0, "spray", b -> { }, s.d(0, 0, 12), s.d(-15, 6, 10), s.d(0, 3, 6), 12, 6, 12);
         s.act("17_slope", 0, "snip", b -> b.setPos(b.position().add(0, 0, 7)), b19(s), s.d(-9, 6, 12), s.d(0, 3, 15), 9, 4, 5);
         s.act("17_lights", 0, "gate", b -> { }, s.d(0, 0, 12), s.d(-6, 4.4, 5), s.d(0, 3, 0), 4, 2, 9);
         s.act("18_daze", 0, "daze", b -> { }, far, s.d(-6, 4, 10), s.d(0, 1, 4), 16, 14, 3);

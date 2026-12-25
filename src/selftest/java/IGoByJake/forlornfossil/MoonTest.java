@@ -152,7 +152,7 @@ public final class MoonTest {
         S.step("the Moon comes down on you", 90, () -> {
             S.place(0, 0, 0);
             S.bait(S.d(0, 12));
-            S.make("moonfall");
+            S.make("spray");
         }, () -> Fight.hurt(S.prey));
         S.step("thrown off, its crystals come down round where one lands and light by themselves", 60, () -> {
             S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
@@ -189,7 +189,7 @@ public final class MoonTest {
             }
             return S.was > 0 && S.boss.getHealth() < S.was - 8 && !S.boss.caging() && S.around(Ray.class).isEmpty();
         });
-        for (String how : new String[]{"snip", "gate", "erupt", "leap", "moonfall"}) S.step("up on the slope one is no safer: " + how, 120, () -> {
+        for (String how : new String[]{"snip", "gate", "erupt", "leap", "spray"}) S.step("up on the slope one is no safer: " + how, 120, () -> {
             S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
             boolean near = how.equals("snip");
             S.place(0, near ? 7 : 2, 0);

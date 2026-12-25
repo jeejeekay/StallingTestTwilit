@@ -42,6 +42,8 @@ public abstract class LairBoss extends PhasedBoss {
     protected final Mess mess = new Mess();
     private final BossPart[] parts;
     protected BlockPos home;
+    /** The same, for the other side. */
+    private static final EntityDataAccessor<java.util.Optional<BlockPos>> HOME = SynchedEntityData.defineId(LairBoss.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private int alone;
     private Vec3 slide = Vec3.ZERO, dash = Vec3.ZERO, wind = Vec3.ZERO;
     private boolean aloft;
@@ -264,6 +266,7 @@ public abstract class LairBoss extends PhasedBoss {
     public void tick() {
         super.tick();
         if (isRemoved()) return;
+        if (!level().isClientSide && home != null && !home.equals(entityData.get(HOME).orElse(null))) entityData.set(HOME, java.util.Optional.of(home));
         BossMove<?> m = move();
         int n = m == null ? 1 : m.length(stage());
         live(m == null ? "" : m.id, stage().ordinal(), Math.min(stageTicks(), n), n);
@@ -562,7 +565,8 @@ public abstract class LairBoss extends PhasedBoss {
     }
 
     public Vec3 middle() {
-        return home == null ? position() : Vec3.atBottomCenterOf(home);
+        BlockPos h = home != null || !level().isClientSide ? home : entityData.get(HOME).orElse(null);
+        return h == null ? position() : Vec3.atBottomCenterOf(h);
     }
 
     @Override
@@ -697,6 +701,7 @@ public abstract class LairBoss extends PhasedBoss {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(ASLEEP, true);
+        entityData.define(HOME, java.util.Optional.empty());
         entityData.define(SIDE, 1);
     }
 

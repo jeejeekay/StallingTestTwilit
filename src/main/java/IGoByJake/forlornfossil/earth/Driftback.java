@@ -467,7 +467,7 @@ public class Driftback extends Quarry {
         may(slam, hands > 0 ? 7 : 0);
         may(drum, hands > 1 ? 5 : 0);
         may(pound, lost(WHIP) ? 0 : 5);
-        may(snap, p.z > -2.5 ? 4 + gone : 0);
+        may(snap, reaches(p) ? 6 + gone : 0);
         may(roll, critters(Critter.Kind.CRABLET).size() < 3 ? 5 : 0);
         may(flood, 4 + phaseIndex());
         return pick();
@@ -517,11 +517,17 @@ public class Driftback extends Quarry {
 
     /** Where the one it is after stands, or is going to, within reach of the head. */
     private Vec3 aim(boolean leads) {
-        Vec3 p = (leads ? ahead(12) : prey()).subtract(middle()).multiply(1, 0, 1);
-        p = new Vec3(p.x, 0, Math.max(p.z, -1.5));
+        Vec3 p = (leads ? ahead(7) : prey()).subtract(middle()).multiply(1, 0, 1);
         Vec3 out = p.subtract(TurtleBody.nape()).multiply(1, 0, 1);
-        if (out.length() > 12.4) p = TurtleBody.nape().multiply(1, 0, 1).add(out.normalize().scale(12.4));
+        if (out.length() > BITES) p = TurtleBody.nape().multiply(1, 0, 1).add(out.normalize().scale(BITES));
         return p.length() > 11 ? p.normalize().scale(11) : p;
+    }
+
+    /** How far from the root of its neck it can bite; and is this place no farther than that? */
+    private static final double BITES = 16.2;
+
+    private boolean reaches(Vec3 p) {
+        return p.subtract(TurtleBody.nape()).horizontalDistance() < BITES - 0.4;
     }
 
     /** Something heavy comes down here, and the water it sends up goes all the way across: a ring as high as your knee. Jump it. */
@@ -589,9 +595,13 @@ public class Driftback extends Quarry {
 
         @Override
         public void windup(int t) {
-            if (t < 14) spot(aim(true));
-            if (t == 14) {
-                warn(deck(spot()), 2.3, 20);
+            if (t < 17) spot(aim(t > 8));
+            if (t == 17 && !reaches(prey().subtract(boss.middle()))) {      // out of its reach by now: it does not bite where nobody is
+                boss.endMove();
+                return;
+            }
+            if (t == 17) {
+                warn(deck(spot()), 2.3, 17);
                 cry(SoundEvents.TURTLE_AMBIENT_LAND, 4F, 0.3F);
             }
         }
@@ -763,18 +773,19 @@ public class Driftback extends Quarry {
     };
 
     /** Stretches its neck right up over you, and the sea comes out of it: a column as hard as a pillar, that walks after you and is a little slower than you are. */
-    private final LairMove<Driftback> flood = new LairMove<>(this, "flood", 34, 110, 20, 18) {
+    private final LairMove<Driftback> flood = new LairMove<>(this, "flood", 34, 90, 16, 18) {
         private Vec3 at = Vec3.ZERO;
 
         @Override
         public void windup(int t) {
-            if (t < 20) {
+            if (t < 8) {
                 Vec3 p = prey().subtract(boss.middle()).multiply(1, 0, 1);
                 at = p.length() < 5 ? p.add(new Vec3(5, 0, 0).yRot(boss.getId())) : p.scale(0.35);                     // it begins beside you
                 spot(at);
             }
+            if (t == 8) Field.warn(boss, deck(at), 2, 27);           // there it comes down
             if (t == 4) cry(SoundEvents.CONDUIT_ACTIVATE, 5F, 0.5F);
-            if (t == 10) IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("flood") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{boss.body.now.mouth(), boss.middle().add(at)}, 2, 24, 110, WATER, 6)
+            if (t == 10) IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("flood") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{boss.body.now.mouth(), boss.middle().add(at)}, 2, 24, 90, WATER, 6)
                     .wet().through().touches(e -> Harm.shove(e, e.position().subtract(boss.middle().add(at)).multiply(1, 0, 1).normalize().scale(0.9).add(0, 0.3, 0)));
         }
 
@@ -793,13 +804,15 @@ public class Driftback extends Quarry {
     };
 
     /**
-     * Over to one side, and over to the other: everything slides, and from the low side a wave comes aboard. It does no harm. It is what
-     * comes with the second one.
+     * Over to one side, and over to the other: everything slides, and each time a wave comes aboard over the low side, a wall of water as high
+     * as your chest that runs right across. It hurts, and it takes you along. Jump it. Out of the second one crabs come.
      */
-    private static final int LEANS = 100;
+    private static final int LEANS = 68;
 
-    private final LairMove<Driftback> roll = new LairMove<>(this, "roll", 15, LEANS, 9, 8) {
-        private static final int WAVE = 31, FIRST = 13, SECOND = 63;
+    private final LairMove<Driftback> roll = new LairMove<>(this, "roll", 12, LEANS, 9, 8) {
+        private static final int WAVE = 25, FIRST = 9, SECOND = 43, SWELLS = 8;
+        private static final double FAST = 0.98;
+        private final java.util.Set<LivingEntity> hit = new java.util.HashSet<>();
 
         @Override
         public void start() {
@@ -812,30 +825,49 @@ public class Driftback extends Quarry {
             if (t == 0) cry(SoundEvents.TURTLE_AMBIENT_LAND, 3F, 0.3F);
         }
 
+        /** So much of a wall of water along this line, foam on top of it. */
+        private void wall(double x, int from, double high) {
+            if (!(boss.level() instanceof net.minecraft.server.level.ServerLevel l)) return;
+            Vec3 m = boss.middle();
+            for (double z = -12; z <= 12; z += 0.62) {
+                if (x * x + z * z > 164) continue;
+                double top = high * (0.9 + 0.1 * Math.sin(z * 1.7 + x));
+                for (double y = 0.15; y < top; y += 0.42) l.sendParticles(new Mote(y > top * 0.55 ? 0x5FC2DC : WATER, 6F, 3), m.x + x - from * (0.35 * y), m.y + y, m.z + z, 1, 0.06, 0.04, 0.12, 0);
+                l.sendParticles(new Mote(0xF4FDFF, 4.6F, 4), m.x + x - from * (0.35 * top + 0.2), m.y + top + 0.12, m.z + z, 1, 0.1, 0.06, 0.12, 0);
+                if (random.nextInt(4) == 0) l.sendParticles(ParticleTypes.SPLASH, m.x + x, m.y + 0.2, m.z + z, 2, 0.4, 0.1, 0.2, 0.2);
+            }
+        }
+
         @Override
         public void active(int t) {
             for (int start : new int[]{FIRST, SECOND}) {
                 int q = t - start;
-                if (q < 0 || q > WAVE) continue;
+                if (q < -SWELLS || q > WAVE) continue;
                 int from = tip(1, start, LEANS) > 0 ? 1 : -1;         // the low side is where it comes aboard
-                double x = from * (12 - q * 0.75);
+                if (q < 0) {                                         // it stands up there first, so that everyone has seen it
+                    if (q == -SWELLS) {
+                        hit.clear();
+                        heard(boss.middle().add(from * 11, 0, 0), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3F, 0.35F);
+                    }
+                    wall(from * 11.4, from, 1.1 * (q + SWELLS + 1) / SWELLS);
+                    continue;
+                }
+                double x = from * (11.6 - q * FAST);
                 if (q == 0) {
-                    heard(boss.middle().add(from * 11, 0, 0), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 2.5F, 0.4F);
+                    heard(boss.middle().add(from * 11, 0, 0), SoundEvents.GENERIC_SPLASH, 3F, 0.4F);
+                    boss.shake(false);
                     int many = start == FIRST ? 0 : 4;
                     for (int i = 0; i < many; i++) {
                         double z = (i - (many - 1) / 2.0) * 3.6;
                         Critter.spawn(boss, Critter.Kind.CRABLET, boss.floor(boss.middle().add(from * Math.sqrt(Math.max(9, 128 - z * z)), 0, z)).add(0, 0.9, 0), new Vec3(-from * 0.5, 0.3, 0));
                     }
                 }
-                if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (double z = -11.6; z <= 11.6; z += 0.8) {
-                    if (x * x + z * z > 158) continue;
-                    double y = boss.middle().y;
-                    l.sendParticles(new Mote(WATER, 4F, 6), boss.middle().x + x, y + 0.35, boss.middle().z + z, 1, 0.2, 0.15, 0.2, 0);
-                    if ((int) (z * 5 + t) % 2 == 0) l.sendParticles(new Mote(0xF4FDFF, 3.4F, 6), boss.middle().x + x - from * 0.5, y + 0.75, boss.middle().z + z, 1, 0.15, 0.08, 0.2, 0);
-                }
+                wall(x, from, 1.1);
+                Vec3 going = new Vec3(-from * FAST, 0, 0);
                 for (LivingEntity e : boss.challengers()) {
-                    Vec3 d = e.position().subtract(boss.middle());
-                    if (Math.abs(d.x - x) < 0.6 && d.y < 0.8 && d.horizontalDistance() < ARENA) Harm.shove(e, new Vec3(-from * 0.55, 0.14, 0));
+                    Vec3 d = e.position().subtract(shown(e, boss.middle().add(x, 0, 0), going));
+                    if (Math.abs(d.x) > 0.7 || d.y > 0.85 || e.position().subtract(boss.middle()).horizontalDistance() > ARENA || !hit.add(e)) continue;
+                    boss.strike(e, 6, new Vec3(-from * 1.15, 0.34, 0));
                 }
             }
         }

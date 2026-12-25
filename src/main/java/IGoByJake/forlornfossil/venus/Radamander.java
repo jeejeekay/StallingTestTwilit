@@ -894,7 +894,8 @@ public class Radamander extends Paired {
 
     /**
      * Along the ceiling with its mouth open: a stream of acid comes straight down and is drawn after you across the floor.
-     * It gathers speed, but it is always a little slower than you are, and it cannot turn on the spot. Where it has been the ground stays acid for a while.
+     * However far you get, it is there again at once, right at your heels: it does not catch you while you run, and it does as soon as you stop. Where it
+     * has been the ground stays acid for a while, so you cannot run in a small circle either.
      */
     private final LairMove<Radamander> spray = new LairMove<>(this, "spray", 24, 78, 8, 8) {
         private Vec3 at = Vec3.ZERO, goes = Vec3.ZERO;
@@ -906,7 +907,7 @@ public class Radamander extends Paired {
                 goes = Vec3.ZERO;
                 at = boss.floor(boss.inside(p.subtract((d.lengthSqr() < 0.1 ? boss.forward() : d.normalize()).scale(5)), 1));       // begins behind you
                 boss.say(SoundEvents.FROG_AMBIENT, 5F, 0.4F);
-                Field.warn(boss, at, 1.7, 24);
+                Field.warn(boss, at, 1.9, 24);
                 IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("spray") || boss.stage() == BossMove.Stage.RECOVER || boss.grip() != CEILING ? null : new Vec3[]{mouth(), at}, 1.9, 24, 78, glow, 0).wet().through();
             }
             boss.crawl(new Vec3(at.x, boss.middle().y + GlowPit.ROOF, at.z), 0.34);
@@ -915,13 +916,15 @@ public class Radamander extends Paired {
 
         @Override
         public void active(int t) {
-            Vec3 d = prey().subtract(at).multiply(1, 0, 1);
-            double most = Math.min(0.2 + 0.015 * act(), 0.1 + t * 0.005);
-            goes = goes.scale(0.9).add(d.lengthSqr() < 0.01 ? Vec3.ZERO : d.normalize().scale(0.045));
-            if (goes.length() > most) goes = goes.normalize().scale(most);
+            LivingEntity e0 = boss.nearest();
+            Vec3 runs = e0 == null ? Vec3.ZERO : boss.speed(e0).multiply(1, 0, 1), heels = prey();
+            if (runs.length() > 0.1) heels = heels.subtract(runs.normalize().scale(2.5));      // behind whoever runs, never on them
+            Vec3 d = heels.subtract(at).multiply(1, 0, 1);
+            double most = Math.min(Mth.clamp(d.length() * 0.16, 0.12, 0.72), 0.14 + t * 0.04);
+            goes = goes.lerp(d.lengthSqr() < 0.01 ? Vec3.ZERO : d.normalize().scale(Math.min(most, d.length())), 0.34);
             at = boss.floor(boss.inside(at.add(goes), 0.4));
             Vec3 over = at.add(boss.position().subtract(at).multiply(1, 0, 1).normalize().scale(4));
-            boss.crawl(new Vec3(over.x, boss.middle().y + GlowPit.ROOF, over.z), 0.42);
+            boss.crawl(new Vec3(over.x, boss.middle().y + GlowPit.ROOF, over.z), Mth.clamp(over.subtract(boss.position()).horizontalDistance() * 0.14, 0.42, 0.74));
             if (t % 7 == 0) sounds(SoundEvents.LAVA_EXTINGUISH, 1.6F, 0.7F);
             boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, at.add(0, 0.2, 0), 8, 0.6, 0.2);
             for (LivingEntity e : near(at.add(0, 1, 0), 1.5, -1)) if (boss.strike(e, 6, away(e, 0.3, 0.2))) taints(e);

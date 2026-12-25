@@ -429,11 +429,9 @@ public abstract class PhasedBoss extends Monster {
         return null;
     }
 
-    /** Sends someone away without hurting them, to where it wants them ({@link #landing}). A shield does not help against it, it only takes some of it off. */
+    /** Sends someone away without hurting them, to where it wants them ({@link #landing}). A shield does not help against it. */
     public final void shove(LivingEntity who, Vec3 push) {
-        Vec3 to = landing(who);
-        if (guards(who, position())) to = who.position().lerp(to, 0.7);
-        sends(who, to, Math.max(0.66, push.y));
+        sends(who, landing(who), Math.max(0.66, push.y));
         threw = true;
         Vec3 at = who.getBoundingBox().getCenter();
         burst(new IGoByJake.forlornfossil.entity.Mote(0xFFFFFF, 2.8F, 8), at, 14, 0.35, 0.2);
@@ -835,11 +833,26 @@ public abstract class PhasedBoss extends Monster {
 
     /** Hurts a challenger and throws them. */
     public final boolean strike(LivingEntity who, float damage, Vec3 push) {
-        if (!who.hurt(damageSources().mobAttack(this), damage * eased())) return false;
+        net.minecraft.world.damagesource.DamageSource blow = damageSources().mobAttack(this);
+        boolean blocked = who.invulnerableTime <= 10 && who.isDamageSourceBlocked(blow);
+        if (!who.hurt(blow, damage * eased())) {
+            if (!blocked || push.lengthSqr() < 1.0E-4) return false;
+            who.setDeltaMovement(push);                              // a shield stops the harm, not the weight behind it
+            who.hurtMarked = true;
+            return false;
+        }
         meets();
         who.setDeltaMovement(push);
         who.hurtMarked = true;
         return true;
+    }
+
+    /**
+     * Where this one sees something that is on the move. A player's game draws it a little behind where it really is, so what is
+     * fast has to be held against them there, or it hits before it has arrived.
+     */
+    public static Vec3 shown(LivingEntity e, Vec3 at, Vec3 going) {
+        return e instanceof Player ? at.subtract(going.scale(2.5)) : at;
     }
 
     /** What all its blows are multiplied by. */

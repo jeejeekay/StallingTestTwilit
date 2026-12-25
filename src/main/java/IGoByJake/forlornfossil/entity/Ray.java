@@ -190,6 +190,7 @@ public class Ray extends Entity {
         if (l < 0.1) return;
         Vec3 way = d.scale(1 / l);
         if (!hot()) {
+            if (jet()) return;                                       // water shows by the red mark where it will come down
             int n = (int) Math.min(130, l / 0.8);
             for (int i = 0; i < n; i++) {
                 Vec3 p = a.add(way.scale((i + random.nextDouble()) * l / n));
