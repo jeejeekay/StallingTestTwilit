@@ -17,12 +17,12 @@ final class EarthDemo {
         s.then("04_whole_0", 40, p -> Demo.look(p, s.d(22, 26, 30), s.d(0, 0, 0)));
         s.act("10_idle", 0, "", null, s.d(3, 0, 5), s.d(-14, 7, 4), s.d(2, 3, 14), 40, 24, 3);
         s.act("11_snap", 0, "snap", null, s.d(1, 0, 4), s.d(-12, 5, 0), s.d(1, 2.5, 7), 20, 5, 7);
-        s.act("12_slam", 0, "slam", null, s.d(6, 0, 7), s.d(-9, 6, -4), s.d(4, 1, 5), 22, 7, 13);
+        s.act("12_slam", 0, "slam", null, s.d(6, 0, 7), s.d(-9, 6, -4), s.d(5, 2, 7), 2, 3, 30);
         s.act("12_flat", 0, "slam", null, s.d(6, 0, 7), s.d(1, 9, 2), s.d(6, 0.4, 7), 34, 16, 3);
         s.act("13_pound", 0, "pound", null, s.d(0, 0, -4), s.d(-11, 7, 5), s.d(0, 2, -5), 20, 5, 7);
         s.act("14_daze", 0, "daze", null, s.d(3, 0, -2), s.d(-7, 5, -5), s.d(0, 1.4, 5), 14, 9, 5);
         s.act("16_flood", 1, "flood", null, s.d(3, 0, -4), s.d(-15, 7, -8), s.d(0, 4, 3), 50, 22, 4);
-        s.act("17_roll", 1, "roll", null, s.d(0, 0, 2), far, mid, 46, 8, 7);
+        s.act("17_roll", 1, "roll", null, s.d(0, 0, 2), s.d(-3, 5, -10), s.d(1, 1, 2), 14, 3, 20);
         s.act("19_drum", 2, "drum", null, s.d(0, 0, 0), s.d(-16, 12, -14), mid, 18, 5, 12);
         s.act("22_death", 2, "death", null, s.d(0, 0, 0), s.d(-11, 7, 0), s.d(1, 2, 9), 34, 24, 4);
     }

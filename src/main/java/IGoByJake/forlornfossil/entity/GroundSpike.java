@@ -48,7 +48,7 @@ public class GroundSpike extends Entity {
         s.entityData.set(SIZE, size);
         s.entityData.set(KIND, kind);
         s.moveTo(at.x, LairBoss.ground(owner.level(), at.x, at.z, owner.getY()), at.z, (float) Gait.yawOf(way), 0);
-        owner.level().addFreshEntity(s);
+        Enters.soon(s);
     }
 
     public float size() {

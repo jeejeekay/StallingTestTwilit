@@ -711,7 +711,7 @@ final class RatMoves {
             boss.echo(boss.gait.now.chest.add(0, -0.4, 0), 22, 0.9, 0.05);
             for (LivingEntity e : boss.challengers()) {
                 Vec3 d = e.position().subtract(boss.position()).multiply(1, 0, 1);
-                if (d.length() < 7.5 && Math.abs(e.getY() - boss.getY()) < 4) boss.shove(e, (d.length() < 0.1 ? boss.forward() : d.normalize()).scale(1.5).add(0, 0.42, 0));
+                if (d.length() < 7.5 && Math.abs(e.getY() - boss.getY()) < 4) boss.shove(e, 0.42);
             }
         }
 
@@ -759,7 +759,7 @@ final class RatMoves {
                 boss.shriek(0.9F);
                 for (LivingEntity e : boss.challengers()) {
                     Vec3 d = e.position().subtract(boss.position()).multiply(1, 0, 1);
-                    if (d.length() < 8) boss.shove(e, d.normalize().scale(1.2).add(0, 0.6, 0));
+                    if (d.length() < 8) boss.shove(e, 0.6);
                 }
             }
             if (t % 4 == 0) boss.echo(boss.gait.now.back, 24, 1, 0.5);

@@ -61,7 +61,7 @@ public class Driftback extends Quarry {
     public static final double ARENA = 12.6;
     /** How long it stays about before it goes down again. */
     private static final int STAYS = 6000;
-    private static final int HEAD = 0, NECK = 1, FLIPPER = 3, TAIL = 11, WATER = 0x7FD4E8;
+    private static final int HEAD = 0, NECK = 1, FLIPPER = 3, TAIL = 11, BEAK = 14, WORM = 16, WATER = 0x7FD4E8;
     /** What of it has had enough: a bit for each flipper, and one for the tail. */
     private static final EntityDataAccessor<Integer> LOST = SynchedEntityData.defineId(Driftback.class, EntityDataSerializers.INT);
     private static final int WHIP = 4;
@@ -75,7 +75,6 @@ public class Driftback extends Quarry {
     private double leans;
     private int stripped, turn;
     private boolean bit;
-    /** It has only knocked its beak on a shield. */
     /** It came in from the sea, and that is where it goes when this is over. */
     private boolean wild;
     private int about, sinks;
@@ -227,12 +226,15 @@ public class Driftback extends Quarry {
 
     @Override
     protected BossPart[] createParts() {
-        BossPart[] all = new BossPart[14];
-        all[HEAD] = new BossPart(this, 4F, 3.4F);
+        BossPart[] all = new BossPart[17];
+        all[HEAD] = new BossPart(this, 3.2F, 2.8F);
         all[NECK] = new BossPart(this, 2.8F, 2.8F);
         all[NECK + 1] = new BossPart(this, 2.8F, 2.8F);
         for (int i = 0; i < 8; i++) all[FLIPPER + i] = new BossPart(this, 3.5F, 1.3F);
         for (int i = 0; i < 3; i++) all[TAIL + i] = new BossPart(this, 2F, 1.7F);
+        all[BEAK] = new BossPart(this, 3F, 2.4F);
+        all[BEAK + 1] = new BossPart(this, 2F, 2F);
+        all[WORM] = new BossPart(this, 1.3F, 1.3F);
         return all;
     }
 
@@ -240,11 +242,18 @@ public class Driftback extends Quarry {
     protected void placeParts(BossPart[] parts) {
         TurtleBody.Frame f = body.now;
         if (f.neck[0] == null) return;
-        parts[HEAD].middle(f.head().add(f.headWay.scale(0.9)));
+        parts[HEAD].middle(f.head().subtract(f.headWay.scale(0.8)));
         parts[NECK].middle(f.neck[7]);
         parts[NECK + 1].middle(f.neck[4]);
-        for (int i = 0; i < 8; i++) parts[FLIPPER + i].middle(f.tip[i / 2].lerp(f.elbow[i / 2], i % 2 == 0 ? 0.12 : 0.46));
+        for (int i = 0; i < 8; i++) parts[FLIPPER + i].middle(f.fin[i / 2][i % 2 == 0 ? 4 : 2]);
+        for (int i = 0; i < 2; i++) parts[BEAK + i].middle(TurtleBody.beak(f, i == 1));                 // what comes from far off ends in its beak; one has to stand under that to see its tongue
+        parts[WORM].middle(gapes() ? TurtleBody.tongue(f) : f.head());
         for (int i = 0; i < 3; i++) parts[TAIL + i].middle(f.tail[3 + i * 3]);
+    }
+
+    /** Is its mouth so wide open that one can get at what is on its tongue? */
+    private boolean gapes() {
+        return doing("flood") && (stage() == BossMove.Stage.ACTIVE || stage() == BossMove.Stage.WINDUP && stageTicks() > 16);
     }
 
     private Vec3 spot() {
@@ -265,6 +274,10 @@ public class Driftback extends Quarry {
         if (adrift()) return;
         body.pose(move, stage, t, n, asleep(), spot(), new Vec3(entityData.get(EYES)), side(), entityData.get(LOST), tickCount);
         body.tick(position(), !asleep() && !(move.equals("wake") && stage == 0));
+        if (!level().isClientSide && !asleep()) for (int i = 0; i < 4; i++) {      // into the sea, or out of it
+            double sea = getY() + TurtleBody.SEA * TurtleBody.SIZE, was = body.before.fin[i][4].y, now = body.now.fin[i][4].y;
+            if (was < sea != now < sea && Math.abs(now - was) > 0.12) splash(new Vec3(body.now.fin[i][4].x, sea + 0.3, body.now.fin[i][4].z), 40, 1.6);
+        }
         leans = move.equals("roll") ? tip(stage, t, n) : 0;
         if (level().isClientSide && !asleep() && move.equals("roll")) IGoByJake.forlornfossil.client.Shake.aboard(position(), ARENA + 3, leans);
     }
@@ -289,7 +302,12 @@ public class Driftback extends Quarry {
             for (int i = 0; i < 4; i++) {                          // paddling
                 double s = i % 2 == 0 ? 1 : -1, stroke = Math.sin(age * 0.06 + (i < 2 ? 0 : 2.4));
                 Vec3 arm = l.scale(s).add(w.scale((i < 2 ? 0.5 : -0.6) + 0.4 * stroke)).add(0, -0.3 - 0.25 * Math.cos(age * 0.06 + (i < 2 ? 0 : 2.4)), 0).normalize();
-                out.piece(i % 2 == 0 ? "flipper_l" : "flipper_r", at.add(l.scale(s * 1.9)).add(w.scale(i < 2 ? 1.8 : -2)).add(0, -0.6, 0), arm, Pieces.square(arm, u), 0.6, 0.6, 0.6);
+                Vec3 p = at.add(l.scale(s * 1.9)).add(w.scale(i < 2 ? 1.8 : -2)).add(0, -0.6, 0);
+                for (int k = 1; k < 5; k++) {                      // the end of it always a little late
+                    Vec3 way2 = arm.add(w.scale(-0.12 * k * Math.cos(age * 0.06 + (i < 2 ? 0 : 2.4)))).add(0, -0.05 * k, 0).normalize();
+                    out.piece("arm_" + k, p, way2, Pieces.square(way2, u), 0.5, 0.5, 0.6);
+                    p = p.add(way2.scale(0.56));
+                }
             }
             return;
         }
@@ -495,6 +513,11 @@ public class Driftback extends Quarry {
     protected float suffers(DamageSource source, float amount, @Nullable Vec3 from) {
         if (doing("wake")) return 0;
         int on = struck();
+        if (on == WORM && gapes() && source.getEntity() instanceof LivingEntity by) {
+            chokes(by);
+            return 0;
+        }
+        if (on >= BEAK) on = HEAD;
         if (on < FLIPPER) return amount * (on == HEAD ? open() ? 1.6F : 0.9F : 0.65F);
         int which = on >= TAIL ? WHIP : (on - FLIPPER) / 2;
         if (!aboard(which)) return 0;                                // out there it is only something in the water
@@ -533,7 +556,7 @@ public class Driftback extends Quarry {
 
     /** Something heavy comes down here, and the water it sends up goes all the way across: a ring as high as your knee. Jump it. */
     private void waves(Vec3 at, double strong) {
-        Field.ripple(this, at, 23, 44, WATER, 7);
+        Field.ripple(this, at, 23, 44, WATER, 7).of(Field.SPRAY);
         heard(at, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3F, 0.5F);
         heard(at, SoundEvents.GENERIC_EXPLODE, 1.6F, 0.6F);
         burst(soil(), at, 40, 1.2, 0.3);
@@ -656,7 +679,6 @@ public class Driftback extends Quarry {
         @Override
         public void windup(int t) {
             if (t != 4) return;
-            splash(boss.body.now.tip[boss.side() & 3], 60, 2);
             covers(boss.side() & 3, 20 + TurtleBody.lands(boss.side()));
         }
 
@@ -775,7 +797,8 @@ public class Driftback extends Quarry {
 
     /**
      * Stretches its neck right up over you, and the sea comes out of it: a column as hard as a pillar, that walks after you and is a little
-     * slower than you are. For as long as its mouth is open like that the bait on its tongue is out: shoot it.
+     * slower than you are. For as long as its mouth is open like that the bait on its tongue is out. Its beak is in the way
+     * from anywhere but right under it: go there, and shoot it.
      */
     private final LairMove<Driftback> flood = new LairMove<>(this, "flood", 34, 90, 16, 18) {
         private Vec3 at = Vec3.ZERO;
@@ -789,7 +812,6 @@ public class Driftback extends Quarry {
             }
             if (t == 8) Field.warn(boss, deck(at), 2, 27);           // there it comes down
             if (t == 4) cry(SoundEvents.CONDUIT_ACTIVATE, 5F, 0.5F);
-            if (t > 16) chokes();
             if (t == 10) IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("flood") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{boss.body.now.mouth(), boss.middle().add(at)}, 2, 24, 90, WATER, 6)
                     .wet().through().touches(e -> Harm.shove(e, e.position().subtract(boss.middle().add(at)).multiply(1, 0, 1).normalize().scale(0.9).add(0, 0.3, 0)));
         }
@@ -803,23 +825,20 @@ public class Driftback extends Quarry {
             spot(at);
             Vec3 foot = boss.middle().add(at);
             splash(foot.add(0, 0.2, 0), 14, 0.9);
-            if (t % 16 == 0) Field.ripple(boss, boss.middle().add(at), 6, 20, WATER, 4);
+            if (t % 16 == 0) Field.ripple(boss, boss.middle().add(at), 6, 20, WATER, 4).of(Field.SPRAY);
             if (t % 10 == 0) cry(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 2.5F, 0.6F);
-            chokes();
-        }
-
-        /** An arrow into what wriggles on its tongue, while its mouth is wide open: it swallows the lot. */
-        private void chokes() {
-            net.minecraft.world.entity.projectile.Projectile p = boss.pops(TurtleBody.tongue(boss.body.now), 1.25);
-            if (p == null) return;
-            Vec3 on = TurtleBody.tongue(boss.body.now);
-            splash(on, 80, 1);
-            boss.burst(new Mote(0xFF5C8A, 4F, 18, Mote.DROP), on, 40, 0.5, 0.4);
-            cry(SoundEvents.TURTLE_HURT, 6F, 0.5F);
-            boss.take(boss.getMaxHealth() * 0.015F, p.getOwner() instanceof LivingEntity by ? by : null);
-            if (!boss.dying()) boss.startMove(daze);
         }
     };
+
+    /** Something has gone into what wriggles on its tongue, while its mouth is wide open: it swallows the lot. */
+    private void chokes(LivingEntity by) {
+        Vec3 on = TurtleBody.tongue(body.now);
+        splash(on, 80, 1);
+        burst(new Mote(0xFF5C8A, 4F, 18, Mote.DROP), on, 40, 0.5, 0.4);
+        cry(SoundEvents.TURTLE_HURT, 6F, 0.5F);
+        take(getMaxHealth() * 0.015F, by);
+        if (!dying()) startMove(daze);
+    }
 
     /**
      * Over to one side, and over to the other: everything slides, and each time a wave comes aboard over the low side, a wall of water as high
@@ -831,6 +850,8 @@ public class Driftback extends Quarry {
         private static final int WAVE = 25, FIRST = 9, SECOND = 43, SWELLS = 8;
         private static final double FAST = 0.98;
         private final java.util.Set<LivingEntity> hit = new java.util.HashSet<>();
+        @Nullable
+        private Field swell;
 
         @Override
         public void start() {
@@ -843,17 +864,10 @@ public class Driftback extends Quarry {
             if (t == 0) cry(SoundEvents.TURTLE_AMBIENT_LAND, 3F, 0.3F);
         }
 
-        /** So much of a wall of water along this line, foam on top of it. */
-        private void wall(double x, int from, double high) {
-            if (!(boss.level() instanceof net.minecraft.server.level.ServerLevel l)) return;
-            Vec3 m = boss.middle();
-            for (double z = -12; z <= 12; z += 0.62) {
-                if (x * x + z * z > 164) continue;
-                double top = high * (0.9 + 0.1 * Math.sin(z * 1.7 + x));
-                for (double y = 0.15; y < top; y += 0.42) l.sendParticles(new Mote(y > top * 0.55 ? 0x5FC2DC : WATER, 6F, 3), m.x + x - from * (0.35 * y), m.y + y, m.z + z, 1, 0.06, 0.04, 0.12, 0);
-                l.sendParticles(new Mote(0xF4FDFF, 4.6F, 4), m.x + x - from * (0.35 * top + 0.2), m.y + top + 0.12, m.z + z, 1, 0.1, 0.06, 0.12, 0);
-                if (random.nextInt(4) == 0) l.sendParticles(ParticleTypes.SPLASH, m.x + x, m.y + 0.2, m.z + z, 2, 0.4, 0.1, 0.2, 0.2);
-            }
+        @Override
+        public void stop() {
+            if (swell != null) swell.over();
+            swell = null;
         }
 
         @Override
@@ -865,9 +879,9 @@ public class Driftback extends Quarry {
                 if (q < 0) {                                         // it stands up there first, so that everyone has seen it
                     if (q == -SWELLS) {
                         hit.clear();
+                        swell = Field.wave(boss, boss.middle().add(from * 11.6, 0, 0), new Vec3(-from, 0, 0), boss.middle(), 12.8, 1.15, SWELLS + WAVE + 1);
                         heard(boss.middle().add(from * 11, 0, 0), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3F, 0.35F);
                     }
-                    wall(from * 11.4, from, 1.1 * (q + SWELLS + 1) / SWELLS);
                     continue;
                 }
                 double x = from * (11.6 - q * FAST);
@@ -880,7 +894,7 @@ public class Driftback extends Quarry {
                         Critter.spawn(boss, Critter.Kind.CRABLET, boss.floor(boss.middle().add(from * Math.sqrt(Math.max(9, 128 - z * z)), 0, z)).add(0, 0.9, 0), new Vec3(-from * 0.5, 0.3, 0));
                     }
                 }
-                wall(x, from, 1.1);
+                if (swell != null) swell.setPos(boss.middle().add(x, 0, 0));
                 Vec3 going = new Vec3(-from * FAST, 0, 0);
                 for (LivingEntity e : boss.challengers()) {
                     Vec3 d = e.position().subtract(shown(e, boss.middle().add(x, 0, 0), going));

@@ -76,7 +76,6 @@ dire mole	DM2	Double slam	slam	breaks
 dire mole	DM3	Scoop toss	toss
 dire mole	DM4	Hand cuff	cuff	through
 dire mole	DM5	Air clap	clap
-dire mole	DM8	Sniff	smell,scent
 dire mole	DM9	Dig and grab	bore,grab	breaks
 dire mole	DM11	Stone whirl	maelstrom
 dire mole	DM13	Call	call
@@ -136,7 +135,7 @@ smeltcoil	state	Dies	death
 moonshear	MS1	Moon orb	orb
 moonshear	MS2	Parry	watch,bat
 moonshear	MS3	Fling	fling	through
-moonshear	MS5	Hole to hole	leap
+moonshear	MS5	Double dive	leap
 moonshear	MS6	Snip	snip	breaks
 moonshear	MS7	Gate	gate
 moonshear	MS8	Sand strike	erupt

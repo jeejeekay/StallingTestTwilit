@@ -533,7 +533,7 @@ public class Radamander extends Paired {
             boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 3F, 0.5F);
             boss.say(SoundEvents.SLIME_BLOCK_BREAK, 2F, 0.6F);
             boss.burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, boss.position().add(0, 0.4, 0), 50, 1.8, 0.3);
-            shove(6.5 * Math.max(0.8, size()), -1, 1.5, 0.42);
+            shove(6.5 * Math.max(0.8, size()), -1, 0.42);
         }
     };
 

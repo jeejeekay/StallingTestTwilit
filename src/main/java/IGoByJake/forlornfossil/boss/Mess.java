@@ -34,12 +34,6 @@ public final class Mess {
         return before.get(at);
     }
 
-    /** Puts this one block back now. */
-    public void undo(Level level, BlockPos at) {
-        BlockState s = before.remove(at);
-        if (s != null && level.isLoaded(at)) level.setBlockAndUpdate(at, s);
-    }
-
     public void restore(Level level) {
         before.forEach((p, s) -> {
             if (level.isLoaded(p)) level.setBlockAndUpdate(p, s);

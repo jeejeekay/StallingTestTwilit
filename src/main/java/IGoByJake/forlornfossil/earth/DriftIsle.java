@@ -66,13 +66,6 @@ public final class DriftIsle extends Arena {
         return Math.floorMod(i - Math.floorDiv(j, 2) - j, 3);
     }
 
-    /** All plates that lie on the deck with more than a corner. */
-    public static java.util.List<Integer> plates() {
-        java.util.List<Integer> all = new java.util.ArrayList<>();
-        for (int p = 0; p < 81; p++) if (middle(p).length() < 10.6) all.add(p);
-        return all;
-    }
-
     /** In the groove between two plates? */
     public static boolean seam(double x, double z) {
         double near = 99, next = 99;

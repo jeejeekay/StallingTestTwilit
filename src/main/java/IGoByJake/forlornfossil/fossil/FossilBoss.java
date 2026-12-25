@@ -68,6 +68,7 @@ public class FossilBoss extends BeastBoss {
 
     public FossilBoss(EntityType<? extends FossilBoss> type, Level level) {
         super(type, level, Gait.Build.TRICERATOPS);
+        gait.stride = Gait.Stride.HOOVES;                          // walk, trot and gallop, each growing out of the last
         setMaxUpStep(1.6F);
         xpReward = 500;
         barColour(net.minecraft.world.BossEvent.BossBarColor.YELLOW);

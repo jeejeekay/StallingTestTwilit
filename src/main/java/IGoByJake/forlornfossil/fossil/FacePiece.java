@@ -43,7 +43,7 @@ public class FacePiece extends Entity {
         p.setYRot((float) Gait.yawOf(boss.middle().subtract(to)));
         Vec3 d = to.subtract(from);
         p.setDeltaMovement(d.x / FLIES, d.y / FLIES + 0.03 * FLIES, d.z / FLIES);
-        boss.level().addFreshEntity(p);
+        IGoByJake.forlornfossil.entity.Enters.soon(p);
         Field.warn(boss, to, 1.5, FLIES);
     }
 

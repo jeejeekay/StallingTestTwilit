@@ -946,7 +946,7 @@ public class CrescentRay extends Quarry {
             if (t != 1) return;
             boss.say(SoundEvents.PHANTOM_FLAP, 6F, 0.4F);
             boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 4F, 0.4F);
-            for (LivingEntity e : near(new Vec3(boss.getX(), boss.middle().y + 1.2, boss.getZ()), 6.5, -1)) boss.shove(e, away(e, 1.2, 0.5));
+            for (LivingEntity e : near(new Vec3(boss.getX(), boss.middle().y + 1.2, boss.getZ()), 6.5, -1)) boss.shove(e, 0.5);
             for (int i = 0; i < 16; i++) {
                 double a = i * Math.PI / 8;
                 boss.burst(ParticleTypes.CLOUD, boss.middle().add(boss.getX() - boss.middle().x + Math.cos(a) * 3, 0.4, boss.getZ() - boss.middle().z + Math.sin(a) * 3), 3, 0.4, 0.08);

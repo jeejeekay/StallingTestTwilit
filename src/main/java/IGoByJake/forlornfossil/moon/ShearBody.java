@@ -71,6 +71,10 @@ public final class ShearBody {
     }
     /** While it is in the air from one hole to another: how far along that way its head is, in blocks; less than 0 = it is not. */
     private double flown = -1;
+    /** While it throws itself at somebody out of its hole: the same, and how it stood when it let go (from the hole; the head first). */
+    private double dived = -1;
+    @javax.annotation.Nullable
+    private Vec3[] stood;
 
     public boolean ready() {
         return before.spine[0] != null;
@@ -120,10 +124,55 @@ public final class ShearBody {
         return a.add(0, -far, 0);
     }
 
-    /** How much of a leap is over when its head goes into the ground again. */
-    public static double strikes(Vec3 to) {
+    /** The leap, in ticks of its middle part: its head is in the ground where it was aimed; the last of it is under; it comes out of the other hole; it is all over. */
+    public static final int DIVES = 9, GONE = 23, RISES = 30, LEAPS = 60;
+
+    /** How many ticks after it came out of the other hole its head goes into the ground again. */
+    public static int lands(Vec3 to) {
         double l = length(to);
-        return l * 0.9 / (l + BONES * STEP);
+        return (int) Math.ceil(l * 0.9 / (l + BONES * STEP) * (LEAPS - RISES));
+    }
+
+    /** The dive: from where its head was to there, a little up and then steeply down; and on down, once it is in. */
+    private static Vec3 falls(Vec3 from, Vec3 to, double p) {
+        Vec3 d = to.subtract(from);
+        double high = 1.4 + 0.05 * d.horizontalDistance();
+        if (p <= 1) return from.add(d.scale(p)).add(0, 4 * high * p * (1 - p), 0);
+        return to.add(d.x * 0.25 * (p - 1), (d.y - 4 * high) * (p - 1), d.z * 0.25 * (p - 1));
+    }
+
+    /** That far along it, in blocks from where the head was; behind that (less than 0) it is the way it stood. */
+    private Vec3 dive(double far) {
+        if (far >= 0) {
+            Vec3 a = stood[0];
+            for (int i = 1; i <= 64; i++) {
+                Vec3 b = falls(stood[0], to, i / 24.0);
+                double l = b.distanceTo(a);
+                if (far <= l) return a.lerp(b, far / l);
+                far -= l;
+                a = b;
+            }
+            return a.add(0, -far, 0);
+        }
+        far = -far;
+        for (int i = 0; i < BONES; i++) {
+            double l = stood[i + 1].distanceTo(stood[i]);
+            if (far <= l) return stood[i].lerp(stood[i + 1], far / Math.max(0.01, l));
+            far -= l;
+        }
+        return stood[BONES].add(0, -far, 0);
+    }
+
+    /** How long that way is, from its head to the ground. */
+    private double dives() {
+        double l = 0;
+        Vec3 a = stood[0];
+        for (int i = 1; i <= 24; i++) {
+            Vec3 b = falls(stood[0], to, i / 24.0);
+            l += b.distanceTo(a);
+            a = b;
+        }
+        return l;
     }
 
     /** The gate: how far along its way it is, that long after it set off. */
@@ -150,7 +199,7 @@ public final class ShearBody {
         snap = 1;
         lit = limp = wink = wave = wind = 0;
         tilt = 7 * Math.sin(age * 0.04);
-        flown = -1;
+        flown = dived = -1;
         Vec3 way = norm(prey.multiply(1, 0, 1), v(0, 0, 1)), left = v(way.z, 0, -way.x);
         // swaying, watching
         double up = Mth.clamp(prey.y * 0.45, -0.6, 2.4);              // somebody stands on the slope: it lifts its head to them
@@ -242,16 +291,28 @@ public final class ShearBody {
                 }
             }
             case "leap" -> {
-                if (stage == 0) {                                  // up and back like a spring, all of it wound to one side, and then down its own hole
-                    double q = Mth.clamp((p - 0.5) / 0.5, 0, 1), back = Gait.ease(p / 0.42);
-                    want = there.scale(-2.6 * back * (1 - q)).add(left.scale(side * 1.6 * back * (1 - q))).add(0, q <= 0 ? mix(4.4, 7.2, back) + 0.15 * Math.sin(t * 2.2) : mix(7.2, -5, q * q), 0);
-                    look = want.add(there.scale(q <= 0 ? 8 : 1.5 * (1 - q))).add(0, q <= 0 ? 4 * back : -8, 0);
-                    jaw = q <= 0 ? 0.35 + 0.3 * Math.abs(Math.sin(t * 1.2)) : 0;
+                if (stage == 0) {                                  // rises, sways back like a cobra with its jaws coming open, and there it hangs a moment
+                    double back = Gait.ease(p / 0.62), held = Gait.ease((p - 0.6) / 0.4);
+                    want = there.scale(mix(1.8, -2.9 - 0.7 * held, back)).add(left.scale(side * 1.5 * Math.sin(Math.PI * Math.min(1, p / 0.8)))).add(0, mix(4.5, 7.4 + 0.5 * held, back) + 0.12 * Math.sin(t * 2.2) * held, 0);
+                    look = aim.scale(mix(1, 1.05, back)).add(0, mix(3, 1.5, held), 0);
+                    jaw = 0.4 + 0.55 * back;
                     wink = 1;
-                    snap = q <= 0 ? 2.2 : 3.6;
-                    tilt = side * 50 * q;
+                    lit = p > 0.4 ? 1 : 0;
+                    snap = 2.2;
+                    tilt = side * 24 * Math.sin(Math.PI * Math.min(1, p / 0.8));
+                } else if (stage == 1 && t < GONE) {               // and it is on its way, all of it after the head
+                    to = spot;
+                    dived = t + 1;
+                    tilt = side * 46 * Math.min(1, t / 4);
+                    jaw = t < DIVES - 2 ? 1 : -0.05;
+                    snap = 3;
+                    wink = t < DIVES ? 1 : 0;
+                } else if (stage == 1 && t < RISES) {              // nothing of it to be seen
+                    want = v(0, -6, 0);
+                    look = v(0, 20, 0.2);
+                    jaw = 0;
                 } else if (stage == 1) {                           // through the air it turns round itself, and round its own way
-                    flown = t / Math.max(1, n) * (length(spot) + BONES * STEP);
+                    flown = (t - RISES) / Math.max(1, n - RISES) * (length(spot) + BONES * STEP);
                     to = spot;
                     double q = flown / length(spot);
                     wind = 0.85 * side;
@@ -334,7 +395,19 @@ public final class ShearBody {
         if (fresh) headAt = want;
         else if (was != null && headAt.y > -1.6) headAt = headAt.add(was.subtract(c));          // another hole: what is out of the ground stays where it is
         was = c;
-        if (flown >= 0) {
+        if (dived < 0) stood = null;
+        if (dived >= 0) {
+            if (stood == null) {
+                stood = new Vec3[BONES + 1];
+                for (int i = 0; i <= BONES; i++) stood[i] = now.spine[i] == null ? v(0, -i * STEP, 0) : now.spine[i].subtract(c);
+            }
+            double l = dives(), p = dived / DIVES, far = p < 1 ? l * (0.35 * p + 0.65 * p * p) : l * (1 + 1.65 * (p - 1));
+            headV = Vec3.ZERO;
+            for (int i = 0; i <= BONES; i++) now.spine[i] = c.add(dive(far - i * STEP));
+            headAt = now.spine[0].subtract(c);
+            bow = Vec3.ZERO;
+            now.way = norm(now.way.lerp(norm(headAt.subtract(now.spine[1].subtract(c)), now.way), 0.6), now.way);
+        } else if (flown >= 0) {
             headV = Vec3.ZERO;
             slide += 0.24;
             for (int i = 0; i <= BONES; i++) now.spine[i] = c.add(wound(flown - i * STEP, i));

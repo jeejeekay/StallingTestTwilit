@@ -60,9 +60,4 @@ public record Beast(Gait.Build build, int spine, double spineLong, int neck, dou
             out.piece(i == n - 1 ? "tail_tip" : "tail", f.tail[i], d, Pieces.square(d, f.tailUp(i)), 1 - 0.55 * i / n, build.tailBone() * k / tail * 1.06, glow);
         }
     }
-
-    /** The point this far left, up and forward of the middle of the head. */
-    public static Vec3 onHead(Gait.Frame f, double left, double up, double forward) {
-        return f.head.add(f.headUp.cross(f.headWay).normalize().scale(left)).add(f.headUp.scale(up)).add(f.headWay.scale(forward));
-    }
 }

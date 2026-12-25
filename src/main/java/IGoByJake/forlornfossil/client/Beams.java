@@ -43,6 +43,17 @@ final class Beams {
         }
     }
 
+    /** One smooth beam: a white core in a shell of colour that breathes a little. */
+    static void beam(PoseStack pose, MultiBufferSource buffers, Vec3 a, Vec3 b, double wide, int colour, float age) {
+        Vec3 d = b.subtract(a);
+        double l = d.length();
+        if (l < 0.05 || wide < 0.02) return;
+        Vec3 w = d.scale(1 / l), side = w.cross(Math.abs(w.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize(), up = side.cross(w), m = a.add(w.scale(l / 2));
+        double shell = wide * (0.5 + 0.05 * Math.sin(age * 0.7));
+        box(buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE)), pose, m, w, side, up, wide * 0.24, wide * 0.24, l / 2, mix(colour, 0xFFFFFF, 0.8F), 1);
+        box(buffers.getBuffer(RenderType.entityTranslucent(WHITE)), pose, m, w, side, up, shell, shell, l / 2, colour, 0.5F);
+    }
+
     /** A thick stream that starts narrow and swells; it takes a moment to get there and does not stand still. */
     static void jet(PoseStack pose, MultiBufferSource buffers, Vec3 a, Vec3 b, double wide, int colour, float age) {
         Vec3 d = b.subtract(a);
@@ -61,7 +72,7 @@ final class Beams {
             float[] u = {0, 1, 1, 0}, v = {1, 1, 0, 0};
             for (int k = 0; k < 4; k++) {
                 p[k].rotate(eye).add((float) at.x, (float) at.y, (float) at.z);
-                corner(out, pose, p[k].x, p[k].y, p[k].z, u[k], v[k], c, 1);
+                corner(out, pose, p[k].x, p[k].y, p[k].z, u[k], v[k], c, 1, 1);
             }
         }
     }
@@ -97,20 +108,24 @@ final class Beams {
 
     /** A box round this point: w along it, s and u its sides; half as long, wide and high as it is. */
     private static void box(VertexConsumer out, PoseStack pose, Vec3 at, Vec3 w, Vec3 s, Vec3 u, double hs, double hu, double hw, int colour) {
+        box(out, pose, at, w, s, u, hs, hu, hw, colour, 1);
+    }
+
+    private static void box(VertexConsumer out, PoseStack pose, Vec3 at, Vec3 w, Vec3 s, Vec3 u, double hs, double hu, double hw, int colour, float alpha) {
         Vec3 a = s.scale(hs), b = u.scale(hu), c = w.scale(hw);
         Vec3[][] sides = {{a, b}, {a.scale(-1), b}, {b, a}, {b.scale(-1), a}};
-        for (int i = 0; i < 4; i++) face(out, pose, at.add(sides[i][0]), sides[i][1], c, colour, SHADES[i]);
-        face(out, pose, at.add(c), a, b, colour, 0.9F);
-        face(out, pose, at.subtract(c), a, b, colour, 0.9F);
+        for (int i = 0; i < 4; i++) face(out, pose, at.add(sides[i][0]), sides[i][1], c, colour, SHADES[i], alpha);
+        face(out, pose, at.add(c), a, b, colour, 0.9F, alpha);
+        face(out, pose, at.subtract(c), a, b, colour, 0.9F, alpha);
     }
 
-    private static void face(VertexConsumer out, PoseStack pose, Vec3 m, Vec3 a, Vec3 b, int colour, float shade) {
+    private static void face(VertexConsumer out, PoseStack pose, Vec3 m, Vec3 a, Vec3 b, int colour, float shade, float alpha) {
         Vec3[] p = {m.subtract(a).subtract(b), m.add(a).subtract(b), m.add(a).add(b), m.subtract(a).add(b)};
-        for (int k = 0; k < 4; k++) corner(out, pose, p[k].x, p[k].y, p[k].z, k == 1 || k == 2 ? 1 : 0, k > 1 ? 1 : 0, colour, shade);
+        for (int k = 0; k < 4; k++) corner(out, pose, p[k].x, p[k].y, p[k].z, k == 1 || k == 2 ? 1 : 0, k > 1 ? 1 : 0, colour, shade, alpha);
     }
 
-    private static void corner(VertexConsumer out, PoseStack pose, double x, double y, double z, float u, float v, int colour, float shade) {
-        out.vertex(pose.last().pose(), (float) x, (float) y, (float) z).color(Math.min(1, (colour >> 16 & 255) / 255F * shade), Math.min(1, (colour >> 8 & 255) / 255F * shade), Math.min(1, (colour & 255) / 255F * shade), 1F)
+    private static void corner(VertexConsumer out, PoseStack pose, double x, double y, double z, float u, float v, int colour, float shade, float alpha) {
+        out.vertex(pose.last().pose(), (float) x, (float) y, (float) z).color(Math.min(1, (colour >> 16 & 255) / 255F * shade), Math.min(1, (colour >> 8 & 255) / 255F * shade), Math.min(1, (colour & 255) / 255F * shade), alpha)
                 .uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(15728880).normal(pose.last().normal(), 0, 1, 0).endVertex();
     }
 }

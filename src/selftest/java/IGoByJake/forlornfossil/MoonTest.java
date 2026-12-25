@@ -106,7 +106,7 @@ public final class MoonTest {
             S.place(0, 0, 0);
             S.bait(S.round(40, 3.4));
             S.make("fling");
-        }, () -> S.prey.getDeltaMovement().horizontalDistance() > 0.4 && !Fight.hurt(S.prey));
+        }, () -> S.prey.getDeltaMovement().horizontalDistance() > 1.2 && S.prey.getDeltaMovement().y < 0.6 && !Fight.hurt(S.prey));
         for (double[] at : new double[][]{{0, 8}, {-7, 6}, {9, -5}}) S.step("it closes on where you stand, " + (int) at[0] + " " + (int) at[1], 40, () -> {
             S.place(0, 0, 0);
             S.bait(S.d(at[0], at[1]));
@@ -139,16 +139,25 @@ public final class MoonTest {
             S.bait(S.d(6, 9));
             S.make("erupt");
         }, () -> S.during("erupt", 1) && Fight.hurt(S.prey) && S.boss.position().distanceTo(S.d(6, 9)) < 2.5);
-        S.step("from hole to hole", 110, () -> {
+        S.step("at you out of the air, head first", 110, () -> {
             S.place(0, 0, 0);
             S.bait(S.d(0, 12));
             S.make("leap");
             high = 0;
         }, () -> {
             high = Math.max(high, S.boss.body.now.head().y - S.centre.getY());
-            return Fight.hurt(S.prey) && high > 5.5;
+            if (S.during("leap", 0)) low = S.boss.body.now.way.y;
+            return Fight.hurt(S.prey) && high > 6 && S.boss.stageTicks() < 14 && low > -0.5;       // and it never looked down its own neck
         });
-        S.step("and it lives there now", 60, () -> { }, () -> S.boss.move() == null && S.boss.position().distanceTo(S.d(0, 12)) < 2);
+        S.step("then out of the ground somewhere else, and at you again", 110, () -> {
+            S.bait(S.d(0, 12));
+            high = 0;
+        }, () -> {
+            if (S.boss.stageTicks() < 26) S.bait(S.d(0, 12));
+            else high = Math.max(high, S.boss.body.now.head().y - S.centre.getY());
+            return Fight.hurt(S.prey) && high > 5 && S.during("leap", 1) && S.boss.position().distanceTo(S.d(0, 0)) > 5;
+        });
+        S.step("and it lives there now", 60, () -> { }, () -> S.boss.move() == null && S.boss.position().distanceTo(S.d(0, 12)) < 2.6);
         S.step("the Moon comes down on you", 90, () -> {
             S.place(0, 0, 0);
             S.bait(S.d(0, 12));
@@ -156,6 +165,8 @@ public final class MoonTest {
         }, () -> Fight.hurt(S.prey));
         S.step("thrown off, its crystals come down round where one lands and light by themselves", 60, () -> {
             S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
+            S.boss.props(Prop.Kind.PRISM).forEach(net.minecraft.world.entity.Entity::discard);          // it may have done so a moment ago
+            Fight.set(Moonshear.class, S.boss, "caged", -999);
             S.boss.endMove();
             S.place(0, 0, 0);
             S.bait(S.round(40, 3.4));
@@ -165,14 +176,17 @@ public final class MoonTest {
             Vec3 mid = Vec3.ZERO;
             for (Prop p : S.boss.props(Prop.Kind.PRISM)) mid = mid.add(p.position().scale(1 / 3.0));
             low = mid.subtract(S.boss.position()).horizontalDistance();
-            return low > 6;
+            return mid.subtract(S.prey.position()).horizontalDistance() < 2.4;            // and they are round whoever was thrown
         });
-        S.step("and meanwhile it makes its moon", 60, () -> S.bait(S.d(0, -11)), () -> S.boss.caging() && S.boss.doing("orb"));
+        S.step("and meanwhile it makes its moon", 60, () -> S.bait(S.d(0, -11)), () -> {
+            if (S.boss.move() != null && !S.boss.doing("orb")) S.boss.endMove();                       // it may have begun something else while one still stood close
+            return S.boss.caging() && S.boss.doing("orb");
+        });
         S.step("they go round, and their light throws one back in", 90, () -> { }, () -> {
             var all = S.boss.props(Prop.Kind.PRISM);
             if (all.size() != 3) return false;
             Vec3 mid = all.get(0).position().add(all.get(1).position()).add(all.get(2).position()).scale(1 / 3.0), v = S.prey.getDeltaMovement();
-            if (Fight.hurt(S.prey) && v.horizontalDistance() > 0.4) return v.dot(mid.subtract(S.prey.position())) > 0;
+            if (Fight.hurt(S.prey) && v.horizontalDistance() > 0.25) return v.dot(mid.subtract(S.prey.position())) > 0;
             S.prey.moveTo(all.get(0).position().lerp(all.get(1).position(), 0.5));
             return false;
         });

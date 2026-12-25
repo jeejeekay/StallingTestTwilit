@@ -26,7 +26,7 @@ public class SlagGlob extends ThrowableItemProjectile {
         glob.setPos(from.centre());
         Vec3 way = at.subtract(from.centre()).scale(1.0 / ticks);
         glob.setDeltaMovement(way.x, way.y + 0.5 * glob.getGravity() * ticks, way.z);
-        from.level().addFreshEntity(glob);
+        IGoByJake.forlornfossil.entity.Enters.soon(glob);
     }
 
     @Override

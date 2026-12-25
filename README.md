@@ -84,7 +84,7 @@ A snapping turtle that has been mistaken for an island. At sea it is a grey, mos
 - **Each part has only so much in it.** When an arm or the tail is done for it slides back into the sea for good, and it flinches.
 - **It bites once, and you can see it coming.** Hold up a shield and it is the turtle that lies there afterwards. Otherwise it tosses you in the air.
 - **It leans over** until everything slides (crouching helps), and each time a wall of water as high as your chest comes aboard and runs right across. It hurts and takes you along: jump it. Four crabs come with the second one.
-- **Late in the fight** it stretches its neck over you and pours the sea on you, first where the red mark is, and the floor runs out in rings round where it hits. Its mouth is wide open for that: **shoot what wriggles on its tongue** and it chokes on it, and lies there.
+- **Late in the fight** it stretches its neck over you and pours the sea on you, first where the red mark is, and the floor runs out in rings round where it hits. Its mouth is wide open for that: **shoot what wriggles on its tongue** and it chokes on it, and lies there. From far off its beak is in the way, so go and stand right under its head.
 
 It drops the **Tide Shell**, and there is only sea again.
 
@@ -104,14 +104,14 @@ It drops the **Deck Gun**.
 
 ## Dire Mole
 What the underzealots of the Forlorn Hollows pray to: black, hooded, red at every hem, sunk in the ground to its waist, with no face but a mouth and a wreath of arms. Its cave is their shrine.
-- **It feels footsteps.** Its hands go where it last felt you, so sneak or stand still and it digs in the wrong place. Not for long.
-- **Then it smells for you, and keeps the scent.** Your footprints glow in a colour of your own, and after a moment they lift off the ground and run to its eye. Now the mole always knows where you are. **Strike that eye**, the one on its nose, and it is stunned, and has to do without its nose for a good while.
+- **It feels footsteps.** Its hands go where it last felt you, so sneak or stand still and it digs in the wrong place.
+- **Only the rite opens the eye on its nose.** From then on, as long as the storm is up, it knows where you are whatever you do, comes after you faster, and whirls the stones of its own shrine round itself. **Strike that eye** and it is stunned, and the eye stays shut until the next rite.
 - **Something swims out of the storm** that its people pray for, two at the most. It goes once round the storm's eye, so that you have seen it, and then it comes. It is nothing but black and red smoke, and it turns badly: step aside, shoot it or cut it. If it gets you, you see nothing for a second.
-- **The storm has an eye of its own**, large, in the middle of the clouds over the altar. Strike that and the clouds and all that came out of them are gone; the mole does not mind. The next storm does not stay over the altar any more: it goes round the room.
-- **It digs after you and takes hold.** Its hands come first. Once its fingers touch you, you are slow, and slower still when it begins to come up: get out of it early. A shield does not help. **If it has your scent and the storm is up**, an eye in the middle of the roof shows you yourself from above, and its two hands coming at you out of the ground, fingers going. **If it gets hold of you** you watch it bite you three times and throw you at the wall; hurt it enough and it lets go.
+- **The storm has an eye of its own**, large, in the middle of the clouds over the altar. Strike that and the clouds and all that came out of them are gone, and the eye on its nose falls shut as well. The next storm does not stay over the altar any more: it goes round the room.
+- **It digs after you and takes hold.** Its hands come first. Once its fingers touch you, you are slow, and slower still when it begins to come up: get out of it early. A shield does not help. **If its own eye is open**, the one in the middle of the roof shows you yourself from above, and its two hands coming at you out of the ground, fingers going. **If it gets hold of you** you watch it bite you three times and throw you at the wall; hurt it enough and it lets go.
 - **Its people fight for it.** Underzealots (the real ones, when Alex's Caves is installed) come when it calls, one of them possessed. One blow is enough for any of them.
 - **In the rite they kneel in a ring** for a little over two seconds, and it sweeps away whoever comes near. Kill them all in that time and nothing comes of it. Otherwise the dark comes down over the room, until you strike its eye.
-- The floor runs out in waves where its hands come down: jump. In the air it claps at you. And it whirls the stones of its own shrine round itself.
+- The floor runs out in waves where its hands come down: jump. In the air it claps at you.
 
 It drops the **Star Nose**.
 
@@ -163,9 +163,9 @@ An antlion as long as a dune worm, with something of the bobbit worm in it, and 
 - **Watch its small lights.** They are dull while it is calm. When it is about to do something they burn white. Before the biggest things every colour there is runs down them.
 - **Close to it there is no staying.** It whips round itself and throws you off, which does not hurt, and steel does it only half as much as it should. Arrows do what they always do. The slope round the crater is no way out: it goes up there too.
 - **The little moon is how you beat it.** The first time it makes one it leaves its jaws open: **shoot it there**, and it goes off in its face, and down comes the head where you can get at it. It never leaves them open again. But it still has to throw the thing: **strike it as it comes to you** and it goes back, with the same end. After the first time it parries it once, so be ready to strike again.
-- **The gate:** jaws wide open, flat along the floor and across the crater. Jump it. **Under the sand:** a heap comes toward you, two points show, and then the rest; an arrow down there stops it. **From hole to hole:** it leaps over the crater and lives in the other hole from then on. And it snips at you.
+- **The gate:** jaws wide open, flat along the floor and across the crater. Jump it. **Under the sand:** a heap comes toward you, two points show, and then the rest; an arrow down there stops it. **The dive:** it sways back and throws itself at you out of the air, all of it, into the ground where you stood. Then the sand boils somewhere else, and from there it comes down on you a second time. Two marks, one after the other. And it snips at you.
 - **It digs its jaws in and throws the Moon at you**, sand and crystals in one wide blast. The slice on the floor shows how wide. Step out to the side; it throws you as far as it throws the sand.
-- **When it throws you, three crystals fly after you** and stand round where you land, light from one to the next. They go round and round you. The light hurts and throws you back into the middle. Over it, or break a crystal: then it all goes back into its face.
+- **When it throws you, flat and hard across the crater, three crystals fly with you** and are round you as you land. Light reaches out from one to the next. They go round and round you. The light hurts and throws you back into the middle. Over it, or break a crystal: then it all goes back into its face.
 
 It drops the **Moon Pearl**.
 
