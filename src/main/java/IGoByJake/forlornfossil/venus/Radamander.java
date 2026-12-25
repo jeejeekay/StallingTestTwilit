@@ -148,8 +148,10 @@ public class Radamander extends Paired {
         };
         NewtBody.pose(body, does, air ? 1 : stage, t, n, asleep(), side(), tickCount + (second() ? 40 : 0));
         boolean level = grip() == FLOOR;
-        if (level && Math.abs(cling.turn.w) < 0.999F && cling.flat.distanceToSqr(position()) > 0.01) body.again();         // down again: its flat world is the real one once more
+        boolean anew = level && Math.abs(cling.turn.w) < 0.999F && cling.flat.distanceToSqr(position()) > 0.01;         // down again: its flat world is the real one once more
+        if (anew) body.again();
         cling.tick(position(), entityData.get(HELD), level);
+        if (anew) cling.snaps();
         double floor = cling.flat.y;
         body.tick(cling.flat, getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), level ? this::ground : (x, z, near) -> floor);
         if (level().isClientSide) gills.tick(body.now, size(), does, air ? 1 : stage, t, n, asleep(), 1 - getHealth() / getMaxHealth(), Cling.back(cling.turn, new Vec3(0, -1, 0)), floor, tickCount);
@@ -476,6 +478,7 @@ public class Radamander extends Paired {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
+        breakers("tail");
         leads("swat", "skitter", "snap", "tongue");
         leads("skitter", "tail", "snap");
         leads("snap", "tail");
@@ -682,7 +685,7 @@ public class Radamander extends Paired {
             double off = to.subtract(boss.position()).horizontalDistance() - 2.6 * size();
             if (t < 13 && off > 0) boss.dash(to.subtract(boss.position()).multiply(1, 0, 1).normalize().scale(Math.min(0.55, off * 0.22)));       // it wants you well inside of it
             if (t == 3) boss.say(SoundEvents.AXOLOTL_ATTACK, 3F, 0.5F);
-            if (t == 5) fan(boss.position().add(boss.getDeltaMovement().multiply(1, 0, 1).scale(6)), boss.forward(), 180, FLAIL * size(), 13).turns(boss.side());
+            if (t == 5) fan(boss.position().add(boss.getDeltaMovement().multiply(1, 0, 1).scale(6)), boss.forward(), 180, FLAIL * size(), 13).turns(boss.side()).breaks();
         }
 
         @Override
@@ -696,7 +699,7 @@ public class Radamander extends Paired {
                 Vec3 d = e.position().subtract(boss.position());
                 double far = d.horizontalDistance();
                 if (far > FLAIL * size() || d.y > 1.1 || d.y < -1.5 || far > 0.6 && d.multiply(1, 0, 1).normalize().dot(out) < 0.8) continue;
-                if (boss.strike(e, half() ? 7 : 11, d.multiply(1, 0, 1).normalize().scale(2.1).add(0, 0.62, 0))) taints(e);
+                if (boss.smashes(e, half() ? 7 : 11, d.multiply(1, 0, 1).normalize().scale(2.1).add(0, 0.62, 0))) taints(e);
             }
         }
 

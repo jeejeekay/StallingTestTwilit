@@ -78,7 +78,7 @@ final class Joints {
         Map<String, Double> fast = new HashMap<>();
         is.forEach((k, j) -> {
             Joint o = was.get(k);
-            if (o == null || still > 0) return;
+            if (o == null || still > 0 || j.at.y < -0.6 && o.at.y < -0.6 && !(boss instanceof Smeltcoil) || k.startsWith("eye")) return;
             double d = j.at.distanceTo(o.at);
             fast.put(k, d);
             Double a = before.get(k), b = speed.get(k);

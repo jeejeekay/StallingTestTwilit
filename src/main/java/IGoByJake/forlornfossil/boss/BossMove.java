@@ -24,7 +24,7 @@ public abstract class BossMove<B extends PhasedBoss> {
         return WHOLE.contains(id);
     }
 
-    private static final java.util.Set<String> WHOLE = java.util.Set.of("wake", "rise", "death", "shatter", "collapse", "split", "shed", "rite", "crosscut");
+    private static final java.util.Set<String> WHOLE = java.util.Set.of("wake", "rise", "death", "shatter", "collapse", "split", "shed", "rite", "zigzag");
 
     public final int length(Stage stage) {
         return switch (stage) {

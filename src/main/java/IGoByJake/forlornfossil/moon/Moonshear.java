@@ -412,6 +412,7 @@ public class Moonshear extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
+        breakers("snip");
         leads("fling", "orb", "spray", "gate");
         leads("gate", "snip", "leap");
         leads("snip", "gate", "spray");
@@ -676,7 +677,7 @@ public class Moonshear extends Quarry {
             public void windup(int t) {
                 if (t < 4) aims();
                 boss.turnTo(boss.position().add(boss.spot()), 16);
-                if (t == 4) warn(boss.position().add(boss.spot()), 2.3, 13);
+                if (t == 4) warn(boss.position().add(boss.spot()), 2.3, 13).breaks();
                 if (t > 4 && t % 2 == 0) boss.say(SoundEvents.CHAIN_HIT, 2.4F, 0.6F + t * 0.03F);          // its jaws rattle
                 if (t == 2) boss.say(SoundEvents.SHEEP_SHEAR, 3F, 0.7F);
             }
@@ -689,7 +690,10 @@ public class Moonshear extends Quarry {
                 }
                 if (bitten || t < 3 || t > 6) return;
                 Vec3 at = boss.position().add(boss.spot());
-                for (LivingEntity e : at(at.add(0, 0.9, 0), 2.3)) bitten |= boss.strike(e, 10, away(e, 0.8, 0.4));
+                for (LivingEntity e : at(at.add(0, 0.9, 0), 2.3)) {
+                    bitten = true;
+                    boss.smashes(e, 10, away(e, 0.8, 0.4));
+                }
             }
         };
         m.suits(CLOSE, 15, 0, 180);

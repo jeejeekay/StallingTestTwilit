@@ -28,7 +28,7 @@ import java.util.List;
  * and when it has had enough it runs back and climbs onto its old place. Killed, its echo goes to a hoard.
  */
 public class SculkRat extends Monster {
-    public static final int DAZED = 0, CIRCLING = 1, DARTING = 2, RETURNING = 3, PANIC = 4;
+    public static final int DAZED = 0, CIRCLING = 1, DARTING = 2, RETURNING = 3, PANIC = 4, MOUNTING = 5;
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(SculkRat.class, EntityDataSerializers.INT);
     /** How long it stays off before it makes for the King again. */
     private static final int STAYS_OFF = 300;
@@ -145,7 +145,11 @@ public class SculkRat extends Monster {
             }
             case CIRCLING -> circle(prey);
             case DARTING -> dartAt(prey);
-            case PANIC -> runs();
+            case PANIC -> {                                          // it looks for itself whether he is still down: nobody has to remember to tell it
+                if (boss != null && !boss.stunned()) state(RETURNING);
+                else runs();
+            }
+            case MOUNTING -> mounts();
             default -> goBack();
         }
         if (boss != null && state() == CIRCLING && off > STAYS_OFF && boss.takesBack()) state(RETURNING);
@@ -193,16 +197,35 @@ public class SculkRat extends Monster {
         Vec3 to = boss.seatAt(seat);
         if (tickCount % 4 == 0) getNavigation().moveTo(to.x, boss.getY(), to.z, 1.55);
         double far = position().subtract(to).horizontalDistance();
-        if (far < 3 && boss.takesBack()) {
-            if (far < 1.3 || since > 200) boss.take(this);
-            else if (onGround()) setDeltaMovement((to.x - getX()) * 0.22, 0.42, (to.z - getZ()) * 0.22);
+        if (boss.takesBack() && (far < 6 && since > 4 + getId() % 9 || since > 50)) {       // from anywhere, if he will not keep still
+            from = position();
+            state(MOUNTING);
+            playSound(SoundEvents.SCULK_CLICKING, 1.4F, 1.6F);
         }
+    }
+
+    private Vec3 from = Vec3.ZERO;
+    private static final int LEAPS = 11;
+
+    /** One long jump that ends on its own place on his back, wherever he takes that meanwhile. */
+    private void mounts() {
+        if (boss == null || !boss.takesBack()) {
+            state(boss == null ? CIRCLING : PANIC);
+            return;
+        }
+        double p = Math.min(1, since / (double) LEAPS);
+        Vec3 to = boss.seatAt(seat), at = from.lerp(to, p).add(0, Math.sin(Math.PI * p) * (1.2 + from.distanceTo(to) * 0.16), 0);
+        getNavigation().stop();
+        setPos(at.x, at.y, at.z);
+        setDeltaMovement(Vec3.ZERO);
+        fallDistance = 0;
+        if (p >= 1) boss.take(this);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide && (state() == RETURNING || random.nextInt(6) == 0)) level().addParticle(ParticleTypes.SCULK_CHARGE_POP, getRandomX(0.4), getY() + 0.6, getRandomZ(0.4), 0, 0.02, 0);
+        if (level().isClientSide && (state() == RETURNING || state() == MOUNTING || random.nextInt(6) == 0)) level().addParticle(ParticleTypes.SCULK_CHARGE_POP, getRandomX(0.4), getY() + 0.6, getRandomZ(0.4), 0, 0.02, 0);
         if (level().isClientSide && state() == DAZED && tickCount % 6 == 0) level().addParticle(ParticleTypes.CRIT, getX(), getY() + 1.1, getZ(), Mth.sin(tickCount) * 0.1, 0.02, Mth.cos(tickCount) * 0.1);
     }
 

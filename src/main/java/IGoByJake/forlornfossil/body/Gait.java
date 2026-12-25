@@ -76,6 +76,8 @@ public final class Gait {
         /** Sideways lash of the tail, how fast poses are taken, front paw raised (0 left, 1 right). */
         public double lash, snap;
         public final double[] paw = new double[2];
+        /** Where a raised front paw is held, from the middle of the shoulders: out to its own side, up, forward. Null = tucked up in front of it. */
+        public final Vec3[] reach = new Vec3[2];
         /** Curled up on the ground, 0 to 1. */
         public double curl;
         /** Up on its hind legs, 0 to 1; rolled over to its right, in degrees; hips swung out sideways (+ left). */
@@ -94,6 +96,7 @@ public final class Gait {
             jaw = 0.08;
             air = false;
             paw[0] = paw[1] = 0;
+            reach[0] = reach[1] = null;
         }
     }
 
@@ -185,7 +188,8 @@ public final class Gait {
     private static final double DOWN = 0.32;
     private double beat, horse;
     private double yaw, turning, foreY, foreV, hindY, hindV, lean, leanV, bound, gallop, jaw, tilt, floorFore, floorHind, rear, roll, swing;
-    private final Vec3[] tail;
+    private final Vec3[] tail, held = new Vec3[2];
+    private final double[] pawed = new double[2];
 
     public Gait(Build build) {
         this.build = build;
@@ -571,7 +575,12 @@ public final class Gait {
         for (Leg leg : legs) {
             int i = leg.index;
             Vec3 foot = leg.foot;
-            if (leg.front && cues.paw[i] > 0) foot = foot.lerp(b.chest.add(l.scale(leg.side * build.joint * 1.1)).add(b.foreWay.scale(build.arm * 1.28)).add(0, -0.35 * build.step(), 0), cues.paw[i]);
+            if (leg.front) {
+                pawed[i] = Mth.lerp(Math.min(0.85, 0.42 * cues.snap), pawed[i], cues.paw[i]);
+                Vec3 to = cues.reach[i] == null ? new Vec3(build.joint * 1.1, -0.35 * build.step(), build.arm * 1.28) : cues.reach[i];
+                held[i] = held[i] == null || pawed[i] < 0.05 ? to : held[i].lerp(to, Math.min(0.9, 0.4 * cues.snap));
+                if (pawed[i] > 0.02) foot = foot.lerp(b.chest.add(l.scale(leg.side * held[i].x)).add(b.foreWay.scale(held[i].z)).add(0, held[i].y, 0), pawed[i]);
+            }
             Vec3 top, ankle, toward;
             double one, two;
             if (leg.front) {

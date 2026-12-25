@@ -28,6 +28,12 @@ public final class Cling {
         real = at;
     }
 
+    /** It has just been put down somewhere: there is no halfway between that and where it was. */
+    public void snaps() {
+        turnO = turn;
+        flatO = flat;
+    }
+
     public static Vec3 out(Quaternionf q, Vec3 v) {
         Vector3f r = q.transform(new Vector3f((float) v.x, (float) v.y, (float) v.z));
         return new Vec3(r.x, r.y, r.z);

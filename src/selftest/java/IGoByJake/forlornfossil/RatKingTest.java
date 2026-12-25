@@ -77,11 +77,32 @@ public final class RatKingTest {
             wear(Hide.ALL);
             return in;
         });
-        F.step("teeth on a shield: down he sits, and all of them come off him", 90, () -> {
+        F.step("a shield against his claws is only a shield", 60, () -> {
             F.boss.endMove();
             F.place(0, 0, 0);
             F.bait(F.d(0, 4.4));
             F.make("rake");
+        }, () -> {
+            SelfTest.shield(F.prey, F.boss.position());
+            if (F.boss.doing("dazed")) check("rat king: stunned by his own claws", false, "");
+            return F.during("rake", 2) && !Fight.hurt(F.prey);
+        });
+        F.step("his teeth come down through a shield and beat it aside", 60, () -> {
+            F.boss.endMove();
+            F.prey.stopUsingItem();
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 4));
+            F.make("chomp");
+            F.count = 0;
+        }, () -> {
+            if (F.during("chomp", 0) || F.during("chomp", 1) && F.boss.stageTicks() < 4) SelfTest.shield(F.prey, F.boss.position());
+            return F.during("chomp", 1) && F.boss.stageTicks() > 5 && !F.prey.isUsingItem() && !F.boss.doing("dazed");
+        });
+        F.step("the last jump of the Z on a shield: down he sits, and all of them come off him", 90, () -> {
+            F.boss.endMove();
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 8));
+            F.make("zigzag");
         }, () -> {
             if (!F.boss.doing("dazed")) SelfTest.shield(F.prey, F.boss.position());
             return F.during("dazed", 1) && F.boss.dizzy() != null && F.boss.worn() == 0 && loose().size() == 12;
@@ -102,6 +123,21 @@ public final class RatKingTest {
             F.bait(F.d(0, 15));
             if (!F.boss.doing("dazed") && SelfTest.waited % 3 == 0) F.boss.endMove();
             return !F.boss.doing("dazed") && loose().isEmpty() && F.boss.worn() == 10;
+        });
+        F.step("stunned, and in the middle of that a phase ends: they still come back", 260, () -> {
+            loose().forEach(Entity::discard);
+            wear(Hide.ALL);
+            F.place(0, 0, 0);
+            F.bait(F.d(0, 12));
+            F.make("dazed");
+            F.count = 0;
+        }, () -> {
+            if (F.during("dazed", 1) && F.boss.stageTicks() == 20) {
+                F.make("shed");
+                F.count = 1;
+            }
+            if (F.count == 1 && !F.boss.doing("shed") && SelfTest.waited % 3 == 0) F.boss.endMove();
+            return F.count == 1 && loose().isEmpty() && F.boss.worn() == 12;
         });
         for (int k = 0; k < 4; k++) F.step("leaps onto where you stood, one way or another " + k, 80, () -> {
             F.place(0, -6, 0);
@@ -186,18 +222,18 @@ public final class RatKingTest {
             F.make("leap");
         }, () -> F.during("leap", 2) && F.boss.position().distanceTo(F.d(9, 0)) < 4);
         F.step("(on your feet again)", 0, () -> F.prey.setShiftKeyDown(false), () -> true);
-        F.step("crosses three times", 160, () -> {
+        F.step("one side, the other side, and at you", 90, () -> {
             F.place(0, -8, 0);
             F.travelled = 0;
-            F.make("crosscut");
+            F.make("zigzag");
         }, () -> {
             F.bait(F.d(0, 0));
-            return F.during("crosscut", 2) && F.travelled > 12;
+            return F.during("zigzag", 2) && F.travelled > 12 && Fight.hurt(F.prey) && !F.boss.noPhysics && !F.boss.isNoGravity();
         });
-        F.step("a shield stops the harm of a dash and dazes him, and you fly all the same", 120, () -> {
+        F.step("a shield stops the harm of it, and you fly all the same", 120, () -> {
             F.place(0, -8, 0);
             F.bait(F.d(0, 0));
-            F.make("crosscut");
+            F.make("zigzag");
             F.count = 0;
         }, () -> {
             if (F.prey.getDeltaMovement().horizontalDistance() > 0.8) F.count = 1;
@@ -206,6 +242,7 @@ public final class RatKingTest {
         });
         F.step("(shield down)", 0, () -> F.prey.stopUsingItem(), () -> true);
         F.everyMove(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 4200);
+        F.brokenOff(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 8400);
         F.dies(180, 4, 40, 900, ForlornFossil.ECHO_TOOTH.get(), () -> loose().isEmpty() && standing() == 6);
         F.footing(18, 30);
         F.chooses(2300, 8, 9, 80);

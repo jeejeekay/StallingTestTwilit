@@ -170,7 +170,7 @@ public final class MoleBody {
         twistV = twistV * 0.62 + (cues.twist - twist) * 0.17 * snap;
         twist += twistV;
         double k = Math.min(0.8, 0.3 * snap);
-        rise += (cues.rise - rise) * Math.min(0.9, 0.34 * snap);
+        rise += Mth.clamp((cues.rise - rise) * Math.min(0.9, 0.34 * snap), -0.3, 0.3);
         jaw += (cues.jaw - jaw) * 0.45;
         sniff += (cues.sniff - sniff) * 0.3;
         heap += (cues.heap - heap) * 0.2;
@@ -216,7 +216,7 @@ public final class MoleBody {
                 Vec3 to = cues.held[i] ? out(cues.hand[i].scale(SIZE), left, way, i) : out(new Vec3(0.7, 2.6, 2.2).scale(SIZE), left, way, i), want = f.at.add(to).add(0, lift, 0);
                 Vec3 a = cues.held[i] ? out(cues.aim[i], left, way, i) : way, b = cues.held[i] ? out(cues.back[i], left, way, i) : UP;
                 double q = Math.min(0.85, 0.42 * snap);
-                f.hand[i] = was == null ? want : was.add(going).lerp(want, q);
+                f.hand[i] = was == null ? want : moves(was.add(going), want, q, 0.7 + 0.55 * snap);
                 f.point[i] = was == null ? a.normalize() : Turning.mid(now.point[i], a.normalize(), q);
                 f.back[i] = Pieces.square(f.point[i], was == null ? b : now.back[i].lerp(b.normalize(), q));
                 step[i] = -1;
@@ -257,14 +257,20 @@ public final class MoleBody {
             double s = i == 0 ? 1 : -1;
             f.shoulder[i] = f.chest.add(f.chestUp.scale(0.55 * SIZE)).add(chestLeft.scale(s * 1.34 * SIZE)).add(f.chestWay.scale(0.1 * SIZE));
             Vec3 d = f.hand[i].subtract(f.shoulder[i]);
-            double far = d.length(), most = UPPER + FORE, reach = Math.min(far, most * 0.985);
+            double far = d.length(), most = UPPER + FORE, reach = Mth.clamp(far, Math.abs(UPPER - FORE) + 0.1, most * 0.985);
             Vec3 line = d.scale(1 / Math.max(far, 1.0E-4)), pole = chestLeft.scale(s * 1.0).add(0, 0.3, 0).subtract(f.chestWay.scale(0.35));
             pole = Pieces.square(line, pole);
-            double along = (UPPER * UPPER - FORE * FORE + reach * reach) / (2 * reach), high = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
-            f.elbow[i] = f.shoulder[i].add(line.scale(along * far / reach)).add(pole.scale(high));
+            double along = Mth.clamp((UPPER * UPPER - FORE * FORE + reach * reach) / (2 * reach), -UPPER, UPPER), high = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
+            f.elbow[i] = f.shoulder[i].add(line.scale(along * Math.max(1, far / reach))).add(pole.scale(high));
         }
         before = now.base == null ? f : now;
         now = f;
+    }
+
+    /** So much of the way there, but no farther than this in one tick: an arm is heavy, it does not just appear somewhere else. */
+    private static Vec3 moves(Vec3 from, Vec3 to, double part, double most) {
+        Vec3 d = to.subtract(from).scale(part);
+        return d.length() > most ? from.add(d.normalize().scale(most)) : from.add(d);
     }
 
     /** Which way "up its back" runs for something facing this way, tipped forward and to its left by so much. */
@@ -511,7 +517,7 @@ public final class MoleBody {
                 c.sniff = Math.max(c.sniff, k);
                 c.jaw = k * (0.35 + 0.3 * Math.abs(Math.sin(age * 0.1)));
                 Vec3 pray = v(0.42, 2.7, 1.75), wide = v(2.3, 4.0, 0.6);
-                double u = stage == 1 ? t % WARDS : stage == 0 ? t + WARDED - FIRST : 0, q = stage == 1 && t > 60 ? Gait.ease((t - 60) / 8) : 0;      // thrown up when it is answered
+                double u = stage == 1 ? t % WARDS : stage == 0 ? t + WARDED - FIRST : 0, q = stage == 1 && t > n - 10 ? Gait.ease((t - n + 10) / 8) : 0;      // thrown up when it is answered
                 if (u > 5 && u < 21 && q <= 0) {                   // nobody comes near while they pray: it sweeps them off, both hands
                     double w = u < WARDED - 1 ? 0 : Gait.ease((u - WARDED + 1) / 3);
                     c.snap = 2.4;

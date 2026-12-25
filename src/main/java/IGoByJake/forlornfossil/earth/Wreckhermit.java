@@ -66,6 +66,7 @@ public class Wreckhermit extends Quarry {
     public final Strider body = new Strider(Strider.Build.CRAB);
     private final Strider.Frame frame = new Strider.Frame(Strider.Build.CRAB);
     private boolean caught;
+    private double toppled, toppledO;
     private int parried;
     /** How many of the things this wreck can do it still has to show; and when the lamp may be lit again. */
     private int shows, relit;
@@ -99,6 +100,8 @@ public class Wreckhermit extends Quarry {
 
     @Override
     protected void live(String move, int stage, double t, double n) {
+        toppledO = toppled;                                        // the ship goes back up in its own time, whatever the crab does next
+        toppled = move.equals("tower") ? CrabBody.topples(stage, t, n) : Mth.approach((float) toppled, 0, 13);
         CrabBody.pose(body, move, stage, t, n, asleep(), hull(), side(), tickCount);
         body.tick(position(), getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), this::ground);
         carries();
@@ -123,7 +126,7 @@ public class Wreckhermit extends Quarry {
     public void draw(float partial, float age, Pieces.Sink out) {
         if (!body.ready()) return;
         frame.between(body.before, body.now, partial);
-        CrabBody.place(frame, age, asleep() ? 0.1 : 0.85, hull(), entityData.get(LOST), doing("tower") ? CrabBody.topples(stage().ordinal(), stageTicks() + partial, move().length(stage())) : 0, out);
+        CrabBody.place(frame, age, asleep() ? 0.1 : 0.85, hull(), entityData.get(LOST), Mth.lerp(partial, toppledO, toppled), out);
         BlockPos hub = entityData.get(HUB).orElse(null);
         if (hub != null) for (int i = Math.max(1, entityData.get(NEXT)); i < CrabBody.NAKED; i++) {       // the others, lying where the sea left them
             Vec3 at = Vec3.atBottomCenterOf(hub).add(berth(i)), way = berth(i).normalize().yRot(0.5F), up = new Vec3(0, 1, 0).add(way.yRot(1.57F).scale(0.3)).normalize();
@@ -138,7 +141,8 @@ public class Wreckhermit extends Quarry {
         if (entityData.get(LOST) >= 0 && doing("crush")) CrabBody.grips(entityData.get(LOST), grip(partial), new Vec3(entityData.get(THROWN)).multiply(1, 0, 1).normalize(), out);
         else if (entityData.get(LOST) >= 0) {
             double t = stageTicks() + partial - THROW;
-            CrabBody.boomerang(entityData.get(LOST), flown(t), t * 0.85, out);
+            Vec3 hand = frame.hand[CrabBody.CRUSHER].add(frame.point[CrabBody.CRUSHER].scale(1.2));      // out of its hand, and back into it
+            CrabBody.boomerang(entityData.get(LOST), hand.lerp(flown(t), Gait.ease(Math.min(t, AWAY - t) / 6)), t * 0.85, out);
         }
         Entity e = entityData.get(HOOK) < 0 ? null : level().getEntity(entityData.get(HOOK));
         if (e != null) CrabBody.chain(CrabBody.harpoon(frame), e.getPosition(partial).add(0, e.getBbHeight() * 0.5, 0), e instanceof Shot ? 0.3 : 0.05, out);
@@ -260,6 +264,7 @@ public class Wreckhermit extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
+        breakers("pinch", "frenzy", "boomerang");
         leads("anchor", "harpoon");
         leads("horn", "flares", "tower");
         leads("flick", "harpoon", "broadside", "boomerang", "flares", "scuttle");
@@ -303,11 +308,11 @@ public class Wreckhermit extends Quarry {
         boolean any = List.of("pinch", "bulwark", "scuttle", "burrow", "young", "erupt", "shove").contains(lastMove());          // one of those, and then again something only this hull can do
         if (!any) {
             may(pinch, far < 8 && !naked() ? 3 : 0);
-            may(bulwark, far < 8 ? 2 : 0);
             may(scuttle, far > 5 ? 1.5 : 0.5);
             may(burrow, 1);
             may(young, critters(Critter.Kind.CRABLET).size() < 3 ? 1.5 : 0);
         }
+        may(bulwark, far < 10 ? 4 : 1);                            // with a ship or without one
         may(froth, 5);                                             // the ice is what this fight is fought on
         switch (hull()) {
             case CrabBody.GALLEON -> {
@@ -358,9 +363,12 @@ public class Wreckhermit extends Quarry {
      */
     private boolean covered(DamageSource source, @Nullable Vec3 from) {
         if (entityData.get(LOST) == CrabBody.CRUSHER) return false;                 // it has thrown it
-        if (from == null || from.subtract(position()).multiply(1, 0, 1).normalize().dot(forward()) < 0.1) return false;
+        if (from == null || open() || doing("wake")) return false;
+        Vec3 metal = claw(CrabBody.CRUSHER).lerp(body.now.hand[CrabBody.CRUSHER], 0.4);
+        // it stops what comes at the crab from the side the claw is on, wherever it holds it just now, ship or no ship
+        if (from.subtract(position()).multiply(1, 0, 1).normalize().dot(metal.subtract(position()).multiply(1, 0, 1).normalize()) < 0.1) return false;
         boolean shield = doing("bulwark") && stage() == BossMove.Stage.ACTIVE;
-        return meets(source, claw(CrabBody.CRUSHER).lerp(body.now.hand[CrabBody.CRUSHER], 0.4), shield ? 1.05 : 0.6);
+        return meets(source, metal, shield ? 1.25 : CrabBody.guards(move() == null ? "" : move().id, stage().ordinal(), stageTicks()) ? 0.95 : 0.6);
     }
 
     /** The lantern on top of the lightship is a target of its own. */
@@ -401,7 +409,14 @@ public class Wreckhermit extends Quarry {
     @Override
     protected void wounded(DamageSource source, float amount) {
         say(SoundEvents.SPIDER_HURT, 1.6F, 0.5F);
+        // being shot at while it has nothing else to do: up goes the claw, and it comes on behind it
+        if (shot(source) && move() == null && entityData.get(LOST) < 0 && tickCount > raised + 160 && !dying()) {
+            raised = tickCount;
+            startMove(bulwark);
+        }
     }
+
+    private int raised = -999;
 
     /** Which claw is in the air just now; -1 = neither. */
     public int thrown() {
@@ -467,7 +482,7 @@ public class Wreckhermit extends Quarry {
         if (q == 6) {
             Vec3 f = forward();
             if (cut) Field.lane(this, floor(position().add(f.scale(2.2))), floor(position().add(f.scale(2.2))).add(f.scale(6)), 1.7, CrabBody.SHUTS - 5, 4);
-            else Field.warn(this, floor(position().add(f.scale(4.4))), 2.3, CrabBody.SHUTS - 5);
+            else Field.warn(this, floor(position().add(f.scale(4.4))), 2.3, CrabBody.SHUTS - 5).breaks();
         }
         if (q == CrabBody.SHUTS - 3) say(cut ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.RAVAGER_ATTACK, 3F, cut ? 0.9F : 0.7F);
         if (q == CrabBody.SHUTS) {
@@ -483,7 +498,7 @@ public class Wreckhermit extends Quarry {
             double ahead = d.dot(f), beside = Math.abs(d.dot(l)), half = e.getBbWidth() / 2;
             if (Math.abs(d.y) > 2.6) continue;
             if (cut ? ahead > 1.2 && ahead < 8 + half && beside < 0.95 + half : position().add(f.scale(4.4)).subtract(e.position()).horizontalDistance() < 2.4 + half)
-                if (strike(e, cut ? 9 : 14, f.scale(cut ? 0.6 : 1.1).add(0, cut ? 0.25 : 0.55, 0))) caught = true;
+                if (cut ? strike(e, 9, f.scale(0.6).add(0, 0.25, 0)) : smashes(e, 14, f.scale(1.1).add(0, 0.55, 0))) caught = true;
         }
     }
 
@@ -799,9 +814,12 @@ public class Wreckhermit extends Quarry {
             sideOn(prey(), 4);
             if (t % 26 != 1) return;
             LivingEntity e = boss.nearest();
-            Vec3 to = e == null ? prey() : t < 20 ? e.position() : ahead(12), along = boss.forward();
+            // the first in front of you, right across the way to it; the second at you; the third at where you are off to
+            Vec3 to = e == null ? prey() : t < 20 ? e.position() : ahead(12), along = boss.forward(), off = prey().subtract(boss.position()).multiply(1, 0, 1);
+            boolean bars = t < 20;
+            if (bars) to = boss.position().add(off.normalize().scale(Mth.clamp(off.length() - 3.6, 4.2, 14)));
             for (int i = 0; i < 4; i++) {
-                Vec3 from = port(i), at = boss.floor(boss.inside(to.add(along.scale((i - 1.5) * 3.4)).add(boss.forward().yRot(1.57F).scale((i + t / 26) % 2 == 0 ? 1.1 : -1.1)), 0.6));      // not in one straight row
+                Vec3 from = port(i), at = boss.floor(boss.inside(to.add(along.scale((i - 1.5) * (bars ? 2.9 : 3.4))).add(boss.forward().yRot(1.57F).scale((i + t / 26) % 2 == 0 ? 1.1 : -1.1)), 0.6));      // not in one straight row
                 int flies = Math.max(12, (int) (at.subtract(from).horizontalDistance() / 0.8)), lies = 20 + i * 3;
                 warn(at, 2.3, flies + lies);
                 IGoByJake.forlornfossil.entity.Charge.lob(boss, from, at.add(0, 0.05, 0), flies, lies, where -> {
@@ -1198,11 +1216,7 @@ public class Wreckhermit extends Quarry {
 
     /** Whatever they hold up against it is knocked out of the way, for a moment. */
     private boolean tears(LivingEntity e) {
-        if (!e.isUsingItem() || !(e.getUseItem().getItem() instanceof net.minecraft.world.item.ShieldItem) && !guards(e, position())) return true;
-        if (e instanceof net.minecraft.world.entity.player.Player p) p.getCooldowns().addCooldown(e.getUseItem().getItem(), 50);
-        e.stopUsingItem();
-        level().playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.SHIELD_BREAK, getSoundSource(), 2F, 0.8F);
-        burst(ParticleTypes.CRIT, e.getEyePosition(), 16, 0.4, 0.3);
+        disables(e, 50);
         return true;
     }
 

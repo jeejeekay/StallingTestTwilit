@@ -91,7 +91,7 @@ final class SmeltMoves {
             case "stalk" -> breach;
             case "breach" -> {
                 snaps = !snaps;
-                yield near && !snaps ? snap : spin;
+                yield near && (!snaps || boss.hides()) ? snap : spin;
             }
             case "spin" -> near && boss.getRandom().nextInt(3) == 0 ? snap : sink;
             case "snap" -> sink;
@@ -368,9 +368,7 @@ final class SmeltMoves {
             boss.swim(boss.spot.add(boss.centre().subtract(boss.spot).multiply(1, 0, 1).normalize().scale(5)).add(0, 15, 0), 0.62, 13, 0);
             boss.lookAt = boss.spot;
             if (t == 18) {
-                warn(boss.spot, 3.6, 28);
-                Vec3 to = boss.at(boss.spot, 0.3);
-                IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("bomb") || through ? null : new Vec3[]{boss.centre(), to}, 0.7, 60, 0, 0xFF3A20, 0).through();
+                warn(boss.spot, 3.6, length(Stage.WINDUP) - 18 + 11);
                 boss.say(SoundEvents.TRIDENT_RIPTIDE_3, 3F, 0.5F);
                 boss.say(SoundEvents.IRON_TRAPDOOR_OPEN, 4F, 0.5F);
             }
@@ -397,7 +395,7 @@ final class SmeltMoves {
                     if (d.horizontalDistance() < 4 && Math.abs(d.y) < 3) boss.strike(e, 12, Smeltcoil.outward(d).scale(1.0).add(0, 0.5, 0));
                 }
                 through = true;
-            } else if (t % 2 == 0) boss.streaks(boss.centre(), 4, 0.2, 0.8);
+            }
         }
     }
 
@@ -728,7 +726,7 @@ final class SmeltMoves {
         @Override
         public void windup(int t) {
             if (t < 5) at = preyOrMiddle();
-            if (t == 5) warn(at, 1.7, 13);
+            if (t == 5) IGoByJake.forlornfossil.entity.Field.warn(boss, boss.at(at, 0), 1.7, 13).breaks();
             Vec3 back = boss.position().subtract(at).multiply(1, 0, 1);
             boss.swim(boss.at(boss.spot, 5.5).add((back.lengthSqr() < 0.1 ? Vec3.ZERO : back.normalize()).scale(2.5)), 0.3, 16, 0);
             boss.lookAt = at.add(0, 1, 0);
@@ -745,7 +743,8 @@ final class SmeltMoves {
             if (t == 5) boss.say(SoundEvents.IRON_TRAPDOOR_CLOSE, 3F, 0.5F);
             for (LivingEntity e : boss.challengers()) {
                 if (bitten || !e.getBoundingBox().intersects(boss.getBoundingBox().inflate(0.5))) continue;
-                bitten = boss.strike(e, 11, Smeltcoil.outward(e.position().subtract(boss.position())).scale(1.0).add(0, 0.45, 0));
+                bitten = true;
+                boss.smashes(e, 11, Smeltcoil.outward(e.position().subtract(boss.position())).scale(1.0).add(0, 0.45, 0));
             }
         }
 
@@ -840,12 +839,12 @@ final class SmeltMoves {
      */
     private final class Constrict extends Move {
         private static final double WIDE = 14, TIGHT = 6.6, BITES = 1.9;
-        private static final int TAKES = 150;
+        private static final int TAKES = 100, DOWN = 23;
         private double angle;
         private Vec3 at = Vec3.ZERO;
 
         Constrict() {
-            super("constrict", 34, TAKES, 6);
+            super("constrict", DOWN, TAKES, 6);
         }
 
         private Vec3 ring(double r, double y) {
@@ -863,20 +862,20 @@ final class SmeltMoves {
 
         @Override
         public void windup(int t) {                                 // down in a long curve, onto the ring it is going to run
-            angle += 0.035;
-            boss.swim(ring(WIDE, Mth.lerp(t / 34.0, 6, 0.8)), 0.85, 20, 0);
+            angle += 0.052;
+            boss.swim(ring(WIDE, Mth.lerp(t / (double) DOWN, 6, 0.8)), 1.25, 28, 0);
             if (t % 6 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 3F, 0.4F + t * 0.01F);
             if (t == 1) boss.stands(at, TIGHT - 1.2);
             if (t == 4) for (int i = 0; i < 10; i++) {              // where the ground will go
                 double a = Math.PI * 2 * i / 10;
-                warn(at.add(Math.cos(a) * WIDE, 0, Math.sin(a) * WIDE), 2, 30);
+                warn(at.add(Math.cos(a) * WIDE, 0, Math.sin(a) * WIDE), 2, DOWN - 4);
             }
         }
 
         @Override
         public void active(int t) {
             double r = Mth.lerp(t / (double) TAKES, WIDE, TIGHT);
-            angle += 1.05 / r;
+            angle += 1.575 / r;
             Vec3 to = ring(r, 0.7), d = to.subtract(boss.centre());
             if (d.lengthSqr() > 1.0E-3) boss.heading = d.normalize();
             boss.glide(boss.centre().lerp(to, t < 10 ? 0.4 : 0.9));

@@ -152,6 +152,14 @@ public final class MarsTest {
             if (M.prey.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)) M.count = 1;
             return M.boss.caught() == M.prey.getId() && M.count == 1;
         });
+        M.step("no shield keeps its hands off", 200, () -> {
+            fresh(M.d(0, 8));
+            M.make("bore");
+        }, () -> {
+            M.boss.feels(M.prey.position(), M.prey);
+            if (M.boss.caught() < 0) SelfTest.shield(M.prey, M.boss.position());
+            return M.boss.caught() == M.prey.getId() && !M.prey.isUsingItem();
+        });
         M.step("claps whoever hangs in the air down again", 60, () -> {
             fresh(M.d(0, 3.5));
             M.bait(M.d(0, 3.5).add(0, 3.6, 0));
@@ -234,6 +242,7 @@ public final class MarsTest {
             M.boss.setPhase(0);
         }, () -> true);
         M.everyMove(Set.of("wake", "death"), M.d(3, 7), 4600);
+        M.brokenOff(Set.of("wake", "death"), M.d(3, 7), 9200);
         M.dies(60, 3, 26, 1200, Fight.trophy("star_nose"), () -> M.around(Shot.class).isEmpty() && flock().isEmpty());
         M.chooses(2600, 9, 8, 80);
         M.settles(() -> flock().isEmpty(), 2);

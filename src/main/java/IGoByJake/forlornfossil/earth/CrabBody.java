@@ -234,6 +234,21 @@ public final class CrabBody {
             default -> {
             }
         }
+        if (!move.equals("bulwark") && guards(move, stage, t)) {           // across in front of its face, the flat of it to you
+            c.hand[0] = v(-0.3, 0.3 + 0.05 * Math.sin(age * 0.08), 1.95);
+            c.point[0] = v(-0.95, 0.12, 0.5);
+        }
+    }
+
+    /** While it does this, does it hold the big claw up in front of it? Whenever it has no other use for it, with a ship or without. */
+    public static boolean guards(String move, int stage, double t) {
+        return switch (move) {
+            case "", "mortar", "harpoon", "flares", "froth", "bulwark", "horn" -> true;
+            case "lamp" -> stage == 0 || t <= 14;
+            case "boomerang" -> stage == 2;
+            case "pinch", "frenzy" -> stage == 2;
+            default -> false;
+        };
     }
 
     /** Which claw the so-many-eth blow is with: twice the long one, then the heavy one. */

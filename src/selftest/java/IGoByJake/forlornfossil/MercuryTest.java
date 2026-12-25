@@ -214,6 +214,7 @@ public final class MercuryTest {
             return R.count > 100 && !R.boss.doing("janus") && !twin().doing("janus") && !R.boss.open();
         });
         R.everyMove(Set.of("wake", "death", "janus", "whirl", "arc", "pincer"), R.d(3, 7), 4600);
+        R.brokenOff(Set.of("wake", "death", "janus", "whirl", "arc", "pincer"), R.d(3, 7), 9200);
         R.dies(60, 3, 30, 1200, Fight.trophy("twin_poles"), () -> R.around(Ram.class).isEmpty());
         R.chooses(2400, 6, 8, 80);
         R.settles(() -> R.boss.red() && twin() != null && twin().asleep(), 10);

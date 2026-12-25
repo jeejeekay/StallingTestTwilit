@@ -59,7 +59,7 @@ import java.util.Map;
  * <p>
  * His people are his armour. A blow lands on whoever is nearest on that side: while a rat sits there it takes most of it,
  * and is knocked off, a real {@link SculkRat}; where the hide is bare it glows, and a blow there hurts him in full. He is
- * stunned only by his own teeth on a shield. Each part of the hide is also what lets him do
+ * stunned only by a shield in the way of the last jump of his zigzag. Each part of the hide is also what lets him do
  * something ({@link Hide}). He hears rather than sees: whoever sneaks is where he last heard them.
  * And he can be bought: a block of cheese ends the fight at once, and he keeps shop from then on.
  */
@@ -129,10 +129,12 @@ public class RatKing extends BeastBoss implements Merchant {
     @Override
     protected List<BossPhase<?>> createPhases() {
         moves = new RatMoves(this);
+        breakers("chomp");
         leads("cuff", "leap", "furrow");
-        leads("leap", "rake", "lash");
-        leads("furrow", "rake", "crosscut");
-        leads("crosscut", "furrow", "scream");
+        leads("leap", "chomp", "rake", "lash");
+        leads("rake", "chomp", "furrow");
+        leads("furrow", "zigzag", "rake");
+        leads("zigzag", "rake", "chomp", "scream");
         return List.of(new Stretch("hide", 0.8), new Stretch("pack", 0.4), new Stretch("bare", -1));
     }
 
@@ -478,9 +480,14 @@ public class RatKing extends BeastBoss implements Merchant {
         return level().getEntitiesOfClass(SculkRat.class, AABB.ofSize(middle(), 90, 40, 90), k -> k.isAlive() && k.isOf(this));
     }
 
+    /** Sitting there with his head going round. */
+    boolean stunned() {
+        return doing("dazed") && stage() != BossMove.Stage.RECOVER;
+    }
+
     /** Whether a loose rat may climb back on now. */
     boolean takesBack() {
-        return friend() || !asleep() && !dying()  && !(doing("dazed") && stage() != BossMove.Stage.RECOVER) && !doing("shed") && !doing("leap");
+        return friend() || !asleep() && !dying()  && !stunned();
     }
 
     void take(SculkRat k) {
@@ -553,7 +560,7 @@ public class RatKing extends BeastBoss implements Merchant {
 
     /** Coming at you teeth first, there is nothing but teeth to hit from in front. */
     boolean parries(Vec3 from) {
-        return (doing("rake") || doing("crosscut")) && stage() == BossMove.Stage.ACTIVE && Math.abs(Mth.wrapDegrees(gap(from) - glance())) < 40;
+        return (doing("rake") || doing("zigzag")) && stage() == BossMove.Stage.ACTIVE && Math.abs(Mth.wrapDegrees(gap(from) - glance())) < 40;
     }
 
     @Override
@@ -605,7 +612,7 @@ public class RatKing extends BeastBoss implements Merchant {
             int skip = random.nextInt(worn());
             for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) != 0 && skip-- == 0) loosen(i, 0.55);
         }
-        boolean busy = doing("shed") || doing("wake") || doing("lash") || doing("dazed") || stage() == BossMove.Stage.ACTIVE && (doing("leap") || doing("crosscut"));
+        boolean busy = doing("shed") || doing("wake") || doing("lash") || doing("dazed") || stage() == BossMove.Stage.ACTIVE && (doing("leap") || doing("zigzag"));
         if (!dying() && !isRemoved() && !busy && tickCount > whipped + 50) {      // he cannot turn fast, but he has a tail
             whipped = tickCount;
             startMove(moves.lash);

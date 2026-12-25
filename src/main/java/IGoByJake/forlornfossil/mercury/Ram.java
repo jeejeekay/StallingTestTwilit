@@ -367,6 +367,7 @@ public class Ram extends Paired {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
+        breakers("hammer");
         leads("pull", "butt", "hammer");
         leads("repel", "roll", "hammer", "dash", "volley");
         leads("circuit", "storm");
@@ -382,27 +383,42 @@ public class Ram extends Paired {
         if (!second()) startMove(run ? arc : whirl);
     }
 
-    /** The blue one keeps to the wall, the red one to the spire, and you are in between. */
+    /**
+     * Neither of them ever turns tail. The red one is the bully: always close, always coming on, right round you. The blue one bides its time:
+     * it keeps a few lengths off on your other side, never far, and comes in now and then.
+     */
     private void circle() {
-        Vec3 p = prey(), m = middle(), out = position().subtract(m).multiply(1, 0, 1);
-        if (!red()) {
-            int way = side();
-            double a = Math.atan2(out.z, out.x) + way * 0.5;
-            run(m.add(Math.cos(a) * OUTSIDE, 0, Math.sin(a) * OUTSIDE), 0.34, 7);
-            lookAt = p;
+        Vec3 p = prey();
+        lookAt = p;
+        Ram t = twin();
+        if (red()) {
+            stalks(p, 4.6, 0.4, 0.55 * side());
             return;
         }
-        if (givesGround(p, 5.5, 9, 0.3)) return;
-        Vec3 to = p.subtract(m).multiply(1, 0, 1);                   // between you and the spire, never far from it
-        run(m.add((to.length() < 0.5 ? new Vec3(0, 0, 1) : to.normalize()).yRot(side() * 0.5F).scale(Mth.clamp(to.length() - 8, 5.5, 9))), 0.26, 6);
+        double off = tickCount % 130 < 40 ? 5 : 8.5;                 // a feint, and back out to where it was
+        if (t == null || t.position().subtract(p).horizontalDistance() < 1) {
+            stalks(p, off, 0.34, 0.5 * side());
+            return;
+        }
+        // across from the other one, so that you have one of them behind you
+        Vec3 out = p.subtract(t.position()).multiply(1, 0, 1).normalize(), at = position().subtract(p).multiply(1, 0, 1);
+        double a = Math.atan2(out.z, out.x), now = Math.atan2(at.z, at.x), gap = Math.toRadians(Mth.wrapDegrees(Math.toDegrees(a - now)));
+        stalks(p, off, 0.36, Math.abs(gap) < 0.25 ? 0.25 * side() : Mth.clamp(gap, -0.7, 0.7));
+    }
+
+    /** Round this spot at so great a distance, so far on along the ring each time. */
+    private void stalks(Vec3 p, double off, double speed, double by) {
+        Vec3 out = position().subtract(p).multiply(1, 0, 1);
+        double a = Math.atan2(out.z, out.x) + by, far = out.length();
+        Vec3 to = inside(p.add(Math.cos(a) * off, 0, Math.sin(a) * off), 2);
+        run(to, far > off * 1.8 ? speed * 1.6 : speed, 9);
         lookAt = p;
     }
 
     private static final double OUTSIDE = 13.2;
 
-    /** Whose turn it was, kept by the first of them; and how long this one has left it to the other. */
-    private boolean blueLast = true;
-    private int passes;
+    /** How often the red one has had its turn since the blue one had, kept by the first of them; and how long this one has left it to the other. */
+    private int reds, passes;
 
     private BossMove<?> choose() {
         Ram t = twin(), one = (Ram) first();
@@ -414,9 +430,10 @@ public class Ram extends Paired {
             return together();
         }
         if (busy) return fills(t);
-        if (t != null && one.blueLast == second() && ++passes < 10) return null;         // turn about, but nobody waits long for the other
+        if (second() && t != null && t.move() == null && one.reds < 2 && ++passes < 24) return null;      // two for the red one, then one for the blue one; nobody waits long
         passes = 0;
-        one.blueLast = second();
+        one.reds = second() ? 0 : one.reds + 1;
+        if (red() && one.reds > 2 && t != null && t.move() == null && random.nextInt(3) > 0) return null;
         one.singles++;
         LivingEntity e = nearest();
         if (e != null && e.invulnerableTime > 0 && random.nextInt(10) < 8) return null;            // they let you get up first
@@ -454,7 +471,7 @@ public class Ram extends Paired {
      */
     @Nullable
     private BossMove<?> fills(Ram t) {
-        if (t.doing("janus") || t.doing("arc") || t.doing("whirl") || t.doing("pincer") || t.doing("repel") || ++waited < (t.doing("storm") ? 16 : 34)) return null;
+        if (t.doing("janus") || t.doing("arc") || t.doing("whirl") || t.doing("pincer") || t.doing("repel") || ++waited < (t.doing("storm") ? 14 : red() ? 24 : 48)) return null;
         waited = 0;
         ((Ram) first()).singles++;
         LivingEntity e = nearest();
@@ -736,7 +753,7 @@ public class Ram extends Paired {
                 if (Math.abs(off) > 0.8) boss.dash(to.subtract(boss.position()).multiply(1, 0, 1).normalize().scale(Mth.clamp(off * 0.16, -0.4, 0.75)));      // it wants you under the head of it
             } else boss.dash(Vec3.ZERO);
             Vec3 way = boss.forward(), from = boss.position(), head = from.add(way.scale(RamBody.HAFT));
-            if (q == 9) lane(from.add(way.scale(1)), from.add(way.scale(RamBody.HAFT + 1.2)), 2.5, RamBody.FALLS - 9, 99);
+            if (q == 9) Field.lane(boss, boss.floor(from.add(way)), boss.floor(from.add(way)).add(way.scale(RamBody.HAFT + 0.2)), 2.5, RamBody.FALLS - 9, 99).breaks();
             if (q == RamBody.FALLS - 4) boss.say(SoundEvents.TRIDENT_THROW, 4F, 0.4F);
             if (q != RamBody.FALLS) return;
             boss.say(SoundEvents.ANVIL_LAND, 5F, 0.4F);
@@ -746,7 +763,7 @@ public class Ram extends Paired {
             Vec3 l = new Vec3(way.z, 0, -way.x);
             for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 2.5 && off(from.add(way), head.add(way.scale(1.2)), e.position()) < 1.5) {
                 double d = e.position().subtract(from).dot(l);
-                strike(e, 12, l.scale(d >= 0 ? 1.9 : -1.9).add(way.scale(0.7)).add(0, 0.66, 0));
+                smashes(e, 12, l.scale(d >= 0 ? 1.9 : -1.9).add(way.scale(0.7)).add(0, 0.66, 0));
             }
             Field.ripple(boss, boss.floor(head), 8 + act(), 18, colour(), 5);
         }

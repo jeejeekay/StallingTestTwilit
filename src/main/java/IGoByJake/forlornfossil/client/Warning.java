@@ -48,7 +48,7 @@ public final class Warning {
 
     // ------------------------------------------------------------------ rails and an arrow
 
-    private static final int RIM = 0x1A0508, DEEP = 0x7C1218, RED = 0xE8262C, PALE = 0xFF7A5E, HOT = 0xFFE8D4;
+    private static final int RIM = 0x1A0508, DEEP = 0x7C1218, RED = 0xE8262C, PALE = 0xFF7A5E, HOT = 0xFFE8D4, GOLD = 0xFFB01E, BRIGHT = 0xFFE678;
     private static final double X = 1 / 16.0;
     private static final Map<Entity, Track> TRACKS = new HashMap<>();
     private static int names;
@@ -144,13 +144,18 @@ public final class Warning {
         }
     }
 
+    /** The same picture for a blow that beats a shield aside: everything solid in it is gold. */
+    private static int gilds(int c) {
+        return c == abgr(PALE, 255) ? abgr(BRIGHT, 255) : c == abgr(RED, 255) ? abgr(GOLD, 255) : c;
+    }
+
     private static int abgr(int c, int a) {
         return a << 24 | (c & 255) << 16 | (c >> 8 & 255) << 8 | c >> 16 & 255;
     }
 
     /** All the pixels of one of them, in the order in which they light up. Worked out beside the game, once. */
     private record Plan(int x0, int z0, int blocks, int[] pixel, int[] dark, int[] lit, int[] starts, double first, boolean[] used) {
-        static Plan of(Shape s) {
+        static Plan of(Shape s, boolean gold) {
             double w = s.wide();
             int x0 = Mth.floor(s.x - w), z0 = Mth.floor(s.z - w), n = Math.max(Mth.floor(s.x + w) - x0, Mth.floor(s.z + w) - z0) + 1, side = n * 16, count = 0;
             double first = -4;
@@ -169,8 +174,8 @@ public final class Warning {
                     slot = java.util.Arrays.copyOf(slot, more);
                 }
                 pixel[count] = j * side + i;
-                dark[count] = (int) (c >> 32);
-                lit[count] = (int) c;
+                dark[count] = gold ? gilds((int) (c >> 32)) : (int) (c >> 32);
+                lit[count] = gold ? gilds((int) c) : (int) c;
                 many[(slot[count++] = Mth.clamp((int) ((at[0] - first) * 16), 0, slots - 1)) + 1]++;
                 used[j / 16 * n + i / 16] = true;
             }
@@ -203,9 +208,12 @@ public final class Warning {
         private double[] high;
         private int measured = -99;
 
-        private Track(Shape shape) {
+        private final boolean gold;
+
+        private Track(Shape shape, boolean gold) {
             this.shape = shape;
-            planned = shape.kind == Shape.ROUND ? java.util.concurrent.CompletableFuture.completedFuture(Plan.of(shape)) : java.util.concurrent.CompletableFuture.supplyAsync(() -> Plan.of(shape), net.minecraft.Util.backgroundExecutor());
+            this.gold = gold;
+            planned = shape.kind == Shape.ROUND ? java.util.concurrent.CompletableFuture.completedFuture(Plan.of(shape, gold)) : java.util.concurrent.CompletableFuture.supplyAsync(() -> Plan.of(shape, gold), net.minecraft.Util.backgroundExecutor());
         }
 
         private boolean ready() {
@@ -229,7 +237,7 @@ public final class Warning {
         private void follows(Shape to) {
             int n = plan == null ? 0 : plan.blocks;
             shape = to;
-            Plan next = Plan.of(to);
+            Plan next = Plan.of(to, gold);
             if (texture != null && next.blocks == n) for (int i = 0; i < plan.pixel.length; i++) put(i, 0);
             else if (texture != null) {
                 close();
@@ -297,7 +305,7 @@ public final class Warning {
             return t;
         }
         if (t != null) t.close();
-        TRACKS.put(e, t = new Track(shape));
+        TRACKS.put(e, t = new Track(shape, e instanceof Field f && f.breaking()));
         return t;
     }
 
