@@ -197,11 +197,6 @@ public final class RamBody {
         return wheel(p, i, middle, way, turned, 0.62, 1.18, 0.36);
     }
 
-    /** Half of a wheel twice as large: the other half is the other one. */
-    public static Part great(Part p, int i, Vec3 middle, Vec3 way, double turned, boolean second) {
-        return wheel(p, i * 2 + (second ? 1 : 0), middle, way, turned, i % 6 < 3 ? 1.15 : 1.75, 2.35, 0.5);
-    }
-
     private static Part wheel(Part p, int i, Vec3 middle, Vec3 way, double turned, double inner, double outer, double wide) {
         Vec3 up = new Vec3(0, 1, 0), l = up.cross(way).normalize();
         if (p.name.equals("core")) return new Part(p.name, middle.add(l.scale(i % 2 == 0 ? 0.3 : -0.3)), l, Pieces.square(l, up));
@@ -234,24 +229,6 @@ public final class RamBody {
         int j = i - i / 3 - 1;
         Vec3 at = head.add(l.scale((j % 2 == 0 ? 0.52 : -0.52) * SIZE)).add(d.scale((j / 2 % 2 == 0 ? 0.5 : -0.5) * SIZE)).add(top.scale((j / 4 % 6 - 2.5) * 0.52 * SIZE));
         return new Part(p.name, at, top, d);
-    }
-
-    // ---- a noose
-
-    /** Opens, and then runs in and out, and in again, three times over. */
-    public static final int OPENS = 26, RUNS = 24;
-
-    public static double noose(double t) {
-        double u = (t - OPENS) / RUNS;
-        return u <= 0 ? 5.4 * Gait.ease(Mth.clamp(t / 16, 0, 1)) : 3.2 + 2.2 * Math.cos(Math.PI * Math.min(u, 3));
-    }
-
-    /** As a ring that lies knee high round a place, turning; what is left in the middle is only its core. */
-    public static Part noose(Part p, int i, int n, Vec3 floor, double r, double age) {
-        if (p.name.equals("core")) return new Part(p.name, floor.add(0, 1.5 + 0.1 * Math.sin(age * 0.2), 0), p.way, p.up);
-        double a = i * Math.PI * 2 / n + age * 0.13;
-        Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a)), way = new Vec3(-Math.sin(a), 0, Math.cos(a));
-        return new Part(p.name, floor.add(out.scale(r)).add(0, 0.55 + 0.12 * Math.sin(age * 0.3 + i), 0), way, Pieces.square(way, new Vec3(0, 1, 0).add(out.scale(0.4 * Math.sin(age * 0.2 + i)))));
     }
 
     /** As a swarm: everything going round the core, each at its own height. */

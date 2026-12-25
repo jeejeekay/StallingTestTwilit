@@ -57,7 +57,6 @@ public class Shot extends Entity {
         STAR("star", 0.7F, 0.05, 1, Turn.SPIN, 0xEAF2FF, SoundEvents.AMETHYST_BLOCK_HIT),
         FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT),
         /** One of the Rat King's. It sticks where it falls, and goes home again. */
-        QUILL("quill", 0.5F, 0.03, 1, Turn.POINT, 0x5FE3DC, SoundEvents.AMETHYST_CLUSTER_HIT),
         /** Something that swims out of the dark, mostly mouth, with smoke for a tail. */
         GLOOM("", 0.8F, 0.0, 1, Turn.POINT, 0x9C1108, SoundEvents.SOUL_ESCAPE),
         /** What the Dredge fires out of its mouth. Nothing stops it but the first thing in its way. */
@@ -383,7 +382,6 @@ public class Shot extends Entity {
         if (k.piece.isEmpty()) return;
         int wait = entityData.get(WAIT);
         double p = Mth.clamp(age / (k == Kind.CLOD ? 9 : Math.max(5, wait)), 0, 1), grow = (wait > 6 ? p * p * (3 - 2 * p) * (1 + 0.12 * Math.sin(age * 0.9) * (1 - p)) : p) * big();
-        if (k == Kind.QUILL) grow = big() * (age < wait ? 1 + 0.12 * Math.sin(age * 0.8) * p : 1);
         if (k == Kind.ACID && age < wait && way.y < 0) {           // a drop, before it lets go
             Vec3 down = new Vec3(0, -1, 0);
             out.piece(k.piece, at.add(0, 0.25 * (1 - p), 0), down, new Vec3(1, 0, 0), grow * (1 - 0.3 * p), grow * (0.6 + 1.1 * p), 1);

@@ -33,9 +33,9 @@ BESTIARY = {
     'crescent_ray': ('Crescent Ray', ('crescent', 'Crescent', 'Throws a blade of light that comes round again'), [('minecraft:phantom_membrane', (12, 24)), ('minecraft:amethyst_shard', (8, 16)), ('minecraft:glowstone_dust', (12, 24))],
         None, None, None, None, None,                                # it has no place of its own: it goes by over the plains (see the end)
         None, ('Lunatic', 'Tell the Crescent Ray from its reflections')),
-    'radamander': ('Radamander', ('radamander_gland', 'Radamander Gland', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
+    'radamander': ('Toxolotl', ('radamander_gland', 'Toxolotl Gland', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
         'pit', 'glow_pit', 'Glow Pit', 'Look up', air(0x1C2A10, 0x182410, 0x4A7A20, 0x10200A, 0x6A9A30, 'warped_spore', 0.01, 'ambient.warped_forest.loop', 0.8),
-        lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring down the Radamander, however many of it there are')),
+        lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring down the Toxolotl, however many of it there are')),
     'ferrox_azur': ('Ferrox and Azur', ('twin_poles', 'Twin Poles', 'Draws in what is near; sneak to throw it off'), [('minecraft:iron_ingot', (24, 48)), ('minecraft:redstone', (12, 24)), ('minecraft:lapis_lazuli', (12, 24))],
         'lodeyard', 'lode_yard', 'Lode Yard', 'Do not stand between him and the wall', air(0x141420, 0x12121C, 0x3A3A5A, 0x0A0A14, 0x6A6A80, 'white_ash', 0.002, 'ambient.basalt_deltas.loop', 0.5),
         lies('buried', 44, ['?alexscaves:magnetic_caves', '?ad_astra:mercury_deltas'], 30, 733901825), ('Opposites Attract', 'Introduce Ferrox to Azur')),
@@ -86,7 +86,7 @@ for i, (name, how, tip) in ITEMS.items():
 # ------------------------------------------------------------------ creatures: name, English, has an egg
 CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('The Dredge', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
              **{b: (BESTIARY[b][0], 1) for b in READY},
-             'young_radamander': ('Young Radamander', 1), 'slag_glob': ('Slag', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
+             'young_radamander': ('Young Toxolotl', 1), 'slag_glob': ('Slag', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
              'shot': ('Projectile', 0), 'field': ('Hazard', 0), 'ray': ('Beam', 0), 'prop': ('Thing', 0), 'critter': ('Small Fry', 0)}
 for i, (name, egg) in CREATURES.items():
     ENGLISH[f'entity.{M}.{i}'] = name

@@ -83,22 +83,6 @@ def dizzy(kind='chubby'):
     Image.fromarray(np.dstack([rgb, (o*255).astype(np.uint8)])).save(f'{A}/particle/dizzy.png')
 
 
-def warnings():
-    """What a blow that is about to land looks like, on any surface: red, edged in black so that it shows on light and dark alike."""
-    os.makedirs(f'{A}/entity/warning', exist_ok=True)
-    for n in (32, 64, 128):
-        c = (n - 1) / 2; y, x = np.mgrid[0:n, 0:n]; dx, dy = (x - c) / (n / 2), (y - c) / (n / 2); r = np.hypot(dx, dy); w = max(2.2 / n, .075); a = np.arctan2(dy, dx)
-        circle = abs(r - (.97 - w - 2.4 / n)) < w
-        shapes = {'fangs': circle | ((r > .3) & (r < .9) & (abs((a / (math.pi / 3) + .5) % 1 - .5) * (math.pi / 3) * r < (r - .26) * .3)),
-                  'edge': abs(r - (1 - 1.6 / n - max(1.3 / n, .02))) < max(1.3 / n, .02)}
-        for k, m in shapes.items():
-            o = m.copy()
-            for i in range(max(1, n // 40)): o = o | np.roll(o, 1, 0) | np.roll(o, -1, 0) | np.roll(o, 1, 1) | np.roll(o, -1, 1)
-            lit = m & ~np.roll(m, -1, 0)
-            rgb = np.zeros((n, n, 3), np.uint8); rgb[m] = (226, 28, 24); rgb[m & ~np.roll(m, 1, 0)] = (255, 86, 66); rgb[lit] = (164, 12, 18)
-            Image.fromarray(np.dstack([rgb, (o * 255).astype(np.uint8)])).save(f'{A}/entity/warning/{k}_{n}.png')
-
-
 def warren_art():
     # a rat's nest: straw every which way, sculk growing through it; with an echo inside it lights up between the straws
     rng = np.random.default_rng(71); t = 1.6 + (wrap_noise(72, 4) - .5) * 1.6; straw = np.zeros((16, 16))
@@ -164,7 +148,7 @@ def items():
 
 
 if __name__ == '__main__':
-    blocks(); items(); particle_art(); warnings(); warren_art(); horn_art(); later_art()
+    blocks(); items(); particle_art(); warren_art(); horn_art(); later_art()
     import glob
     fs = sorted(glob.glob(f'{A}/block/*.png')) + sorted(glob.glob(f'{A}/item/*.png'))
     s = Image.new('RGB', (8 * 136, ((len(fs) + 7) // 8) * 136), (70, 70, 80))

@@ -103,14 +103,14 @@ public final class RatKingTest {
             if (!F.boss.doing("dazed") && SelfTest.waited % 3 == 0) F.boss.endMove();
             return !F.boss.doing("dazed") && loose().isEmpty() && F.boss.worn() == 10;
         });
-        F.step("leaps onto where you stood", 60, () -> {
+        for (int k = 0; k < 4; k++) F.step("leaps onto where you stood, one way or another " + k, 80, () -> {
             F.place(0, -6, 0);
             F.bait(F.d(0, 4));
             F.was = 0;
             F.make("leap");
         }, () -> {
             F.was = Math.max(F.was, (float) (F.boss.getY() - F.centre.getY()));
-            return F.during("leap", 2) && F.boss.stageTicks() > 2 && F.was > 1.8 && F.boss.position().distanceTo(F.d(0, 4)) < 3.5 && !F.boss.noPhysics && !F.boss.isNoGravity() && F.prey.getHealth() < F.prey.getMaxHealth();
+            return F.during("leap", 2) && F.boss.stageTicks() > 1 && F.was > 1.8 && F.boss.position().distanceTo(F.d(0, 4)) < 3.5 && !F.boss.noPhysics && !F.boss.isNoGravity() && F.prey.getHealth() < F.prey.getMaxHealth();
         });
         F.step("rakes what is in front of it", 45, () -> {
             F.place(0, 0, 0);
@@ -123,60 +123,43 @@ public final class RatKingTest {
             F.bait(F.d(0, 3));
             F.make("cuff");
         }, () -> F.during("cuff", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(F.prey));
-        F.step("tears a row of sculk out of the ground", 60, () -> {
+        F.step("tears a furrow out of the ground that comes after you", 90, () -> {
             loose().forEach(Entity::discard);
             F.place(0, 0, 0);
             F.bait(F.d(0, 8));
             F.make("furrow");
         }, () -> SelfTest.level.getEntitiesOfClass(GroundSpike.class, F.room()).size() >= 9);
-        F.step("the row hurts", 40, () -> { }, () -> F.prey.getHealth() < F.prey.getMaxHealth());
+        F.step("under your feet", 60, () -> { }, () -> F.prey.getHealth() < F.prey.getMaxHealth());
+        F.step("and it bends", 110, () -> {
+            F.boss.endMove();
+            F.place(0, -8, 0);
+            F.bait(F.d(0, 4));
+            F.make("furrow");
+        }, () -> {
+            if (F.during("furrow", 1)) F.prey.setPos(F.d(-8, 2));
+            return Fight.hurt(F.prey);
+        });
         F.step("at four fifths he screams", 400, () -> { }, () -> {
             F.bait(F.round(180, 4));
             unpry();
             F.blow(18);
             return F.boss.phaseIndex() == 1 && F.during("shed", 1);
         });
-        F.step("at two fifths he throws all of them off and grows quills", 900, () -> { }, () -> {
+        F.step("and every so often a blow from behind shakes one of them off", 200, () -> {
+            loose().forEach(Entity::discard);
+            wear(Hide.ALL);
+        }, () -> {
+            F.boss.setHealth(F.boss.getMaxHealth() * 0.7F);
+            F.bait(F.round(180, 4));
+            unpry();
+            F.blow(6);
+            return F.boss.worn() <= 9 && !loose().isEmpty();
+        });
+        F.step("at two fifths he screams again, and they stay on him", 900, () -> { }, () -> {
             F.bait(F.round(180, 4));
             unpry();
             F.blow(30);
-            return F.boss.phaseIndex() == 2 && F.during("shed", 2) && F.boss.worn() == 0 && F.boss.quilled() && F.boss.bristle(1) > 0.9;
-        });
-        F.step("his rats run round him, and then they are gone", 260, () -> { }, () -> {
-            F.bait(F.d(0, 16));
-            F.boss.endMove();
-            return loose().isEmpty();
-        });
-        F.step("shoots them all round, they stick, and they come home through you", 140, () -> {
-            F.place(0, 0, 0);
-            F.bait(F.d(0, 6));
-            F.make("volley");
-            F.count = 0;
-        }, () -> {
-            if (!F.during("volley", 1) || F.boss.stageTicks() < 58) F.bait(F.boss.stageTicks() < 24 || !F.during("volley", 1) ? F.d(0, 6) : F.round(360.0 / 14, 5));          // out of the first one's line, into the next one's
-            var all = SelfTest.level.getEntitiesOfClass(IGoByJake.forlornfossil.entity.Shot.class, F.room());
-            if (F.during("volley", 1) && F.boss.stageTicks() > 40 && F.boss.stageTicks() < 58) F.count = Math.max(F.count, all.size());
-            if (F.boss.stageTicks() < 58) F.prey.setHealth(F.prey.getMaxHealth());
-            return F.count > 18 && F.during("volley", 1) && F.boss.stageTicks() > 60 && Fight.hurt(F.prey);
-        });
-        F.step("or straight up, and down on the crosses", 120, () -> {
-            F.place(0, 0, 0);
-            F.bait(F.d(0, 8));
-            F.make("rain");
-        }, () -> F.during("rain", 1) && Fight.hurt(F.prey));
-        F.step("comes at you backwards", 90, () -> {
-            F.place(0, 0, 0);
-            F.bait(F.d(0, 8));
-            F.make("backs");
-        }, () -> F.during("backs", 1) && Fight.hurt(F.prey) && Math.abs(F.boss.gap(F.d(0, 40))) > 140);
-        F.step("and if all he finds is the wall, he is stuck in it", 110, () -> {
-            F.boss.endMove();
-            F.place(0, 8, 0);
-            F.bait(F.d(0, 16));
-            F.make("backs");
-        }, () -> {
-            if (F.during("backs", 1)) F.prey.setPos(F.d(0, 0));
-            return F.during("dazed", 1);
+            return F.boss.phaseIndex() == 2 && F.during("shed", 2) && F.boss.worn() > 0;
         });
         F.step("screams in one line, through anyone in it", 80, () -> {
             loose().forEach(Entity::discard);
@@ -195,15 +178,6 @@ public final class RatKingTest {
             F.bait(F.d(1, -4.2));
             F.make("lash");
         }, () -> Fight.hurt(F.prey));
-        F.step("a knot of tails along the ground, and whoever it winds in is under his teeth", 90, () -> {
-            F.place(0, 0, 0);
-            F.bait(F.d(0, 9));
-            F.make("snare");
-            F.count = 0;
-        }, () -> {
-            if (F.during("snare", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.2) F.count = 1;
-            return F.count == 1 && F.boss.doing("rake");
-        });
         F.step("he goes for the last place he heard you", 60, () -> {
             F.place(0, 0, 0);
             F.bait(F.d(0, 9));

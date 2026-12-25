@@ -38,14 +38,12 @@ final class MoonDemo {
     static void ray() {
         Stage<CrescentRay> s = new Stage<>("ray", MoonTest.R);
         s.open(s.d(0, 17, 28), s.d(-9, 3, 14), s.d(-5, 3.4, 6), 6);
-        s.act("10_side", 0, "", up(), s.d(0, 0, 8), s.d(-6, 5.5, 9), s.d(0, 4.4, 0), 9, 6, 7);
-        s.act("10_below", 0, "", up(), s.d(0, 0, 8), s.d(-3, 0.4, 5), s.d(0, 4.6, 0), 14, 5, 2);
-        s.act("11_ring", 0, "ring", up(), s.d(0, 0, 0), s.d(0, 9, 19), s.d(0, 3, 0), 10, 10, 15);
+        s.act("10_side", 0, "", up(), s.d(0, 0, 8), s.d(-6, 9, 9), s.d(0, 8.4, 0), 9, 6, 7);
+        s.act("10_below", 0, "", up(), s.d(0, 0, 8), s.d(-3, 0.4, 5), s.d(0, 8.4, 0), 14, 5, 2);
+        s.act("11_ring", 0, "ring", up(), s.d(0, 0, 0), s.d(0, 11, 20), s.d(0, 5, 0), 10, 10, 15);
         s.act("11_ringin", 1, "ring", up(), s.d(0, 0, 0), s.d(-1, 2.4, 2), s.d(4, 5, -8), 30, 12, 9);
         s.act("12_swoop", 0, "swoop", up(), s.d(0, 0, 7), s.d(-11, 4, 9), s.d(0, 2.4, 4), 12, 5, 8);
         s.act("12_three", 2, "swoop", up(), s.d(0, 0, 4), s.d(-13, 11, 13), s.d(0, 2, 4), 12, 5, 8);
-        s.act("13_glints", 0, "glints", up(), s.d(0, 0, 4), s.d(-13, 9, 13), s.d(0, 2.4, 3), 12, 7, 10);
-        s.act("13_more", 2, "glints", up(), s.d(0, 0, 4), s.d(-13, 9, 13), s.d(0, 2.4, 3), 26, 9, 6);
         s.act("17_daze", 0, "daze", up(), s.d(0, 0, 8), s.d(-6, 4, 9), s.d(0, 0.8, 0), 18, 14, 3);
         s.act("19_hunt", 0, "hunt", up(), s.d(0, 0, 0), s.d(-3, 2.2, 12), s.d(0, 3.4, -6), 24, 5, 8);
         s.act("20_brood", 1, "brood", up(), s.d(0, 0, 9), s.d(-3, 4, 8), s.d(0, 5, 0), 18, 8, 5);
@@ -55,7 +53,7 @@ final class MoonDemo {
     private static java.util.function.Consumer<CrescentRay> up() {
         return b -> {
             b.endMove();
-            b.setPos(b.position().add(0, 3.4, 0));
+            b.setPos(b.position().add(0, 7.4, 0));
         };
     }
 }

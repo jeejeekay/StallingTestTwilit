@@ -11,6 +11,9 @@ public final class RatPoses {
     public static final int CUT_ONE = 5, CUT_TWO = 15;
     /** One dash of the crossing cuts. */
     public static final int DASH = 20;
+    /** His three leaps, how long he is in the air for each, and one bound of the last. */
+    public static final int POUNCE = 0, FLOP = 1, BOUNDS = 2, HOP = 7;
+    public static final int[] FLIES = {12, 21, 26};
 
     private RatPoses() {
     }
@@ -44,20 +47,40 @@ public final class RatPoses {
             }
             case "shed" -> shriek(c, in, age);
             case "leap" -> {
-                if (stage == 0) {
-                    crouch(c, 1.15 * in);
-                    c.hind = 1 - 0.05 * in;
-                    c.swing = Math.sin(t * 1.1) * 14 * in;            // like a cat before it goes
-                    c.lash = Math.sin(t * 1.1 + 1) * 2.5 * in;
+                if (side == FLOP) flop(c, stage, t, p, in, age);
+                else if (stage == 0) {                             // like a cat before it goes: flat, chin on the floor, and then the hind end cannot wait
+                    double low = Gait.ease(t / 8), wriggle = Gait.ease((t - 8) / 5) * (side == POUNCE ? 1 : 0.4);
+                    crouch(c, 1.35 * low);
+                    c.hind = 1 - 0.1 * low + 0.07 * Math.abs(Math.sin(t * 1.5)) * wriggle;
+                    c.swing = Math.sin(t * 1.5) * 26 * wriggle;
+                    c.roll = Math.sin(t * 1.5 + 0.6) * 9 * wriggle;
+                    c.lash = Math.sin(t * 1.5 + 1) * 4.5 * wriggle;
+                    c.tilt = Math.sin(t * 0.7) * 10 * low;
+                    c.head = new Vec3(0, -0.45 * low, 1.1);
+                    if (side == BOUNDS) c.glance = 34 * Math.sin(t * 0.55) * low;      // this way? that way?
                 } else if (stage == 1) {
+                    boolean hops = side == BOUNDS && t < HOP * 2;
+                    double q = hops ? t % HOP / HOP : side == BOUNDS ? (t - HOP * 2) / (FLIES[BOUNDS] - HOP * 2.0) : t / FLIES[POUNCE];
                     c.air = true;
-                    c.stretch = p < 0.55 ? 1.1 : 1.1 - 2.4 * Gait.ease((p - 0.55) / 0.45);      // long going up, all four feet first coming down
-                    c.lash = 3 * Math.sin(p * 6);
-                    c.head = new Vec3(0, 0.1, 1.2);
-                    c.nod = -10 - 30 * p;
-                    c.jaw = 0.9;
-                    c.snap = 1.6;
-                } else crouch(c, 0.7 * in);
+                    c.stretch = q < 0.5 ? 1.35 : 1.35 - 2.9 * Gait.ease((q - 0.5) / 0.5);      // long going up, all four feet first coming down
+                    c.lash = 4 * Math.sin(q * 6);
+                    c.roll = hops ? (t < HOP ? 16 : -16) * Math.sin(q * Math.PI) : 0;
+                    c.swing = hops ? c.roll : 0;
+                    c.head = new Vec3(0, 0.1, 1.25);
+                    c.nod = -10 - 34 * q;
+                    c.jaw = hops ? 0.4 : 1;
+                    c.snap = 2;
+                } else {                                           // lands on his hands, and his hind end comes round past him
+                    double skid = 1 - Gait.ease(p);
+                    crouch(c, 0.95 * skid);
+                    c.fore = 1 - 0.5 * skid;
+                    c.swing = 42 * Math.sin(Math.min(1, p * 2.2) * Math.PI) ;
+                    c.glance = -30 * skid;
+                    c.tilt = 14 * Math.sin(t * 1.3) * skid;
+                    c.jaw = 0.7 * skid;
+                    c.lash = -5 * skid;
+                    c.snap = 1.7;
+                }
             }
             case "rake" -> {
                 double turn = stage == 0 ? -72 * Gait.ease(t / 14) : stage == 1 ? rake(t) : 60 * in;
@@ -98,12 +121,6 @@ public final class RatPoses {
                     c.fore = 0.9;
                     c.snap = 2.4;
                 } else pant(c, in, age);
-            }
-            case "snare" -> {                                      // round on his hind feet, and the knot of tails goes out low past him
-                c.lash = Math.sin(age * 0.9) * 2 * in;
-                c.fore = 1 - 0.22 * in;
-                c.jaw = 0.5 * in;
-                c.snap = 1.6;
             }
             case "lash" -> {
                 double a = stage == 0 ? -40 * in : stage == 1 ? -40 + 90 * Gait.ease(t / 8) : 50 * in;
@@ -168,30 +185,6 @@ public final class RatPoses {
                 c.jaw = 0.4 * in;
                 c.lash = w;
             }
-            case "volley" -> {                                      // nose down, hump up
-                double kick = stage == 1 ? Math.max(0, 1 - t % 13 / 5) * (t < 26 ? 1 : 0) : 0;
-                c.fore = 1 - 0.3 * in;
-                c.hind = 1 - 0.12 * in + 0.1 * kick;
-                c.head = new Vec3(0, -0.3 * in, 0.9);
-                c.nod = -26 * in;
-                c.roll = stage == 0 ? 1.6 * Math.sin(age * 2.7) * in : 0;
-            }
-            case "rain" -> {
-                double kick = stage == 1 && t < 30 ? Math.max(0, 1 - t % 3 / 3) : 0;
-                c.fore = 1 - 0.34 * in - 0.05 * kick;
-                c.hind = 1 - 0.3 * in - 0.05 * kick;
-                c.head = new Vec3(0, -0.2 * in, 0.85);
-                c.nod = -20 * in;
-                c.roll = stage == 0 ? 1.6 * Math.sin(age * 2.7) * in : 0;
-            }
-            case "backs" -> {                                       // looks back over his shoulder at you, and here he comes
-                c.fore = 1 - 0.06 * in;
-                c.hind = 1 + 0.1 * in;
-                c.glance = 62 * in;
-                c.nod = -6 * in;
-                c.lash = Math.sin(age * 0.9) * 1.6 * in;
-                c.roll = stage == 0 ? 1.4 * Math.sin(age * 2.7) * in : 0;
-            }
             case "death" -> {
                 double d = stage == 0 ? 0 : stage == 1 ? Gait.ease(p) : 1;
                 if (stage == 0) shriek(c, 0.7 * in, age);
@@ -205,6 +198,44 @@ public final class RatPoses {
             }
             default -> {
             }
+        }
+    }
+
+    /** Up on his hind feet with his arms out, a moment to enjoy it, and then all of his weight; and then there is getting up again. */
+    private static void flop(Gait.Cues c, int stage, double t, double p, double in, double age) {
+        if (stage == 0) {
+            double up = Gait.ease((t - 3) / 10), sink = Gait.ease((t - 18) / 5);
+            c.rear = 0.95 * up * (1 - 0.35 * sink);
+            c.hind = 1 - 0.3 * sink;
+            c.head = new Vec3(Math.sin(t * 0.5) * 0.15 * up, 0.5 * up, 0.8);
+            c.nod = 34 * up;
+            c.tilt = 12 * Math.sin(t * 0.5) * up;
+            c.jaw = 0.5 * up;
+            c.paw[0] = c.paw[1] = 0.8 * up + 0.3 * Math.sin(t * 0.9) * up;
+            c.lash = 2.5 * Math.sin(t * 0.6);
+            c.snap = 1.5;
+        } else if (stage == 1) {
+            double q = t / FLIES[FLOP];
+            c.air = true;
+            c.stretch = q < 0.75 ? 1.5 : 1.7;                       // everything out to all sides, all the way down
+            c.roll = 9 * Math.sin(t * 0.8);
+            c.paw[0] = c.paw[1] = 0.9;
+            c.head = new Vec3(0, 0.45 - 0.5 * q, 1.1);
+            c.nod = 30 - 50 * q;
+            c.jaw = 1.1;
+            c.lash = 5 * Math.sin(t * 0.7);
+            c.snap = 1.6;
+        } else {
+            double flat = 1 - Gait.ease((t - 8) / 6), shakes = Mth.clamp((t - 12) / 3, 0, 1) * (1 - Mth.clamp((t - 17) / 3, 0, 1));
+            c.fore = 1 - 0.72 * flat;
+            c.hind = 1 - 0.74 * flat;
+            c.head = new Vec3(0, -0.55 * flat, 1.15);
+            c.nod = -10 * flat;
+            c.roll = 15 * Math.sin(age * 1.5) * shakes;             // like a wet dog
+            c.tilt = 30 * Math.sin(age * 1.5 + 1) * shakes;
+            c.lash = 5 * Math.sin(age * 1.5 + 2) * shakes;
+            c.jaw = 0.5 * flat;
+            c.snap = 2.6;
         }
     }
 

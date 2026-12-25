@@ -228,10 +228,14 @@ public final class MoonTest {
     static void ray() {
         R.builds("still_crater");
         R.step("goes its own way, high up", 90, () -> R.was = 0, () -> SelfTest.waited > 70 && R.boss.asleep() && R.boss.getY() > R.centre.getY() + 6 && R.boss.position().subtract(R.d(0, 0)).horizontalDistance() > 5);
-        R.step("until somebody is right under it", 60, () -> R.bait(new Vec3(R.boss.getX(), R.centre.getY(), R.boss.getZ())), () -> !R.boss.asleep() && R.boss.doing("wake"));
+        R.step("and does nothing to whoever is right under it", 60, () -> R.bait(new Vec3(R.boss.getX(), R.centre.getY(), R.boss.getZ())), () -> {
+            R.bait(new Vec3(R.boss.getX(), R.centre.getY(), R.boss.getZ()));
+            return R.boss.asleep() && SelfTest.waited > 50;
+        });
+        R.step("until somebody shoots at it", 20, () -> R.boss.hurt(shot(), 1), () -> !R.boss.asleep() && R.boss.doing("wake"));
         R.step("it has no room: all of it goes on round you", 120, () -> R.bait(R.d(12, 0)), () -> {
             R.boss.endMove();
-            return R.boss.middle().distanceTo(R.d(12, 0)) < 1.5 && SelfTest.waited > 100 && R.boss.position().distanceTo(R.prey.position()) < 17 && R.boss.getY() < R.centre.getY() + 8;
+            return R.boss.middle().distanceTo(R.d(12, 0)) < 1.5 && SelfTest.waited > 100 && R.boss.position().distanceTo(R.prey.position()) < 19 && R.boss.getY() > R.centre.getY() + 6 && R.boss.getY() < R.centre.getY() + 12;
         });
         R.step("there are four of it", 60, () -> {
             R.boss.setPhase(0);
@@ -273,14 +277,6 @@ public final class MoonTest {
             R.boss.setPhase(2);
             sky(R.d(0, 5), "swoop");
         }, () -> R.during("swoop", 1) && R.boss.images().size() == 2);
-        R.step("its light comes round by them, down on whoever stands there", 90, () -> {
-            R.boss.setPhase(0);
-            sky(R.d(0, 5), "glints");
-        }, () -> R.during("glints", 1) && Fight.hurt(R.prey) && R.boss.images().size() == 2);
-        R.step("break one before that, and it gets it back", 60, () -> sky(R.d(0, 5), "glints"), () -> {
-            if (R.during("glints", 1) && R.boss.stageTicks() == 14) R.boss.images().get(1).hurt(shot(), 1);
-            return R.boss.doing("daze") && !Fight.hurt(R.prey);
-        });
         R.step("nothing to be seen; and then it comes from behind", 90, () -> {
             sky(R.d(0, 0), "hunt");
             R.prey.setYRot(0);

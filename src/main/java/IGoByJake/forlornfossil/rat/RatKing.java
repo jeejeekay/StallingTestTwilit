@@ -72,8 +72,8 @@ public class RatKing extends BeastBoss implements Merchant {
     public static final float GRIP = 8;
 
     private final float[] grip = new float[Hide.SEATS];
-    /** How far his quills stand out: 0 = he has none, 1 = they lie as they grow, more = on end. The same on both sides. */
-    private double bristle, bristleO;
+    /** What has gone into his back since one of them last lost its hold. */
+    private float jolted;
     private final List<BlockPos> hoards = new ArrayList<>();
     private int pryWait;
     /** Where he last heard someone. */
@@ -129,13 +129,10 @@ public class RatKing extends BeastBoss implements Merchant {
     @Override
     protected List<BossPhase<?>> createPhases() {
         moves = new RatMoves(this);
-        leads("snare", "rake");
-        leads("cuff", "snare", "leap", "furrow");
+        leads("cuff", "leap", "furrow");
         leads("leap", "rake", "lash");
-        leads("furrow", "leap", "snare");
-        leads("volley", "rake", "backs");
-        leads("rain", "snare", "leap");
-        leads("backs", "volley", "rain");
+        leads("furrow", "rake", "crosscut");
+        leads("crosscut", "furrow", "scream");
         return List.of(new Stretch("hide", 0.8), new Stretch("pack", 0.4), new Stretch("bare", -1));
     }
 
@@ -272,9 +269,6 @@ public class RatKing extends BeastBoss implements Merchant {
     public void tick() {
         super.tick();
         if (isRemoved() || asleep()) return;
-        bristleO = bristle;
-        boolean up = (doing("volley") || doing("rain") || doing("backs")) && stage() != BossMove.Stage.RECOVER;
-        bristle += Mth.clamp((!quilled() || doing("shed") && stageTicks() < 6 && stage() != BossMove.Stage.RECOVER ? 0 : up ? 1.5 : 1) - bristle, -0.08, doing("shed") ? 0.05 : 0.12);
         Gait.Frame f = gait.now;
         if (!level().isClientSide) {
             if (friend() || dying()) return;
@@ -285,7 +279,7 @@ public class RatKing extends BeastBoss implements Merchant {
                 Vec3 at = f.hips.add(f.hindWay.scale(-0.75));
                 level().addParticle(new Mote(0x29DFEB, 3, 14, Mote.WISP), at.x + (random.nextDouble() - 0.5) * 0.9, at.y + (random.nextDouble() - 0.3) * 0.9, at.z + (random.nextDouble() - 0.5) * 0.9, -f.hindWay.x * 0.04, 0.04, -f.hindWay.z * 0.04);
             }
-            if (!quilled()) for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 0 && (tickCount + i * 5) % 6 == 0) {                     // bare: here is where it hurts
+            for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) == 0 && (tickCount + i * 5) % 6 == 0) {                     // bare: here is where it hurts
                 Hide.Seat seat = Hide.seat(f, i);
                 Vec3 at = seat.at().add(seat.out().scale(0.35));
                 level().addParticle(new Mote(0x29DFEB, 2, 12), at.x + (random.nextDouble() - 0.5) * 0.4, at.y + (random.nextDouble() - 0.5) * 0.4, at.z + (random.nextDouble() - 0.5) * 0.4, seat.out().x * 0.05, 0.02 + seat.out().y * 0.05, seat.out().z * 0.05);
@@ -318,15 +312,6 @@ public class RatKing extends BeastBoss implements Merchant {
         entityData.set(AIM, at.toVector3f());
     }
 
-    /** Nobody sits on him any more, and he has grown something better. */
-    public boolean quilled() {
-        return phaseIndex() == 2 && !friend();
-    }
-
-    public double bristle(float partial) {
-        return Mth.lerp(partial, bristleO, bristle);
-    }
-
     /** He has had his cheese. */
     public boolean friend() {
         return entityData.get(FRIEND);
@@ -346,7 +331,7 @@ public class RatKing extends BeastBoss implements Merchant {
 
     @Override
     protected BossMove<?> punishes() {
-        return friend() ? null : moves.snare;
+        return friend() ? null : moves.rake;
     }
 
     /** Where whoever he is after will be, as far as he can hear: if they sneak, where he last heard them. */
@@ -495,7 +480,7 @@ public class RatKing extends BeastBoss implements Merchant {
 
     /** Whether a loose rat may climb back on now. */
     boolean takesBack() {
-        return friend() || !asleep() && !dying() && !quilled() && !(doing("dazed") && stage() != BossMove.Stage.RECOVER) && !doing("shed") && !doing("leap");
+        return friend() || !asleep() && !dying()  && !(doing("dazed") && stage() != BossMove.Stage.RECOVER) && !doing("shed") && !doing("leap");
     }
 
     void take(SculkRat k) {
@@ -592,7 +577,7 @@ public class RatKing extends BeastBoss implements Merchant {
             return false;
         }
         if (doing("dazed")) return wounded(source, amount * 1.5F);
-        if (behind(from) && !quilled()) return fromBehind(source, amount);
+        if (behind(from) ) return fromBehind(source, amount);
         int seat = seatFacing(from);
         if ((bound() >> seat & 1) == 0) return wounded(source, amount);
         turnsAside(source, seatAt(seat).add(Hide.seat(gait.now, seat).out().scale(0.4)));      // whoever sits there has teeth
@@ -614,7 +599,13 @@ public class RatKing extends BeastBoss implements Merchant {
     /** Where the tails begin he has nobody to cover him. It goes in; and sooner or later his tail comes round. */
     private boolean fromBehind(DamageSource source, float amount) {
         if (!wounded(source, amount * 2)) return false;
-        boolean busy = doing("shed") || doing("wake") || doing("lash") || doing("dazed") || stage() == BossMove.Stage.ACTIVE && (doing("leap") || doing("crosscut") || doing("backs"));
+        jolted += amount;
+        if (jolted >= 9 && !dying() && worn() > 0) {               // and every so often that shakes somebody off, anybody
+            jolted = 0;
+            int skip = random.nextInt(worn());
+            for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) != 0 && skip-- == 0) loosen(i, 0.55);
+        }
+        boolean busy = doing("shed") || doing("wake") || doing("lash") || doing("dazed") || stage() == BossMove.Stage.ACTIVE && (doing("leap") || doing("crosscut"));
         if (!dying() && !isRemoved() && !busy && tickCount > whipped + 50) {      // he cannot turn fast, but he has a tail
             whipped = tickCount;
             startMove(moves.lash);

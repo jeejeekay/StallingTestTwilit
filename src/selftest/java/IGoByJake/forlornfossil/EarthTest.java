@@ -109,6 +109,8 @@ public final class EarthTest {
         });
         D.step("the tail comes down the middle", 60, () -> {
             D.boss.endMove();
+            D.boss.setHealth(D.boss.getMaxHealth());
+            D.prey.stopUsingItem();
             D.bait(D.d(0, -5));
             D.make("pound");
         }, () -> D.during("pound", 1) && Fight.hurt(D.prey));

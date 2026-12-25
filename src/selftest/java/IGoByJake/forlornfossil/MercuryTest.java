@@ -91,7 +91,7 @@ public final class MercuryTest {
             R.prey.setPos(R.d(0, 7).add(0, 6, 0));
             return R.boss.doing("clash") && twin().doing("clash");
         });
-        for (String how : new String[]{"roll", "hammer", "noose", "storm", "volley", "pull"}) R.step("it is only iron, and can be put together otherwise: " + how, 220, () -> {
+        for (String how : new String[]{"roll", "hammer", "storm", "volley", "pull"}) R.step("it is only iron, and can be put together otherwise: " + how, 220, () -> {
             R.boss.endMove();
             twin().endMove();
             twin().setPos(R.d(0, -13));
@@ -132,7 +132,7 @@ public final class MercuryTest {
             if (R.during("arc", 1) && far > LodeYard.WALL && other > LodeYard.WALL && Math.abs(R.boss.getY() - twin().getY()) > 3) R.count++;
             return R.count > 10 && !R.boss.doing("arc") && R.boss.position().subtract(R.boss.middle()).horizontalDistance() < LodeYard.WALL - 1.5;
         });
-        R.step("shoot what Azur is charging, and down he comes", 90, () -> {
+        R.step("shoot the light in the middle of the storm, and down he comes", 160, () -> {
             R.boss.endMove();
             twin().endMove();
             R.place(-8, 5, 0);
@@ -142,7 +142,7 @@ public final class MercuryTest {
             R.was = R.boss.getHealth();
         }, () -> {
             R.boss.endMove();
-            if (twin().doing("storm") && twin().stageTicks() == 40) {
+            if (twin().doing("storm") && twin().stage().ordinal() == 1 && twin().stageTicks() == 60) {
                 var o = twin().brews(0);
                 var arrow = new net.minecraft.world.entity.projectile.Arrow(SelfTest.level, o.at().x + 4, o.at().y, o.at().z);
                 arrow.setOwner(R.prey);
@@ -172,14 +172,6 @@ public final class MercuryTest {
             R.prey.setPos(R.d(0, 11).add(0, 8, 0));
             return R.boss.doing("dazed") && LodeYard.pole(R.boss.position().add(R.boss.forward().scale(2)).subtract(R.boss.middle())) == -1;
         });
-        R.step("both of them one wheel", 160, () -> {
-            R.boss.endMove();
-            twin().endMove();
-            R.place(4, 9, 0);
-            twin().setPos(R.d(-4, 9));
-            R.bait(R.d(0, 12));
-            R.make("great");
-        }, () -> R.during("great", 1) && twin().doing("great") && Fight.hurt(R.prey) && R.boss.distanceTo(twin()) < 0.6);
         R.step("horns locked, round they go", 200, () -> {
             R.boss.endMove();
             twin().endMove();
@@ -188,7 +180,7 @@ public final class MercuryTest {
             R.bait(R.d(0, 12));
             R.make("whirl");
         }, () -> R.during("whirl", 1) && twin().doing("whirl") && Fight.hurt(R.prey) && R.boss.distanceTo(twin()) < 7);
-        R.everyMove(Set.of("wake", "death", "whirl", "arc", "great", "pincer"), R.d(3, 7), 4600);
+        R.everyMove(Set.of("wake", "death", "whirl", "arc", "pincer"), R.d(3, 7), 4600);
         R.dies(60, 3, 30, 1200, Fight.trophy("twin_poles"), () -> R.around(Ram.class).isEmpty());
         R.chooses(2400, 6, 8, 80);
         R.settles(() -> R.boss.red() && twin() != null && twin().asleep(), 10);

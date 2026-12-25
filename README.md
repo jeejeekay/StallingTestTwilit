@@ -9,7 +9,7 @@ A Minecraft **Forge 1.20.1** mod of boss fights in phases, made for a modpack wi
 | Wreckhermit | oceans: a sandbank with wrecks on it | `arena shoals` |
 | Sculk Rat King | under the Moon, in the Sculk Warren | `arena warren` |
 | Dire Mole | under Mars, in the Sunken Shrine | `arena shrine` |
-| Radamander | under Venus, in the Glow Pit | `arena pit` |
+| Toxolotl | under Venus, in the Glow Pit | `arena pit` |
 | Ferrox and Azur | under Mercury, in the Lode Yard | `arena lodeyard` |
 | The Dredge | not in the world yet | `arena smeltcoil` |
 | Moonshear | not in the world yet; meant for the Moon | `arena crater` |
@@ -106,7 +106,7 @@ What the underzealots of the Forlorn Hollows pray to: black, hooded, red at ever
 
 It drops the **Star Nose**.
 
-## The Radamander
+## The Toxolotl
 A salamander that goes where it likes: over the floor, up the wall, across the ceiling, and down on top of you. There is moss on its back, and its belly is like glass: you see its bones, and its stomach, and that shines.
 
 - **Watch its gills.** Six long streamers. They trail behind it while it is calm. **When light runs up them from the tips to its throat, it is about to let something go.** They lie flat back before it spits, stand round its head like a wheel before the acid runs out in rings, and rattle before it rolls.
@@ -118,7 +118,7 @@ A salamander that goes where it likes: over the floor, up the wall, across the c
 - **From half it sheds young ones** that bite, never more than four. Hit one, however lightly, and it goes over on its back, tail over head, and bursts where it stops: into a drum, or into its mother.
 - Everything of its own is radioactive, and it adds up.
 
-It drops the **Radamander Gland**. Smaller ones live loose in the caves of Venus (and in the Toxic Caves), one at a time.
+It drops the **Toxolotl Gland**. Smaller ones live loose in the caves of Venus (and in the Toxic Caves), one at a time.
 
 ## Ferrox and Azur
 Twin rams, the two ends of a magnet, one life between them. There is nothing in them but iron, held in the air round a core that shines. The wall of their yard is blue neodymium; the spire in the middle is red.
