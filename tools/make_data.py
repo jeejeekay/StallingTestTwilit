@@ -99,7 +99,8 @@ def drop(item, n=None, extra=None):
 for b in ALL: put(f'{D}/loot_tables/blocks/{b}.json', {'type': 'minecraft:block', 'pools': [{**drop(f'{M}:{b}'), 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
 more = [{'function': 'minecraft:looting_enchant', 'count': {'min': 0, 'max': 1}}]
 def loot(who, *pools): put(f'{D}/loot_tables/entities/{who}.json', {'type': 'minecraft:entity', 'pools': list(pools)})
-ANKH = {**drop('cataclysm:vitality_ankh'), 'conditions': [{'condition': 'forge:mod_loaded', 'modid': 'cataclysm'}]}      # what it wears round its neck
+put(f'{D}/tags/items/worn_by_the_fossil.json', {'replace': False, 'values': [{'id': 'cataclysm:vitality_ankh', 'required': False}]})      # a tag, so that nothing breaks where that mod is missing
+ANKH = {'rolls': 1, 'entries': [{'type': 'minecraft:tag', 'name': f'{M}:worn_by_the_fossil', 'expand': False}]}
 loot('forlorn_fossil', ANKH, drop(f'{M}:herd_horn'), drop('minecraft:bone_block', (12, 24)), drop('minecraft:diamond', (2, 5)))
 loot('dredge', drop('minecraft:magma_cream', (6, 12)), drop('minecraft:iron_ingot', (12, 24)), drop('minecraft:copper_ingot', (12, 24)))
 loot('rat_king', drop(f'{M}:echo_tooth'), drop(f'{M}:rat_hoard', (2, 4)), drop('minecraft:echo_shard', (4, 8)), drop('minecraft:sculk', (12, 24)), drop('minecraft:diamond', (2, 5)))

@@ -5,14 +5,9 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "cataclysm:vitality_ankh"
-        }
-      ],
-      "conditions": [
-        {
-          "condition": "forge:mod_loaded",
-          "modid": "cataclysm"
+          "type": "minecraft:tag",
+          "name": "forlornfossil:worn_by_the_fossil",
+          "expand": false
         }
       ]
     },
