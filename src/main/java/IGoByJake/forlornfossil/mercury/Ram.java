@@ -407,7 +407,7 @@ public class Ram extends Paired {
     private BossMove<?> choose() {
         Ram t = twin(), one = (Ram) first();
         boolean busy = t != null && t.attacking();
-        if (t != null && act() > 0 && one.singles >= 5) {           // every so often it is both of them together, whatever else has been going on
+        if (t != null && act() > 0 && one.singles >= 4) {           // every so often it is both of them together, whatever else has been going on
             if (busy) return null;
             if (second()) return null;
             one.singles = 0;

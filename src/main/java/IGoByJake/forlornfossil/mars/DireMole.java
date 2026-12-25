@@ -479,7 +479,7 @@ public class DireMole extends Quarry {
         if (!has && possessed == null && flock.size() < 2 && tickCount - called > 420 - 60 * act) return call;
         if (has) {
             may(maelstrom, 6);
-            may(bore, 7);
+            may(bore, 5);
             may(rite, act > 0 && !clouded() && tickCount - calmed > 500 ? 4 : 0);
             may(rake, 4);
             may(clap, up && far < 7 ? 8 : 0);

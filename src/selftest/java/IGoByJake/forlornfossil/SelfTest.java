@@ -282,10 +282,14 @@ public final class SelfTest {
             if (waited == 5) strikeCoil(20);
             return waited >= 39 && rider.getHealth() == rider.getMaxHealth() && coil.getHealth() < worst - 8 && coil.doing("thrash");
         });
-        step("smeltcoil: burrows, leaving another hole", 200, () -> worst = holes(), () -> {
+        step("smeltcoil: burrows, leaving another hole", 200, () -> {
+            worst = holes();
+            dived = false;
+        }, () -> {
             stand(shelf(6, 0, 3));
-            if (!coil.under()) worst = Math.min(worst, holes());            // the old ones close again meanwhile
-            return coil.under() && holes() > worst;
+            dived |= holes() > worst;                                      // the old ones close again meanwhile
+            worst = holes();
+            return coil.under() && dived;
         });
         step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
         step("smeltcoil: stands up, turns away and sweeps back over you with a beam", 300, () -> { }, () -> {
