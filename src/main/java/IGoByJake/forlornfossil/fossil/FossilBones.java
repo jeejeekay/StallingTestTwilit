@@ -54,19 +54,17 @@ public final class FossilBones {
         for (int i = 0; i < Gait.LEGS; i++) {
             boolean front = i < 2;
             Vec3 way = front ? f.foreWay : f.hindWay, flat = way.multiply(1, 0, 1).normalize();
-            Pieces.bone(front ? "humerus" : "thigh", f.top[i], f.bend[i], way, front ? 1.45 : 1.55, 1, glow, out);
-            Pieces.bone(front ? "ulna" : "shin", f.bend[i], f.ankle[i], way, front ? 1.4 : 1.35, 1, glow, out);
-            if (!front) Pieces.bone("hock", f.ankle[i], f.foot[i].add(0, 0.2, 0), way, 0.62, 1, glow, out);
+            Pieces.bone(front ? "humerus" : "thigh", f.top[i], f.bend[i], f.front(i, 0), front ? 1.45 : 1.55, 1, glow, out);
+            Pieces.bone(front ? "ulna" : "shin", f.bend[i], f.ankle[i], f.front(i, 1), front ? 1.4 : 1.35, 1, glow, out);
+            if (!front) Pieces.bone("hock", f.ankle[i], f.foot[i].add(0, 0.2, 0), f.front(i, 2), 0.62, 1, glow, out);
             double lift = Mth.clamp((f.foot[i].y - floor) * 0.8, 0, 0.7);
             Vec3 toe = flat.scale(Math.cos(lift)).add(0, -Math.sin(lift), 0);
             out.piece("foot", f.foot[i], toe, Pieces.square(toe, new Vec3(0, 1, 0)), front ? 1 : 1.08, 1, glow);
         }
-        Vec3 up = f.hindUp;
         int n = f.tail.length - 1;
         for (int i = 0; i < n; i++) {
             Vec3 d = f.tail[i + 1].subtract(f.tail[i]).normalize();
-            up = Pieces.square(d, up);
-            out.piece(i == n - 1 ? "tailtip" : "tailbone", f.tail[i], d, up, i == n - 1 ? 1 : 1.12 - 0.11 * i, 1, glow);
+            out.piece(i == n - 1 ? "tailtip" : "tailbone", f.tail[i], d, Pieces.square(d, f.tailUp(i)), i == n - 1 ? 1 : 1.12 - 0.11 * i, 1, glow);
         }
     }
 

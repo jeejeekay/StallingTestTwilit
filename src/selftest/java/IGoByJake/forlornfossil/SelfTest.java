@@ -44,6 +44,7 @@ public final class SelfTest {
     private static IronGolem rider;
     private static Vec3 last;
     private static final Set<String> MOVES = new HashSet<>();
+    private static final Joints COIL = new Joints();
 
     private record Step(String name, Runnable start, BooleanSupplier until, int most) {
     }
@@ -90,6 +91,7 @@ public final class SelfTest {
             Step s = STEPS.get(step);
             if (waited == 0) s.start.run();
             if (coil != null && coil.move() != null) MOVES.add(coil.move().id);
+            if (coil != null && !coil.isRemoved() && !coil.asleep() && coil.tickCount > 5) COIL.look(coil);
             if (Fight.now != null) Fight.now.watch();
             hurry(server);
             boolean ok = s.until.getAsBoolean();
@@ -287,7 +289,7 @@ public final class SelfTest {
             dived = false;
         }, () -> {
             stand(shelf(6, 0, 3));
-            dived |= holes() > worst;                                      // the old ones close again meanwhile
+            dived |= holes() > worst || coil.under() && holes() > 0;         // the old ones close again meanwhile, or it takes one of them
             worst = holes();
             return coil.under() && dived;
         });
@@ -344,7 +346,7 @@ public final class SelfTest {
             for (int i = 0; i < SerpentBody.SEGMENTS; i++) for (int j = i + 3; j < SerpentBody.SEGMENTS; j++) if (coil.body.at(i).distanceTo(coil.body.at(j)) < 1.1) return false;
             return true;
         });
-        step("smeltcoil: four fifths health, it overheats", 1200, () -> { }, () -> {
+        step("smeltcoil: four fifths health, it overheats", 1200, () -> Listed.check("smeltcoil", coil), () -> {
             stand(shelf(6, 0, 3));
             if (coil.phaseIndex() == 0 && !coil.under()) strikeCoil(30);
             return coil.phaseIndex() == 1 && coil.doing("overheat");
@@ -389,6 +391,7 @@ public final class SelfTest {
                 && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(ForlornFossil.WELD_LENS.get())).isEmpty());
         step("smeltcoil: moves seen", 0, () -> { }, () -> {
             check("list of its moves", true, String.join(" ", MOVES));
+            for (String j : COIL.found()) check("smeltcoil: joint " + j, true, "");
             return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "spin", "ball", "sink", "overheat", "stitch", "lash", "constrict", "death"));
         });
         step("smeltcoil: left alone, it sleeps again and heals", 320, () -> {

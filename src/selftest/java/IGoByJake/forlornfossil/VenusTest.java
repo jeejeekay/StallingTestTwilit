@@ -69,10 +69,24 @@ public final class VenusTest {
             H.bait(H.d(0, 9));
             H.make("spit");
         }, () -> H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL) && Fight.hurt(H.prey));
-        H.step("it runs into a drum, and lies on its back", 90, () -> {
+        H.step("it slips right across, over you, and where it has been is acid", 120, () -> {
+            H.boss.endMove();
+            H.place(0, -12, 0);
+            H.bait(H.d(0, 0));
+            H.count = 0;
+            H.make("slip");
+        }, () -> {
+            if (Fight.hurt(H.prey)) H.count++;
+            if (H.count == 0) H.bait(H.d(0, 0));
+            return H.count > 0 && H.boss.side() == 2 && H.during("slip", 1) && H.boss.getZ() > H.d(0, 9).z && H.around(Field.class).stream().filter(f -> f.kind() == Field.POOL).count() >= 7;
+        });
+        H.step("the next one comes back from there", 80, () -> { }, () -> H.during("slip", 1) && H.boss.side() == 1 && H.boss.getZ() < H.d(0, 4).z);
+        H.step("it slips into a drum: that goes up, and it lies on its back", 90, () -> {
+            H.boss.endMove();
+            H.around(Field.class).forEach(net.minecraft.world.entity.Entity::discard);
             H.place(0, 0, -54);
             H.bait(H.d(12, 9));
-            H.make("skitter");
+            H.make("slip");
         }, () -> H.boss.doing("stunned") && SelfTest.level.getBlockState(H.centre.offset(8, 0, 6)).isAir());
         H.step("from two thirds on there are two of it", 160, () -> H.boss.setPhase(1), () -> H.boss.half() && mate() != null && mate().half() && !mate().leads() && H.bodies().size() == 1);
         H.step("and a blow to either is a blow to both", 60, () -> { }, () -> {
@@ -107,6 +121,7 @@ public final class VenusTest {
             H.count = young.isAlive() ? 1 : 0;
         }, () -> H.count == 1 && young.isRemoved() && H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL));
         H.everyMove(Set.of("wake", "death", "split", "drop", "spray", "cross", "mount"), H.d(3, 7), 4200);
+        H.brokenOff(Set.of("wake", "death", "split", "drop", "spray", "cross", "mount"), H.d(3, 7), 8400);
         H.dies(60, 3, 26, 900, Fight.trophy("radamander_gland"), () -> H.around(Radamander.class).isEmpty());
         H.chooses(3400, 7, 8, 200);
         H.settles(() -> !H.boss.half() && H.around(Radamander.class).size() == 1);

@@ -222,6 +222,7 @@ public abstract class PhasedBoss extends Monster {
         double much = i < 0 ? 1.6 + 0.6 * Math.min(4, dry) : new double[]{0.1, 0.3, 0.6, 0.9, 1, 1.2}[Math.min(5, recent.size() - 1 - i)];
         much *= Math.pow(0.55, Math.min(4, whiffs.getOrDefault(id, 0.0)));
         if (leads.getOrDefault(lastMove, List.of()).contains(id)) much *= 4;
+        if (breakers.contains(id) && hides()) much *= 5;           // enough of that
         return much;
     }
 
@@ -321,7 +322,7 @@ public abstract class PhasedBoss extends Monster {
         }
         BossMove<?> now = move;
         BossMove.Stage at = stage;
-        if (at == BossMove.Stage.RECOVER && !now.whole() && !dying && dizzy() == null && pressed()) {          // it does not wait for the end of what it was doing
+        if (at == BossMove.Stage.RECOVER && stageTick > 1 && !now.whole() && !dying && dizzy() == null && pressed()) {          // it does not wait for the end of what it was doing
             BossMove<?> room = makesRoom();
             if (room != null && room != now) {
                 makesRoom(room);
@@ -508,6 +509,7 @@ public abstract class PhasedBoss extends Monster {
         for (LivingEntity e : challengers()) {
             Vec3 off = e.position().subtract(position()).multiply(1, 0, 1);
             if (flanked() && off.length() < getBbWidth() / 2 + 4.6 && off.length() > 0.1 && off.normalize().dot(forward()) < 0.35 && Math.abs(e.getY() - getY()) < 3) crowded = Math.min(6, crowded + 0.045F);      // at its flank, or behind it
+            hid.merge(e, guards(e, position()) ? 2 : 0, (a, b) -> Mth.clamp(a + (b > 0 ? 1 : tickCount % 3 == 0 ? -1 : 0), 0, 90));
             Vec3[] v = seen.computeIfAbsent(e, k -> new Vec3[]{k.position(), Vec3.ZERO});
             Vec3 by = e.position().subtract(v[0]).multiply(1, 0, 1);
             v[1] = by.length() > 1.5 ? Vec3.ZERO : v[1].lerp(by, 0.3);
@@ -845,6 +847,51 @@ public abstract class PhasedBoss extends Monster {
         who.setDeltaMovement(push);
         who.hurtMarked = true;
         return true;
+    }
+
+    /**
+     * A blow heavy enough to beat a shield aside, the way an axe does: it stops the harm this once, and then it is of no use for five seconds.
+     * Only for slow, heavy blows that everyone sees coming, with a mark that says so ({@link IGoByJake.forlornfossil.entity.Field#breaks}); never
+     * for one that is meant to be answered with a shield. Name the move in {@link #breakers}, and the boss will turn to it when somebody hides.
+     */
+    public final boolean smashes(LivingEntity who, float damage, Vec3 push) {
+        boolean up = guards(who, position());
+        boolean met = strike(who, damage, push);
+        if (up) disables(who, 100);
+        return met;
+    }
+
+    /** Whatever they hold up is knocked aside and of no use for so many ticks. True if they held anything up. */
+    public final boolean disables(LivingEntity who, int ticks) {
+        if (!who.isUsingItem()) return false;
+        if (who instanceof Player p) for (net.minecraft.world.InteractionHand h : net.minecraft.world.InteractionHand.values()) {      // the one in the other hand as well
+            net.minecraft.world.item.ItemStack held = p.getItemInHand(h);
+            if (held.canPerformAction(net.minecraftforge.common.ToolActions.SHIELD_BLOCK) || held == p.getUseItem()) p.getCooldowns().addCooldown(held.getItem(), ticks);
+        }
+        who.stopUsingItem();
+        level().playSound(null, who.getX(), who.getY(), who.getZ(), SoundEvents.SHIELD_BREAK, getSoundSource(), 1.6F, 0.8F);
+        burst(ParticleTypes.CRIT, who.getEyePosition(), 16, 0.4, 0.3);
+        hid.put(who, 0);
+        return true;
+    }
+
+    private final java.util.Set<String> breakers = new java.util.HashSet<>();
+    /** For how many ticks each of them has been behind a shield lately. */
+    private final java.util.Map<LivingEntity, Integer> hid = new java.util.WeakHashMap<>();
+
+    /** Which of its moves beat a shield aside. */
+    protected final void breakers(String... moves) {
+        breakers.addAll(List.of(moves));
+    }
+
+    public final boolean breaks(String move) {
+        return breakers.contains(move);
+    }
+
+    /** Has the one it is after been behind a shield for most of the last seconds? */
+    public final boolean hides() {
+        LivingEntity e = nearest();
+        return e != null && hid.getOrDefault(e, 0) > 30;
     }
 
     /**

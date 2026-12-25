@@ -234,6 +234,21 @@ public final class CrabBody {
             default -> {
             }
         }
+        if (!move.equals("bulwark") && guards(move, stage, t)) {           // across in front of its face, the flat of it to you
+            c.hand[0] = v(-0.3, 0.3 + 0.05 * Math.sin(age * 0.08), 1.95);
+            c.point[0] = v(-0.95, 0.12, 0.5);
+        }
+    }
+
+    /** While it does this, does it hold the big claw up in front of it? Whenever it has no other use for it, with a ship or without. */
+    public static boolean guards(String move, int stage, double t) {
+        return switch (move) {
+            case "", "mortar", "harpoon", "flares", "froth", "bulwark", "horn" -> true;
+            case "lamp" -> stage == 0 || t <= 14;
+            case "boomerang" -> stage == 2;
+            case "pinch", "frenzy" -> stage == 2;
+            default -> false;
+        };
     }
 
     /** Which claw the so-many-eth blow is with: twice the long one, then the heavy one. */
@@ -313,8 +328,8 @@ public final class CrabBody {
         for (int i = 0; i < f.hip.length; i++) {
             Strider.Leg g = Strider.Build.CRAB.legs().get(i);
             Vec3 o = f.foot[i].subtract(f.body).multiply(1, 0, 1).normalize();
-            Pieces.bone("femur", f.hip[i], f.knee[i], o, g.a(), 1, glow, out);
-            Pieces.bone("tibia", f.knee[i], f.ankle[i].add(0, -0.1, 0), o, g.b() + 0.1, 1, glow, out);
+            Pieces.leg("femur", f.hip[i], f.knee[i], o, g.a(), 1, glow, out);
+            Pieces.leg("tibia", f.knee[i], f.ankle[i].add(0, -0.1, 0), o, g.b() + 0.1, 1, glow, out);
         }
         for (int i = 0; i < 2; i++) {
             String n = i == 0 ? "_l" : "_r";

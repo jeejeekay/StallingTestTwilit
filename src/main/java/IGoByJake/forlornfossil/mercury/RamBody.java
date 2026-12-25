@@ -194,8 +194,8 @@ public final class RamBody {
         }
         for (int i = 0; i < Gait.LEGS; i++) {
             Vec3 front = i < 2 ? f.foreWay : f.hindWay, flat = front.multiply(1, 0, 1).normalize();
-            put(all, "thigh", f.top[i].lerp(f.bend[i], 0.56), f.bend[i].subtract(f.top[i]), front);
-            put(all, "shin", f.bend[i].lerp(f.ankle[i], 0.62), f.ankle[i].subtract(f.bend[i]), front);
+            put(all, "thigh", f.top[i].lerp(f.bend[i], 0.56), f.bend[i].subtract(f.top[i]), f.front(i, 0));
+            put(all, "shin", f.bend[i].lerp(f.ankle[i], 0.62), f.ankle[i].subtract(f.bend[i]), f.front(i, 1));
             put(all, "hoof", f.foot[i].add(0, 0.02, 0), flat, new Vec3(0, 1, 0));
         }
         for (int i = 0; i < 2; i++) put(all, "tail", f.hips.subtract(f.hindWay.scale((0.98 + 0.42 * i) * k)).add(f.hindUp.scale((0.34 + 0.2 * i + 0.05 * Math.sin(age * 0.2 + i)) * k)).add(hl.scale(0.12 * i * Math.sin(age * 0.16))), f.hindWay, f.hindUp);

@@ -103,6 +103,7 @@ public class Smeltcoil extends PhasedBoss {
     @Override
     protected List<BossPhase<?>> createPhases() {
         moves = new SmeltMoves(this);
+        breakers("snap");
         return List.of(new Stretch("hunt", 0.8), new Stretch("overheat", 0.55), new Stretch("meltdown", -1));
     }
 

@@ -26,6 +26,8 @@ If everyone leaves a fight, the place mends and its boss goes back to sleep. **S
 
 **Stars round its head** mean it is helpless. That lasts six seconds at the most, or until a tenth of its health is gone. Most of them never are, unless you make it happen; it says how below.
 
+**A mark edged in gold**, with the sound of a grindstone, means this one beats a shield aside, the way an axe does, and you do without it for five seconds. Get out of the way of those. Nearly every boss has one, and turns to it when you do nothing but hide.
+
 **A white thread** shows where a beam is going to be. The beam itself is in colour.
 
 **Stand in its face and keep hitting, or run round it close by, and it throws you off:** a good way out in front of it, where it wants you, and it has something ready for that. It is a long way, and the throw itself never hurts. A shield takes some of it, and Quicreate's gilded sword counts as a shield everywhere a shield does.
@@ -58,13 +60,14 @@ A rat the size of a horse, crowned with sculk, with twelve of his people riding 
 
 He is fat and slow to come round. **His people are his armour.** From the front and the sides they turn aside whatever hits where one of them sits. **Behind him nobody covers him: there it goes in, twice as deep**, but he answers with his tail.
 
-- **Teeth against a shield.** Meet his rake or his leap with one and it is he who is stunned: every rat falls off him and runs round him in a panic. Kill what you can, because those that live climb back on.
+- **He comes at you in a Z:** a jump to one side, one to the other, and the third at you. **Meet that third jump with a shield** and it is he who is stunned, and nothing else stuns him: every rat falls off him and runs round him in a panic. Kill what you can, because those that live jump back on as soon as he is himself again.
+- **When he stands up on his hind legs with his mouth open**, his two long teeth are about to come down. No shield is any good for that. Step aside: his teeth stick in the floor for a moment.
+- **He rakes with his hands**, one and then the other. A shield holds that.
 - **A furrow** comes after you under the ground, bends the way you go, and runs on past you; the sculk comes up all along it. Let it come close, then cut across it. When he has been hurt there are two.
 - **He leaps in three ways:** long and low like a cat, high up and flat onto his belly, or in bounds from side to side with the last one for you.
-- **He dashes at you three times**, one straight after the other, and every time at you. It sends you a long way.
 - **Hit him from behind and his people lose their hold**, one or two at a time.
 - **He screams** in one straight line that goes through shields. A hoard stops it, once.
-- **At two fifths he throws them all off for good.** From then on there is nothing on him to turn a blade aside.
+- **At four fifths and at two fifths he screams** and sends everyone flying. His people stay on him.
 
 **Or put down a block of cheese.** The fight is over that moment, he is your friend, and he keeps shop. He wants **cheese** for everything. (What he sells: `data/forlornfossil/rat_king_trades/moon.json`; which blocks end the fight: the block tag `forlornfossil:rat_king_cheese`.)
 
@@ -79,9 +82,9 @@ A snapping turtle that has been mistaken for an island. At sea it is a grey, mos
 - **They do not always keep time.** Sometimes two come close together, sometimes the first one hangs in the air until you have jumped too soon. The strip on the deck is full exactly when it lands.
 - It also brings its tail down along the middle.
 - **Each part has only so much in it.** When an arm or the tail is done for it slides back into the sea for good, and it flinches.
-- **It bites once, and you can see it coming.** Hold up a shield and it is the turtle that lies there afterwards. Nothing else stuns it. Otherwise it tosses you in the air.
+- **It bites once, and you can see it coming.** Hold up a shield and it is the turtle that lies there afterwards. Otherwise it tosses you in the air.
 - **It leans over** until everything slides (crouching helps), and each time a wall of water as high as your chest comes aboard and runs right across. It hurts and takes you along: jump it. Four crabs come with the second one.
-- **Late in the fight** it stretches its neck over you and pours the sea on you, first where the red mark is, and the floor runs out in rings round where it hits.
+- **Late in the fight** it stretches its neck over you and pours the sea on you, first where the red mark is, and the floor runs out in rings round where it hits. Its mouth is wide open for that: **shoot what wriggles on its tongue** and it chokes on it, and lies there.
 
 It drops the **Tide Shell**, and there is only sea again.
 
@@ -89,7 +92,8 @@ It drops the **Tide Shell**, and there is only sea again.
 A hermit crab that wears ships, block by block. **Break the one it has on and it runs for the next, soft end showing.** A warship has broadsides of lit TNT (it breaks no blocks) and mortars that go off where they land, a whaler a harpoon and an anchor, a lightship its lamp, its horn, signal flares and the lighthouse itself, which it brings down on you like a hammer; and without any it is all claws.
 
 - **The long claw** reaches far and goes straight: step to the side. **The heavy one** comes down close by and wide: get back. Without a ship it also throws that one: it opens like a boomerang, goes round in a long loop and comes home, and until then there is nothing for the crab to hide behind. **If it catches you it brings you back, crushes you and throws you away.** No shield stops it, it tears that out of your hand; enough blows on the crab while it has you do. **The harpoon does the same:** if it hits you, it pulls you in to the claw.
-- **The middle of the heavy claw** turns blades and arrows aside, with a ring. Its edges do not. Aim past it, or go round.
+- **The heavy claw is its shield**, with a ship or without. It holds it up in front of itself whenever it has no other use for it, and it turns blades and arrows aside, with a ring. Go round. Shoot at it when it has nothing to do, and it comes on behind it.
+- **The warship lays its first row of TNT in front of you**, across your way in, the second on you, and the third where you are going.
 - **A new ship is shown off at once**, so expect its own weapons first.
 - **The ship is not part of it.** Hit the crab.
 - **Ice water** in one long jet that draws a Z: across, back, and the last stroke at you. It freezes you, sand and sea turn to ice, and lumps of it stay standing in your way.
@@ -104,9 +108,9 @@ What the underzealots of the Forlorn Hollows pray to: black, hooded, red at ever
 - **Then it smells for you, and keeps the scent.** Your footprints glow in a colour of your own, and after a moment they lift off the ground and run to its eye. Now the mole always knows where you are. **Strike that eye**, the one on its nose, and it is stunned, and has to do without its nose for a good while.
 - **Something swims out of the storm** that its people pray for, two at the most. It goes once round the storm's eye, so that you have seen it, and then it comes. It is nothing but black and red smoke, and it turns badly: step aside, shoot it or cut it. If it gets you, you see nothing for a second.
 - **The storm has an eye of its own**, large, in the middle of the clouds over the altar. Strike that and the clouds and all that came out of them are gone; the mole does not mind. The next storm does not stay over the altar any more: it goes round the room.
-- **It digs after you and takes hold.** Its hands come first. Once its fingers touch you, you are slow, and then the mark shows: get out of it. **If it has your scent and the storm is up**, an eye in the middle of the roof shows you yourself from above, and its two hands coming at you out of the ground, fingers going. **If it gets hold of you** you watch it bite you three times and throw you at the wall; hurt it enough and it lets go.
+- **It digs after you and takes hold.** Its hands come first. Once its fingers touch you, you are slow, and slower still when it begins to come up: get out of it early. A shield does not help. **If it has your scent and the storm is up**, an eye in the middle of the roof shows you yourself from above, and its two hands coming at you out of the ground, fingers going. **If it gets hold of you** you watch it bite you three times and throw you at the wall; hurt it enough and it lets go.
 - **Its people fight for it.** Underzealots (the real ones, when Alex's Caves is installed) come when it calls, one of them possessed. One blow is enough for any of them.
-- **In the rite they kneel in a ring** for three and a half seconds, and it sweeps away whoever comes near. Kill them all in that time and nothing comes of it. Otherwise the dark comes down over the room, until you strike its eye.
+- **In the rite they kneel in a ring** for a little over two seconds, and it sweeps away whoever comes near. Kill them all in that time and nothing comes of it. Otherwise the dark comes down over the room, until you strike its eye.
 - The floor runs out in waves where its hands come down: jump. In the air it claps at you. And it whirls the stones of its own shrine round itself.
 
 It drops the **Star Nose**.
@@ -114,11 +118,12 @@ It drops the **Star Nose**.
 ## The Toxolotl
 A salamander that goes where it likes: over the floor, up the wall, across the ceiling, and down on top of you. There is moss on its back, and its belly is like glass: you see its bones, and its stomach, and that shines.
 
-- **Watch its gills.** Six long streamers. They trail behind it while it is calm. **When light runs up them from the tips to its throat, it is about to let something go.** They lie flat back before it spits, stand round its head like a wheel before the acid runs out in rings, and rattle before it rolls.
-- **Drums stand about its pit, and they blow up.** Lead it into one and it lies on its back, seeing stars. They are back after a while.
+- **Watch its gills.** Six long streamers. They trail behind it while it is calm. **When light runs up them from the tips to its throat, it is about to let something go.** They lie flat back before it spits, and stand round its head like a wheel before the acid runs out in rings.
+- **It slips right across its pit** on its belly, legs folded back, straight along the strip, and comes round at the end with its streamers wide open; then back again, two or three times. **It leaves a trail of acid from wall to wall**, so mind which side of it you are on.
+- **Drums stand about its pit, and they blow up.** It does not steer while it slips: stand behind a drum, and step aside. Up it goes, and the Toxolotl lies on its back, seeing stars. Keep away from it yourself. The drums are back after a while.
 - **Its tail goes right round it.** It runs in at you first, so standing beside it does not help: get out of the ring, or jump.
 - **From the ceiling** it pours acid on the red mark, and then after you. Run and it stays right behind you; stand still and it has you. The floor stays acid behind it, so don't run in circles. It cannot stay up there long.
-- It gathers itself before everything it does: rump down for a lunge, looks over its shoulder for the tail. **When it coils up it is about to go along the strip spinning, like a crocodile**, two to four times.
+- It gathers itself before everything it does: rump down for a lunge, looks over its shoulder for the tail.
 - **From four fifths there are two of it**, one high, one low, with one life between them.
 - **From half it sheds young ones** that bite, never more than four. Hit one, however lightly, and it goes over on its back, tail over head, and bursts where it stops: into a drum, or into its mother.
 - Everything of its own is radioactive, and it adds up.
@@ -128,7 +133,7 @@ It drops the **Toxolotl Gland**. Smaller ones live loose in the caves of Venus (
 ## Ferrox and Azur
 Twin rams, the two ends of a magnet, one life between them. There is nothing in them but iron, held in the air round a core that shines. The wall of their yard is blue neodymium; the spire in the middle is red.
 
-- **They take turns with the heavy things.** While one is at something the other puts in a butt or a few thrown blocks. Every few moves they do something together.
+- **The red one is always at you, the blue one hangs back** on the other side, comes in for a moment and is gone again. **They take turns with the heavy things.** While one is at something the other puts in a butt or a few thrown blocks. Every few moves they do something together.
 - **The blue one has the wall.** It rolls along it as a wheel and comes in at you, and the wall throws it back, again and again. And it hangs over the spire as a thundercloud: marks are single bolts, a strip is a whole row of them. **A blue light burns in the middle of it. Shoot that**, at any time, and there is no more storm, only a dazed ram.
 - **The red one has the spire.** From up there it throws everyone out to the wall. Then it takes aim and comes down head first, very fast. **If all it hits is the blue wall it sticks there**, seeing stars. It is also a hammer that comes down three times.
 - **They run round the wall together**, on opposite sides, up and down, with a line of lightning between them. Over it or under it.

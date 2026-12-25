@@ -100,6 +100,13 @@ public final class TurtleBody {
         return best;
     }
 
+    /** The middle of what wriggles on its tongue. */
+    public static Vec3 tongue(Frame f) {
+        double open = f.jaw * 0.62;
+        Vec3 w = f.headWay, u = f.headUp, jw = w.scale(Math.cos(open)).subtract(u.scale(Math.sin(open))), ju = u.scale(Math.cos(open)).add(w.scale(Math.sin(open)));
+        return f.head().add(jw.scale(2.5 * SIZE)).add(ju.scale(0.2 * SIZE));
+    }
+
     /** Where that flipper comes down. */
     public static Vec3 slap(int i) {
         return down(i).scale(SIZE);
@@ -396,9 +403,11 @@ public final class TurtleBody {
         double open = f.jaw * 0.62;
         Vec3 jw = w.scale(Math.cos(open)).subtract(u.scale(Math.sin(open))), ju = u.scale(Math.cos(open)).add(w.scale(Math.sin(open)));
         out.piece("jaw", h, jw, ju, K, K, glow);
+        double out_ = Mth.clamp((f.jaw - 0.75) / 0.25, 0, 1);         // its mouth is wide open: there it stands, and beats, and that is where to aim
         for (int i = 0; i < 4; i++) {                               // and on its tongue something that anyone would take for a worm
             Vec3 at = h.add(jw.scale((1.4 + 0.72 * i) * SIZE)).subtract(ju.scale((0.72 - 0.26 * Math.abs(Math.sin(age * 0.17 - i))) * SIZE)).add(ju.cross(jw).scale(0.36 * Math.sin(age * 0.25 - i * 0.9) * (i + 1) / 4 * SIZE));
-            out.piece("worm", at, jw, ju, K * (1 - 0.1 * i), K, 0.9);
+            at = at.add(ju.scale(out_ * (0.35 + 0.3 * i) * SIZE));
+            out.piece("worm", at, jw, ju, K * (1 - 0.1 * i) * (1 + out_ * (0.75 + 0.2 * Math.sin(age * 0.6))), K, 0.9 + 0.1 * out_);
         }
         for (int i = 0; i < 4; i++) {
             Vec3 s = f.hinge[i], way = f.tip[i].subtract(f.elbow[i]).normalize(), arm = f.elbow[i].subtract(s).normalize();

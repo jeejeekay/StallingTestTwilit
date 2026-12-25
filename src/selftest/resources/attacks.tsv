@@ -1,0 +1,154 @@
+# Every move in the code, by boss, and its number in the attack list. The self-test fails when a move is missing here, or is here and not in the code.
+# boss	number	name	moves in the code	shield: breaks = beats it aside for a few seconds, stuns = a raised shield stuns the boss, through = a shield does not help
+fossil	FF1	Held bite	bite
+fossil	FF2	Bellow	bellow
+fossil	FF3	Horn charge	charge
+fossil	FF4	Horn flip	flip
+fossil	FF5	Catch	catch
+fossil	FF6	Dust breath	breath
+fossil	FF7	Hind kick	kick
+fossil	FF8	Tail swing	tail
+fossil	FF9	Shoulder barge	barge
+fossil	FF10	Shrug	shrug
+fossil	FF11	Stamp	stamp
+fossil	FF12	Blind rampage	rampage
+fossil	FF13	Triple gore	gore
+fossil	FF14	Bone gallop	gallop
+fossil	FF15	Barrel through	barrel
+fossil	FF16	Bone dive	dive
+fossil	state	Wakes	wake
+fossil	state	Struck in the amber	flinch
+fossil	state	Stunned at the wall	crash
+fossil	state	Stunned at a gallop	tumble
+fossil	state	Loses its face	shatter
+fossil	state	Dies	death
+driftback	DB1	Arm slam	slam
+driftback	DB2	Late slam	slam
+driftback	DB3	Slam roll	drum
+driftback	DB4	Tail slam	pound	breaks
+driftback	DB5	Bite	snap	stuns
+driftback	DB8	Water gun	flood
+driftback	DB9	Tilt	roll
+driftback	state	Wakes	wake
+driftback	state	Loses an arm or its tail	flinch
+driftback	state	Stunned	daze
+driftback	state	Dies	death
+wreckhermit	WH1	Pinch	pinch	breaks
+wreckhermit	WH2	Bulwark	bulwark
+wreckhermit	WH3	Shield shove	shove
+wreckhermit	WH4	Claw flick	flick	through
+wreckhermit	WH5	Sideways run	scuttle	stuns
+wreckhermit	WH6	Burrow	burrow
+wreckhermit	WH7	Eruption	erupt
+wreckhermit	WH8	Froth	froth
+wreckhermit	WH9	Crablets	young
+wreckhermit	WH10	Broadside	broadside
+wreckhermit	WH11	Mortars	mortar
+wreckhermit	WH12	Harpoon	harpoon	through
+wreckhermit	WH13	Anchor swing	anchor
+wreckhermit	WH14	Lamp	lamp
+wreckhermit	WH15	Foghorn	horn	through
+wreckhermit	WH16	Lighthouse hammer	tower
+wreckhermit	WH17	Signal flares	flares
+wreckhermit	WH18	Frenzy	frenzy	breaks
+wreckhermit	WH19	Boomerang claw	boomerang	breaks
+wreckhermit	WH20	Crush and throw	crush	through
+wreckhermit	WH21	House change	house
+wreckhermit	state	Wakes	wake
+wreckhermit	state	Cries out when a new phase begins	roar
+wreckhermit	state	Stunned on its back	tipped
+wreckhermit	state	Dies	death
+rat king	RK1	Leap	leap
+rat king	RK2	Rake	rake
+rat king	RK3	Stunned	dazed
+rat king	RK5	Furrow	furrow
+rat king	RK6	Tail lash	lash
+rat king	RK7	Cuff	cuff	through
+rat king	RK9	Scream	scream	through
+rat king	RK10	Phase scream	shed	through
+rat king	RK14	Z jumps	zigzag	stuns
+rat king	RK15	Tooth bite	chomp	breaks
+rat king	RK16	Cheese	sniff,eat
+rat king	state	Wakes	wake
+rat king	state	Dies	death
+dire mole	DM1	Hand rake	rake
+dire mole	DM2	Double slam	slam	breaks
+dire mole	DM3	Scoop toss	toss
+dire mole	DM4	Hand cuff	cuff	through
+dire mole	DM5	Air clap	clap
+dire mole	DM8	Sniff	smell,scent
+dire mole	DM9	Dig and grab	bore,grab	breaks
+dire mole	DM11	Stone whirl	maelstrom
+dire mole	DM13	Call	call
+dire mole	DM14	Rite	rite
+dire mole	state	Wakes	wake
+dire mole	state	Stunned	stunned
+dire mole	state	Dies	death
+radamander	RA1	Acid spit	spit
+radamander	RA2	Lunge	snap
+radamander	RA3	Tail flail	tail	breaks
+radamander	RA4	Tail swat	swat	through
+radamander	RA5	Tongue	tongue
+radamander	RA7	Glow pulse	pulse
+radamander	RA8	Ceiling drop	drop
+radamander	RA9	Acid stream	spray
+radamander	RA10	Split	split
+radamander	RA12	Slip	slip
+radamander	state	Wakes	wake
+radamander	state	Leaps onto the wall	mount
+radamander	state	Stunned	stunned
+radamander	state	Dies	death
+rams	FA1	Wall circuit	circuit
+rams	FA2	Wall dash	dash
+rams	FA3	Wheel	roll
+rams	FA5	Hammer	hammer	breaks
+rams	FA7	Storm	storm
+rams	FA8	Magnet pull	pull
+rams	FA9	Repel	repel	through
+rams	FA10	Spark line	arc
+rams	FA11	Pincer	pincer
+rams	FA12	Butt	butt
+rams	FA13	Hop	hop
+rams	FA14	Spire dive	perch
+rams	FA15	Block volley	volley
+rams	FA16	Whirl	whirl
+rams	FA17	Two-headed ram	janus
+rams	state	Wakes	wake
+rams	state	One of them stunned	dazed
+rams	state	Both stunned	clash
+rams	state	Dies	death
+smeltcoil	VD1	Quick beam	circle
+smeltcoil	VD2	Bomb dive	bomb	stuns
+smeltcoil	VD3	Hunt	stalk
+smeltcoil	VD4	Breach bite	breach
+smeltcoil	VD5	Low whip	lash	through
+smeltcoil	VD6	Beam spin	spin
+smeltcoil	VD7	Charged ball	ball
+smeltcoil	VD8	Jaw snap	snap	breaks
+smeltcoil	VD9	Stitch	stitch
+smeltcoil	VD10	Constrict	constrict
+smeltcoil	VD11	Overheat	overheat
+smeltcoil	state	Comes up for the first time	rise
+smeltcoil	state	Takes off	launch
+smeltcoil	state	Goes under	burrow,sink
+smeltcoil	state	Stunned	thrash
+smeltcoil	state	Dies	death
+moonshear	MS1	Moon orb	orb
+moonshear	MS2	Parry	watch,bat
+moonshear	MS3	Fling	fling	through
+moonshear	MS5	Hole to hole	leap
+moonshear	MS6	Snip	snip	breaks
+moonshear	MS7	Gate	gate
+moonshear	MS8	Sand strike	erupt
+moonshear	MS9	Shotgun spray	spray
+moonshear	state	Wakes	wake
+moonshear	state	Stunned	daze
+moonshear	state	Dies	death
+crescent ray	CR1	Reflections	ring
+crescent ray	CR3	Swoop	swoop
+crescent ray	CR5	Out of the dark	hunt
+crescent ray	CR6	Brood	brood
+crescent ray	CR7	Buffet	buffet	through
+crescent ray	state	Wakes	wake
+crescent ray	state	Stunned	daze
+crescent ray	state	Dies	death

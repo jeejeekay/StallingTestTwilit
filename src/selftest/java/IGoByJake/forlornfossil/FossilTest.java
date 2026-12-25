@@ -168,6 +168,7 @@ public final class FossilTest {
             F.make("breath");
         }, () -> Fight.hurt(F.prey) && F.around(IGoByJake.forlornfossil.entity.GroundSpike.class).size() > 3);
         F.everyMove(Set.of("wake", "death", "shatter", "gallop"), F.d(3, 7), 3400);
+        F.brokenOff(Set.of("wake", "death", "shatter", "gallop"), F.d(3, 7), 6800);
         F.footing(8, 14);
         F.step("the last third: it hurries", 600, () -> { }, () -> {
             F.bait(F.round(180, 5));

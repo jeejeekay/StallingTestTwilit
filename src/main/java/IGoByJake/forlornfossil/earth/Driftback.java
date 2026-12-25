@@ -446,6 +446,7 @@ public class Driftback extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
+        breakers("pound");
         leads("slam", "pound", "snap", "flood");
         leads("pound", "roll", "snap");
         leads("drum", "flood", "snap");
@@ -709,7 +710,7 @@ public class Driftback extends Quarry {
         @Override
         public void windup(int t) {
             if (t == 2) splash(boss.middle().add(TurtleBody.rump()), 90, 2);
-            if (t == 6) lane(deck(new Vec3(0, 0, -11.8)), deck(new Vec3(0, 0, 0.8)), 3.4, 25, 99);
+            if (t == 6) Field.lane(boss, deck(new Vec3(0, 0, -11.8)), deck(new Vec3(0, 0, -11.8)).add(0, 0, 12.6), 3.4, 25, 99).breaks();
         }
 
         @Override
@@ -717,7 +718,7 @@ public class Driftback extends Quarry {
             if (t == 3) {
                 for (LivingEntity e : boss.challengers()) {
                     Vec3 d = e.position().subtract(boss.middle());
-                    if (Math.abs(d.x) < 1.9 && d.z < 1.8 && d.y < 3) boss.strike(e, 13, new Vec3(d.x >= 0 ? 1 : -1, 0.5, 0));
+                    if (Math.abs(d.x) < 1.9 && d.z < 1.8 && d.y < 3) boss.smashes(e, 13, new Vec3(d.x >= 0 ? 1 : -1, 0.5, 0));
                 }
                 waves(deck(new Vec3(0, 0, -1.5)), 2);
             }
@@ -772,7 +773,10 @@ public class Driftback extends Quarry {
         }
     };
 
-    /** Stretches its neck right up over you, and the sea comes out of it: a column as hard as a pillar, that walks after you and is a little slower than you are. */
+    /**
+     * Stretches its neck right up over you, and the sea comes out of it: a column as hard as a pillar, that walks after you and is a little
+     * slower than you are. For as long as its mouth is open like that the bait on its tongue is out: shoot it.
+     */
     private final LairMove<Driftback> flood = new LairMove<>(this, "flood", 34, 90, 16, 18) {
         private Vec3 at = Vec3.ZERO;
 
@@ -785,6 +789,7 @@ public class Driftback extends Quarry {
             }
             if (t == 8) Field.warn(boss, deck(at), 2, 27);           // there it comes down
             if (t == 4) cry(SoundEvents.CONDUIT_ACTIVATE, 5F, 0.5F);
+            if (t > 16) chokes();
             if (t == 10) IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("flood") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{boss.body.now.mouth(), boss.middle().add(at)}, 2, 24, 90, WATER, 6)
                     .wet().through().touches(e -> Harm.shove(e, e.position().subtract(boss.middle().add(at)).multiply(1, 0, 1).normalize().scale(0.9).add(0, 0.3, 0)));
         }
@@ -800,6 +805,19 @@ public class Driftback extends Quarry {
             splash(foot.add(0, 0.2, 0), 14, 0.9);
             if (t % 16 == 0) Field.ripple(boss, boss.middle().add(at), 6, 20, WATER, 4);
             if (t % 10 == 0) cry(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 2.5F, 0.6F);
+            chokes();
+        }
+
+        /** An arrow into what wriggles on its tongue, while its mouth is wide open: it swallows the lot. */
+        private void chokes() {
+            net.minecraft.world.entity.projectile.Projectile p = boss.pops(TurtleBody.tongue(boss.body.now), 1.25);
+            if (p == null) return;
+            Vec3 on = TurtleBody.tongue(boss.body.now);
+            splash(on, 80, 1);
+            boss.burst(new Mote(0xFF5C8A, 4F, 18, Mote.DROP), on, 40, 0.5, 0.4);
+            cry(SoundEvents.TURTLE_HURT, 6F, 0.5F);
+            boss.take(boss.getMaxHealth() * 0.015F, p.getOwner() instanceof LivingEntity by ? by : null);
+            if (!boss.dying()) boss.startMove(daze);
         }
     };
 

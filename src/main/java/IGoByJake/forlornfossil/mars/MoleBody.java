@@ -68,6 +68,8 @@ public final class MoleBody {
     public static final class Frame {
         public Vec3 at = Vec3.ZERO, base, waist, chest, head, baseUp, waistUp, chestUp, baseWay, waistWay, chestWay, headWay, headUp;
         public final Vec3[] shoulder = new Vec3[2], elbow = new Vec3[2], hand = new Vec3[2], point = new Vec3[2], back = new Vec3[2];
+        /** Which way each elbow stands out, and the backs of the upper and the lower bone: what they were a tick ago counts, so that no arm ever turns over. */
+        final Vec3[] pole = new Vec3[2], upper = new Vec3[2], fore = new Vec3[2];
         public double jaw, sniff, heap, rise, going;
         /** How much its fingers are at it. */
         public double itch;
@@ -94,6 +96,8 @@ public final class MoleBody {
                 hand[i] = a.hand[i].lerp(b.hand[i], t);
                 point[i] = Turning.mid(a.point[i], b.point[i], t);
                 back[i] = Turning.mid(a.back[i], b.back[i], t);
+                upper[i] = Turning.mid(a.upper[i], b.upper[i], t);
+                fore[i] = Turning.mid(a.fore[i], b.fore[i], t);
             }
             jaw = Mth.lerp(t, a.jaw, b.jaw);
             sniff = Mth.lerp(t, a.sniff, b.sniff);
@@ -170,7 +174,7 @@ public final class MoleBody {
         twistV = twistV * 0.62 + (cues.twist - twist) * 0.17 * snap;
         twist += twistV;
         double k = Math.min(0.8, 0.3 * snap);
-        rise += (cues.rise - rise) * Math.min(0.9, 0.34 * snap);
+        rise += Mth.clamp((cues.rise - rise) * Math.min(0.9, 0.34 * snap), -0.3, 0.3);
         jaw += (cues.jaw - jaw) * 0.45;
         sniff += (cues.sniff - sniff) * 0.3;
         heap += (cues.heap - heap) * 0.2;
@@ -178,7 +182,8 @@ public final class MoleBody {
         turn += (cues.turn + look * -1 - turn) * k;
         tilt += (cues.tilt - tilt) * k;
 
-        f.at = new Vec3(at.x, ground.at(at.x, at.z, at.y), at.z);
+        double floor = ground.at(at.x, at.z, at.y);
+        f.at = new Vec3(at.x, now.base == null ? floor : now.at.y + Mth.clamp(floor - now.at.y, -0.5, 0.5), at.z);          // over a step it goes, and not through it in one go
         f.rise = rise;
         f.jaw = jaw;
         f.sniff = sniff;
@@ -216,9 +221,9 @@ public final class MoleBody {
                 Vec3 to = cues.held[i] ? out(cues.hand[i].scale(SIZE), left, way, i) : out(new Vec3(0.7, 2.6, 2.2).scale(SIZE), left, way, i), want = f.at.add(to).add(0, lift, 0);
                 Vec3 a = cues.held[i] ? out(cues.aim[i], left, way, i) : way, b = cues.held[i] ? out(cues.back[i], left, way, i) : UP;
                 double q = Math.min(0.85, 0.42 * snap);
-                f.hand[i] = was == null ? want : was.add(going).lerp(want, q);
-                f.point[i] = was == null ? a.normalize() : Turning.mid(now.point[i], a.normalize(), q);
-                f.back[i] = Pieces.square(f.point[i], was == null ? b : now.back[i].lerp(b.normalize(), q));
+                f.hand[i] = was == null ? want : moves(was.add(going), want, q, 0.7 + 0.55 * snap);
+                f.point[i] = was == null ? a.normalize() : Turning.toward(now.point[i], a.normalize(), q, 48, UP);
+                f.back[i] = was == null ? Pieces.square(f.point[i], b) : Turning.turned(now.back[i], f.point[i], b, q);
                 step[i] = -1;
                 planted[i] = null;
                 continue;
@@ -241,8 +246,8 @@ public final class MoleBody {
                 double p = Gait.ease(step[i]), arc = Math.sin(Math.PI * p);
                 f.hand[i] = from[i].lerp(home.add(wristUp), p).add(0, arc * 0.95 * SIZE, 0).add(left.scale(s * arc * 0.35 * SIZE));
                 Vec3 a = aim.add(way.scale(arc * 1.1)).add(0, arc * 0.5, 0).normalize();       // the blades come up flat and go in point first
-                f.point[i] = was == null ? a : Turning.mid(now.point[i], a, 0.5);
-                f.back[i] = Pieces.square(f.point[i], was == null ? back : now.back[i].lerp(back.normalize(), 0.5));
+                f.point[i] = was == null ? a : Turning.toward(now.point[i], a, 0.5, 48, UP);
+                f.back[i] = was == null ? Pieces.square(f.point[i], back) : Turning.turned(now.back[i], f.point[i], back, 0.5);
                 if (step[i] >= 1) {
                     step[i] = 0;
                     dug |= 1 << i;
@@ -257,14 +262,25 @@ public final class MoleBody {
             double s = i == 0 ? 1 : -1;
             f.shoulder[i] = f.chest.add(f.chestUp.scale(0.55 * SIZE)).add(chestLeft.scale(s * 1.34 * SIZE)).add(f.chestWay.scale(0.1 * SIZE));
             Vec3 d = f.hand[i].subtract(f.shoulder[i]);
-            double far = d.length(), most = UPPER + FORE, reach = Math.min(far, most * 0.985);
+            double far = d.length(), most = UPPER + FORE, reach = Mth.clamp(far, Math.abs(UPPER - FORE) + 0.1, most * 0.985);
             Vec3 line = d.scale(1 / Math.max(far, 1.0E-4)), pole = chestLeft.scale(s * 1.0).add(0, 0.3, 0).subtract(f.chestWay.scale(0.35));
-            pole = Pieces.square(line, pole);
-            double along = (UPPER * UPPER - FORE * FORE + reach * reach) / (2 * reach), high = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
-            f.elbow[i] = f.shoulder[i].add(line.scale(along * far / reach)).add(pole.scale(high));
+            pole = f.pole[i] = now.pole[i] == null ? Pieces.square(line, pole) : Turning.turned(now.pole[i], line, pole, 0.3);
+            double along = Mth.clamp((UPPER * UPPER - FORE * FORE + reach * reach) / (2 * reach), -UPPER, UPPER), high = Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
+            Vec3 elbow = line.scale(along * Math.max(1, far / reach)).add(pole.scale(high));
+            if (now.elbow[i] != null) elbow = moves(now.elbow[i].subtract(now.shoulder[i]), elbow, 1, 0.75);
+            f.elbow[i] = f.shoulder[i].add(elbow);
+            Vec3 bend = f.chestWay.scale(-1), one = elbow.normalize(), two = f.hand[i].subtract(f.elbow[i]).normalize();
+            f.upper[i] = now.upper[i] == null ? Pieces.square(one, bend) : Turning.turned(now.upper[i], one, bend, 0.3);
+            f.fore[i] = now.fore[i] == null ? Pieces.square(two, bend) : Turning.turned(now.fore[i], two, bend, 0.3);
         }
         before = now.base == null ? f : now;
         now = f;
+    }
+
+    /** So much of the way there, but no farther than this in one tick: an arm is heavy, it does not just appear somewhere else. */
+    private static Vec3 moves(Vec3 from, Vec3 to, double part, double most) {
+        Vec3 d = to.subtract(from).scale(part);
+        return d.length() > most ? from.add(d.normalize().scale(most)) : from.add(d);
     }
 
     /** Which way "up its back" runs for something facing this way, tipped forward and to its left by so much. */
@@ -311,9 +327,8 @@ public final class MoleBody {
             out.piece("feeler_tip", joint, two, Pieces.square(two, f.headWay), SIZE, SIZE * (0.8 + 0.25 * wide), glow);
         }
         for (int i = 0; i < 2; i++) {
-            Vec3 bend = f.chestWay.scale(-1);
-            Pieces.bone("upper", f.shoulder[i], f.elbow[i], bend, UPPER, SIZE, glow, out);
-            Pieces.bone("fore", f.elbow[i], f.hand[i], bend, FORE, SIZE, glow, out);
+            Pieces.bone("upper", f.shoulder[i], f.elbow[i], f.upper[i], UPPER, SIZE, glow, out);
+            Pieces.bone("fore", f.elbow[i], f.hand[i], f.fore[i], FORE, SIZE, glow, out);
             double big = SIZE * 1.12;
             out.piece("hand", f.hand[i], f.point[i], f.back[i], big, big, glow);
             Vec3 w = f.point[i], b = f.back[i], x = b.cross(w).normalize();
@@ -511,7 +526,7 @@ public final class MoleBody {
                 c.sniff = Math.max(c.sniff, k);
                 c.jaw = k * (0.35 + 0.3 * Math.abs(Math.sin(age * 0.1)));
                 Vec3 pray = v(0.42, 2.7, 1.75), wide = v(2.3, 4.0, 0.6);
-                double u = stage == 1 ? t % WARDS : stage == 0 ? t + WARDED - FIRST : 0, q = stage == 1 && t > 60 ? Gait.ease((t - 60) / 8) : 0;      // thrown up when it is answered
+                double u = stage == 1 ? t % WARDS : stage == 0 ? t + WARDED - FIRST : 0, q = stage == 1 && t > n - 10 ? Gait.ease((t - n + 10) / 8) : 0;      // thrown up when it is answered
                 if (u > 5 && u < 21 && q <= 0) {                   // nobody comes near while they pray: it sweeps them off, both hands
                     double w = u < WARDED - 1 ? 0 : Gait.ease((u - WARDED + 1) / 3);
                     c.snap = 2.4;

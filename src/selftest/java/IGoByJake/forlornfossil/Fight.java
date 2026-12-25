@@ -36,6 +36,7 @@ public class Fight<T extends PhasedBoss> {
     public T boss;
     public IronGolem prey;
     public final Set<String> moves = new TreeSet<>();
+    final Joints joints = new Joints();
     public double slid, bent, travelled, turned, twirl, highest;
     public int steps;
     /** Its walking body, for those that have one; {@link #footing} looks at it. */
@@ -188,6 +189,7 @@ public class Fight<T extends PhasedBoss> {
         int[] at = {-1};
         step("every move runs to its end", most, () -> {
             at[0] = -1;
+            Listed.check(name, boss);
             boss.endMove();
         }, () -> {
             boss.setHealth(boss.getMaxHealth() * 0.9F);
@@ -199,6 +201,46 @@ public class Fight<T extends PhasedBoss> {
             do at[0]++; while (at[0] < all.size() && not.contains(all.get(at[0]).id));
             if (at[0] >= all.size()) return true;
             bait(where);
+            boss.startMove(all.get(at[0]));
+            return false;
+        });
+    }
+
+    /**
+     * Every move, broken off a moment after each of its stages has begun, the way a phase or a stun breaks it off in a real fight. Nothing may be
+     * left behind by that: no flying, no walking through walls, nothing held, and it goes on fighting.
+     */
+    public void brokenOff(Set<String> not, Vec3 where, int most) {
+        int[] at = {-1, 2, 1};                                       // which move, in which of its stages, how long it is given to come to itself
+        boolean[] was = new boolean[3];
+        step("every move can be broken off anywhere", most, () -> {
+            at[0] = -1;
+            at[1] = 2;
+            at[2] = 2;
+            boss.endMove();
+        }, () -> {
+            boss.setHealth(boss.getMaxHealth() * 0.9F);
+            prey.setHealth(prey.getMaxHealth());
+            List<BossMove<?>> all = all(boss);
+            if (at[2] == 0) {
+                BossMove<?> m = all.get(at[0]);
+                if (boss.move() == m && (boss.stage().ordinal() < at[1] || boss.stageTicks() < 3)) return false;
+                at[2] = 4;
+            }
+            boss.endMove();
+            if (--at[2] > 0) return false;
+            boolean aloft = boss instanceof LairBoss l && l.aloft();
+            if (at[0] >= 0 && (boss.noPhysics != was[0] || boss.isNoGravity() != was[1] || aloft != was[2]))
+                check(name + ": left hanging after " + all.get(at[0]).id + " " + BossMove.Stage.values()[at[1]], false, boss.noPhysics + " " + boss.isNoGravity() + " " + aloft);
+            if (at[0] < 0 || ++at[1] > 2 || at[1] == 2 && all.get(at[0]).length(BossMove.Stage.ACTIVE) > 70) {
+                do at[0]++; while (at[0] < all.size() && not.contains(all.get(at[0]).id));
+                at[1] = 0;
+            }
+            if (at[0] >= all.size()) return true;
+            bait(where);
+            was[0] = boss.noPhysics;
+            was[1] = boss.isNoGravity();
+            was[2] = aloft;
             boss.startMove(all.get(at[0]));
             return false;
         });
@@ -258,6 +300,7 @@ public class Fight<T extends PhasedBoss> {
         });
         step("its own choices", 0, () -> { }, () -> {
             tells();
+            for (String s : joints.found()) check(name + ": joint " + s, true, "");
             check(name + ": chosen", true, String.join(" ", moves) + String.format("; %.0f degrees over %.0f blocks, back bent up to %.0f, most in one tick %.1f", turned, travelled, bent, twirl));
             return moves.size() >= atLeast && boss.position().subtract(d(0, 0)).horizontalDistance() < arena.out && boss.getY() > centre.getY() + arena.deep - 5;
         });
@@ -300,6 +343,7 @@ public class Fight<T extends PhasedBoss> {
     /** Every tick: feet that are down stay put; the back bends; it doesn't spin where it stands. */
     void watch() {
         if (boss == null || boss.isRemoved()) return;
+        joints.look(boss);
         if (boss.move() != null) moves.add(boss.move().id);
         highest = Math.max(highest, boss.getY() - centre.getY());
         if (boss.position().distanceTo(stood) > 2 || Math.abs(Mth.wrapDegrees(boss.getYRot() - faced)) > 30) jumped = 4;      // put there by a check, not walked

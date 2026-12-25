@@ -122,6 +122,22 @@ public final class EarthTest {
             D.prey.setPos(D.d(4, -3));
             return Fight.hurt(D.prey) && D.boss.body.now.head().y > D.d(0, 5, 0).y;
         });
+        D.step("an arrow into the bait on its tongue while the water runs, and down it goes", 170, () -> {
+            D.boss.endMove();
+            D.boss.setHealth(D.boss.getMaxHealth());
+            D.bait(D.d(4, -3));
+            D.make("flood");
+        }, () -> {
+            if (!D.during("flood", 1) || D.boss.stageTicks() < 20) return D.boss.doing("daze");
+            if (D.boss.stageTicks() % 4 != 0) return false;
+            Vec3 on = IGoByJake.forlornfossil.earth.TurtleBody.tongue(D.boss.body.now), from = on.add(D.d(0, 0).subtract(on).multiply(1, 0, 1).normalize().scale(5)).add(0, -3, 0);
+            var a = new net.minecraft.world.entity.projectile.Arrow(SelfTest.level, D.prey);
+            a.setPos(from.x, from.y, from.z);
+            Vec3 v = on.subtract(from).normalize().scale(2.6);
+            a.shoot(v.x, v.y, v.z, 2.6F, 0);
+            SelfTest.level.addFreshEntity(a);
+            return false;
+        });
         D.step("rolls, and what the second wave brings is four crabs", 130, () -> {
             D.boss.endMove();
             D.around(IGoByJake.forlornfossil.entity.Critter.class).forEach(net.minecraft.world.entity.Entity::discard);
@@ -133,6 +149,7 @@ public final class EarthTest {
             return D.during("roll", 1) && D.around(IGoByJake.forlornfossil.entity.Critter.class).size() == 4;
         });
         D.everyMove(Set.of("wake", "death"), D.d(3, 6), 8000);
+        D.brokenOff(Set.of("wake", "death"), D.d(3, 6), 16000);
         D.step("stays where it is", 0, () -> { }, () -> D.boss.position().distanceTo(D.d(0, 0)) < 0.01);
         D.step("it can be killed", 1200, () -> { }, () -> {
             if (D.boss.dying()) return D.boss.doing("death");
@@ -209,8 +226,10 @@ public final class EarthTest {
             W.bait(W.d(1, 12));
             W.make("froth");
             W.count = 0;
+            W.travelled = 0;
         }, () -> {
             if (Fight.hurt(W.prey) && W.boss.stageTicks() > 34) W.count = 1;
+            if (W.prey.getTicksFrozen() > 0) W.travelled = 1;              // it thaws again while the ice is still growing
             if (W.count == 0) return false;
             int ice = 0, high = 0;
             for (int x = -12; x <= 12; x++) for (int z = -2; z <= 20; z++) for (int y = -2; y <= 1; y++) if (SelfTest.level.getBlockState(W.centre.offset(x, y, z)).is(net.minecraft.tags.BlockTags.ICE)) {
@@ -218,7 +237,7 @@ public final class EarthTest {
                 if (y >= 0) high++;
             }
             if (ice > 90) SelfTest.check("wreckhermit: ice", true, ice + " blocks, " + high + " of them standing");
-            return ice > 90 && high > 3 && W.prey.getTicksFrozen() > 0;
+            return ice > 90 && high > 3 && W.travelled > 0;
         });
         W.step("a mortar bomb is TNT too", 120, () -> {
             W.boss.endMove();
@@ -226,6 +245,34 @@ public final class EarthTest {
             W.bait(W.d(0, 11));
             W.make("mortar");
         }, () -> !W.around(net.minecraft.world.entity.item.PrimedTnt.class).isEmpty() && Fight.hurt(W.prey));
+        W.step("the big claw stops arrows and blades, bare as well as in a ship", 60, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(0, 5));
+            W.count = 0;
+        }, () -> {
+            if (W.boss.move() != null) W.boss.endMove();
+            W.boss.setPos(W.d(0, 0));
+            W.boss.face(0);
+            if (SelfTest.waited < 14) return false;
+            int hull = W.boss.hull();
+            var sync = (net.minecraft.network.syncher.EntityDataAccessor<Integer>) Fight.get(IGoByJake.forlornfossil.earth.Wreckhermit.class, null, "HULL");
+            Vec3 hand = W.boss.body.now.hand[0].add(W.boss.body.now.point[0].scale(0.9));
+            for (int h : new int[]{hull, IGoByJake.forlornfossil.earth.CrabBody.NAKED}) {
+                W.boss.getEntityData().set(sync, h);
+                W.bait(hand.add(0, -2.1, 2.6));
+                float had = W.boss.getHealth();
+                W.boss.invulnerableTime = 0;
+                var a = new net.minecraft.world.entity.projectile.Arrow(SelfTest.level, W.prey);
+                Vec3 from = hand.add(0, 0.2, 3);
+                a.setPos(from.x, from.y, from.z);
+                a.setDeltaMovement(hand.subtract(from).normalize().scale(2));
+                W.boss.hurt(SelfTest.level.damageSources().arrow(a, W.prey), 9);
+                if (W.boss.getHealth() < had) SelfTest.check("wreckhermit: an arrow at the claw went in, hull " + h, false, "");
+            }
+            W.boss.getEntityData().set(sync, hull);
+            return true;
+        });
         W.step("runs sideways into a shield, and over it goes", 160, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
@@ -379,6 +426,7 @@ public final class EarthTest {
             return W.count == 1 && W.boss.caught() < 0 && !W.boss.doing("crush");
         });
         W.everyMove(Set.of("wake", "death", "house"), W.d(3, 7), 5600);
+        W.brokenOff(Set.of("wake", "death", "house"), W.d(3, 7), 11200);
         W.step("on its way to another hull", 5, () -> {
             W.boss.endMove();
             W.boss.setPhase(1);

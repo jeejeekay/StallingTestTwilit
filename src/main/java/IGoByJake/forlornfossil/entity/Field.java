@@ -34,6 +34,8 @@ public class Field extends Entity {
     public static final int RING = 0, MARK = 1, POOL = 2, COLUMN = 3, HEAP = 4, RIPPLE = 5, LANE = 6, FAN = 7;
     /** What a ring, a pool or a column is made of besides its light: the ground it runs over, spray, flames. */
     public static final int GROUND = 0, SPRAY = 1, FIRE = 2, LIGHT = 3;
+    /** Of a warning: what comes here beats a shield aside. It is edged with gold instead of pale red. */
+    public static final int BREAKS = 4;
     private static final EntityDataAccessor<Integer> STUFF = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
     /** Which way the surface looks that a mark lies on. */
     private static final EntityDataAccessor<Integer> SIDE = SynchedEntityData.defineId(Field.class, EntityDataSerializers.INT);
@@ -162,6 +164,16 @@ public class Field extends Entity {
     public Field of(int stuff) {
         entityData.set(STUFF, stuff);
         return this;
+    }
+
+    /** What comes here beats a shield aside: gold teeth, and the sound of something being sharpened. */
+    public Field breaks() {
+        level().playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.GRINDSTONE_USE, net.minecraft.sounds.SoundSource.HOSTILE, 2F, 1.7F);
+        return of(BREAKS);
+    }
+
+    public boolean breaking() {
+        return entityData.get(STUFF) == BREAKS;
     }
 
     public Field follows(Entity who) {

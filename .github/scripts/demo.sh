@@ -17,6 +17,8 @@ renderDistance:6
 simulationDistance:6
 maxFps:30
 P
+# Forge's own loading window sometimes falls over on the virtual screen
+mkdir -p run/demo/config; echo 'earlyWindowControl = false' > run/demo/config/fml.toml
 rm -rf run/demo/saves/demo
 cp -r run/selftest/world run/demo/saves/demo
 rm -f run/demo/saves/demo/session.lock

@@ -197,6 +197,7 @@ public final class MoonTest {
             S.make(how);
         }, () -> Fight.hurt(S.prey) && S.prey.getY() > S.centre.getY() + 0.9);
         S.everyMove(Set.of("wake", "death"), S.d(3, 9), 1600);
+        S.brokenOff(Set.of("wake", "death"), S.d(3, 9), 3200);
         S.dies(60, 7, 40, 900, Fight.trophy("moon_pearl"), () -> S.around(Shot.class).isEmpty());
         S.chooses(3400, 7, 8, 200);
         S.settles(() -> S.boss.meals().size() == 1);
@@ -311,6 +312,7 @@ public final class MoonTest {
             return one.getY() > R.centre.getY() + 12;
         });
         R.everyMove(Set.of("wake", "death"), R.d(3, 7), 2600);
+        R.brokenOff(Set.of("wake", "death"), R.d(3, 7), 5200);
         R.dies(60, 3, 40, 900, Fight.trophy("crescent"), () -> R.around(IGoByJake.forlornfossil.moon.Mirage.class).isEmpty() && R.boss.young().isEmpty());
         R.chooses(3400, 6, 8, 160);
         R.settles(() -> R.boss.young().isEmpty() && R.boss.images().isEmpty(), 70);

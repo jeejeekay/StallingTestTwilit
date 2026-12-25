@@ -450,6 +450,7 @@ public class DireMole extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
+        breakers("slam", "bore", "grab");
         leads("cuff", "bore", "slam");
         leads("rake", "slam", "toss");
         leads("grab", "maelstrom", "rake");
@@ -631,7 +632,7 @@ public class DireMole extends Quarry {
             }
             if (t == 8) {
                 at = boss.floor(boss.position().add(boss.forward().scale(4.2)));
-                warn(at, 2.7, 17);
+                warn(at, 2.7, 17).breaks();
                 boss.say(SoundEvents.RAVAGER_AMBIENT, 3F, 0.7F);
             }
         }
@@ -641,7 +642,7 @@ public class DireMole extends Quarry {
             if (t != 3) return;
             boss.spray(at.add(0, 0.4, 0), 70, 1.3, 0.35);
             boss.quake(at, 13 + boss.phaseIndex() * 3, 6);
-            hit(at(at.add(0, 0.8, 0), 2.8), 12, 1.3, 0.55);
+            for (LivingEntity e : at(at.add(0, 0.8, 0), 2.8)) boss.smashes(e, 12, away(e, 1.3, 0.55));
         }
     }.suits(0, 9.5, 0, 80);
 
@@ -729,7 +730,7 @@ public class DireMole extends Quarry {
         double left = to.subtract(fingers()).multiply(1, 0, 1).length();
         run(to, t > least ? Math.min(speed, 0.1 + left * 0.075) : speed, left < 3 ? 14 : 8);      // it slows down as it gets there, or it goes by
         if (t % 8 == 0) say(SoundEvents.SNIFFER_DIGGING, 3F, 0.5F);
-        if (t > least - 10) clutches();
+        if (t > least - 10) clutches(3);
         if (left < 1 && t > least || t >= (scented() ? 108 : 84)) nextStage();
     }
 
@@ -740,10 +741,10 @@ public class DireMole extends Quarry {
 
     private static final double REACHES = 1.9;
 
-    /** Whoever the fingers already touch does not get away so quickly. */
-    private void clutches() {
+    /** Whoever the fingers already touch does not get away so quickly; and when it comes up out of the ground, not at all. */
+    private void clutches(int strong) {
         for (LivingEntity e : challengers()) if (Math.abs(e.getY() - middle().y) < 1.2 && e.position().subtract(fingers()).horizontalDistance() < 2.9)
-            e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 10, 3, false, false));
+            e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 10, strong, false, false));
     }
 
     /** For checks: whom it has in its hands. -1 = nobody. */
@@ -771,12 +772,12 @@ public class DireMole extends Quarry {
 
         @Override
         public void windup(int t) {
+            clutches(t < 4 ? 4 : 6);                               // the closer it is to coming up, the less they get away
             if (t < 6) {
-                clutches();
                 Vec3 off = prey().subtract(fingers()).multiply(1, 0, 1);
                 at = boss.floor(fingers().add(off.length() > 2.6 ? off.normalize().scale(2.6) : off));
             }
-            if (t == 5) warn(at, 2.5, 13);
+            if (t == 5) warn(at, 2.5, 13).breaks();
             // the hands close where the mark is, not somewhere past it
             boss.turnTo(at, 12);
             Vec3 left = at.subtract(fingers()).multiply(1, 0, 1);
@@ -791,7 +792,11 @@ public class DireMole extends Quarry {
                 boss.say(SoundEvents.GENERIC_EXPLODE, 2.5F, 0.8F);
                 boss.shake(true);
                 boss.spray(at.add(0, 1, 0), 90, 1.4, 0.45);
-                for (LivingEntity e : near(at.add(0, 1, 0), 2.5, -1)) if (has == null && boss.strike(e, 4, Vec3.ZERO)) has = e;
+                for (LivingEntity e : near(at.add(0, 1, 0), 2.5, -1)) if (has == null) {
+                    boss.disables(e, 60);                          // no shield keeps two hands off
+                    e.invulnerableTime = 0;
+                    if (boss.strike(e, 4, Vec3.ZERO)) has = e;
+                }
                 if (has == null) {
                     entityData.set(SPIED, -1);
                     return;
@@ -1149,7 +1154,7 @@ public class DireMole extends Quarry {
     }
 
     /** How long they pray, once they are all there. */
-    private static final int PRAYS = 70;
+    private static final int PRAYS = 70 - MoleBody.WARDS;
 
     /**
      * They come up in a ring round their altar and kneel, and it stands over them and lets nobody near. Kill them all before they
@@ -1220,9 +1225,9 @@ public class DireMole extends Quarry {
                 }
                 if (t > 4 && (t + m.getId()) % 5 == 0) boss.level().broadcastEntityEvent(m, (byte) 61);
             }
-            boss.burst(new Mote(0x0A0608, 6F, 20, Mote.PUFF), over().add(0, -CLOUDS, 0), 3 + t / 5, 0.6 + t * 0.045, 0.04);            // it gathers: that is how long there is
+            boss.burst(new Mote(0x0A0608, 6F, 20, Mote.PUFF), over().add(0, -CLOUDS, 0), 3 + t / 3, 0.6 + t * 0.068, 0.04);            // it gathers: that is how long there is
             if (t % 24 == 10) boss.say(Pack.sound("alexscaves:underzealot_chant", SoundEvents.EVOKER_CAST_SPELL), 3F, 0.8F + t * 0.005F);
-            if (t % MoleBody.WARDS == MoleBody.WARDED && t < 62) wards();
+            if (t % MoleBody.WARDS == MoleBody.WARDED && t < PRAYS - 8) wards();
             if (t != PRAYS - 2) return;
             parts(true);
             boss.shake(true);
