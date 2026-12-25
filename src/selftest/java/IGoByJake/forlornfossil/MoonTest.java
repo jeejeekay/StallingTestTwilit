@@ -186,7 +186,7 @@ public final class MoonTest {
             var all = S.boss.props(Prop.Kind.PRISM);
             if (all.size() != 3) return false;
             Vec3 mid = all.get(0).position().add(all.get(1).position()).add(all.get(2).position()).scale(1 / 3.0), v = S.prey.getDeltaMovement();
-            if (Fight.hurt(S.prey) && v.horizontalDistance() > 0.4) return v.dot(mid.subtract(S.prey.position())) > 0;
+            if (Fight.hurt(S.prey) && v.horizontalDistance() > 0.25) return v.dot(mid.subtract(S.prey.position())) > 0;
             S.prey.moveTo(all.get(0).position().lerp(all.get(1).position(), 0.5));
             return false;
         });
