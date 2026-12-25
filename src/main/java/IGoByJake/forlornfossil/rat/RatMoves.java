@@ -575,7 +575,7 @@ final class RatMoves {
                 return;
             }
             double q = (t + 1.0 - begins) / (ends - begins);
-            Vec3 next = at[k].lerp(at[k + 1], q).add(0, Math.sin(q * Math.PI) * (k == 2 ? 2.3 : 1.15), 0), going = next.subtract(boss.position());
+            Vec3 next = at[k].lerp(at[k + 1], q).add(0, Math.sin(q * Math.PI) * (k == 2 ? 1.5 : 1.15), 0), going = next.subtract(boss.position());
             boss.setDeltaMovement(going);
             if (t % 2 == 0) boss.echo(boss.gait.now.back, 3, 0.2, 0.2);
             if (k < 2) {

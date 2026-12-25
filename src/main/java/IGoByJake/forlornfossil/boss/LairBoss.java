@@ -406,7 +406,7 @@ public abstract class LairBoss extends PhasedBoss {
     public final void brief(BlockPos at, BlockState to, int ticks) {
         BlockPos p = at.immutable();
         Brief b = brief.get(p);
-        if (b == null) {
+        if (b == null || level().getBlockState(p) != b.now) {          // new, or something else has been put there since
             b = new Brief(level().getBlockState(p), to, tickCount + ticks);
             mess.quiet(level(), p, to);
         }
@@ -420,8 +420,24 @@ public abstract class LairBoss extends PhasedBoss {
             if (Math.hypot(Mth.floor(at.x) + x + 0.5 - at.x, Mth.floor(at.z) + z + 0.5 - at.z) > r + (random.nextDouble() - 0.5) * 0.7) continue;
             p.set(Mth.floor(at.x) + x, Mth.floor(ground(Mth.floor(at.x) + x + 0.5, Mth.floor(at.z) + z + 0.5, at.y + 0.2) - 0.01), Mth.floor(at.z) + z);
             BlockState s = level().getBlockState(p);
+            if (spares(s) || s == to && !brief.containsKey(p)) continue;            // somebody else's, who will take it away again
             if (brief.containsKey(p) || s.isCollisionShapeFullBlock(level(), p) && !s.hasBlockEntity() && level().getBlockState(p.above()).getCollisionShape(level(), p.above()).isEmpty()) brief(p, to, ticks + random.nextInt(20));
         }
+    }
+
+    /** One of those comes apart before its time, and what was there is there again. False if this is none of them. */
+    public final boolean breaks(BlockPos at) {
+        Brief b = brief.get(at);
+        if (b == null || level().getBlockState(at) != b.now) return false;
+        brief.remove(at);
+        level().levelEvent(2001, at, net.minecraft.world.level.block.Block.getId(b.now));
+        level().setBlock(at, b.was, 2 | 16);
+        return true;
+    }
+
+    /** What stands on the floor and is not a part of it. */
+    protected boolean spares(BlockState s) {
+        return false;
     }
 
     private void fades(boolean all) {

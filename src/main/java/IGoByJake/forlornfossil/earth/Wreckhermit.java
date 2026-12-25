@@ -746,7 +746,7 @@ public class Wreckhermit extends Quarry {
             before = at[0];
             stroke(0, 16);
             stroke(1, 16 + STROKE + TURNS);
-            Ray.cast(boss, () -> !boss.doing("froth") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{mouth(), falls(now)}, 1.9, 16, LAST + STROKE + 1, ICY, 5).wet().touches(e -> {
+            Ray.cast(boss, () -> !boss.doing("froth") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{mouth(), falls(now)}, 1.9, 16, LAST + STROKE + 1, ICY, 5).wet().burns(w -> clears(w.getLocation(), w.getBlockPos())).touches(e -> {
                 e.setTicksFrozen(Math.min(e.getTicksRequiredToFreeze() + 110, e.getTicksFrozen() + 170));
                 Harm.shove(e, e.position().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(0.5).add(0, 0.15, 0));
                 boss.burst(ParticleTypes.SNOWFLAKE, e.getBoundingBox().getCenter(), 20, 0.5, 0.06);
@@ -767,6 +767,10 @@ public class Wreckhermit extends Quarry {
                 return;
             }
             Vec3 on = falls(t);
+            for (int i = 0; i < 12; i++) {
+                var hit = boss.level().clip(new net.minecraft.world.level.ClipContext(mouth(), on, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, boss));
+                if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || !clears(hit.getLocation(), hit.getBlockPos())) break;
+            }
             boss.turnTo(on, 5);
             for (int i = 0; i < 3; i++) freezes(before.lerp(on, i / 3.0), 2.1);
             if (t % 5 == 3 && on.distanceTo(before) > 0.3) lump(boss.floor(on.add((boss.random.nextDouble() - 0.5) * 2.4, 0, (boss.random.nextDouble() - 0.5) * 2.4)));
@@ -778,6 +782,11 @@ public class Wreckhermit extends Quarry {
                 boss.say(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3F, 0.7F);
                 boss.level().playSound(null, on.x, on.y, on.z, SoundEvents.GLASS_BREAK, boss.getSoundSource(), 1.6F, 0.6F);
             }
+        }
+
+        /** Its own ice does not stop it: what stands between its mouth and where the water is going breaks. */
+        private boolean clears(Vec3 hit, BlockPos at) {
+            return boss.stage() == BossMove.Stage.ACTIVE && hit.distanceTo(falls(now)) > 0.9 && boss.breaks(at);
         }
 
         /** The sand under it, and the top of the sea. */

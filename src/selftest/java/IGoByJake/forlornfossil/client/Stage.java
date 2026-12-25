@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.IronGolem;
+import IGoByJake.forlornfossil.Dummy;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -24,7 +24,7 @@ public class Stage<T extends PhasedBoss> {
     public final BlockPos centre;
     private final Class<T> kind;
     public T boss;
-    public IronGolem bait;
+    public Dummy bait;
     /** Leaves what stands in the room standing between acts. */
     public boolean keeps;
 
@@ -44,7 +44,7 @@ public class Stage<T extends PhasedBoss> {
         Demo.shot(tag + "_00_place", 130, p -> {
             p.setGameMode(GameType.SPECTATOR);
             p.serverLevel().setDayTime(6000);
-            p.serverLevel().getEntitiesOfClass(IronGolem.class, box()).forEach(Entity::discard);
+            p.serverLevel().getEntitiesOfClass(Dummy.class, box()).forEach(Entity::discard);
             arena.build(p.serverLevel(), centre);
             Demo.look(p, above, d(0, 1.5, 0));
         });
@@ -52,7 +52,7 @@ public class Stage<T extends PhasedBoss> {
         Demo.shot(tag + "_02_asleep", 40, p -> Demo.look(p, asleep, d(0, 0.8, 0)));
         Demo.shot(tag + "_03_wakes_0", 24, p -> {
             boss = p.serverLevel().getEntitiesOfClass(kind, box(), b -> !(b instanceof LairBoss l) || l.leads()).get(0);
-            bait = EntityType.IRON_GOLEM.create(p.level());
+            bait = new Dummy(p.level());
             bait.setNoAi(true);
             bait.setInvulnerable(true);
             bait.setInvisible(true);

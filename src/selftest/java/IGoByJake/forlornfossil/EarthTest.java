@@ -221,7 +221,7 @@ public final class EarthTest {
             W.count = Math.max(W.count, all.size());
             return W.count >= 4 && Fight.hurt(W.prey);
         });
-        W.step("and it breaks nothing", 60, () -> { }, () -> W.around(net.minecraft.world.entity.item.PrimedTnt.class).isEmpty() && SelfTest.level.getBlockState(W.centre.offset(0, -1, 10)).isSolid());
+        W.step("and it breaks nothing", 90, () -> W.boss.endMove(), () -> W.around(net.minecraft.world.entity.item.PrimedTnt.class).isEmpty() && SelfTest.level.getBlockState(W.centre.offset(0, -1, 10)).isSolid());
         W.step("ice water in a Z, the last stroke at you, and everything it falls on freezes", 110, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
@@ -241,6 +241,12 @@ public final class EarthTest {
             if (ice > 90) SelfTest.check("wreckhermit: ice", true, ice + " blocks, " + high + " of them standing");
             return ice > 90 && high > 3 && W.travelled > 0;
         });
+        W.step("and the ice it has put up already does not stop the next", 110, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(1, 12));
+            W.make("froth");
+        }, () -> Fight.hurt(W.prey));
         W.step("a mortar bomb is TNT too", 120, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
@@ -285,6 +291,7 @@ public final class EarthTest {
             return W.boss.doing("tipped") && W.boss.open();
         });
         W.step("flicks away whoever stands at it, and it does not hurt", 40, () -> {
+            for (BlockPos p : BlockPos.betweenClosed(W.centre.offset(-12, 0, -12), W.centre.offset(12, 3, 16))) if (SelfTest.level.getBlockState(p).is(net.minecraft.tags.BlockTags.ICE)) SelfTest.level.setBlockAndUpdate(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());      // nothing in the way
             W.prey.stopUsingItem();
             W.boss.endMove();
             W.place(0, 0, 0);

@@ -233,7 +233,7 @@ public class Driftback extends Quarry {
         for (int i = 0; i < 8; i++) all[FLIPPER + i] = new BossPart(this, 3.5F, 1.3F);
         for (int i = 0; i < 3; i++) all[TAIL + i] = new BossPart(this, 2F, 1.7F);
         all[BEAK] = new BossPart(this, 3F, 2.4F);
-        all[BEAK + 1] = new BossPart(this, 2F, 2F);
+        all[BEAK + 1] = new BossPart(this, 2.8F, 2.8F);
         all[WORM] = new BossPart(this, 1.3F, 1.3F);
         return all;
     }
@@ -812,7 +812,7 @@ public class Driftback extends Quarry {
             }
             if (t == 8) Field.warn(boss, deck(at), 2, 27);           // there it comes down
             if (t == 4) cry(SoundEvents.CONDUIT_ACTIVATE, 5F, 0.5F);
-            if (t == 10) IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("flood") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{boss.body.now.mouth(), boss.middle().add(at)}, 2, 24, 90, WATER, 6)
+            if (t == 10) IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("flood") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{TurtleBody.throat(boss.body.now), boss.middle().add(at)}, 2, 24, 90, WATER, 6)
                     .wet().through().touches(e -> Harm.shove(e, e.position().subtract(boss.middle().add(at)).multiply(1, 0, 1).normalize().scale(0.9).add(0, 0.3, 0)));
         }
 

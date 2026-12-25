@@ -427,6 +427,11 @@ public class Radamander extends Paired {
         blast(m, 5, 12);
     }
 
+    @Override
+    protected boolean spares(net.minecraft.world.level.block.state.BlockState s) {
+        return s.is(GlowPit.drum().getBlock());
+    }
+
     /** Is there a drum here? */
     @Nullable
     private BlockPos drum(Vec3 at, double r) {
@@ -720,7 +725,7 @@ public class Radamander extends Paired {
         public void active(int t) {
             if (t == 0) boss.say(SoundEvents.FROG_TONGUE, 3F, 0.6F);
             Vec3 from = mouth(), tip = from.add(boss.body.now.headWay.scale(LICK * size() * Math.sin(Math.PI * Mth.clamp((t + 1) / 14.0, 0, 1))));
-            if (t < 9) for (LivingEntity e : boss.challengers()) if (off(from, tip, e.position().add(0, e.getBbHeight() * 0.4, 0)) < 0.6 + e.getBbWidth() / 2 && boss.strike(e, 7, way.scale(0.4).add(0, 0.2, 0))) taints(e);
+            if (t < 9) for (LivingEntity e : boss.challengers()) if ((e.getBoundingBox().inflate(0.6).contains(from) || e.getBoundingBox().inflate(0.6).clip(from, tip).isPresent()) && boss.strike(e, 7, way.scale(0.4).add(0, 0.2, 0))) taints(e);
         }
     };
 

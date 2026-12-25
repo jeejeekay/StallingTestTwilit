@@ -114,12 +114,20 @@ public final class TurtleBody {
     /** The middle of what wriggles on its tongue. */
     public static Vec3 tongue(Frame f) {
         Vec3[] j = jaw(f);
-        return j[0].add(j[1].scale(2.9 * SIZE)).add(j[2].scale(0.9 * SIZE));
+        return j[0].add(j[1].scale(2.4 * SIZE)).add(j[2].scale(0.9 * SIZE));
+    }
+
+    /** How far over the water its beak is held while that pours, in radians. */
+    private static final double LIFTS = 0.6;
+
+    /** Far back between its jaws, where the water comes from. */
+    public static Vec3 throat(Frame f) {
+        return f.head().add(f.headWay.scale(1.5 * SIZE)).subtract(f.headUp.scale(1.3 * SIZE));
     }
 
     /** The upper half of its beak: over the root of the tongue, and the hook of it. Whatever comes from in front of it or from above ends there. */
     public static Vec3 beak(Frame f, boolean hook) {
-        return f.head().add(f.headWay.scale((hook ? 4.55 : 3.2) * SIZE)).add(f.headUp.scale((hook ? -0.2 : 0.7) * SIZE));
+        return f.head().add(f.headWay.scale((hook ? 4.9 : 2.3) * SIZE)).add(f.headUp.scale((hook ? -1.8 : 0.7) * SIZE));
     }
 
     /** Where that flipper comes down. */
@@ -251,7 +259,9 @@ public final class TurtleBody {
             }
             case "flood" -> {                                       // stretches right up over the deck and lets it all out
                 want = v(spot.x * 0.55, mix(8.6, 14.5, in), mix(RIM + 5.6, Math.min(14, spot.z * 0.5 + 12), in));
-                look = spot;
+                Vec3 d = spot.subtract(want), flat = d.multiply(1, 0, 1);      // the water goes between its jaws: the beak is lifted off it as far as the lower one hangs under it
+                double steep = Math.atan2(d.y, flat.length()) + LIFTS * in;
+                look = want.add((flat.length() < 0.5 ? v(0, 0, -1) : flat.normalize()).scale(20 * Math.cos(steep))).add(0, 20 * Math.sin(steep), 0);
                 jaw = stage == 1 ? 1.9 : 1.8 * in;
                 snap = 1.5;
             }

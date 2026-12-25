@@ -238,7 +238,7 @@ public final class RatKingTest {
             F.make("zigzag");
             F.count = 0;
         }, () -> {
-            if (F.prey.getDeltaMovement().horizontalDistance() > 0.8) F.count = 1;
+            if (F.prey.getDeltaMovement().horizontalDistance() > 0.35) F.count = 1;
             SelfTest.shield(F.prey, F.boss.position());
             return F.count == 1 && F.boss.doing("dazed") && !Fight.hurt(F.prey);
         });

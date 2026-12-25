@@ -30,7 +30,7 @@ public final class Demo {
     private static final List<Shot> SHOTS = new ArrayList<>();
     private static int at = -1, ticks, idle;
     /** Something for the boss to fight, so it doesn't go back to sleep under a spectator. */
-    private static net.minecraft.world.entity.animal.IronGolem bait;
+    private static IGoByJake.forlornfossil.Dummy bait;
 
     private record Shot(String name, int hold, Consumer<ServerPlayer> set) {
     }
@@ -146,7 +146,7 @@ public final class Demo {
         shot("31_shelf_ground", 30, p -> look(p, s(-3, 1.8, 24), s(3, 1.5, 0)));
         shot("32_rising", 58, p -> {
             coil = p.serverLevel().getEntitiesOfClass(IGoByJake.forlornfossil.smeltcoil.Smeltcoil.class, AABB.ofSize(s(0, 0, 0), 80, 60, 80)).get(0);
-            bait = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(p.level());
+            bait = new IGoByJake.forlornfossil.Dummy(p.level());
             bait.setNoAi(true);
             bait.setInvulnerable(true);
             bait.moveTo(s(9, 0, 5));

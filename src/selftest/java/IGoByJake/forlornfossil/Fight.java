@@ -12,7 +12,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.AABB;
@@ -25,7 +24,7 @@ import java.util.function.BooleanSupplier;
 
 import static IGoByJake.forlornfossil.SelfTest.check;
 
-/** Build-only: a fight with one boss in its own arena, an iron golem standing in for the player, and the checks every boss has to pass. */
+/** Build-only: a fight with one boss in its own arena, a {@link Dummy} standing in for the player, and the checks every boss has to pass. */
 public class Fight<T extends PhasedBoss> {
     /** The one whose checks are running now: watched every tick. */
     static Fight<?> now;
@@ -34,7 +33,7 @@ public class Fight<T extends PhasedBoss> {
     public final Arena arena;
     public final BlockPos centre;
     public T boss;
-    public IronGolem prey;
+    public Dummy prey;
     public final Set<String> moves = new TreeSet<>();
     final Joints joints = new Joints();
     public double slid, bent, travelled, turned, twirl, highest;
@@ -83,8 +82,7 @@ public class Fight<T extends PhasedBoss> {
 
     public void bait(Vec3 at) {
         if (prey == null || prey.isRemoved()) {
-            prey = EntityType.IRON_GOLEM.create(SelfTest.level);
-            prey.setNoAi(true);
+            prey = new Dummy(SelfTest.level);
             prey.moveTo(at.x, at.y, at.z);
             SelfTest.level.addFreshEntity(prey);
         }
@@ -94,6 +92,7 @@ public class Fight<T extends PhasedBoss> {
         prey.setHealth(prey.getMaxHealth());
         prey.invulnerableTime = prey.hurtTime = 0;
         prey.setDeltaMovement(Vec3.ZERO);
+        prey.fallDistance = 0;
         prey.moveTo(at.x, at.y, at.z);
         if (boss != null) boss.setTarget(prey);
     }
