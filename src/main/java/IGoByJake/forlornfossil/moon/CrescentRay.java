@@ -226,6 +226,12 @@ public class CrescentRay extends Quarry {
         return 24;
     }
 
+    /** With nobody left it stays where they were, and does not run after its own nose. */
+    @Override
+    public Vec3 prey() {
+        return nearest() == null ? middle() : super.prey();
+    }
+
     /** It minds its own business, until somebody shoots at it. */
     @Override
     protected double wakesAt() {
@@ -637,7 +643,7 @@ public class CrescentRay extends Quarry {
                     }
                     p.push(f.way.x * 0.6, 0.15, f.way.z * 0.6);       // nose first into a shield
                     p.hurtMarked = true;
-                    boss.take(boss.getMaxHealth() * 0.015F, p);
+                    boss.take(boss.getMaxHealth() * 0.025F, p);
                     if (!boss.dying()) falls(true);
                     return true;
                 }

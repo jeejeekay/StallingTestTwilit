@@ -58,3 +58,5 @@ What has been taken out of the mod but not thrown away: the code as it was, its 
 - Phases that change when the fight is nearly over.
 
 **Selenmoth** (the Moon). A moth of night sky with a moon on each wing, and a lamp on a crag to bring her down with. *Bagged* in 0.10.0, on the day it was rebuilt, for a flying boss that plays on the star crawlers instead. The lasers, the leading aim and the trailing ribbons (`body/Ribbon`, still in the mod, like `body/Wings`) are worth keeping.
+
+**Moves taken out in 0.15.0**, `moves_0.14.0/` (each file as it was in 0.14.0): the Driftback's spouts, water cannon and deck flip; the Dredge's three turning beams; the Rat King's snare and everything he did with quills; the Crescent Ray's mirror light; the rams' noose and great wheel. *Bagged:* too much going on at once, or never as good as the rest of the fight. The path of light from reflection to reflection is worth keeping.
