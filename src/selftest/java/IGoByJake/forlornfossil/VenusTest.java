@@ -88,6 +88,14 @@ public final class VenusTest {
             H.bait(H.d(12, 9));
             H.make("slip");
         }, () -> H.boss.doing("stunned") && SelfTest.level.getBlockState(H.centre.offset(8, 0, 6)).isAir());
+        H.step("a drum somebody has put back goes up like any other", 90, () -> {
+            H.boss.endMove();
+            H.around(Field.class).forEach(net.minecraft.world.entity.Entity::discard);
+            SelfTest.level.setBlockAndUpdate(H.centre.offset(8, 0, 6), IGoByJake.forlornfossil.venus.GlowPit.drum());
+            H.place(0, 0, -54);
+            H.bait(H.d(12, 9));
+            H.make("slip");
+        }, () -> H.boss.doing("stunned") && SelfTest.level.getBlockState(H.centre.offset(8, 0, 6)).isAir());
         H.step("from two thirds on there are two of it", 160, () -> H.boss.setPhase(1), () -> H.boss.half() && mate() != null && mate().half() && !mate().leads() && H.bodies().size() == 1);
         H.step("and a blow to either is a blow to both", 60, () -> { }, () -> {
             if (H.boss.doing("split") || mate().doing("split")) return false;

@@ -427,6 +427,11 @@ public class Radamander extends Paired {
         blast(m, 5, 12);
     }
 
+    @Override
+    protected boolean spares(net.minecraft.world.level.block.state.BlockState s) {
+        return s.is(GlowPit.drum().getBlock());
+    }
+
     /** Is there a drum here? */
     @Nullable
     private BlockPos drum(Vec3 at, double r) {
