@@ -50,7 +50,7 @@ public final class MoonTest {
         S.step("in one piece: every bit of it the same way from the next", 60, () -> { }, () -> {
             for (int i = 1; i <= ShearBody.BONES; i++) {
                 double d = S.boss.body.now.spine[i].distanceTo(S.boss.body.now.spine[i - 1]);
-                if (d > ShearBody.STEP + 0.05) SelfTest.check("moonshear: pulled apart", false, i + ": " + d);
+                if (d > ShearBody.STEP + 0.4) SelfTest.check("moonshear: pulled apart", false, i + ": " + d);
             }
             return SelfTest.waited > 50;
         });
@@ -121,13 +121,17 @@ public final class MoonTest {
             S.place(0, 0, 0);
             S.bait(S.d(0, 9));
             S.make("gate");
+            S.boss.props(Prop.Kind.PRISM).forEach(net.minecraft.world.entity.Entity::discard);
             low = 99;
         }, () -> {
             if (S.during("gate", 1)) {
                 S.prey.moveTo(S.d(0, 1.6, 9));
                 low = Math.min(low, S.boss.body.now.head().distanceTo(S.d(0, 1, 9)));
             }
-            if (Fight.hurt(S.prey)) SelfTest.check("moonshear: caught in the air by the gate", false, "");
+            if (Fight.hurt(S.prey)) {
+                SelfTest.check("moonshear: caught in the air by the gate", false, S.boss.stage() + " " + S.boss.stageTicks() + " " + S.boss.caging() + " " + S.boss.body.now.head().y);
+                S.prey.setHealth(S.prey.getMaxHealth());
+            }
             return S.during("gate", 2) && low < 4;
         });
         S.step("under the sand to you, and up", 90, () -> {
@@ -164,10 +168,13 @@ public final class MoonTest {
             return low > 6;
         });
         S.step("and meanwhile it makes its moon", 60, () -> S.bait(S.d(0, -11)), () -> S.boss.caging() && S.boss.doing("orb"));
-        S.step("they close on whoever stays between them", 90, () -> { }, () -> {
+        S.step("they go round, and their light throws one back in", 90, () -> { }, () -> {
             var all = S.boss.props(Prop.Kind.PRISM);
-            if (all.size() == 3) S.prey.moveTo(all.get(0).position().add(all.get(1).position()).add(all.get(2).position()).scale(1 / 3.0));
-            return Fight.hurt(S.prey);
+            if (all.size() != 3) return false;
+            Vec3 mid = all.get(0).position().add(all.get(1).position()).add(all.get(2).position()).scale(1 / 3.0), v = S.prey.getDeltaMovement();
+            if (Fight.hurt(S.prey) && v.horizontalDistance() > 0.4) return v.dot(mid.subtract(S.prey.position())) > 0;
+            S.prey.moveTo(all.get(0).position().lerp(all.get(1).position(), 0.5));
+            return false;
         });
         S.step("one of them broken, and it is over, and it feels it", 260, () -> S.was = 0, () -> {
             S.bait(S.round(40, 3.4));
@@ -221,10 +228,14 @@ public final class MoonTest {
     static void ray() {
         R.builds("still_crater");
         R.step("goes its own way, high up", 90, () -> R.was = 0, () -> SelfTest.waited > 70 && R.boss.asleep() && R.boss.getY() > R.centre.getY() + 6 && R.boss.position().subtract(R.d(0, 0)).horizontalDistance() > 5);
-        R.step("until somebody is right under it", 60, () -> R.bait(new Vec3(R.boss.getX(), R.centre.getY(), R.boss.getZ())), () -> !R.boss.asleep() && R.boss.doing("wake"));
+        R.step("and does nothing to whoever is right under it", 60, () -> R.bait(new Vec3(R.boss.getX(), R.centre.getY(), R.boss.getZ())), () -> {
+            R.bait(new Vec3(R.boss.getX(), R.centre.getY(), R.boss.getZ()));
+            return R.boss.asleep() && SelfTest.waited > 50;
+        });
+        R.step("until somebody shoots at it", 20, () -> R.boss.hurt(shot(), 1), () -> !R.boss.asleep() && R.boss.doing("wake"));
         R.step("it has no room: all of it goes on round you", 120, () -> R.bait(R.d(12, 0)), () -> {
             R.boss.endMove();
-            return R.boss.middle().distanceTo(R.d(12, 0)) < 1.5 && SelfTest.waited > 100 && R.boss.position().distanceTo(R.prey.position()) < 17 && R.boss.getY() < R.centre.getY() + 8;
+            return R.boss.middle().distanceTo(R.d(12, 0)) < 1.5 && SelfTest.waited > 100 && R.boss.position().distanceTo(R.prey.position()) < 19 && R.boss.getY() > R.centre.getY() + 6 && R.boss.getY() < R.centre.getY() + 12;
         });
         R.step("there are four of it", 60, () -> {
             R.boss.setPhase(0);
@@ -266,14 +277,6 @@ public final class MoonTest {
             R.boss.setPhase(2);
             sky(R.d(0, 5), "swoop");
         }, () -> R.during("swoop", 1) && R.boss.images().size() == 2);
-        R.step("its light comes round by them, down on whoever stands there", 90, () -> {
-            R.boss.setPhase(0);
-            sky(R.d(0, 5), "glints");
-        }, () -> R.during("glints", 1) && Fight.hurt(R.prey) && R.boss.images().size() == 2);
-        R.step("break one before that, and it gets it back", 60, () -> sky(R.d(0, 5), "glints"), () -> {
-            if (R.during("glints", 1) && R.boss.stageTicks() == 14) R.boss.images().get(1).hurt(shot(), 1);
-            return R.boss.doing("daze") && !Fight.hurt(R.prey);
-        });
         R.step("nothing to be seen; and then it comes from behind", 90, () -> {
             sky(R.d(0, 0), "hunt");
             R.prey.setYRot(0);

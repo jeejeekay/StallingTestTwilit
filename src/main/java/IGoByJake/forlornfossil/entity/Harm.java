@@ -19,13 +19,13 @@ public final class Harm {
     }
 
     public static List<LivingEntity> foes(@Nullable LivingEntity owner, Level level, AABB in) {
-        if (owner instanceof LairBoss boss) return boss.isAlive() ? boss.challengers().stream().filter(e -> e.getBoundingBox().intersects(in)).toList() : List.of();
+        if (owner instanceof IGoByJake.forlornfossil.boss.PhasedBoss boss) return boss.isAlive() ? boss.challengers().stream().filter(e -> e.getBoundingBox().intersects(in)).toList() : List.of();
         if (owner instanceof Player p) return level.getEntitiesOfClass(LivingEntity.class, in, e -> GroundSpike.foe(p, e));
         return List.of();
     }
 
     public static boolean hurt(@Nullable LivingEntity owner, LivingEntity e, float damage, Vec3 push) {
-        if (owner instanceof LairBoss boss) return boss.strike(e, damage, push);
+        if (owner instanceof IGoByJake.forlornfossil.boss.PhasedBoss boss) return boss.strike(e, damage, push);
         if (!(owner instanceof Player p) || !e.hurt(p.damageSources().indirectMagic(p, p), damage)) return false;
         shove(e, push);
         return true;

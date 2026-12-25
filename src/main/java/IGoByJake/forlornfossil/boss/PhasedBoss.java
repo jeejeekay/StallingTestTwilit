@@ -182,7 +182,12 @@ public abstract class PhasedBoss extends Monster {
         return level().isClientSide ? tickCount - seenAt : Math.max(0, stageTick - 1);
     }
 
+    /** The scene it dies in. Once that has begun nothing else does, whatever was still under way. */
+    @Nullable
+    private BossMove<?> ending;
+
     public final void startMove(BossMove<?> next) {
+        if (dying && ending != null && next != ending) return;
         if (move != null) move.stop();
         reckons();
         move = next;
@@ -298,6 +303,7 @@ public abstract class PhasedBoss extends Monster {
     private void think() {
         build();
         watch();
+        rims();
         if (!entered) {
             entered = true;
             phase().enter();
@@ -306,6 +312,7 @@ public abstract class PhasedBoss extends Monster {
         BossPhase<?> phase = phase();
         phase.tick();
         if (isRemoved()) return;
+        if (dying && ending != null && move != ending) startMove(ending);
         if (move == null) {
             phase.idle();
             if (pressed()) rest = Math.min(rest, 2);
@@ -440,6 +447,59 @@ public abstract class PhasedBoss extends Monster {
         rest = Math.max(rest, ticks);
     }
 
+    // ---- the rim
+
+    /** How far out from the middle nobody is left in peace. 0 = its room has walls, there is no such place. */
+    protected double rim() {
+        return 0;
+    }
+
+    /** Is this one standing where hardly anything of it gets: out on the rim, or up on something? */
+    protected boolean perched(LivingEntity e) {
+        return e.position().subtract(roomMiddle()).horizontalDistance() > rim() || e.onGround() && e.getY() > roomMiddle().y + 3.4;
+    }
+
+    private final java.util.Map<LivingEntity, Integer> perches = new java.util.WeakHashMap<>();
+    private final java.util.Map<LivingEntity, Vec3> thrown = new java.util.WeakHashMap<>();
+    private static final int PATIENCE = 55, TELLS = 20;
+
+    /** Whoever stays on the rim: the ground there is marked, heaves, and throws them back in. It does not hurt. */
+    private void rims() {
+        if (rim() <= 0 || dying || sheltered() && !doing("stalk")) return;
+        for (LivingEntity e : challengers()) {
+            if (e instanceof Player p && p.getAbilities().flying) continue;
+            int n = perches.getOrDefault(e, 0);
+            if (n >= PATIENCE) {
+                Vec3 at = thrown.get(e);
+                if (n == PATIENCE + TELLS) {
+                    if (at != null && e.position().subtract(at).horizontalDistance() < 3) {
+                        Vec3 mid = roomMiddle(), out = e.position().subtract(mid).multiply(1, 0, 1);
+                        sends(e, mid.add(out.lengthSqr() < 0.1 ? Vec3.ZERO : out.normalize().scale(rim() * 0.4)), 0.95);
+                    }
+                    if (at != null) heaves(at);
+                    n = PATIENCE / 2;
+                }
+                perches.put(e, n + 1);
+                continue;
+            }
+            n = perched(e) ? n + 1 : Math.max(0, n - 3);
+            perches.put(e, n);
+            if (n < PATIENCE) continue;
+            thrown.put(e, e.position());
+            IGoByJake.forlornfossil.entity.Field.warn(this, e.position(), 2.4, TELLS);
+        }
+    }
+
+    /** What that looks like. */
+    protected void heaves(Vec3 at) {
+        net.minecraft.world.level.block.state.BlockState s = level().getBlockState(net.minecraft.core.BlockPos.containing(at.x, at.y - 0.4, at.z));
+        if (!s.isAir() && s.getFluidState().isEmpty()) burst(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, s), at.add(0, 0.4, 0), 90, 1.2, 0.4);
+        else burst(ParticleTypes.SPLASH, at.add(0, 0.6, 0), 120, 1.4, 0.5);
+        burst(new IGoByJake.forlornfossil.entity.Mote(0xFFFFFF, 2.8F, 10, IGoByJake.forlornfossil.entity.Mote.PUFF), at.add(0, 0.5, 0), 16, 0.9, 0.2);
+        IGoByJake.forlornfossil.entity.Field.ripple(this, at, 4, 12, 0xFFFFFF, 0);
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, getSoundSource(), 2F, 1.2F);
+    }
+
     // ---- what the others are doing
 
     private final java.util.Map<LivingEntity, Vec3[]> seen = new java.util.WeakHashMap<>();
@@ -485,6 +545,8 @@ public abstract class PhasedBoss extends Monster {
         startMove(room);
     }
 
+    private int stale;
+
     private void pick(BossPhase<?> phase) {
         BossMove<?> room = pressed() ? makesRoom() : null;
         if (room != null) {
@@ -500,18 +562,24 @@ public abstract class PhasedBoss extends Monster {
             }
         }
         BossMove<?> chosen = phase.choose();
+        if (chosen != null && chosen.id.equals(lastMove) && stale++ < 9) {        // never the same thing twice running: it would rather wait for another chance
+            rest = 5;
+            return;
+        }
+        stale = 0;
         if (chosen != null) {
             startMove(chosen);
             return;
         }
         int total = 0;
-        for (BossMove<?> m : phase.moves()) total += m.weight();
+        for (BossMove<?> m : phase.moves()) if (!m.id.equals(lastMove)) total += m.weight();
         if (total <= 0) {
             rest = 5;
             return;
         }
         int roll = random.nextInt(total);
         for (BossMove<?> m : phase.moves()) {
+            if (m.id.equals(lastMove)) continue;
             roll -= m.weight();
             if (roll < 0) {
                 startMove(m);
@@ -537,6 +605,7 @@ public abstract class PhasedBoss extends Monster {
         if (getHealth() <= 1) {
             dying = true;
             beaten();
+            ending = move;
         } else passPhases();
         showProgress();
     }
@@ -603,6 +672,7 @@ public abstract class PhasedBoss extends Monster {
             setHealth(1);
             dying = true;
             beaten();
+            ending = move;
             return;
         }
         super.die(source);

@@ -83,7 +83,7 @@ public final class MarsTest {
             if (M.boss.move() != null) M.boss.endMove();
             return SelfTest.waited > 150 && M.boss.scented() && !M.boss.lost() && M.boss.body.now.sniff > 0.6 && M.boss.prey().distanceTo(M.prey.position()) < 0.5;
         });
-        M.step("the eye has gone up into the middle of the room", 60, () -> { }, () -> M.boss.eye().distanceTo(M.d(0, 0).add(0, 5.8, 0)) < 0.6);
+        M.step("the eye in its star stays there, and a second one opens over the storm", 60, () -> { }, () -> M.boss.eye().distanceTo(M.d(0, 0).add(0, 9.6, 0)) < 0.6 && M.boss.nose().distanceTo(M.boss.body.now.head) < 3);
         M.step("something swims out of the storm, goes for you and blinds you for a second", 400, () -> M.bait(M.d(0, 12)), () -> {
             var blind = M.prey.getEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
             M.bait(M.d(0, 12));
@@ -98,10 +98,10 @@ public final class MarsTest {
             return M.boss.scented();
         });
         M.step("a blow to the eye ends it", 20, () -> { }, () -> {
-            Vec3 n = M.boss.eye();
+            Vec3 n = M.boss.nose();
             M.bait(n.add(1.2, -M.prey.getEyeHeight(), 0));
             M.blow(12);
-            return !M.boss.scented() && M.boss.doing("stunned");
+            return !M.boss.scented() && M.boss.doing("stunned") && M.boss.roams();
         });
         M.step("and it cannot smell for a good while", 60, () -> { }, () -> {
             M.bait(M.d(0, 12));
@@ -206,7 +206,11 @@ public final class MarsTest {
             M.boss.endMove();
             return M.boss.clouded() && Fight.hurt(M.prey);
         });
-        M.step("until the eye is struck", 20, () -> { }, () -> {
+        M.step("and this time the storm goes round the room", 200, () -> M.count = 0, () -> {
+            if (M.boss.move() != null) M.boss.endMove();
+            return M.boss.scented() && M.boss.eye().subtract(M.d(0, 0)).horizontalDistance() > 8;
+        });
+        M.step("until its eye is struck", 20, () -> { }, () -> {
             Vec3 n = M.boss.eye();
             M.bait(n.add(1.2, -M.prey.getEyeHeight(), 0));
             M.blow(12);

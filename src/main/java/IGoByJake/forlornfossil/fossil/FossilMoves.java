@@ -489,7 +489,7 @@ final class FossilMoves {
         @Override
         public void windup(int t) {
             Vec3 hips = boss.gait.now.hips;
-            if (t == 1) IGoByJake.forlornfossil.entity.Field.fan(boss, new Vec3(hips.x, boss.ground(hips.x, hips.z, boss.middle().y), hips.z), boss.gait.now.hindWay.multiply(1, 0, 1).normalize().scale(-1), 80, 6.4, 16);
+            if (t == 1) IGoByJake.forlornfossil.entity.Field.fan(boss, new Vec3(hips.x, boss.ground(hips.x, hips.z, boss.middle().y), hips.z), boss.gait.now.hindWay.multiply(1, 0, 1).normalize().scale(-1), 80, 6.4, 16).turns(-boss.side());
         }
 
         @Override

@@ -148,7 +148,6 @@ def rat_king():
         for i in range(4): q.part(f'{nm}_toe{i}', ((i - 1.5)*1.7, -1, -d/2), (0, (i - 1.5)*-13, 0)).box(-.7, -1, -5, 1, 2, 5, 'skin').box(-1, -1.4, -9, 2, 2.2, 5, 'catalyst').box(-.6, -.6, -11, 1.2, 1.2, 3, 'catalyst')
     r.part('tailbone').box(-2, -2, -7, 4, 4, 8, 'skin'); r.part('tailmoss').box(-2, -2, -7, 4, 4, 8, 'skin').box(-2.5, -3, -6, 5, 2, 5, 'sculk')
     r.part('tailtip').box(-1, -1, -7, 2, 2, 8, 'skin')
-    q = r.part('quill'); q.part('ql_a', rot=(0, 0, 45)).box(-1.7, -1.7, -10, 3.4, 3.4, 12, 'echo'); q.part('ql_b', (0, 0, -9), (0, 0, 45)).box(-1.1, -1.1, -6, 2.2, 2.2, 7, 'echo'); q.part('ql_c', (0, 0, -14), (0, 0, 45)).box(-.6, -.6, -5, 1.2, 1.2, 6, 'catalyst')
     return m
 
 

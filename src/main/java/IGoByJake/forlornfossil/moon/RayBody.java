@@ -135,13 +135,6 @@ public final class RayBody {
                 sky = 0.9;
                 sweep = 8;
             }
-            case "glints" -> {                                     // throws its head back, and out goes a spark
-                flap = 12;
-                slap = 20 * Math.sin(t * 0.35);
-                pitch = -12;
-                gone = 0.12;
-                sky = 1;
-            }
             case "brood" -> {
                 dip = 1;
                 flap = 26;

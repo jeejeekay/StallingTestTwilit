@@ -212,7 +212,15 @@ public class Driftback extends Quarry {
     }
 
     private void heard(Vec3 at, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
-        level().playSound(null, at.x, at.y, at.z, sound, getSoundSource(), volume, pitch);
+        if (!(level() instanceof net.minecraft.server.level.ServerLevel l)) return;
+        long seed = random.nextLong();
+        for (net.minecraft.server.level.ServerPlayer p : l.players()) {         // it is a large island and all of it is this one: nobody on it is out of earshot
+            Vec3 d = at.subtract(p.getEyePosition());
+            double far = d.length();
+            if (far > 48) continue;
+            Vec3 from = far > 9 ? p.getEyePosition().add(d.scale((9 + (far - 9) * 0.1) / far)) : at;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), getSoundSource(), from.x, from.y, from.z, volume, pitch, seed));
+        }
     }
 
     // ------------------------------------------------------------------ body
@@ -436,15 +444,13 @@ public class Driftback extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
-        leads("slam", "spouts", "pound", "snap");
-        leads("spouts", "slam", "roll");
-        leads("pound", "cannon", "snap");
-        leads("drum", "cannon", "spouts");
-        leads("cannon", "slam", "pound");
-        leads("snap", "roll", "spouts");
-        leads("roll", "slam", "cannon");
-        leads("flood", "drum", "spouts");
-        return List.of(new Act<>(this, "adrift", 0.8, this::choose, () -> { }, () -> { }), new Act<>(this, "under way", 0.55, this::choose, () -> { }, () -> after = cannon),
+        leads("slam", "pound", "snap", "flood");
+        leads("pound", "roll", "snap");
+        leads("drum", "flood", "snap");
+        leads("snap", "roll", "slam");
+        leads("roll", "slam", "drum");
+        leads("flood", "drum", "slam");
+        return List.of(new Act<>(this, "adrift", 0.8, this::choose, () -> { }, () -> { }), new Act<>(this, "under way", 0.55, this::choose, () -> { }, () -> after = flood),
                 new Act<>(this, "overboard", -1, this::choose, () -> { }, () -> after = flippers() > 1 ? drum : flood));
     }
 
@@ -457,24 +463,12 @@ public class Driftback extends Quarry {
         Vec3 p = prey().subtract(middle());
         int gone = losses(), hands = flippers();
         may(slam, hands > 0 ? 7 : 0);
-        may(spouts, 6);
         may(drum, hands > 1 ? 5 : 0);
         may(pound, lost(WHIP) ? 0 : 5);
         may(snap, p.z > -2.5 ? 4 + gone : 0);
-        may(cannon, 5);
         may(roll, critters(Critter.Kind.CRABLET).size() < 3 ? 5 : 0);
-        may(flood, gone > 0 || phaseIndex() > 0 ? 5 : 0);
+        may(flood, 4 + phaseIndex());
         return pick();
-    }
-
-    /** Whoever stands about its chin too long finds that they are standing on it. */
-    @Override
-    @Nullable
-    protected BossMove<?> makesRoom() {
-        if (!body.ready()) return null;                              // at its chin, that is; what it leaves lying on the deck it leaves lying there
-        Vec3 chin = body.now.head();
-        for (LivingEntity e : challengers()) if (e.position().subtract(chin).horizontalDistance() < 4.5) return flip;
-        return null;
     }
 
     /** Off to the far side of the deck, but still where the neck reaches. */
@@ -633,7 +627,7 @@ public class Driftback extends Quarry {
     /**
      * A flipper, up over the side and flat on the deck, and the water it throws up goes right across. Then it lies there, and all
      * there is to it is within reach. What is left of the others goes on meanwhile, each from its own side: jump, strike, jump. Now and
-     * then two of those come close together, and now and then the first one hangs in the air until you have jumped too soon.
+     * then the first one hangs in the air until you have jumped too soon.
      */
     private final LairMove<Driftback> slam = new LairMove<>(this, "slam", 24, 122, 12, 6) {
         private int last;
@@ -681,56 +675,6 @@ public class Driftback extends Quarry {
         }
     }
 
-    /**
-     * Presses itself down on the sea, again and again, and the sea comes up through its shell: jets as thick as trees, now here and now there,
-     * in a pattern that turns. It is after nobody. Read the floor and stand where nothing is.
-     */
-    private final LairMove<Driftback> spouts = new LairMove<>(this, "spouts", 16, TurtleBody.PRESS * 6, 14, 6) {
-        private double turned;
-        private int first;
-
-        @Override
-        public void start() {
-            super.start();
-            turned = boss.random.nextDouble() * Math.PI * 2;
-            first = boss.random.nextInt(2);
-        }
-
-        @Override
-        public void windup(int t) {
-            if (t == 2) cry(SoundEvents.CONDUIT_ACTIVATE, 5F, 0.6F);
-        }
-
-        private java.util.List<Vec3> holes(int beat) {
-            java.util.List<Vec3> all = new java.util.ArrayList<>();
-            boolean odd = (beat + first) % 2 == 1;
-            double a = turned + beat * 0.42;
-            if (!odd) all.add(Vec3.ZERO);
-            for (int i = 0; i < 5; i++) if (odd) all.add(new Vec3(4.4, 0, 0).yRot((float) (a + i * Math.PI * 2 / 5)));
-            int many = odd ? 8 : 6;
-            for (int i = 0; i < many; i++) all.add(new Vec3(odd ? 10 : 7.2, 0, 0).yRot((float) (a + i * Math.PI * 2 / many)));
-            return all;
-        }
-
-        @Override
-        public void active(int t) {
-            int beat = t / TurtleBody.PRESS, k = t % TurtleBody.PRESS;
-            if (k == 0) for (Vec3 p : holes(beat)) {
-                warn(deck(p), 1.7, TurtleBody.PRESS - 5);
-                boss.burst(ParticleTypes.BUBBLE_POP, deck(p).add(0, 0.2, 0), 8, 0.7, 0.02);
-            }
-            if (k != TurtleBody.PRESS - 5) return;
-            boss.shake(false);
-            cry(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 5F, 0.5F);
-            cry(SoundEvents.TRIDENT_RIPTIDE_2, 3F, 0.6F);
-            for (Vec3 p : holes(beat)) {
-                Vec3 at = deck(p), up = at.add(0, 7.5, 0);
-                IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> boss.dying() ? null : new Vec3[]{at, up}, 2.4, 0, 11, WATER, 8).wet().through().touches(e -> Harm.shove(e, new Vec3(0, 0.75, 0)));
-                splash(at, 16, 0.8);
-            }
-        }
-    };
-
     /** One of its own is done for: it throws its head up and screams, and draws what is left of that in. It does not lie down for it. */
     private final LairMove<Driftback> flinch = new LairMove<>(this, "flinch", 5, 22, 8, 4) {
         @Override
@@ -769,8 +713,8 @@ public class Driftback extends Quarry {
         }
     };
 
-    /** All of them in turn, two and two. Keep jumping. */
-    private final LairMove<Driftback> drum = new LairMove<>(this, "drum", 16, 126, 18, 14) {
+    /** All of them in turn, never quite evenly. Keep jumping. */
+    private final LairMove<Driftback> drum = new LairMove<>(this, "drum", 16, 134, 18, 14) {
         @Override
         public void start() {
             super.start();
@@ -783,9 +727,11 @@ public class Driftback extends Quarry {
 
         @Override
         public void active(int t) {
-            int k = TurtleBody.rolls(t), q = t - TurtleBody.ROLL[k];
-            if (q == 0) covers(which(k), TurtleBody.LANDS);
-            if (q == TurtleBody.LANDS) slaps(which(k), 1);
+            for (int k = 0; k < TurtleBody.ROLL.length; k++) {
+                int q = t - TurtleBody.ROLL[k];
+                if (q == 0) covers(which(k), TurtleBody.LANDS);
+                if (q == TurtleBody.LANDS) slaps(which(k), 1);
+            }
         }
     };
 
@@ -811,112 +757,6 @@ public class Driftback extends Quarry {
                 for (LivingEntity e : near(at.add(0, 1, 0), 2.4, -1)) boss.strike(e, 6, e.position().subtract(at).multiply(1, 0, 1).normalize().scale(0.8).add(0, 0.4, 0));
             }
             if (t > 10 && boss.comesRound()) boss.nextStage();
-        }
-    };
-
-    /** Where the shell has holes to breathe through. */
-    private static final Vec3[] VENTS = {new Vec3(0, 0, -6.5), new Vec3(-6.2, 0, 3), new Vec3(6.2, 0, 3)};
-
-    /**
-     * The water cannon. It lays its neck over the rim and lets go: a jet along the deck from one side to the other, round its own head like a
-     * door on its hinge, once, and too high to jump. But a turtle has to breathe, and where it does, it blows. Stand there, and you go up
-     * over it.
-     */
-    private final LairMove<Driftback> cannon = new LairMove<>(this, "cannon", 42, TurtleBody.POUR, 14, 8) {
-        private static final int EARLY = 10;
-        private int now;
-
-        @Override
-        public void start() {
-            super.start();
-            now = 0;
-            boss.side(boss.random.nextBoolean() ? 1 : -1);
-        }
-
-        /** Where it lies at this tick: from its mouth, and which way. */
-        private Vec3[] lies(double t) {
-            double k = TurtleBody.SIZE, a = TurtleBody.pours(t) * TurtleBody.ROUND;
-            Vec3 from = boss.middle().add(-boss.side() * 4.2 * a * k, 0, 17 * k), to = boss.middle().add(boss.side() * 15 * a * k, 0, -4 * k);
-            return new Vec3[]{from, to.subtract(from).normalize()};
-        }
-
-        /** Where it breathes it blows, so long before the wall is there. */
-        private void blows(int t) {
-            for (Vec3 v : VENTS) {
-                if (t + EARLY < 0 || off(t + EARLY, deck(v)) * off(t + EARLY + 1, deck(v)) > 0) continue;
-                Vec3 at = deck(v);
-                splash(at, 60, 0.7);
-                boss.darts(new IGoByJake.forlornfossil.entity.Hue(WATER), at.add(0, 0.4, 0), 24, 0.12, 1);
-                heard(at, SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, 3F, 1.4F);
-                for (LivingEntity e : boss.challengers()) if (e.position().subtract(at).horizontalDistance() < 2.1 && e.getY() < at.y + 3) {
-                    Harm.shove(e, new Vec3(0, 1.05, 0));
-                    e.fallDistance = -10;
-                }
-            }
-        }
-
-        /** On which side of it this place is. */
-        private double off(double t, Vec3 p) {
-            Vec3[] j = lies(t);
-            Vec3 d = p.subtract(j[0]);
-            return d.x * j[1].z - d.z * j[1].x;
-        }
-
-        private void breathes(double hard) {
-            for (Vec3 v : VENTS) {
-                Vec3 at = deck(v);
-                boss.burst(ParticleTypes.BUBBLE_POP, at.add(0, 0.2, 0), 4, 0.6, 0.02);
-                if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (int i = 0; i < 3; i++) l.sendParticles(new Mote(0xF4FDFF, 2F, 12), at.x + boss.random.nextGaussian() * 0.5, at.y + 0.1, at.z + boss.random.nextGaussian() * 0.5, 0, 0, hard, 0, 1);
-            }
-        }
-
-        @Override
-        public void windup(int t) {
-            if (t == 2) cry(SoundEvents.CONDUIT_ACTIVATE, 5F, 0.4F);
-            if (t == 6) for (Vec3 v : VENTS) {
-                Field.mark(boss, deck(v), 1.9, 44, 0xFFFFFF, 0);
-                heard(deck(v), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 3F, 1F);
-            }
-            if (t > 6) breathes(0.12 + t * 0.006);
-            if (t >= length(BossMove.Stage.WINDUP) - EARLY) blows(t - length(BossMove.Stage.WINDUP));
-            if (t == 14) lane(lies(0)[0], lies(0)[0].add(lies(0)[1].scale(20)), 2.6, 28, 99);
-            Vec3 m = boss.body.now.head().add(boss.body.now.headWay.scale(1.4));
-            if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (int i = 0; i < 4; i++) {     // drinks the sea in first
-                Vec3 o = new Vec3(boss.random.nextGaussian(), boss.random.nextDouble() * 0.6 - 0.5, boss.random.nextGaussian()).scale(2.4);
-                l.sendParticles(new Mote(WATER, 2.6F, 9, Mote.DROP), m.x + o.x, m.y + o.y, m.z + o.z, 0, -o.x, -o.y, -o.z, 0.12);
-            }
-        }
-
-        @Override
-        public void active(int t) {
-            breathes(0.3);
-            if (t % 5 == 0) cry(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 2.4F, 0.6F);
-            if (t % 9 == 0) cry(SoundEvents.TRIDENT_RIPTIDE_2, 2F, 0.6F);
-            Vec3[] j = lies(now = t);
-            Vec3 a = j[0], w = j[1];
-            if (t == 0) for (int k = 0; k < 2; k++) {              // one along the deck, and one on top of that
-                double up = 0.9 + k * 1.05;
-                IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> {
-                    if (!boss.doing("cannon") || boss.stage() != BossMove.Stage.ACTIVE) return null;
-                    Vec3 mouth = boss.body.now.head().add(boss.body.now.headWay.scale(1.5)), to = lies(now)[0].add(lies(now)[1].scale(24));
-                    return new Vec3[]{mouth, new Vec3(to.x, boss.middle().y + up, to.z)};
-                }, k == 0 ? 3 : 2.4, 0, TurtleBody.POUR + 2, k == 0 ? 0x4FB4D8 : WATER, 0).wet().through();
-            }
-            Vec3 goes = lies(t + 1)[0].add(lies(t + 1)[1].scale(12)).subtract(a.add(w.scale(12))).multiply(1, 0, 1);       // the way it is going
-            goes = goes.lengthSqr() < 1.0E-4 ? Vec3.ZERO : goes.normalize();
-            double grown = Math.min(1, (t + 2) / 6.0);
-            if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (double d = 2; d < 24; d += 1.6) {
-                Vec3 p = a.add(w.scale(d));
-                if (p.subtract(boss.middle()).horizontalDistance() > ARENA + 0.9) continue;
-                l.sendParticles(new Mote(WATER, 3F, 14, Mote.DROP), p.x, boss.middle().y + 1.6, p.z, 0, goes.x, 0.6, goes.z, 0.25);
-                l.sendParticles(new Mote(0xF4FDFF, 4F, 8, Mote.PUFF), p.x + goes.x * 0.6, boss.middle().y + 0.3, p.z + goes.z * 0.6, 1, 0.3, 0.1, 0.3, 0.02);
-            }
-            blows(t);
-            for (LivingEntity e : boss.challengers()) {
-                Vec3 d = e.position().subtract(boss.middle());
-                if (d.y > 2.2 || d.y < -2 || d.horizontalDistance() > ARENA + 1 || grown < 0.5) continue;
-                if (Quarry.off(a, a.add(w.scale(24)), new Vec3(e.getX(), a.y, e.getZ())) < 1.05) boss.strike(e, 10, goes.scale(1.2).add(0, 0.45, 0));
-            }
         }
     };
 
@@ -950,30 +790,14 @@ public class Driftback extends Quarry {
         }
     };
 
-    /** The deck jumps under whoever stands at something of it: right across, to where its head can get at them. No harm done. */
-    private final LairMove<Driftback> flip = new LairMove<>(this, "flip", 6, 6, 6, 2) {
-        @Override
-        public void active(int t) {
-            if (t != 0) return;
-            cry(SoundEvents.TURTLE_AMBIENT_LAND, 4F, 0.6F);
-            boss.shake(false);
-            for (LivingEntity e : boss.challengers()) {
-                boolean near = false;
-                for (BossPart p : boss.boxes()) near |= p.getBoundingBox().inflate(4).intersects(e.getBoundingBox());
-                if (!near) continue;
-                heard(e.position(), SoundEvents.PISTON_EXTEND, 4F, 0.7F);
-                boss.burst(boss.soil(), e.position().add(0, 0.2, 0), 40, 1.2, 0.3);
-                boss.shove(e, new Vec3(0, 0.55, 0));
-            }
-        }
-    };
-
     /**
      * Over to one side, and over to the other: everything slides, and from the low side a wave comes aboard. It does no harm. It is what
-     * comes with it.
+     * comes with the second one.
      */
-    private final LairMove<Driftback> roll = new LairMove<>(this, "roll", 22, 150, 12, 8) {
-        private static final int WAVE = 46;
+    private static final int LEANS = 100;
+
+    private final LairMove<Driftback> roll = new LairMove<>(this, "roll", 15, LEANS, 9, 8) {
+        private static final int WAVE = 31, FIRST = 13, SECOND = 63;
 
         @Override
         public void start() {
@@ -988,16 +812,16 @@ public class Driftback extends Quarry {
 
         @Override
         public void active(int t) {
-            for (int start = 20; start <= 95; start += 75) {
+            for (int start : new int[]{FIRST, SECOND}) {
                 int q = t - start;
                 if (q < 0 || q > WAVE) continue;
-                int from = tip(1, start, 150) > 0 ? 1 : -1;         // the low side is where it comes aboard
-                double x = from * (12 - q * 0.5);
+                int from = tip(1, start, LEANS) > 0 ? 1 : -1;         // the low side is where it comes aboard
+                double x = from * (12 - q * 0.75);
                 if (q == 0) {
                     heard(boss.middle().add(from * 11, 0, 0), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 2.5F, 0.4F);
-                    int many = Math.min(5, 8 - critters(Critter.Kind.CRABLET).size());
+                    int many = start == FIRST ? 0 : 4;
                     for (int i = 0; i < many; i++) {
-                        double z = (i - (many - 1) / 2.0) * 3.2;
+                        double z = (i - (many - 1) / 2.0) * 3.6;
                         Critter.spawn(boss, Critter.Kind.CRABLET, boss.floor(boss.middle().add(from * Math.sqrt(Math.max(9, 128 - z * z)), 0, z)).add(0, 0.9, 0), new Vec3(-from * 0.5, 0.3, 0));
                     }
                 }
@@ -1009,7 +833,7 @@ public class Driftback extends Quarry {
                 }
                 for (LivingEntity e : boss.challengers()) {
                     Vec3 d = e.position().subtract(boss.middle());
-                    if (Math.abs(d.x - x) < 0.6 && d.y < 0.8 && d.horizontalDistance() < ARENA) Harm.shove(e, new Vec3(-from * 0.45, 0.12, 0));
+                    if (Math.abs(d.x - x) < 0.6 && d.y < 0.8 && d.horizontalDistance() < ARENA) Harm.shove(e, new Vec3(-from * 0.55, 0.14, 0));
                 }
             }
         }

@@ -107,55 +107,13 @@ public final class EarthTest {
             D.prey.setOnGround(true);
             return D.during("slam", 1) && Fight.hurt(D.prey);
         });
-        D.step("whoever stands at its chin is thrown where it can bite them", 30, () -> {
-            D.boss.endMove();
-            calm();
-            D.bait(D.d(0, 9.5));
-            D.make("flip");
-        }, () -> D.during("flip", 1) && D.prey.getDeltaMovement().horizontalDistance() > 0.1 && !Fight.hurt(D.prey));
-        D.step("the sea comes up through its shell, now here and now there", 200, () -> {
+        D.step("the tail comes down the middle", 60, () -> {
             D.boss.endMove();
             D.boss.setHealth(D.boss.getMaxHealth());
             D.prey.stopUsingItem();
-            D.bait(D.d(0, 0));
-            D.make("spouts");
-            D.count = 0;
-        }, () -> {
-            D.prey.setPos(D.d(0, 0));
-            for (var r : D.around(IGoByJake.forlornfossil.entity.Ray.class)) if (r.jet() && r.hot()) D.count++;
-            return D.count > 20 && Fight.hurt(D.prey);
-        });
-        D.step("the tail comes down the middle", 60, () -> {
-            D.boss.endMove();
             D.bait(D.d(0, -5));
             D.make("pound");
         }, () -> D.during("pound", 1) && Fight.hurt(D.prey));
-        D.step("the sea stands up behind the jet, too high to jump", 130, () -> {
-            D.boss.endMove();
-            D.bait(D.d(0, 0));
-            D.make("cannon");
-        }, () -> {
-            D.prey.setPos(D.d(0, 1.2, 0));
-            return D.during("cannon", 1) && Fight.hurt(D.prey);
-        });
-        for (double[] v : new double[][]{{0, -6.5}, {-6.2, 3}, {6.2, 3}}) D.step("but where it breathes, up you go, " + (int) v[0] + " " + (int) v[1], 130, () -> {
-            D.boss.endMove();
-            calm();
-            D.bait(D.d(v[0], v[1]));
-            D.make("cannon");
-            D.count = 0;
-        }, () -> {
-            if (D.count == 0 && D.boss.doing("cannon") && D.prey.getDeltaMovement().y > 0.8) D.count = 1;
-            if (D.count > 0 && D.count < 60) {                      // as a player would go, over it and down again; the golem hangs where it is put
-                double t = D.count++, high = 1.05 * t - 0.0385 * t * t;
-                D.prey.setPos(D.d(v[0], Math.max(0, high), v[1]));
-            }
-            if (Fight.hurt(D.prey)) {
-                SelfTest.check("driftback: washed off a vent", false, D.boss.stageTicks() + " after " + D.count);
-                D.prey.setHealth(D.prey.getMaxHealth());
-            }
-            return D.count > 0 && (!D.boss.doing("cannon") || D.boss.stage().ordinal() == 2);
-        });
         D.step("it leans over you and lets it all out", 170, () -> {
             D.boss.endMove();
             D.bait(D.d(4, -3));
@@ -164,15 +122,15 @@ public final class EarthTest {
             D.prey.setPos(D.d(4, -3));
             return Fight.hurt(D.prey) && D.boss.body.now.head().y > D.d(0, 5, 0).y;
         });
-        D.step("rolls, and what the wave brings is crabs", 130, () -> {
+        D.step("rolls, and what the second wave brings is four crabs", 130, () -> {
             D.boss.endMove();
             D.around(IGoByJake.forlornfossil.entity.Critter.class).forEach(net.minecraft.world.entity.Entity::discard);
             calm();
             D.bait(D.d(0, 0));
             D.make("roll");
         }, () -> {
-            if (D.during("roll", 1) && D.boss.stageTicks() < 30 && Fight.hurt(D.prey)) SelfTest.check("driftback: the wave hurt", false, "");
-            return D.during("roll", 1) && D.around(IGoByJake.forlornfossil.entity.Critter.class).size() >= 5;
+            if (D.during("roll", 1) && D.boss.stageTicks() < 60 && (Fight.hurt(D.prey) || !D.around(IGoByJake.forlornfossil.entity.Critter.class).isEmpty())) SelfTest.check("driftback: the first wave brought something", false, "");
+            return D.during("roll", 1) && D.around(IGoByJake.forlornfossil.entity.Critter.class).size() == 4;
         });
         D.everyMove(Set.of("wake", "death"), D.d(3, 6), 8000);
         D.step("stays where it is", 0, () -> { }, () -> D.boss.position().distanceTo(D.d(0, 0)) < 0.01);
@@ -245,20 +203,29 @@ public final class EarthTest {
             return W.count >= 4 && Fight.hurt(W.prey);
         });
         W.step("and it breaks nothing", 60, () -> { }, () -> W.around(net.minecraft.world.entity.item.PrimedTnt.class).isEmpty() && SelfTest.level.getBlockState(W.centre.offset(0, -1, 10)).isSolid());
-        W.step("ice water across, and then at you", 90, () -> {
+        W.step("ice water in a Z, the last stroke at you, and everything it falls on freezes", 110, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
-            W.bait(W.d(3, 7));
+            W.bait(W.d(1, 12));
             W.make("froth");
             W.count = 0;
         }, () -> {
-            if (Fight.hurt(W.prey)) {
-                W.count |= W.boss.stageTicks() < 26 ? 1 : 2;
-                W.prey.setHealth(W.prey.getMaxHealth());
-                W.prey.invulnerableTime = 0;
+            if (Fight.hurt(W.prey) && W.boss.stageTicks() > 34) W.count = 1;
+            if (W.count == 0) return false;
+            int ice = 0, high = 0;
+            for (int x = -12; x <= 12; x++) for (int z = -2; z <= 20; z++) for (int y = -2; y <= 1; y++) if (SelfTest.level.getBlockState(W.centre.offset(x, y, z)).is(net.minecraft.tags.BlockTags.ICE)) {
+                ice++;
+                if (y >= 0) high++;
             }
-            return W.count == 3 && W.prey.getTicksFrozen() > 0;
+            if (ice > 90) SelfTest.check("wreckhermit: ice", true, ice + " blocks, " + high + " of them standing");
+            return ice > 90 && high > 3 && W.prey.getTicksFrozen() > 0;
         });
+        W.step("a mortar bomb is TNT too", 120, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(0, 11));
+            W.make("mortar");
+        }, () -> !W.around(net.minecraft.world.entity.item.PrimedTnt.class).isEmpty() && Fight.hurt(W.prey));
         W.step("runs sideways into a shield, and over it goes", 160, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
@@ -319,6 +286,22 @@ public final class EarthTest {
             if (W.count == 0) SelfTest.shield(W.prey, W.boss.position());
             return W.count == 9 && !W.prey.isUsingItem();
         });
+        W.step("nor does running across it", 200, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.prey.stopUsingItem();
+            W.bait(W.d(-9, 9));
+            W.make("harpoon");
+            W.count = 0;
+        }, () -> {
+            if (W.boss.doing("harpoon")) {
+                double x = -9 + SelfTest.waited * 0.4;
+                W.prey.setOldPosAndRot();
+                W.prey.moveTo(W.d(x, 10));
+                W.prey.setDeltaMovement(0.2, 0, 0);
+            }
+            return W.boss.doing("crush");
+        });
         W.step("swings the anchor", 110, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
@@ -334,7 +317,8 @@ public final class EarthTest {
             W.place(0, 0, 0);
             W.bait(W.d(0, 7));
             W.make("lamp");
-        }, () -> W.around(Ray.class).size() == 4 && Fight.hurt(W.prey));
+            W.boss.invulnerableTime = 0;
+        }, () -> W.around(Ray.class).size() == 2 && Fight.hurt(W.prey));
         W.step("shoot the lantern, and it is out", 100, () -> { }, () -> {
             if (SelfTest.waited == 0) SelfTest.check("wreckhermit: the lamp is still going", W.during("lamp", 1), "");
             Vec3 l = CrabBody.lantern(W.boss.body.now), from = l.add(6, 0, 0);
@@ -395,6 +379,10 @@ public final class EarthTest {
             return W.count == 1 && W.boss.caught() < 0 && !W.boss.doing("crush");
         });
         W.everyMove(Set.of("wake", "death", "house"), W.d(3, 7), 5600);
+        W.step("on its way to another hull", 5, () -> {
+            W.boss.endMove();
+            W.boss.setPhase(1);
+        }, () -> W.during("house", 0));
         W.dies(60, 3, 34, 1200, Fight.trophy("deck_gun"), () -> W.around(Critter.class).isEmpty() && W.around(Field.class).isEmpty());
         W.chooses(3200, 9, 8, 60);
         W.settles(() -> W.boss.hull() == CrabBody.GALLEON);

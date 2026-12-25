@@ -191,6 +191,17 @@ public class Wreckhermit extends Quarry {
         return ARENA;
     }
 
+    /** Out in the sea, or up on something, nobody is left alone for long. */
+    @Override
+    protected double rim() {
+        return ARENA + 1;
+    }
+
+    @Override
+    protected boolean perched(LivingEntity e) {
+        return e.isInWater() || super.perched(e);
+    }
+
     /** After you into the shallows, and home again. */
     @Override
     protected double chases() {
@@ -289,20 +300,23 @@ public class Wreckhermit extends Quarry {
                 default -> first ? boomerang : frenzy;
             };
         }
-        may(pinch, far < 8 && !naked() ? 6 : 0);
-        may(bulwark, far < 8 ? 3 : 1);
-        may(scuttle, far > 5 ? 2 : 1);
-        may(burrow, naked() ? 1 : 2);
-        may(froth, 4);
-        may(young, critters(Critter.Kind.CRABLET).size() < 3 ? 2 : 0);
+        boolean any = List.of("pinch", "bulwark", "scuttle", "burrow", "young", "erupt", "shove").contains(lastMove());          // one of those, and then again something only this hull can do
+        if (!any) {
+            may(pinch, far < 8 && !naked() ? 3 : 0);
+            may(bulwark, far < 8 ? 2 : 0);
+            may(scuttle, far > 5 ? 1.5 : 0.5);
+            may(burrow, 1);
+            may(young, critters(Critter.Kind.CRABLET).size() < 3 ? 1.5 : 0);
+        }
+        may(froth, 5);                                             // the ice is what this fight is fought on
         switch (hull()) {
             case CrabBody.GALLEON -> {
-                may(broadside, far > 5 ? 9 : 4);
-                may(mortar, 6);
+                may(broadside, far > 5 ? 9 : 5);
+                may(mortar, 8);
             }
             case CrabBody.WHALER -> {
-                may(harpoon, far > 5 ? 9 : 2);
-                may(anchor, far < 8 ? 10 : 0);
+                may(harpoon, far > 4 ? 13 : 4);
+                may(anchor, far < 11 ? 13 : 6);
             }
             case CrabBody.LIGHTSHIP -> {
                 may(lamp, tickCount > relit ? 7 : 0);
@@ -544,16 +558,14 @@ public class Wreckhermit extends Quarry {
         return to.subtract(position()).dot(Gait.left(getYRot())) > 0 ? 1 : -1;
     }
 
-    /** Turns side on, and then it is much faster than it looks. At the end of the sand it comes back. Meet it with a shield, top-heavy as it is, and over it goes. */
+    /** Turns side on, and then it is much faster than it looks, once across the sand. Meet it with a shield, top-heavy as it is, and over it goes. */
     private final LairMove<Wreckhermit> scuttle = new LairMove<>(this, "scuttle", 26, 100, 12, 12) {
         private Vec3 way = Vec3.ZERO;
-        private int passes, waits;
 
         @Override
         public void start() {
             super.start();
             boss.side(nearerSide(prey()));
-            passes = waits = 0;
             way = Vec3.ZERO;
         }
 
@@ -576,10 +588,6 @@ public class Wreckhermit extends Quarry {
         @Override
         public void active(int t) {
             sideOn(boss.position().add(way.scale(9)), 12);
-            if (waits > 0) {
-                waits--;
-                return;
-            }
             boss.dash(way.scale(naked() ? 0.82 : 0.66));
             for (LivingEntity e : near(boss.position().add(way.scale(1.4)).add(0, 1, 0), 2.9, -1)) if (guards(e, boss.position())) {
                 boss.say(SoundEvents.SHIELD_BLOCK, 4F, 0.6F);
@@ -592,13 +600,7 @@ public class Wreckhermit extends Quarry {
             if (t % 5 == 0) boss.burst(boss.soil(), boss.position(), 12, 1.4, 0.15);
             Vec3 out = boss.position().add(way.scale(2)).subtract(boss.middle());
             if (t < 6 || out.horizontalDistance() < ARENA - 0.8 || out.dot(way) < 0) return;
-            if (++passes > (naked() ? 2 : 1)) {
-                boss.nextStage();
-                return;
-            }
-            boss.side(-boss.side());                                 // back the way it came, other foot first
-            picks(14);
-            waits = 13;
+            boss.nextStage();
         }
     };
 
@@ -656,32 +658,29 @@ public class Wreckhermit extends Quarry {
     };
 
     /**
-     * Ice water, straight from the bottom, in one heavy jet: once across in front of it from side to side, a breath, and then once straight
-     * at where you stand. It goes into your bones: you freeze.
+     * Ice water, straight from the bottom, in one heavy jet that draws a Z over the sand: across in front of it, back, and the last stroke
+     * at you and past you. Wherever it falls everything freezes over, sand and sea, and lumps of ice are left standing in the way to it.
      */
-    private final LairMove<Wreckhermit> froth = new LairMove<>(this, "froth", 22, 52, 10, 14) {
-        private static final int ACROSS = 20, AIMS = 34;
-        private static final int ICY = 0xBFEFFF;
-        private Vec3 way = Vec3.ZERO, on = Vec3.ZERO;
+    private final LairMove<Wreckhermit> froth = new LairMove<>(this, "froth", 24, 50, 9, 12) {
+        private static final int STROKE = 14, TURNS = 4, LAST = 2 * (STROKE + TURNS), LASTS = 420;
+        private static final int ICY = 0x6FC8FF;
+        private final Vec3[] at = new Vec3[4];
+        private Vec3 before = Vec3.ZERO;
         private int now;
 
         private Vec3 mouth() {
             return boss.body.now.head.add(boss.body.now.headWay.scale(0.8));
         }
 
-        /** Where the first of them meets the sand. */
-        private Vec3 sweeps() {
-            double q = Mth.clamp(now / (double) ACROSS, 0, 1);
-            return boss.floor(boss.position().add(way.yRot((float) (boss.side() * Math.toRadians(62) * (1 - 2 * q))).scale(13))).add(0, 0.5, 0);
+        /** Where it falls, so many ticks on. */
+        private Vec3 falls(int t) {
+            int leg = Mth.clamp(t / (STROKE + TURNS), 0, 2);
+            double p = Mth.clamp((t - leg * (STROKE + TURNS)) / (double) STROKE, 0, 1);
+            return boss.floor(at[leg].lerp(at[leg + 1], p)).add(0, 0.4, 0);
         }
 
-        private void jet(java.util.function.Supplier<Vec3> to, java.util.function.BooleanSupplier goes, int warns, int lives) {
-            Ray.cast(boss, () -> !boss.doing("froth") || boss.stage() == BossMove.Stage.RECOVER || !goes.getAsBoolean() ? null : new Vec3[]{mouth(), to.get()}, 1.9, warns, lives, ICY, 4).wet().touches(e -> {
-                e.setTicksFrozen(Math.min(e.getTicksRequiredToFreeze() + 110, e.getTicksFrozen() + 170));
-                Harm.shove(e, e.position().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(0.5).add(0, 0.15, 0));
-                boss.burst(ParticleTypes.SNOWFLAKE, e.getBoundingBox().getCenter(), 20, 0.5, 0.06);
-                e.level().playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.PLAYER_HURT_FREEZE, boss.getSoundSource(), 1.5F, 1F);
-            });
+        private void stroke(int leg, int ticks) {
+            lane(at[leg], at[leg + 1], 2.4, ticks, at[leg].distanceTo(at[leg + 1]) / STROKE);
         }
 
         @Override
@@ -693,31 +692,78 @@ public class Wreckhermit extends Quarry {
 
         @Override
         public void windup(int t) {
-            now = 0;
-            if (t < 6) boss.turnTo(prey(), 12);
-            boss.burst(ParticleTypes.BUBBLE_POP, mouth(), 4, 0.4, 0.05);
-            if (t % 5 == 0) boss.say(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 4F, 0.4F + t * 0.02F);
-            if (t != 6) return;
-            way = boss.forward();
-            Field.fan(boss, boss.floor(boss.position()), way, 66, 12.5, 16);
-            jet(this::sweeps, () -> now <= ACROSS, 16, ACROSS + 3);
+            if (t < 8) boss.turnTo(prey(), 12);
+            boss.burst(ParticleTypes.SNOWFLAKE, mouth(), 5, 0.5, 0.04);
+            boss.burst(new Mote(0xE6F8FF, 3F, 14, Mote.PUFF), mouth(), 2, 0.3, 0.04);
+            if (t % 5 == 0) boss.say(SoundEvents.POWDER_SNOW_BREAK, 4F, 0.4F + t * 0.02F);
+            if (t != 8) return;
+            Vec3 f = boss.forward(), l = Gait.left(boss.getYRot()).scale(boss.side()), c = boss.position();
+            double far = Mth.clamp(far() * 0.7, 5.5, 8.5);
+            at[0] = c.add(f.scale(far)).add(l.scale(7.5));
+            at[1] = c.add(f.scale(far + 1)).subtract(l.scale(7.5));
+            at[2] = c.add(f.scale(3.6)).add(l.scale(4.5));
+            at[3] = at[2].add(f.scale(10));
+            before = at[0];
+            stroke(0, 16);
+            stroke(1, 16 + STROKE + TURNS);
+            Ray.cast(boss, () -> !boss.doing("froth") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{mouth(), falls(now)}, 1.9, 16, LAST + STROKE + 1, ICY, 5).wet().touches(e -> {
+                e.setTicksFrozen(Math.min(e.getTicksRequiredToFreeze() + 110, e.getTicksFrozen() + 170));
+                Harm.shove(e, e.position().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(0.5).add(0, 0.15, 0));
+                boss.burst(ParticleTypes.SNOWFLAKE, e.getBoundingBox().getCenter(), 20, 0.5, 0.06);
+                e.level().playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.PLAYER_HURT_FREEZE, boss.getSoundSource(), 1.5F, 1F);
+            });
         }
 
         @Override
         public void active(int t) {
             now = t;
-            if (t % 5 == 0 && (t <= ACROSS || t >= AIMS)) boss.say(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3F, 0.7F);
-            if (t > ACROSS && t < AIMS - 6) {
-                boss.turnTo(prey(), 16);
-                on = prey();
+            if (t == LAST - 12) {                                  // the last one is for you
+                Vec3 d = ahead(14).subtract(at[2]).multiply(1, 0, 1);
+                at[3] = at[2].add((d.lengthSqr() < 1 ? boss.forward() : d.normalize()).scale(Mth.clamp(d.length() + 4, 8, 18)));
+                stroke(2, 12);
             }
-            if (t == AIMS - 12) {
-                on = prey();
-                jet(() -> boss.floor(boss.position().add(on.subtract(boss.position()).multiply(1, 0, 1).normalize().scale(16))).add(0, 0.7, 0), () -> true, 12, 18);
+            if (t > LAST + STROKE) {
+                boss.nextStage();
+                return;
             }
-            if (t == AIMS - 6) {
-                Vec3 d = on.subtract(boss.position()).multiply(1, 0, 1).normalize();
-                lane(boss.position().add(d.scale(2)), boss.position().add(d.scale(16)), 1.9, 8, 3);
+            Vec3 on = falls(t);
+            boss.turnTo(on, 5);
+            for (int i = 0; i < 3; i++) freezes(before.lerp(on, i / 3.0), 2.1);
+            if (t % 5 == 3 && on.distanceTo(before) > 0.3) lump(boss.floor(on.add((boss.random.nextDouble() - 0.5) * 2.4, 0, (boss.random.nextDouble() - 0.5) * 2.4)));
+            before = on;
+            boss.burst(ParticleTypes.SNOWFLAKE, on, 16, 0.9, 0.12);
+            boss.burst(new Mote(0xE6F8FF, 5F, 26, Mote.PUFF), on, 4, 0.8, 0.05);
+            boss.burst(new Mote(0x8FD8FF, 2.6F, 18, Mote.SHARD), on, 6, 0.6, 0.25);
+            if (t % 4 == 0) {
+                boss.say(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3F, 0.7F);
+                boss.level().playSound(null, on.x, on.y, on.z, SoundEvents.GLASS_BREAK, boss.getSoundSource(), 1.6F, 0.6F);
+            }
+        }
+
+        /** The sand under it, and the top of the sea. */
+        private void freezes(Vec3 on, double r) {
+            boss.spreads(on, r, Blocks.PACKED_ICE.defaultBlockState(), LASTS);
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (x * x + z * z <= r * r + 0.6) for (int y = 1; y >= -2; y--) {
+                p.set(Mth.floor(on.x) + x, Mth.floor(on.y) + y, Mth.floor(on.z) + z);
+                if (!boss.level().getBlockState(p).is(Blocks.WATER) || !boss.level().getBlockState(p.above()).isAir()) continue;
+                boss.brief(p, Blocks.PACKED_ICE.defaultBlockState(), LASTS + boss.random.nextInt(30));
+                break;
+            }
+        }
+
+        /** Something to run into: one, two or three blocks of it, up out of the ice. Never where somebody is. */
+        private void lump(Vec3 on) {
+            BlockPos p = BlockPos.containing(on.x, on.y + 0.05, on.z);
+            if (on.subtract(boss.position()).horizontalDistance() < 3.4) return;
+            for (int i = 0; i < 3; i++) {
+                BlockPos b = i == 0 ? p : p.relative(net.minecraft.core.Direction.from2DDataValue(boss.random.nextInt(4)));
+                int high = i == 0 ? 2 : 1;
+                for (int y = 0; y < high; y++) {
+                    BlockPos q = b.above(y);
+                    if (!boss.level().getBlockState(q).isAir() || boss.level().getBlockState(q.below()).isAir() || !boss.level().getEntitiesOfClass(LivingEntity.class, new AABB(q).inflate(0.4)).isEmpty()) break;
+                    boss.brief(q, (y == 1 ? Blocks.BLUE_ICE : Blocks.PACKED_ICE).defaultBlockState(), LASTS - 120 + boss.random.nextInt(60));
+                }
             }
         }
     };
@@ -789,15 +835,14 @@ public class Wreckhermit extends Quarry {
             if (t % 18 != 1) return;
             LivingEntity e = boss.nearest();
             Vec3 from = CrabBody.onHull(boss.body.now, 0, 2.2, 0), at = boss.floor(boss.inside(t % 36 == 1 && e != null ? ahead(38) : prey().add((boss.random.nextDouble() - 0.5) * 15, 0, (boss.random.nextDouble() - 0.5) * 15), 1));
-            double d = at.subtract(from).horizontalDistance();
-            Field.mark(boss, at, 2.1, 40, glow, 0);
-            Shot.fire(boss, Shot.Kind.CANNONBALL, from, Shot.lob(Shot.Kind.CANNONBALL, from, at, Math.max(0.05, d / 40)), 9).big(1.3F).lands((s, on) -> {
-                hit(at(s.position(), 2.2), 8, 0.6, 0.45);
-                boss.burst(boss.soil(), s.position(), 40, 0.8, 0.3);
-                boss.burst(ParticleTypes.EXPLOSION, s.position().add(0, 0.6, 0), 4, 0.8, 0);
-                boss.burst(ParticleTypes.LARGE_SMOKE, s.position().add(0, 0.6, 0), 14, 0.8, 0.05);
-                boss.level().playSound(null, s.getX(), s.getY(), s.getZ(), SoundEvents.GENERIC_EXPLODE, boss.getSoundSource(), 3F, 0.9F);
-                ripples(s.position(), 5);
+            warn(at, 2.4, 46);
+            IGoByJake.forlornfossil.entity.Charge.lob(boss, from, at.add(0, 0.05, 0), 40, 6, where -> {
+                hit(at(where, 2.5), 9, 0.7, 0.5);
+                boss.burst(boss.soil(), where, 40, 0.8, 0.3);
+                boss.burst(ParticleTypes.EXPLOSION, where.add(0, 0.6, 0), 4, 0.8, 0);
+                boss.burst(ParticleTypes.LARGE_SMOKE, where.add(0, 0.6, 0), 14, 0.8, 0.05);
+                boss.level().playSound(null, where.x, where.y, where.z, SoundEvents.GENERIC_EXPLODE, boss.getSoundSource(), 3F, 0.9F);
+                ripples(where, 5);
             });
             boss.burst(ParticleTypes.CLOUD, from, 14, 0.3, 0.15);
             boss.say(SoundEvents.GENERIC_EXPLODE, 3F, 1.4F);
@@ -811,6 +856,7 @@ public class Wreckhermit extends Quarry {
      * the chain and down into the big claw, that is open for them ({@link #crush}). A shield does not stop it.
      */
     private final LairMove<Wreckhermit> harpoon = new LairMove<>(this, "harpoon", 22, 28, 8, 8) {
+        private static final double FAST = 2.6;
         private Vec3 way = Vec3.ZERO;
         @Nullable
         private LivingEntity on;
@@ -820,12 +866,12 @@ public class Wreckhermit extends Quarry {
         public void windup(int t) {
             on = null;
             missed = false;
-            if (t < 9) {
-                boss.turnTo(prey(), 11);
+            if (t < 14) {                                          // where you will be when it gets there
+                boss.turnTo(ahead(6), 14);
                 LivingEntity e = boss.nearest();
-                way = (e == null ? prey() : ahead(9).add(0, 0.9, 0)).subtract(CrabBody.harpoon(boss.body.now)).normalize();
+                way = (e == null ? prey() : ahead(8 + far() / FAST).add(0, 0.9, 0)).subtract(CrabBody.harpoon(boss.body.now)).normalize();
             }
-            if (t == 9) lane(boss.position().add(way.multiply(1, 0, 1).normalize().scale(3)), boss.position().add(way.multiply(1, 0, 1).normalize().scale(26)), 1.4, 14, 2);
+            if (t == 14) lane(boss.position().add(way.multiply(1, 0, 1).normalize().scale(3)), boss.position().add(way.multiply(1, 0, 1).normalize().scale(26)), 1.9, 9, FAST);
             if (t == 14) boss.say(SoundEvents.CROSSBOW_LOADING_END, 4F, 0.6F);
         }
 
@@ -833,7 +879,7 @@ public class Wreckhermit extends Quarry {
         public void active(int t) {
             if (t == 0) {
                 boss.say(SoundEvents.TRIDENT_THROW, 5F, 0.5F);
-                Shot s = Shot.fire(boss, Shot.Kind.HARPOON, CrabBody.harpoon(boss.body.now), way.scale(2), 6).big(1.3F).lives(22).lands((shot, who) -> {
+                Shot s = Shot.fire(boss, Shot.Kind.HARPOON, CrabBody.harpoon(boss.body.now), way.scale(FAST), 6).big(1.9F).lives(18).homes(boss.nearest(), 1.8).lands((shot, who) -> {
                     if (who == null) missed = true;
                     else {
                         tears(who);
@@ -862,7 +908,7 @@ public class Wreckhermit extends Quarry {
      * Out of the big claw, once right round and flat over the sand, quick: whoever is inside of it goes a long way. It hurts a little.
      * And whoever is a long way off is where the harpoon wants them.
      */
-    private final LairMove<Wreckhermit> anchor = new LairMove<>(this, "anchor", 14, CrabBody.SWING, 8, 3) {
+    private final LairMove<Wreckhermit> anchor = new LairMove<>(this, "anchor", 22, CrabBody.SWING, 8, 3) {
         private final java.util.Set<LivingEntity> met = new java.util.HashSet<>();
 
         @Override
@@ -874,8 +920,9 @@ public class Wreckhermit extends Quarry {
 
         @Override
         public void windup(int t) {
-            if (t < 6) boss.turnTo(prey(), 12);
-            if (t == 1) fan(boss.position(), boss.forward(), 180, CrabBody.CHAIN + 1.2, 13 + CrabBody.SWING / 3);
+            if (t < 9 && far() > 5) boss.run(ahead(6), 0.55, 14);
+            else if (t < 14) boss.turnTo(prey(), 12);
+            if (t == 9) fan(boss.position().add(boss.getDeltaMovement().multiply(2, 0, 2)), boss.forward().yRot((float) Math.toRadians(-60)), 180, CrabBody.CHAIN + 1.2, 13 + CrabBody.SWING / 3).turns(1);
             if (t % 4 == 1) boss.say(SoundEvents.CHAIN_PLACE, 4F, 0.5F + t * 0.03F);
         }
 
@@ -898,16 +945,19 @@ public class Wreckhermit extends Quarry {
     // ------------------------------------------------------------------ the lightship
 
     /**
-     * Two beams from the lantern on top of the tower, and where they fall the sand burns, from its feet to the edge of the shore.
-     * They go round, and it comes after you while they do, claws and all: jump them. Shoot the lantern out and they stop at once.
+     * Two beams from the lantern on top of the tower. They go round, and while they do each of them comes in to its feet and goes out to the
+     * edge of the shore again, one in while the other is out: there is no place they do not get to. What burns is where they fall. It comes
+     * after you meanwhile, claws and all. Shoot the lantern out and they stop at once.
      */
     private static final int LAMPED = CrabBody.PINCH * 7;
 
     private final LairMove<Wreckhermit> lamp = new LairMove<>(this, "lamp", 34, LAMPED, 14, 8) {
-        private double at;
+        private static final double WIDE = 1.9;
+        private double at, in;
 
-        private Vec3 out(int arm, double r) {
-            return boss.position().add(new Vec3(1, 0, 0).yRot((float) (at + arm * Math.PI)).scale(r)).add(0, 0.55, 0);
+        private Vec3 out(int arm) {
+            double r = 10.5 + 8 * Math.sin(in + arm * Math.PI);
+            return boss.floor(boss.position().add(new Vec3(1, 0, 0).yRot((float) (at + arm * Math.PI)).scale(r))).add(0, 0.3, 0);
         }
 
         @Override
@@ -916,26 +966,32 @@ public class Wreckhermit extends Quarry {
             if (t != 2) return;
             Vec3 d = prey().subtract(boss.position());
             at = Math.atan2(-d.z, d.x) + 1.2;                       // not on top of you, to begin with
+            in = 0;
             boss.say(SoundEvents.BEACON_ACTIVATE, 5F, 0.7F);
             for (int i = 0; i < 2; i++) {
                 int arm = i;
-                Ray.cast(boss, () -> !boss.doing("lamp") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{CrabBody.lantern(boss.body.now), out(arm, 20)}, 1.2, 32, LAMPED, glow, 0).through();
-                Ray.cast(boss, () -> !boss.doing("lamp") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{out(arm, 1.6), out(arm, 20)}, 1.0, 32, LAMPED, 0xFF3A20, 7).through();
+                Ray.cast(boss, () -> !boss.doing("lamp") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{CrabBody.lantern(boss.body.now), out(arm)}, 1.3, 32, LAMPED, glow, 7).and(0xFFF3B0).through();
             }
         }
 
         @Override
         public void active(int t) {
-            at += Math.min(1, t / 20.0) * (0.04 + Math.min(0.02, t * 0.00004));
+            at += Math.min(1, t / 20.0) * 0.045;
+            in += Math.min(1, t / 20.0) * 0.062;
             if (t > 14) blows(t, 1);
             if (far() > 6.5 && t % CrabBody.PINCH > 16) boss.run(prey(), 0.3, 6);
             Vec3 light = CrabBody.lantern(boss.body.now);
             boss.burst(new Mote(0xD8FFF0, 5F, 5), light, 3, 0.35, 0.02);          // that is the thing to shoot
             boss.burst(new Mote(glow, 3F, 8), light, 3, 0.7, 0.05);
             if (t % 26 == 0) boss.say(SoundEvents.BEACON_AMBIENT, 4F, 1.4F);
-            if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (int i = 0; i < 2; i++) for (int k = 0; k < 4; k++) {
-                Vec3 p = out(i, 2 + boss.random.nextDouble() * 18);
-                l.sendParticles(ParticleTypes.FLAME, p.x, boss.floor(p).y + 0.1, p.z, 1, 0.1, 0.05, 0.1, 0.02);
+            for (int i = 0; i < 2; i++) {
+                Vec3 p = out(i);
+                for (int k = 0; k < 7; k++) {
+                    double a = t * 0.5 + k * Math.PI * 2 / 7;
+                    boss.burst(new Mote(k % 2 == 0 ? 0xFFF3B0 : glow, 3F, 5, Mote.EMBER), p.add(Math.cos(a) * WIDE, 0, Math.sin(a) * WIDE), 1, 0.05, 0.01);
+                }
+                if (t % 3 == 0) boss.burst(ParticleTypes.CLOUD, p, 1, 0.6, 0.02);
+                if (t > 0 && t % 10 == 0) hit(at(p.add(0, 0.8, 0), WIDE), 7, 0.4, 0.3);
             }
         }
     };

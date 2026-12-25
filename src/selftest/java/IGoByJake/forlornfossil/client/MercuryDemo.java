@@ -56,16 +56,8 @@ final class MercuryDemo {
             b.moveTo(at.x, at.y, at.z);
         }, s.d(13, 0, 6), s.d(8, 4, 13), s.d(13, 1.5, 6), 21, 2, 12);
         s.act("17_roll", 1, "roll", beside, s.d(3, 0, 13), s.d(-7, 4, 14), s.d(0, 1.5, 10), 12, 6, 6);
-        s.act("17_storm", 1, "storm", beside, s.d(3, 0, 13), s.d(-9, 5, 14), s.d(0, 4, 3), 20, 14, 9);
+        s.act("17_storm", 1, "storm", beside, s.d(3, 0, 13), s.d(-9, 5, 14), s.d(0, 5, 3), 14, 14, 9);
         s.act("17_hammer", 1, "hammer", beside, s.d(3, 0, 14), s.d(-8, 4, 15), s.d(1, 2, 11), 22, 4, 9);
-        s.act("17_noose", 1, "noose", beside, s.d(3, 0, 14), s.d(-8, 8, 14), s.d(1, 1, 11), 26, 8, 8);
-        s.act("18_great", 1, "great", b -> {
-            if (b.other() == null) return;
-            b.other().endMove();
-            Vec3 at = s.d(-4, 0, 9), me = s.d(4, 0, 9);
-            b.moveTo(me.x, me.y, me.z);
-            b.other().moveTo(at.x, at.y, at.z);
-        }, s.d(3, 0, 13), s.d(-9, 7, 14), s.d(0, 2.5, 9), 40, 8, 9);
         s.act("17_arc", 1, "arc", b -> {
             if (b.other() == null) return;
             b.other().endMove();

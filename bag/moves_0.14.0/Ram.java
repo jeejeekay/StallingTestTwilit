@@ -1,0 +1,1474 @@
+package IGoByJake.forlornfossil.mercury;
+
+import IGoByJake.forlornfossil.ForlornFossil;
+import IGoByJake.forlornfossil.body.Gait;
+import IGoByJake.forlornfossil.body.Pieces;
+import IGoByJake.forlornfossil.boss.Act;
+import IGoByJake.forlornfossil.boss.BossMove;
+import IGoByJake.forlornfossil.boss.BossPart;
+import IGoByJake.forlornfossil.boss.BossPhase;
+import IGoByJake.forlornfossil.boss.LairMove;
+import IGoByJake.forlornfossil.boss.Paired;
+import IGoByJake.forlornfossil.boss.PhasedBoss;
+import IGoByJake.forlornfossil.entity.Field;
+import IGoByJake.forlornfossil.entity.Harm;
+import IGoByJake.forlornfossil.entity.Hue;
+import IGoByJake.forlornfossil.entity.Mote;
+import IGoByJake.forlornfossil.entity.Pack;
+import IGoByJake.forlornfossil.entity.Shot;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+/**
+ * Ferrox and Azur: twin rams, one the north of a magnet and one the south. The first of the pair is Ferrox.
+ * <p>
+ * There is nothing in them but iron and what holds it: every plate, every length of horn hangs in the air by itself round a core
+ * that shines. So a ram that runs into a wall does not turn round. It comes apart, goes together again the other way about, and is
+ * already on its way back. The same iron can be a wheel, a hammer, a noose, a thunderstorm; and the two of them together one wheel
+ * twice as large. The blue one has the outside of the yard, where the wall throws it back: it rolls, and it storms. The red one has
+ * the red spire in the middle: it throws you out to the wall from up there and comes after you head first. If all it finds is the
+ * wall, which is blue, it sticks. That, and each other, is all that ever stops them.
+ */
+public class Ram extends Paired {
+    /** How often it has gone together the other way about, and which way it faced after the last time. */
+    private static final EntityDataAccessor<Integer> FLIPS = SynchedEntityData.defineId(Ram.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> FACED = SynchedEntityData.defineId(Ram.class, EntityDataSerializers.FLOAT);
+    /** Ticks that takes. */
+    private static final int REFORMS = 8;
+    public static final int RED = 0xFF4A3A, BLUE = 0x3484FF;
+    public static final double ARENA = 16.5;
+
+    public final Gait body = new Gait(RamBody.BUILD);
+    private final Gait.Frame frame = new Gait.Frame(RamBody.BUILD);
+    private final Gait.Frame last = new Gait.Frame(RamBody.BUILD);
+    private int flips, flippedAt = -99, sat;
+    /** How far it has laid itself over onto the wall, 0 to 1, and which way is up for it there. */
+    private double cling, clingO;
+    private Vec3 inward = new Vec3(0, 0, 1);
+    private double wheel, wheelO, swarm, swarmO, asHammer, asHammerO, asNoose, asNooseO, asGreat, asGreatO, turned, turnedO, lift, liftO, ring, ringO;
+    /** One leap onto the spire, how much of it is looking; how long it takes up there to throw everyone off, and to take aim. */
+    private static final int LEAP = 34, LOOKS = 20, THROWS = 26, AIMS = 34, LOCKED = 14;
+
+    public Ram(EntityType<? extends Ram> type, Level level) {
+        super(type, level, RED);
+        barColour(BossEvent.BossBarColor.PURPLE);
+        body.landing = this::foot;
+        body.stride = Gait.Stride.HOOVES;
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return PhasedBoss.attributes().add(Attributes.MAX_HEALTH, 400).add(Attributes.ARMOR, 4);
+    }
+
+    // ------------------------------------------------------------------ body
+
+    @Override
+    protected BossPart[] createParts() {
+        return new BossPart[]{new BossPart(this, 1.1F, 1.0F), new BossPart(this, 1.5F, 1.5F), new BossPart(this, 1.35F, 1.35F)};
+    }
+
+    @Override
+    protected void placeParts(BossPart[] parts) {
+        Vec3 a = body.now.head, b = body.now.chest, c = body.now.hips;
+        if (asNoose > 0.6) a = b = c = position().add(0, 1.5, 0);          // only the core of it is anywhere
+        else if (asHammer > 0.6) {
+            double up = Math.toRadians(lift);
+            Vec3 d = forward().scale(Math.cos(up)).add(0, Math.sin(up), 0), from = position().add(0, 0.7, 0);
+            a = from.add(d.scale(RamBody.HAFT));
+            b = from.add(d.scale(RamBody.HAFT * 0.55));
+            c = from.add(d.scale(RamBody.HAFT * 0.2));
+        }
+        if (cling > 0) {
+            Vec3 way = forward();
+            a = position().add(RamBody.leans(a.subtract(position()), way, inward, cling));
+            b = position().add(RamBody.leans(b.subtract(position()), way, inward, cling));
+            c = position().add(RamBody.leans(c.subtract(position()), way, inward, cling));
+        }
+        parts[0].middle(a);
+        parts[1].middle(b);
+        parts[2].middle(c);
+    }
+
+    @Override
+    protected void live(String move, int stage, double t, double n) {
+        boolean up = move.equals("perch") && stage == 1;
+        String how = move.equals("volley") ? "filings" : !move.equals("perch") ? move : stage == 0 || up && t < LOOKS ? "charge" : stage == 2 || up && t < LEAP ? "hop" : t < LEAP + THROWS ? "pull" : t < LEAP + THROWS + AIMS ? "perched" : "dash";
+        double begins = !up ? 0 : t < LOOKS ? 0 : t < LEAP ? LOOKS : t < LEAP + THROWS ? LEAP : t < LEAP + THROWS + AIMS ? LEAP + THROWS : 0;
+        double lasts = !up ? n : t < LOOKS ? LOOKS : t < LEAP ? LEAP - LOOKS : t < LEAP + THROWS ? THROWS : AIMS;
+        RamBody.pose(body, how.equals("dazed") ? "clash" : how, up && t < LOOKS ? 0 : stage, t - begins, lasts, asleep(), side(), tickCount + (second() ? 57 : 0));
+        if (flips != entityData.get(FLIPS)) {                        // the other way about, all at once: what it looks like in between is for draw
+            flips = entityData.get(FLIPS);
+            if (body.ready()) {                                       // nobody has seen it yet, so there is nothing to change from: it just is that way round
+                last.between(body.now, body.now, 0);
+                flippedAt = tickCount;
+            }
+            if (level().isClientSide) face(entityData.get(FACED));
+            yRotO = getYRot();
+            body.again();
+        }
+        boolean walls = move.equals("arc") && stage == 1, table = up && t >= LEAP;
+        clingO = cling;
+        cling = Mth.clamp(cling + (walls ? 0.12 : -0.2), 0, 1);
+        Vec3 in = middle().subtract(position()).multiply(1, 0, 1);
+        if (cling > 0 && in.lengthSqr() > 1) inward = in.normalize();
+        body.tick(position(), getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), walls || table ? (x, z, near) -> getY() : this::ground);      // on the wall the wall is its floor
+        boolean on = stage < 2;
+        wheelO = wheel;
+        wheel = Mth.clamp(wheel + (on && (move.equals("roll") || move.equals("circuit")) ? 0.1 : -0.12), 0, 1);
+        swarmO = swarm;
+        swarm = Mth.clamp(swarm + (on && move.equals("storm") ? 0.08 : -0.11), 0, 1);
+        asHammerO = asHammer;
+        asHammer = Mth.clamp(asHammer + (on && move.equals("hammer") ? 0.09 : -0.12), 0, 1);
+        asNooseO = asNoose;
+        asNoose = Mth.clamp(asNoose + (on && move.equals("noose") ? 0.1 : -0.12), 0, 1);
+        asGreatO = asGreat;
+        asGreat = Mth.clamp(asGreat + (stage == 1 && move.equals("great") ? 0.08 : -0.1), 0, 1);
+        liftO = lift;
+        lift = move.equals("hammer") && stage == 1 ? RamBody.lift(t) : Math.max(0, lift - 9);
+        ringO = ring;
+        ring = move.equals("noose") && stage == 1 ? RamBody.noose(t) : ring * 0.7;
+        turnedO = turned;
+        turned += move.equals("roll") || move.equals("circuit") ? 0.2 + position().subtract(xo, yo, zo).horizontalDistance() / 1.1 : move.equals("great") ? 0.1 + position().subtract(xo, yo, zo).horizontalDistance() / 2.6 : 0;
+        if (move.isEmpty() && wheel <= 0 && asGreat <= 0) turned = turnedO = 0;
+        if (level().isClientSide && !asleep() && random.nextInt(3) == 0) {
+            Vec3 at = body.now.head.add((random.nextDouble() - 0.5) * 1.2, 0.4, (random.nextDouble() - 0.5) * 1.2);
+            level().addParticle(new Mote(colour(), 1.6F, 12), at.x, at.y, at.z, 0, 0.02, 0);
+        }
+    }
+
+    @Override
+    public void draw(float partial, float age, Pieces.Sink out) {
+        if (!body.ready()) return;
+        frame.between(body.before, body.now, partial);
+        List<RamBody.Part> now = RamBody.ram(frame, age), was = tickCount - flippedAt < REFORMS ? RamBody.ram(last, age) : null;
+        double back = (tickCount - flippedAt + partial) / REFORMS, w = Mth.lerp(partial, wheelO, wheel), s = Mth.lerp(partial, swarmO, swarm), h = Mth.lerp(partial, asHammerO, asHammer), o = Mth.lerp(partial, asNooseO, asNoose), g = Mth.lerp(partial, asGreatO, asGreat), turn = Mth.lerp(partial, turnedO, turned), glow = asleep() ? 0.15 : 0.9;
+        Vec3 at = getPosition(partial), mid = at.add(0, 1.3 * RamBody.SIZE, 0), way = Gait.forward(Mth.rotLerp(partial, yRotO, getYRot()));
+        for (int i = 0; i < now.size(); i++) {
+            RamBody.Part p = now.get(i);
+            if (was != null) p = RamBody.between(was.get(i), p, back, i, mid);
+            if (w > 0) p = RamBody.between(p, RamBody.wheel(p, i, now.size(), mid, way, turn), w, i, mid);
+            if (s > 0) p = RamBody.between(p, RamBody.swarm(p, i, now.size(), mid, age), s, i, mid);
+            if (h > 0) p = RamBody.between(p, RamBody.hammer(p, i, at, way, Mth.lerp(partial, liftO, lift)), h, i, mid);
+            if (o > 0) p = RamBody.between(p, RamBody.noose(p, i, now.size(), at, Mth.lerp(partial, ringO, ring), age), o, i, mid);
+            if (g > 0) p = RamBody.between(p, RamBody.great(p, i, at.add(0, 2.45 * RamBody.SIZE, 0), way, turn, second()), g, i, mid);
+            double lean = Mth.lerp(partial, clingO, cling);
+            if (lean > 0) p = new RamBody.Part(p.name(), at.add(RamBody.leans(p.at().subtract(at), way, inward, lean)), RamBody.leans(p.way(), way, inward, lean), RamBody.leans(p.up(), way, inward, lean));
+            out.piece(p.name(), p.at(), p.way(), p.up(), RamBody.SIZE, RamBody.SIZE, glow);
+        }
+    }
+
+    /** They come one after the other: none of them is that hard. */
+    @Override
+    protected float eased() {
+        return 0.68F;
+    }
+
+    /** What it charges before it goes up as a storm: a ball of its own light over its back. */
+    @Override
+    @Nullable
+    public Orb brews(float partial) {
+        if (!doing("storm")) return null;
+        double t = stageTicks() + partial, size = stage() == BossMove.Stage.WINDUP ? Mth.clamp((t - 6) / (BREWS - 12.0), 0, 1) : stage() == BossMove.Stage.ACTIVE ? 1 - t / 12 : 0;
+        return size <= 0.02 ? null : new Orb(getPosition(partial).add(0, 1.6 * RamBody.SIZE + 0.7 + 1.5 * size, 0), 0.25 + 1.45 * size, colour(), 0xBFE4FF);
+    }
+
+    /** How long that takes. */
+    private static final int BREWS = 66;
+
+    /** Goes together again facing this way, at once. */
+    private void flips(Vec3 way) {
+        float yaw = (float) Gait.yawOf(way);
+        face(yaw);
+        entityData.set(FACED, yaw);
+        entityData.set(FLIPS, entityData.get(FLIPS) + 1);
+        burst(new Mote(colour(), 2.2F, 12), chest(), 26, 0.7, 0.35);
+        burst(ParticleTypes.ELECTRIC_SPARK, chest(), 14, 0.8, 0.4);
+        say(Pack.sound("alexscaves:magnetron_assemble", SoundEvents.CHAIN_PLACE), 2.5F, 1.5F);
+    }
+
+    /** Is this one the red pole? It always was, and always will be. */
+    public boolean red() {
+        return !second();
+    }
+
+    public int colour() {
+        return red() ? RED : BLUE;
+    }
+
+    @Override
+    public String skin() {
+        return red() ? "" : "_azur";
+    }
+
+    @Override
+    protected SoundEvent footfall() {
+        return SoundEvents.IRON_GOLEM_STEP;
+    }
+
+    @Override
+    protected double heavy() {
+        return 1;
+    }
+
+    @Override
+    protected int turnWeight() {
+        return 5;
+    }
+
+    @Override
+    protected double arena() {
+        return ARENA;
+    }
+
+    @Override
+    protected double wakesAt() {
+        return 15;
+    }
+
+    @Override
+    protected BossMove<?> waking() {
+        return wake;
+    }
+
+    @Override
+    protected BossMove<?> dies() {
+        return death;
+    }
+
+    // ------------------------------------------------------------------ two of them
+
+    @Override
+    protected boolean two() {
+        return true;
+    }
+
+    @Override
+    protected Vec3 beside() {
+        return bed().add(7, 0, 0);
+    }
+
+    @Override
+    protected Vec3 bed() {
+        return middle().add(-3.5, 0, -8);
+    }
+
+    @Nullable
+    private Ram twin() {
+        return other() instanceof Ram r ? r : null;
+    }
+
+    @Override
+    protected void settled() {
+    }
+
+    /** Finds its way round the spires, except when it is running something down. */
+    @Override
+    protected double girth() {
+        return doing("pincer") || doing("dash") || doing("roll") || doing("circuit") || doing("great") || doing("noose") || doing("storm") || doing("perch") || doing("arc") && stage() == BossMove.Stage.ACTIVE ? 0 : 1.8;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (asleep() || isRemoved() || dying() || first().dying() || second()) return;
+        dethrones();
+        Ram t = twin();
+        if (t != null && rushing() && t.rushing() && meet(t)) clash(t);
+    }
+
+    /** Did they run into each other in the course of this tick? They are fast: it is the way they came that counts. */
+    private boolean meet(Ram t) {
+        Vec3 a = position().subtract(t.position()), v = getDeltaMovement().subtract(t.getDeltaMovement());
+        double p = v.lengthSqr() < 1.0E-4 ? 0 : Mth.clamp(-a.dot(v) / v.lengthSqr(), -0.2, 1);
+        return a.add(v.scale(p)).horizontalDistance() < 2.1;
+    }
+
+    /** Nobody sits out this fight on top of the spire: it hums, and then it throws them off. */
+    private void dethrones() {
+        Vec3 top = LodeYard.top(middle());
+        boolean any = false;
+        for (LivingEntity e : challengers()) any |= e.getY() > top.y - 0.6 && e.position().subtract(top).horizontalDistance() < 3;
+        if (!any) {
+            sat = 0;
+            return;
+        }
+        if (++sat == 24) {
+            Field.warn(this, top, 1.6, 22);
+            level().playSound(null, top.x, top.y, top.z, SoundEvents.LODESTONE_COMPASS_LOCK, getSoundSource(), 3F, 0.6F);
+        }
+        if (sat < 46) return;
+        sat = 0;
+        burst(new Mote(RED, 2.6F, 16), top.add(0, 0.5, 0), 60, 0.8, 0.5);
+        level().playSound(null, top.x, top.y, top.z, SoundEvents.TRIDENT_RIPTIDE_2, getSoundSource(), 3F, 0.7F);
+        for (LivingEntity e : challengers()) {
+            Vec3 d = e.position().subtract(top).multiply(1, 0, 1);
+            if (e.getY() > top.y - 0.6 && d.length() < 3) strike(e, 4, (d.length() < 0.1 ? new Vec3(0, 0, 1) : d.normalize()).scale(1.3).add(0, 0.4, 0));
+        }
+    }
+
+    private Vec3 chest() {
+        return body.now.chest;
+    }
+
+    private boolean rushing() {
+        return (doing("pincer") || doing("dash") || doing("roll")) && stage() == BossMove.Stage.ACTIVE;
+    }
+
+    private boolean attacking() {
+        return move() != null && !open() && !doing("wake");
+    }
+
+    /** Head on. */
+    private void clash(Ram t) {
+        Vec3 at = chest().lerp(t.chest(), 0.5);
+        burst(new Mote(RED, 2.4F, 14), at, 40, 0.6, 0.5);
+        burst(new Mote(BLUE, 2.4F, 14), at, 40, 0.6, 0.5);
+        say(SoundEvents.ANVIL_LAND, 5F, 0.4F);
+        shake(true);
+        for (Ram r : List.of(this, t)) {
+            r.dash(r.position().subtract(at).multiply(1, 0, 1).normalize().scale(0.7));
+            r.side(r.random.nextBoolean() ? 1 : -1);
+            r.startMove(r.clash);
+        }
+        take(getMaxHealth() * 0.05F, null);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!isRemoved() && doing("pull") && stage() == BossMove.Stage.ACTIVE) tugs(e -> {
+            Vec3 d = position().subtract(e.position()).multiply(1, 0, 1);
+            return d.length() > 17 || d.length() < 2.2 ? null : d.normalize().scale(e.onGround() ? 0.062 : 0.03);
+        });
+    }
+
+    // ------------------------------------------------------------------ the fight
+
+    @Override
+    protected List<BossPhase<?>> createPhases() {
+        leads("pull", "butt", "hammer", "noose");
+        leads("repel", "roll", "hammer", "dash", "volley");
+        leads("noose", "storm", "roll");
+        leads("hop", "hammer", "butt");
+        leads("volley", "dash", "perch");
+        return List.of(new Act<>(this, "apart", 0.8, this::choose, this::circle, () -> { }), new Act<>(this, "together", 0.55, this::choose, this::circle, () -> both(true)),
+                new Act<>(this, "reversal", -1, this::choose, this::circle, () -> both(false)));
+    }
+
+    /** A new act opens with both of them. */
+    private void both(boolean run) {
+        if (!second()) startMove(run ? great : whirl);
+    }
+
+    /** The blue one keeps to the wall, the red one to the spire, and you are in between. */
+    private void circle() {
+        Vec3 p = prey(), m = middle(), out = position().subtract(m).multiply(1, 0, 1);
+        if (!red()) {
+            int way = side();
+            double a = Math.atan2(out.z, out.x) + way * 0.5;
+            run(m.add(Math.cos(a) * OUTSIDE, 0, Math.sin(a) * OUTSIDE), 0.34, 7);
+            lookAt = p;
+            return;
+        }
+        if (givesGround(p, 5.5, 9, 0.3)) return;
+        Vec3 to = p.subtract(m).multiply(1, 0, 1);                   // between you and the spire, never far from it
+        run(m.add((to.length() < 0.5 ? new Vec3(0, 0, 1) : to.normalize()).yRot(side() * 0.5F).scale(Mth.clamp(to.length() - 8, 5.5, 9))), 0.26, 6);
+        lookAt = p;
+    }
+
+    private static final double OUTSIDE = 13.2;
+
+    private BossMove<?> choose() {
+        Ram t = twin();
+        if (t != null && t.attacking() && random.nextInt(10) > 1 + 2 * act()) return null;       // mostly one at a time; less and less so
+        LivingEntity e = nearest();
+        if (e != null && e.invulnerableTime > 0 && random.nextInt(10) < 8) return null;            // they let you get up first
+        int act = act();
+        boolean free = t != null && t.move() == null;
+        if (red()) {                                                // the spire
+            may(perch, act > 0 ? 8 : 6);
+            may(hammer, 7);
+            may(stomp, 5);
+            may(dash, 2);
+            may(volley, 3);
+        } else {                                                    // the wall
+            may(circuit, 7);
+            may(roll, 6);
+            may(storm, 6);
+            may(noose, 6);
+        }
+        may(pull, 3);
+        may(butt, 7);
+        may(pincer, free ? 3 : 0);
+        may(arc, free && act > 0 ? 5 : 0);
+        may(great, free && act > 0 && !second() ? 7 : 0);
+        may(whirl, free && act > 1 && !second() ? 5 : 0);
+        return pick();
+    }
+
+    @Override
+    @Nullable
+    protected BossMove<?> makesRoom() {
+        return peaceful() || aloft() ? null : repel;
+    }
+
+    @Override
+    protected BossMove<?> punishes() {
+        return red() ? hammer : roll;
+    }
+
+    @Override
+    @Nullable
+    public Vec3 dizzy() {
+        return body.ready() && (doing("clash") || doing("dazed")) && stage() == BossMove.Stage.ACTIVE ? body.now.head.add(0, 1.7, 0) : null;
+    }
+
+    public boolean open() {
+        return (doing("clash") || doing("dazed")) && stage() != BossMove.Stage.WINDUP;
+    }
+
+    @Override
+    protected float suffers(DamageSource source, float amount, @Nullable Vec3 from) {
+        if (doing("wake")) return 0;
+        float much = amount * (open() ? 1.7F : 0.75F);
+        if (!second()) return much;
+        if (invulnerableTime > 10) return 0;
+        pain += much;
+        wounded(source, much);
+        bleeds(source, much);
+        return 0;
+    }
+
+    @Override
+    protected void wounded(DamageSource source, float amount) {
+        say(SoundEvents.IRON_GOLEM_HURT, 1.4F, 0.7F);
+        burst(ParticleTypes.CRIT, chest(), 7, 0.5, 0.2);
+    }
+
+    private void hits(List<LivingEntity> all, float damage, double flat, double up) {
+        for (LivingEntity e : all) if (strike(e, damage, e.position().subtract(position()).multiply(1, 0, 1).normalize().scale(flat).add(0, up, 0))) say(SoundEvents.GOAT_RAM_IMPACT, 4F, 0.6F);
+    }
+
+    private final LairMove<Ram> wake = new LairMove<>(this, "wake", 34, 28, 14, 12) {
+        @Override
+        public void windup(int t) {
+            if (t == 20) boss.say(SoundEvents.CHAIN_PLACE, 3F, 0.5F);
+        }
+
+        @Override
+        public void active(int t) {
+            boss.turnTo(prey(), 5);
+            if (t != (second() ? 12 : 3)) return;
+            boss.say(SoundEvents.GOAT_SCREAMING_AMBIENT, 4F, second() ? 0.8F : 0.5F);
+            boss.say(SoundEvents.IRON_GOLEM_REPAIR, 3F, 0.5F);
+            boss.darts(new Hue(colour()), chest(), 40, 1.1, 0.5);
+            boss.shake(false);
+        }
+    };
+
+    /** Has the run under way met anyone? */
+    private boolean found;
+
+    /** What a run came to this tick. */
+    private enum Met { NOTHING, WALL }
+
+    /** Straight on, striking whoever is before its horns; says what else was. */
+    private Met rush(Vec3 way, double speed, float damage) {
+        return rush(way, speed, damage, 1.35);
+    }
+
+    private Met rush(Vec3 way, double speed, float damage, double wide) {
+        turnTo(position().add(way.scale(8)), 16);
+        dash(way.scale(speed));
+        Vec3 nose = position().add(way.scale(2.3)), tail = position().subtract(way.scale(Math.max(0.5, speed)));
+        List<LivingEntity> met = challengers().stream().filter(e -> Math.abs(e.getY() - getY()) < 2.6 && off(tail, nose, e.position()) < wide).toList();
+        for (LivingEntity e : met) {                                 // thrown to the side it was already on, not carried along
+            Vec3 d = e.position().subtract(position()), l = new Vec3(way.z, 0, -way.x);
+            if (strike(e, damage, way.scale(1.3).add(l.scale(d.dot(l) >= 0 ? 1.7 : -1.7)).add(0, 0.66, 0))) {
+                say(SoundEvents.GOAT_RAM_IMPACT, 4F, 0.6F);
+                found = true;
+            }
+        }
+        if (tickCount % 2 == 0) burst(new Mote(colour(), 2F, 12), position().add(0, 0.5, 0), 4, 0.4, 0.02);
+        Vec3 ahead = position().add(way.scale(wide + speed * 0.5)).subtract(middle());
+        return LodeYard.pole(ahead) != 0 && way.dot(LodeYard.off(ahead)) < 0 ? Met.WALL : Met.NOTHING;
+    }
+
+    /** Round and round along the wall as a wheel, gathering speed, and then in at you. */
+    private final LairMove<Ram> circuit = new LairMove<>(this, "circuit", 14, 170, 1, 0) {
+        @Override
+        public void start() {
+            super.start();
+            boss.side(boss.random.nextBoolean() ? 1 : -1);
+        }
+
+        @Override
+        public void windup(int t) {
+            if (t == 2) boss.say(SoundEvents.GOAT_SCREAMING_AMBIENT, 4F, 0.6F);
+            rounds(0.45);
+        }
+
+        private void rounds(double speed) {
+            Vec3 out = boss.position().subtract(boss.middle()).multiply(1, 0, 1);
+            double a = Math.atan2(out.z, out.x) + boss.side() * 0.42;
+            boss.run(boss.middle().add(Math.cos(a) * OUTSIDE, 0, Math.sin(a) * OUTSIDE), speed, 11);
+            boss.lookAt = prey();
+            if (boss.tickCount % 2 == 0) boss.burst(new Mote(colour(), 2F, 12), boss.position().add(0, 0.5, 0), 3, 0.4, 0.02);
+        }
+
+        @Override
+        public void active(int t) {
+            rounds(0.8);
+            for (LivingEntity e : near(boss.position().add(0, 1, 0), 1.5, -1)) if (boss.tickCount % 4 == 0) strike(e, 7, e.position().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(1.8).add(0, 0.6, 0));
+            if (t > 34 + 12 * (boss.getId() % 3)) boss.startMove(roll);
+        }
+
+        @Override
+        public void recover(int t) {
+            boss.endMove();
+        }
+    };
+
+    /**
+     * Straight at you, or at where you will be, to the wall behind you. There it goes together again the other way about and comes
+     * straight back; and again, and again. Every time the white thread shows first, but not for long.
+     */
+    private final LairMove<Ram> dash = new LairMove<>(this, "dash", 20, 320, 10, 8) {
+        private static final double SPEED = 1.45;
+        private static final int COIL = 10;
+        private Vec3 way = Vec3.ZERO;
+        private int coil, legs, ran;
+
+        private void aims(int wait) {
+            LivingEntity e = boss.nearest();
+            Vec3 to = e == null || legs % 2 == 0 ? prey() : ahead(wait + far() / SPEED);
+            way = to.subtract(boss.position()).multiply(1, 0, 1).normalize();
+            coil = wait;
+            ran = 0;
+            found = false;
+            legs++;
+            Vec3 from = boss.position(), end = boss.middle().add(LodeYard.line(from.subtract(boss.middle()), way)).add(0, 1.2, 0);
+            lane(from.add(way.scale(1.6)), end, 2, wait, SPEED);
+            int leg = legs;
+            IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("dash") || leg != legs || coil <= 0 ? null : new Vec3[]{boss.body.now.head, end}, 0.5, wait + 4, 0, colour(), 0).through();
+            boss.level().playSound(null, end.x, end.y, end.z, SoundEvents.BEACON_POWER_SELECT, boss.getSoundSource(), 4F, 1.7F);
+        }
+
+        @Override
+        public void start() {
+            super.start();
+            legs = 0;
+            boss.say(SoundEvents.GOAT_PREPARE_RAM, 5F, 0.6F);
+        }
+
+        @Override
+        public void windup(int t) {
+            if (t < 6) boss.turnTo(prey(), 16);
+            if (t == 6) aims(14);
+            if (t > 6) boss.turnTo(boss.position().add(way.scale(5)), 16);
+            if (t < 12) boss.burst(boss.soil(), boss.position(), 8, 0.8, 0.12);
+            if (t == 19) coil = 0;
+        }
+
+        @Override
+        public void active(int t) {
+            if (coil > 0) {
+                boss.turnTo(boss.position().add(way.scale(5)), 20);
+                if (--coil == 0) boss.say(SoundEvents.TRIDENT_RIPTIDE_3, 4F, 0.9F);
+                return;
+            }
+            Met met = rush(way, SPEED, 12);
+            if (++ran < 3 || met == Met.NOTHING && ran < 34) return;
+            Vec3 at = boss.position().add(way.scale(1.6));
+            boss.dash(Vec3.ZERO);
+            boss.say(SoundEvents.ANVIL_LAND, 4F, 0.9F);
+            boss.say(Pack.sound("alexscaves:magnetron_attack", SoundEvents.IRON_GOLEM_REPAIR), 2F, 1.2F);
+            boss.shake(false);
+            boss.burst(new Mote(colour(), 2.4F, 16), at.add(0, 1, 0), 36, 0.6, 0.5);
+            if (legs >= 2 + act()) {
+                flips(boss.middle().subtract(boss.position()));
+                boss.nextStage();
+                return;
+            }
+            aims(Math.max(6, COIL - act()));
+            flips(way);                                              // it does not turn round: it is the other way round
+        }
+    };
+
+    /**
+     * Folds up into a wheel and comes at you. It is quick, it is heavy, and it cannot take a corner. The wall is as blue as it is,
+     * and throws it straight back: more or less at you.
+     */
+    private final LairMove<Ram> roll = new LairMove<>(this, "roll", 14, 150, 9, 8) {
+        private Vec3 way = Vec3.ZERO;
+        private double fast;
+        private int off, thrown;
+
+        @Override
+        public void start() {
+            super.start();
+            fast = Math.max(0.1, boss.getDeltaMovement().horizontalDistance());
+            thrown = 0;
+            off = 0;
+        }
+
+        private void strip() {
+            Vec3 from = boss.position(), end = boss.middle().add(LodeYard.line(from.subtract(boss.middle()), way));
+            lane(from.add(way.scale(1.2)), from.add(way.scale(Math.min(11, end.subtract(from).horizontalDistance()))), 2.1, 7, Math.max(0.5, fast));
+        }
+
+        @Override
+        public void windup(int t) {
+            boss.turnTo(prey(), 14);
+            if (t == 1) boss.say(Pack.sound("alexscaves:magnetron_unassemble", SoundEvents.CHAIN_BREAK), 3F, 1F);
+            way = boss.forward();
+            if (t == 7) strip();
+        }
+
+        @Override
+        public void active(int t) {
+            Vec3 to = (thrown % 2 == 0 ? prey() : ahead(10)).subtract(boss.position()).multiply(1, 0, 1);
+            double turn = Mth.wrapDegrees(Gait.yawOf(to) - Gait.yawOf(way)), most = 1.2 + 0.25 * act();
+            if (Math.abs(turn) < 50) way = Gait.forward(Gait.yawOf(way) + Mth.clamp(turn, -most, most));       // once past you it goes on to the wall
+            fast = Math.min(0.95 + 0.07 * act(), fast + 0.06);
+            if (t % 9 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 2.5F, 0.6F + (float) fast * 0.5F);
+            if (t % 2 == 0) boss.burst(boss.soil(), boss.position(), 8, 0.4, 0.15);
+            if (rush(way, fast, 10) != Met.WALL || t < off) return;
+            Vec3 n = LodeYard.off(boss.position().subtract(boss.middle())), back = way.subtract(n.scale(2 * way.dot(n))).multiply(1, 0, 1).normalize();
+            way = back.lerp(to.normalize(), to.normalize().dot(n) > 0 ? 0.5 : 0).normalize();
+            off = t + 5;
+            thrown++;
+            boss.face((float) Gait.yawOf(way));
+            boss.dash(way.scale(fast));
+            boss.say(SoundEvents.ANVIL_LAND, 3F, 1.2F);
+            boss.say(SoundEvents.TRIDENT_RIPTIDE_1, 2F, 1.6F);
+            boss.burst(new Mote(colour(), 2.4F, 14), boss.position().add(0, 1, 0), 24, 0.5, 0.4);
+            if (thrown > 4 + act()) boss.nextStage();
+            else strip();
+        }
+    };
+
+    /** Both of them one wheel, as high as a house. It goes from wall to wall, and every time it meets one the floor jumps. */
+    private final LairMove<Ram> great = new LairMove<>(this, "great", 46, 190, 9, 8) {
+        private Vec3 mid = Vec3.ZERO, way = Vec3.ZERO;
+        private double fast;
+        private int thrown, off;
+
+        @Override
+        public void start() {
+            super.start();
+            thrown = off = 0;
+            fast = 0;
+            Ram t = twin();
+            if (!second() && t != null) t.startMove(t.great);
+        }
+
+        @Override
+        public void windup(int t) {
+            Ram o = twin();
+            if (o == null || !o.doing("great") && t > 2) {
+                boss.endMove();
+                return;
+            }
+            mid = boss.position().lerp(o.position(), 0.5);
+            double left = boss.run(LodeYard.beside(boss.middle(), mid), 0.6, 11);
+            boss.lookAt = mid;
+            if (!second() && t == 20) boss.say(Pack.sound("alexscaves:magnetron_unassemble", SoundEvents.CHAIN_BREAK), 4F, 0.6F);
+            if (!second() && t > 14 && o.position().distanceTo(boss.position()) < 3.5) {
+                boss.nextStage();
+                o.nextStage();
+            }
+        }
+
+        private void strip() {
+            Vec3 from = mid, end = boss.middle().add(LodeYard.line(from.subtract(boss.middle()), way));
+            lane(from.add(way.scale(1.5)), end, 3, 11, Math.max(0.6, fast));
+        }
+
+        @Override
+        public void active(int t) {
+            Ram o = twin();
+            if (o == null || !o.doing("great")) {
+                boss.endMove();
+                return;
+            }
+            if (second()) return;                                    // the first rolls them both
+            if (t == 0) mid = boss.position().lerp(o.position(), 0.5);
+            Vec3 to = (thrown % 2 == 0 ? prey() : ahead(12)).subtract(mid).multiply(1, 0, 1).normalize();
+            if (t < 20) {                                            // stands itself up and looks for you
+                way = way.lengthSqr() < 0.1 ? to : way.lerp(to, 0.2).normalize();
+                if (t == 12) strip();
+            } else {
+                double turn = Mth.wrapDegrees(Gait.yawOf(to) - Gait.yawOf(way));
+                if (Math.abs(turn) < 70 && t > off + 8) way = Gait.forward(Gait.yawOf(way) + Mth.clamp(turn, -1.2, 1.2));
+                fast = t < off + 7 ? fast * 0.7 : Math.min(0.92 + 0.06 * act(), fast + 0.07);
+                mid = mid.add(way.scale(fast));
+                Vec3 tail = mid.subtract(way.scale(1.1 + fast)), nose = mid.add(way.scale(2)), l = new Vec3(way.z, 0, -way.x);
+                if (fast > 0.25) for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 5.5 && off(tail, nose, e.position()) < 1.7) {
+                    Vec3 d = e.position().subtract(mid);
+                    if (strike(e, 14, way.scale(1.4).add(l.scale(d.dot(l) >= 0 ? 2 : -2)).add(0, 0.72, 0))) boss.say(SoundEvents.GOAT_RAM_IMPACT, 4F, 0.4F);
+                }
+                Vec3 ahead = mid.add(way.scale(2.2 + fast)).subtract(boss.middle()), n = LodeYard.off(ahead);
+                if (LodeYard.pole(ahead) != 0 && way.dot(n) < 0 && t > off + 8) {
+                    way = way.subtract(n.scale(2 * way.dot(n))).multiply(1, 0, 1).normalize();
+                    to = prey().subtract(mid).multiply(1, 0, 1).normalize();
+                    if (to.dot(n) > 0) way = way.lerp(to, 0.8).normalize();
+                    off = t;
+                    boss.say(SoundEvents.ANVIL_LAND, 5F, 0.5F);
+                    boss.shake(true);
+                    Field.ripple(boss, boss.floor(mid), 12, 26, 0xC86AFF, 6);
+                    if (++thrown > 3 + act()) {                      // and falls in two again
+                        for (Ram r : List.of(boss, o)) {
+                            r.flips(way.yRot(r == boss ? 0.9F : -0.9F));
+                            r.dash(way.yRot(r == boss ? 0.9F : -0.9F).scale(0.8));
+                            r.endMove();
+                        }
+                        return;
+                    }
+                    strip();
+                }
+                if (t % 7 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 4F, 0.4F + (float) fast * 0.3F);
+                if (t % 2 == 0) boss.burst(boss.soil(), mid, 14, 0.6, 0.2);
+            }
+            for (Ram r : List.of(boss, o)) {
+                r.held = true;
+                r.setPos(mid.x, r.ground(mid.x, mid.z, boss.middle().y), mid.z);
+                r.setDeltaMovement(Vec3.ZERO);
+                r.setYRot((float) Gait.yawOf(way));
+                r.yBodyRot = r.yHeadRot = r.getYRot();
+            }
+        }
+    };
+
+    /** All of it one hammer, that stands up on end and comes down along the strip. Three times; the floor feels every one. */
+    private final LairMove<Ram> hammer = new LairMove<>(this, "hammer", 12, RamBody.BLOW * 3, 8, 6) {
+        @Override
+        public void windup(int t) {
+            boss.turnTo(prey(), 10);
+            if (t == 1) boss.say(Pack.sound("alexscaves:magnetron_unassemble", SoundEvents.CHAIN_BREAK), 3F, 0.6F);
+        }
+
+        @Override
+        public void active(int t) {
+            int q = t % RamBody.BLOW;
+            Vec3 to = ahead(q < 9 ? 12 : 0);
+            if (q < 9) {
+                boss.turnTo(to, 16);
+                double off = to.subtract(boss.position()).horizontalDistance() - RamBody.HAFT;
+                if (Math.abs(off) > 0.8) boss.dash(to.subtract(boss.position()).multiply(1, 0, 1).normalize().scale(Mth.clamp(off * 0.16, -0.4, 0.75)));      // it wants you under the head of it
+            } else boss.dash(Vec3.ZERO);
+            Vec3 way = boss.forward(), from = boss.position(), head = from.add(way.scale(RamBody.HAFT));
+            if (q == 9) lane(from.add(way.scale(1)), from.add(way.scale(RamBody.HAFT + 1.2)), 2.5, RamBody.FALLS - 9, 99);
+            if (q == RamBody.FALLS - 4) boss.say(SoundEvents.TRIDENT_THROW, 4F, 0.4F);
+            if (q != RamBody.FALLS) return;
+            boss.say(SoundEvents.ANVIL_LAND, 5F, 0.4F);
+            boss.shake(true);
+            boss.burst(boss.soil(), head, 40, 1, 0.25);
+            boss.burst(new Mote(colour(), 2.6F, 16), head.add(0, 0.4, 0), 34, 0.8, 0.45);
+            Vec3 l = new Vec3(way.z, 0, -way.x);
+            for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 2.5 && off(from.add(way), head.add(way.scale(1.2)), e.position()) < 1.5) {
+                double d = e.position().subtract(from).dot(l);
+                strike(e, 12, l.scale(d >= 0 ? 1.9 : -1.9).add(way.scale(0.7)).add(0, 0.66, 0));
+            }
+            Field.ripple(boss, boss.floor(head), 8 + act(), 18, colour(), 5);
+        }
+    };
+
+    /** Lays itself round you in a ring, knee high, that turns and spits; and then it runs in, and out, and in. Jump it. All there is in the middle is its core, for whoever dares. */
+    private final LairMove<Ram> noose = new LairMove<>(this, "noose", 12, RamBody.OPENS + RamBody.RUNS * 3, 9, 6) {
+        private Vec3 from = Vec3.ZERO, mid = Vec3.ZERO;
+
+        @Override
+        public void windup(int t) {
+            boss.turnTo(prey(), 8);
+            if (t == 1) boss.say(Pack.sound("alexscaves:magnetron_unassemble", SoundEvents.CHAIN_BREAK), 3F, 1.3F);
+        }
+
+        @Override
+        public void active(int t) {
+            if (t == 0) {
+                from = boss.position();
+                mid = LodeYard.beside(boss.middle(), boss.inside(ahead(8), 5.6));
+                Vec3 off = mid.subtract(boss.middle()).multiply(1, 0, 1);
+                if (off.length() < 9.2) mid = boss.middle().add((off.length() < 0.1 ? new Vec3(1, 0, 0) : off.normalize()).scale(9.2));      // clear of the spire
+            }
+            boss.held = true;
+            boss.setDeltaMovement(Vec3.ZERO);
+            Vec3 at = from.lerp(mid, Gait.ease(Math.min(1, t / 14.0)));
+            boss.setPos(at.x, boss.ground(at.x, at.z, boss.middle().y), at.z);
+            double r = RamBody.noose(t);
+            if (t % 2 == 0) for (int i = 0; i < 14; i++) boss.burst(new Mote(i % 4 == 0 ? 0xFFFFFF : colour(), 1.6F, 5), boss.position().add(Gait.forward(i * 360 / 14.0 + t * 7).scale(r)).add(0, 0.5, 0), 1, 0.05, 0);
+            if (t >= RamBody.OPENS && (t - RamBody.OPENS) % RamBody.RUNS == 0) boss.say(SoundEvents.TRIDENT_RIPTIDE_1, 3F, 1.4F);
+            if (t % 14 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 2F, 1.4F);
+            if (t < 16) return;
+            for (LivingEntity e : boss.challengers()) {
+                Vec3 d = e.position().subtract(boss.position());
+                if (Math.abs(d.horizontalDistance() - r) > 0.7 || d.y > 0.85 || d.y < -1) continue;
+                if (strike(e, 7, d.multiply(1, 0, 1).normalize().scale(-0.25).add(0, 0.42, 0))) boss.say(Pack.sound("alexscaves:tesla_fire", SoundEvents.TRIDENT_HIT), 1.4F, 1.5F);
+            }
+        }
+
+        @Override
+        public void stop() {
+            boss.flips(prey().subtract(boss.position()));
+            boss.lands();
+        }
+    };
+
+    /** Comes apart, goes up over the spire and hangs there, a thundercloud of iron with its core shining through it: one bolt after another, and whole rows of them. Then it comes down. */
+    private final LairMove<Ram> storm = new LairMove<>(this, "storm", BREWS, 176, 9, 8) {
+        private static final int THUNDERS = 128, FLIES = 18, LOCKS = 18, FALLS = THUNDERS + FLIES + LOCKS;
+        private Vec3 from = Vec3.ZERO, at = Vec3.ZERO;
+
+        @Override
+        public void windup(int t) {
+            boss.turnTo(prey(), 5);
+            from = boss.position();
+            Orb o = boss.brews(0);
+            if (t == 5) boss.say(SoundEvents.BEACON_ACTIVATE, 5F, 1.6F);
+            if (o == null) return;
+            if (t % 8 == 0) boss.say(SoundEvents.BEACON_POWER_SELECT, 2.5F, 0.6F + t * 0.02F);
+            if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) for (int i = 0; i < 4; i++) {
+                Vec3 d = new Vec3(boss.random.nextGaussian(), boss.random.nextGaussian(), boss.random.nextGaussian()).normalize().scale(3.4);
+                l.sendParticles(new Mote(i % 2 == 0 ? colour() : 0xFFFFFF, 2.2F, 10, Mote.BOLT), o.at().x + d.x, o.at().y + d.y, o.at().z + d.z, 0, -d.x, -d.y, -d.z, 0.1);
+            }
+            net.minecraft.world.entity.projectile.Projectile by = boss.pops(o.at(), o.size() + 0.3);
+            if (by != null) bursts(o.at(), by.getOwner() instanceof LivingEntity e ? e : null);
+        }
+
+        @Override
+        public void active(int t) {
+            boss.held = true;
+            boss.setNoGravity(true);
+            boss.setDeltaMovement(Vec3.ZERO);
+            Vec3 over = LodeYard.top(boss.middle()).add(0, 2.6, 0), p;
+            if (t < THUNDERS) {
+                p = from.lerp(over, Gait.ease(Math.min(1, t / 24.0))).add(0, 0.25 * Math.sin(t * 0.12), 0);
+                int each = 15 - 2 * act();
+                if (t > 22 && t % 46 == 30) {                        // a row of them, out from the middle and through you
+                    Vec3 way = prey().subtract(boss.middle()).multiply(1, 0, 1).normalize(), foot = boss.middle().add(way.scale(3.6));
+                    lane(foot, boss.middle().add(way.scale(ARENA - 1)), 2.6, 18, 0.9);
+                    row = way;
+                    rows = t + 18;
+                } else if (t > 22 && t % each == 0) bolt(boss.floor(t / each % 2 == 0 ? prey() : ahead(16)));
+                if (t >= rows && t < rows + 20 && t % 3 == 0) flash(boss.floor(boss.middle().add(row.scale(4 + (t - rows) * 0.9))), 1.5);
+                if (t % 12 == 0) boss.say(SoundEvents.BEACON_AMBIENT, 4F, 1.7F);
+            } else if (t < THUNDERS + FLIES) {
+                if (t == THUNDERS) {
+                    at = LodeYard.beside(boss.middle(), boss.inside(ahead(20), 1.5));
+                    warn(at, 3.2, FLIES + LOCKS + 3);
+                    boss.say(SoundEvents.BEACON_POWER_SELECT, 5F, 0.7F);
+                }
+                p = over.lerp(boss.floor(at).add(0, 7.5, 0), Gait.ease((t - THUNDERS) / (double) FLIES));
+            } else p = boss.floor(at).add(0, t < FALLS ? 7.5 + Math.min(1, (t - THUNDERS - FLIES) / 10.0) : Math.max(0, 8.5 * (1 - (t - FALLS + 1) / 4.0)), 0);
+            boss.setPos(p.x, p.y, p.z);
+            if (t != FALLS + 3) return;
+            boss.lands();
+            boss.say(SoundEvents.ANVIL_LAND, 5F, 0.4F);
+            boss.say(SoundEvents.GENERIC_EXPLODE, 3F, 0.7F);
+            boss.shake(true);
+            boss.burst(new Mote(colour(), 2.6F, 18), at.add(0, 0.4, 0), 60, 1.2, 0.5);
+            hits(near(boss.position().add(0, 1, 0), 3.4, -1), 13, 2.2, 0.7);
+            Field.ripple(boss, boss.floor(at), 13 + 2 * act(), 26, colour(), 6);
+            boss.nextStage();
+        }
+
+        private Vec3 row = Vec3.ZERO;
+        private int rows = 9999;
+
+        @Override
+        public void start() {
+            super.start();
+            rows = 9999;
+        }
+
+        @Override
+        public void stop() {
+            boss.lands();
+        }
+    };
+
+    /** Somebody has shot what it was charging: it goes off over its back, and flat on the floor it lies. */
+    private void bursts(Vec3 at, @Nullable LivingEntity by) {
+        burst(new Mote(BLUE, 5F, 16), at, 40, 0.7, 0.6);
+        burst(new Mote(0xFFFFFF, 3F, 14, Mote.BOLT), at, 40, 0.7, 0.7);
+        burst(ParticleTypes.EXPLOSION, at, 4, 0.8, 0);
+        say(SoundEvents.GENERIC_EXPLODE, 4F, 1F);
+        say(SoundEvents.GOAT_SCREAMING_AMBIENT, 4F, 0.7F);
+        shake(true);
+        take(getMaxHealth() * 0.05F, by);
+        if (!dying() && !isRemoved()) startMove(dazed);
+    }
+
+    /** A spark from it to the floor. */
+    private void bolt(Vec3 to) {
+        Field.warn(this, to, 1.5, 17).ends(() -> flash(to, 1.8));
+    }
+
+    private void flash(Vec3 to, double wide) {
+            Vec3 a = position().add(0, 1.3 * RamBody.SIZE, 0), d = to.subtract(a);
+            for (int i = 0; i <= 26; i++) burst(new Mote(i % 3 == 0 ? 0xFFFFFF : colour(), 1.8F, 6), a.add(d.scale(i / 26.0)).add((random.nextDouble() - 0.5) * 0.5, 0, (random.nextDouble() - 0.5) * 0.5), 1, 0.02, 0);
+            level().playSound(null, to.x, to.y, to.z, Pack.sound("alexscaves:tesla_fire", SoundEvents.TRIDENT_THUNDER), getSoundSource(), 1F, 1.5F);
+            for (LivingEntity e : challengers()) if (e.position().subtract(to).horizontalDistance() < wide && Math.abs(e.getY() - to.y) < 3.5) strike(e, 6, new Vec3(0, 0.35, 0));
+    }
+
+    /** Four feet down, and everything that is not is on its way to it. Then the other pole. */
+    private final LairMove<Ram> pull = new LairMove<>(this, "pull", 14, 40, 10, 8) {
+        @Override
+        public void windup(int t) {
+            boss.turnTo(prey(), 8);
+            if (t == 2) boss.say(SoundEvents.LODESTONE_COMPASS_LOCK, 5F, 0.5F);
+        }
+
+        @Override
+        public void active(int t) {
+            boss.turnTo(prey(), 5);
+            if (t % 3 == 0) for (int i = 0; i < 12; i++) {
+                double a = i * Math.PI / 6 + t * 0.05, from = 13 - t % 12;
+                Vec3 at = boss.position().add(Math.cos(a) * from, 0.3, Math.sin(a) * from);
+                if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) l.sendParticles(new Mote(colour(), 2F, 8), at.x, at.y, at.z, 0, -Math.cos(a) * 0.6, 0.02, -Math.sin(a) * 0.6, 1);
+            }
+            if (t % 8 == 0) boss.say(SoundEvents.BEACON_AMBIENT, 4F, 1.4F + t * 0.01F);
+            if (t == 24) warn(boss.position(), 5, 15);
+            if (t != 39) return;
+            boss.say(SoundEvents.WARDEN_SONIC_BOOM, 3F, 1.2F);
+            boss.shake(true);
+            boss.darts(new Hue(colour()), chest(), 50, 1.3, 0.2);
+            hits(near(boss.position().add(0, 1, 0), 5.2, -1), 8, 2.6, 0.7);
+        }
+    };
+
+    /** Like poles, for a moment. It hurts nobody; it is just not possible to stand there. */
+    private final LairMove<Ram> repel = new LairMove<>(this, "repel", 6, 6, 6, 2) {
+        @Override
+        public void active(int t) {
+            if (t != 0) return;
+            boss.say(SoundEvents.LODESTONE_COMPASS_LOCK, 5F, 1.4F);
+            boss.say(SoundEvents.TRIDENT_RIPTIDE_1, 3F, 1.3F);
+            for (int i = 0; i < 3; i++) boss.darts(new Mote(colour(), 2.2F, 9), boss.position().add(0, 0.5 + i * 0.7, 0), 24, 0.9, 0.02);
+            shove(7, -1, 1.7, 0.42);
+        }
+    };
+
+    /** For the line: how far round the first of them is, how high each of them is going, and when they think again. */
+    private double spins;
+    private boolean lows = true, lowsO = true;
+
+    /**
+     * Up onto the wall with them, one opposite the other, and round it at a run, a line of sparks between them. Now one of them is down by the
+     * floor and now up under the roof, and so the line leans: low enough to jump on one side, high enough to walk under on the other.
+     * Look which of them is coming, and stand accordingly.
+     */
+    private final LairMove<Ram> arc = new LairMove<>(this, "arc", 60, 168, 8, 8) {
+        private static final double LOW = 0.6, HIGH = 5.6;
+        private static final int STAYS = 26;
+        private int way;
+        private Vec3 from = Vec3.ZERO;
+        private double high;
+
+        @Override
+        public void start() {
+            super.start();
+            high = 0;
+            way = 2;
+            lows = lowsO = true;
+            Ram t = twin();
+            if (t != null && !t.doing("arc") && !t.open()) {
+                t.side(boss.side());
+                t.startMove(t.arc);
+            }
+        }
+
+        private void rounds(double speed) {
+            Vec3 out = boss.position().subtract(boss.middle()).multiply(1, 0, 1);
+            double a = Math.atan2(out.z, out.x) + boss.side() * 0.42;
+            boss.run(boss.middle().add(Math.cos(a) * 13.5, 0, Math.sin(a) * 13.5), speed, 12);
+            boss.lookAt = boss.middle();
+        }
+
+        /** How far it is from being opposite the other one. */
+        private double across() {
+            Ram o = twin();
+            if (o == null) return 0;
+            Vec3 a = boss.position().subtract(boss.middle()), b = o.position().subtract(boss.middle());
+            return Mth.wrapDegrees(Math.toDegrees(Math.atan2(b.z, b.x) - Math.atan2(a.z, a.x)) - 180);
+        }
+
+        @Override
+        public void windup(int t) {
+            Ram o = twin();
+            if (o == null || !o.doing("arc") && t > 2) {
+                boss.endMove();
+                return;
+            }
+            double off = across();
+            rounds(second() ? 0.5 : 0.5 + Mth.clamp(off * boss.side() * 0.01, -0.3, 0.3));
+            if (!second() && t > 20 && Math.abs(off) < 16) {
+                boss.nextStage();
+                if (o.stage() == BossMove.Stage.WINDUP) o.nextStage();
+            }
+        }
+
+        @Override
+        public void active(int t) {
+            Ram o = twin();
+            if (o == null || !o.doing("arc")) {
+                boss.endMove();
+                return;
+            }
+            if (t == 0) {
+                from = boss.position();
+                Vec3 d = from.subtract(boss.middle());
+                if (!second()) spins = Math.atan2(d.z, d.x);
+                boss.say(SoundEvents.GOAT_LONG_JUMP, 4F, 0.7F);
+            }
+            if (!second()) {
+                spins += boss.side() * Math.min(1, (t + 4) / 24.0) * (0.044 + 0.005 * act());
+                if (t % STAYS == 14) {                             // one up and one down, the other way about, or both of them down: never the same again
+                    int now = (way + 1 + boss.random.nextInt(2)) % 3;
+                    way = now;
+                    lows = now != 1;
+                    lowsO = now != 0;
+                    boss.say(SoundEvents.LODESTONE_COMPASS_LOCK, 3F, lows ? 0.7F : 1.3F);
+                }
+            }
+            Ram first = second() ? o : boss;
+            double a = first.spins + (second() ? Math.PI : 0), goal = t < 14 ? LOW : (second() ? first.lowsO : first.lows) ? LOW : HIGH;
+            high += Mth.clamp(goal - high, -0.55, 0.55);
+            boss.held = true;
+            boss.setNoGravity(true);
+            boss.setDeltaMovement(Vec3.ZERO);
+            Vec3 wall = boss.middle().add(Math.cos(a) * (LodeYard.WALL + 0.25), high, Math.sin(a) * (LodeYard.WALL + 0.25)), p = from.lerp(wall, Gait.ease(Math.min(1, (t + 1) / 9.0)));
+            boss.setPos(p.x, p.y, p.z);
+            boss.face((float) Gait.yawOf(new Vec3(-Math.sin(a), 0, Math.cos(a)).scale(boss.side())));
+            boss.lookAt = null;
+            if (t % 4 == 0) boss.burst(ParticleTypes.ELECTRIC_SPARK, boss.position(), 4, 0.4, 0.1);
+            if (second()) return;
+            if (t == 6) {
+                boss.say(SoundEvents.BEACON_ACTIVATE, 5F, 1.4F);
+                IGoByJake.forlornfossil.entity.Ray.cast(boss, () -> !boss.doing("arc") || !o.doing("arc") || boss.stage() != BossMove.Stage.ACTIVE ? null : new Vec3[]{boss.heart(), o.heart()}, 0.6, 24, 170, RED, 6).and(BLUE).through();
+            }
+            if (t % 12 == 0 && t > 20) boss.say(Pack.sound("alexscaves:tesla_fire", SoundEvents.TRIDENT_HIT), 1.4F, 1.3F);
+        }
+
+        @Override
+        public void stop() {
+            boss.lands();
+            Vec3 d = boss.position().subtract(boss.middle()).multiply(1, 0, 1);
+            if (d.length() < LodeYard.WALL - 2.4) return;
+            Vec3 in = boss.middle().add(d.normalize().scale(LodeYard.WALL - 2.4));
+            boss.setPos(in.x, Math.max(boss.getY(), boss.ground(in.x, in.z, boss.middle().y)), in.z);
+        }
+    };
+
+    /** Its core, on the wall. */
+    public Vec3 heart() {
+        Vec3 in = middle().subtract(position()).multiply(1, 0, 1);
+        return position().add(in.lengthSqr() < 1 ? Vec3.ZERO : in.normalize().scale(1.1));
+    }
+
+    /** Both at once from two sides, at whatever is in the middle. If that is nothing any more, so much the worse for them. */
+    private final LairMove<Ram> pincer = new LairMove<>(this, "pincer", 48, 46, 10, 8) {
+        private Vec3 way = Vec3.ZERO;
+
+        @Override
+        public void start() {
+            super.start();
+            Ram t = twin();
+            if (t != null && !t.doing("pincer") && !t.open()) t.startMove(t.pincer);
+        }
+
+        @Override
+        public void windup(int t) {
+            Ram o = twin();
+            Vec3 p = prey();
+            if (t < 30 && o != null) {                              // to its own side of you
+                Vec3 d = boss.position().subtract(o.position()).multiply(1, 0, 1).normalize();
+                boss.run(boss.inside(p.add(d.scale(10)), 1), 0.55, 9);
+                boss.lookAt = p;
+            } else boss.turnTo(boss.position().add(way.lengthSqr() < 0.1 ? boss.forward() : way.scale(5)), 13);
+            if (t != 30) return;
+            boss.say(SoundEvents.GOAT_PREPARE_RAM, 5F, second() ? 0.8F : 0.5F);
+            way = p.subtract(boss.position()).multiply(1, 0, 1).normalize();
+            lane(boss.position().add(way.scale(1.5)), p.add(way.scale(3)), 2.6, 16, 1.2);
+        }
+
+        @Override
+        public void active(int t) {
+            Ram o = twin();
+            if (o != null && o.doing("pincer") && t >= 5) {         // and here they begin to feel each other
+                Vec3 to = o.position().subtract(boss.position()).multiply(1, 0, 1);
+                if (to.length() < 9 && to.normalize().dot(way) > 0.4) way = way.lerp(to.normalize(), 0.25).normalize();
+            }
+            Met met = rush(way, 1.2, 12);
+            if (t > 4 && met != Met.NOTHING) {                       // nobody there, neither you nor the other one: on with it
+                flips(prey().subtract(boss.position()));
+                boss.nextStage();
+            }
+        }
+    };
+
+    private final LairMove<Ram> butt = new LairMove<>(this, "butt", 14, 9, 9, 8) {
+        private Vec3 at = Vec3.ZERO;
+
+        @Override
+        public void windup(int t) {
+            if (t < 6) {
+                boss.turnTo(prey(), 9);
+                if (far() > 4) boss.run(prey(), 0.3, 9);
+            }
+            if (t != 6) return;
+            at = boss.position().add(boss.forward().scale(2.7));
+            warn(at, 1.8, 11);
+        }
+
+        @Override
+        public void active(int t) {
+            if (t != 3) return;
+            boss.say(SoundEvents.GOAT_RAM_IMPACT, 4F, 0.5F);
+            hits(near(at.add(0, 1, 0), 2.0, -1), 10, 2.2, 0.6);
+            boss.burst(boss.soil(), at, 30, 0.7, 0.2);
+        }
+    }.suits(0, 5, 0, 70);
+
+    /** Ferrox: up, and down with all four where the cross is, and the floor jumps. So should you. */
+    private final LairMove<Ram> stomp = new LairMove<>(this, "hop", 22, 14, 16, 16) {
+        private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
+
+        @Override
+        public void windup(int t) {
+            if (t < 6) boss.turnTo(prey(), 10);
+            if (t != 6) return;
+            from = boss.position();
+            to = LodeYard.beside(boss.middle(), boss.inside(prey(), 1.5));
+            warn(to, 2.7, 30);
+            boss.say(SoundEvents.GOAT_LONG_JUMP, 4F, 0.5F);
+        }
+
+        @Override
+        public void active(int t) {
+            if (t == 0) from = boss.position();
+            boss.arc(from, to, (t + 1) / 14.0, 3.4);
+        }
+
+        @Override
+        public void recover(int t) {
+            boss.lands();
+            if (t != 0) return;
+            boss.say(SoundEvents.ANVIL_LAND, 4F, 0.5F);
+            boss.shake(false);
+            hits(near(boss.position().add(0, 1, 0), 2.9, -1), 10, 2, 0.66);
+            Field.ripple(boss, boss.floor(boss.position()), 11 + 2 * act(), 24, colour(), 5);
+        }
+
+        @Override
+        public void stop() {
+            boss.lands();
+        }
+    };
+
+    /**
+     * Onto the top of the red spire. There it is red on red: a blow of it throws everyone out to the wall, whatever they do. Then it
+     * takes aim, and comes down head first, faster than anything else here. If all it finds is the wall, that is blue, and holds it.
+     */
+    private final LairMove<Ram> perch = new LairMove<>(this, "perch", 8, LEAP + THROWS + AIMS + 24, 10, 10) {
+        private Vec3 from = Vec3.ZERO, way = Vec3.ZERO;
+        private double gone;
+        private int stops;
+
+        @Override
+        public void windup(int t) {
+            boss.turnTo(boss.middle(), 12);
+            if (boss.position().subtract(boss.middle()).horizontalDistance() < 5) boss.back(boss.middle(), 0.3, 12);      // makes itself room for the leap
+        }
+
+        @Override
+        public void active(int t) {
+            Vec3 top = LodeYard.top(boss.middle());
+            if (t < LOOKS) {
+                boss.turnTo(top, 14);
+                from = boss.position();
+                stops = 0;
+                gone = 0;
+                return;
+            }
+            boss.held = true;
+            boss.setNoGravity(true);
+            boss.setDeltaMovement(Vec3.ZERO);
+            if (t < LEAP) {
+                if (t == LOOKS) boss.say(SoundEvents.GOAT_LONG_JUMP, 4F, 0.7F);
+                double p = (t - LOOKS + 1) / (double) (LEAP - LOOKS);
+                boss.setPos(from.x + (top.x - from.x) * p, Mth.lerp(p, from.y, top.y) + 9 * p * (1 - p), from.z + (top.z - from.z) * p);
+                if (t == LEAP - 1) {
+                    boss.say(SoundEvents.CHAIN_FALL, 4F, 0.8F);
+                    boss.burst(new Mote(RED, 2F, 12), top, 30, 0.8, 0.2);
+                }
+                return;
+            }
+            int q = t - LEAP;
+            if (q < THROWS + AIMS) boss.setPos(top.x, top.y, top.z);
+            if (q < THROWS) {
+                boss.turnTo(prey(), 9);
+                if (q == 1) boss.say(SoundEvents.LODESTONE_COMPASS_LOCK, 5F, 0.6F);
+                if (q < 14 && q % 2 == 0) for (int i = 0; i < 16; i++) {                  // it draws in
+                    Vec3 d = Gait.forward(i * 22.5 + q * 6);
+                    if (boss.level() instanceof net.minecraft.server.level.ServerLevel l) {
+                        Vec3 at = boss.middle().add(d.scale(11 - q * 0.6)).add(0, 0.4 + q * 0.25, 0);
+                        l.sendParticles(new Mote(RED, 2F, 8), at.x, at.y, at.z, 0, -d.x * 0.7, 0.15, -d.z * 0.7, 1);
+                    }
+                }
+                if (q == 14) {
+                    boss.say(SoundEvents.WARDEN_SONIC_BOOM, 3F, 1.4F);
+                    boss.shake(true);
+                    for (int i = 0; i < 3; i++) boss.darts(new Mote(RED, 2.4F, 12), boss.middle().add(0, 0.5 + i, 0), 34, 1.5, 0.03);
+                    for (LivingEntity e : boss.challengers()) {
+                        Vec3 d = e.position().subtract(boss.middle()).multiply(1, 0, 1);
+                        boss.sends(e, boss.middle().add((d.length() < 0.3 ? boss.forward() : d.normalize()).scale(LodeYard.WALL - 4)), 0.62);
+                    }
+                }
+                return;
+            }
+            q -= THROWS;
+            if (q < AIMS) {
+                if (q < AIMS - LOCKED) {
+                    boss.turnTo(prey(), 14);
+                    way = ahead(8).subtract(boss.middle()).multiply(1, 0, 1).normalize();
+                }
+                boss.turnTo(boss.position().add(way.scale(6)), 14);
+                if (q == 2) boss.say(SoundEvents.GOAT_PREPARE_RAM, 5F, 0.5F);
+                if (q == AIMS - LOCKED) lane(boss.middle().add(way.scale(3)), boss.middle().add(way.scale(LodeYard.WALL - 1)), 2.4, LOCKED, 2.6);
+                if (q % 3 == 0) boss.burst(new Mote(RED, 2.4F, 10), boss.body.now.head, 6, 0.4, 0.1);
+                return;
+            }
+            if (q == AIMS) {
+                boss.say(SoundEvents.TRIDENT_RIPTIDE_3, 5F, 0.7F);
+                boss.say(SoundEvents.GOAT_SCREAMING_AMBIENT, 4F, 0.6F);
+            }
+            Vec3 a = boss.middle().add(way.scale(gone));
+            gone += stops > 0 ? 2.6 / (1 + stops) : 2.6;
+            Vec3 b = boss.middle().add(way.scale(Math.min(gone, LodeYard.WALL - 2.2)));
+            double down = Mth.clamp(1 - gone / 8, 0, 1);
+            boss.setPos(b.x, boss.ground(b.x, b.z, boss.middle().y) + LodeYard.TALL * down, b.z);
+            boss.face((float) Gait.yawOf(way));
+            boss.burst(new Mote(RED, 2.4F, 12), boss.position().add(0, 1, 0), 8, 0.5, 0.05);
+            if (stops == 0) for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 3 && off(a, b.add(way.scale(1.5)), e.position()) < 1.5 && strike(e, 15, way.scale(2).add(0, 0.7, 0))) {
+                boss.say(SoundEvents.GOAT_RAM_IMPACT, 5F, 0.4F);
+                stops = 1;
+            }
+            if (stops > 0 && ++stops > 5) {
+                boss.lands();
+                boss.nextStage();
+            } else if (gone >= LodeYard.WALL - 2.2) {
+                boss.lands();
+                boss.say(SoundEvents.ANVIL_LAND, 5F, 0.4F);
+                boss.say(SoundEvents.LODESTONE_COMPASS_LOCK, 5F, 0.8F);
+                boss.shake(true);
+                Vec3 at = boss.position().add(way.scale(1.6)).add(0, 1.2, 0);
+                boss.burst(new Mote(RED, 2.4F, 14), at, 40, 0.6, 0.5);
+                boss.burst(new Mote(BLUE, 2.4F, 14), at, 40, 0.6, 0.5);
+                boss.startMove(dazed);
+            }
+        }
+
+        @Override
+        public void stop() {
+            boss.lands();
+        }
+    };
+
+    /** Red iron on blue: it takes it a while to get itself off again. */
+    private final LairMove<Ram> dazed = new LairMove<>(this, "dazed", 5, STUN, 9, 8) {
+        @Override
+        public void active(int t) {
+            if (t % 24 == 8) boss.say(SoundEvents.GOAT_HURT, 3F, 0.4F);
+            if (t % 5 == 0) boss.burst(ParticleTypes.ELECTRIC_SPARK, boss.body.now.head, 4, 0.5, 0.1);
+            if (boss.comesRound()) boss.nextStage();
+        }
+    };
+
+    /** Tears blocks out of the floor, has them go round over its head, and sends them one after the other: at you, and at where you are going. */
+    private final LairMove<Ram> volley = new LairMove<>(this, "volley", 16, 76, 8, 8) {
+        private final java.util.List<Shot> blocks = new java.util.ArrayList<>();
+
+        @Override
+        public void start() {
+            super.start();
+            blocks.clear();
+        }
+
+        private Vec3 place(int i, int t) {
+            double a = i * Math.PI * 2 / 6 + t * 0.11;
+            return boss.position().add(Math.cos(a) * 2.5, 1.2 + Math.min(1, t / 14.0) * 2.4 + 0.2 * Math.sin(t * 0.2 + i), Math.sin(a) * 2.5);
+        }
+
+        @Override
+        public void windup(int t) {
+            boss.turnTo(prey(), 7);
+            if (t == 4) boss.say(Pack.sound("alexscaves:teletor_teleport", SoundEvents.CHAIN_BREAK), 3F, 0.8F);
+            if (t > 6) boss.burst(boss.soil(), boss.position(), 10, 1.6, 0.3);
+        }
+
+        @Override
+        public void active(int t) {
+            boss.turnTo(prey(), 6);
+            if (t == 0) for (int i = 0; i < 6; i++) blocks.add(Shot.fire(boss, Shot.Kind.CLOD, place(i, 0), Vec3.ZERO, 7).big(0.8F).waits(400).lives(500));
+            for (int i = 0; i < blocks.size(); i++) {
+                Shot s = blocks.get(i);
+                if (s == null || s.isRemoved()) continue;
+                if (t == 22 + i * 8) {
+                    Vec3 from = s.position(), to = (i % 2 == 0 ? prey() : ahead(from.distanceTo(prey()) / 1.3)).add(0, 0.8, 0), d = to.subtract(from);
+                    s.discard();
+                    blocks.set(i, null);
+                    Shot.fire(boss, Shot.Kind.CLOD, from, d.normalize().scale(1.3).add(0, 0.05 * d.length() / 1.3 / 2, 0), 7).big(0.8F).lands((shot, on) -> boss.burst(new Mote(colour(), 2.2F, 10), shot.position(), 16, 0.4, 0.3));
+                    boss.say(SoundEvents.TRIDENT_THROW, 3F, 0.7F);
+                    continue;
+                }
+                Vec3 at = place(i, t);
+                s.setPos(at.x, at.y, at.z);
+                if ((t + i) % 3 == 0) boss.burst(new Mote(colour(), 1.6F, 6), at.add(0, 0.4, 0), 1, 0.2, 0);
+            }
+        }
+
+        @Override
+        public void stop() {
+            blocks.forEach(s -> {
+                if (s != null) s.discard();
+            });
+            blocks.clear();
+        }
+    };
+
+    /** Horns locked, round and round each other, and across the floor after you. */
+    private final LairMove<Ram> whirl = new LairMove<>(this, "whirl", 44, 128, 8, 8) {
+        private Vec3 mid = Vec3.ZERO;
+        private double turn, fast;
+
+        @Override
+        public void start() {
+            super.start();
+            Ram t = twin();
+            if (!second() && t != null) t.startMove(t.whirl);
+        }
+
+        @Override
+        public void windup(int t) {
+            Ram o = twin();
+            if (o == null) {
+                boss.endMove();
+                return;
+            }
+            if (t % 14 == 0 && !second()) Field.warn(boss, boss.floor(boss.position().lerp(o.position(), 0.5)), 3.7, 14);
+            mid = boss.position().lerp(o.position(), 0.5);
+            double left = boss.run(mid.add(boss.position().subtract(mid).multiply(1, 0, 1).normalize().scale(2.1)), 0.6, 11);
+            boss.lookAt = mid;
+            Vec3 d = boss.position().subtract(mid);
+            turn = Math.atan2(d.z, d.x);
+            fast = 0.05;
+            if (!second() && left < 0.8 && o.position().distanceTo(boss.position()) < 6.6 && t > 12) {
+                boss.nextStage();
+                o.nextStage();
+            }
+        }
+
+        @Override
+        public void active(int t) {
+            Ram o = twin();
+            if (o == null || !o.doing("whirl")) {
+                boss.endMove();
+                return;
+            }
+            if (second()) return;                                    // the first moves them both
+            fast = Math.min(0.34, fast + 0.007);
+            turn += fast;
+            mid = LodeYard.beside(boss.middle(), boss.inside(mid.add(prey().subtract(mid).multiply(1, 0, 1).normalize().scale(Math.min(0.3, t * 0.006))), 4));
+            for (Ram r : List.of(boss, o)) {
+                double a = turn + (r == boss ? 0 : Math.PI);
+                Vec3 at = mid.add(Math.cos(a) * 2.2, 0, Math.sin(a) * 2.2);
+                r.held = true;
+                r.setPos(at.x, r.ground(at.x, at.z, boss.middle().y), at.z);
+                r.setYRot((float) Gait.yawOf(mid.subtract(at)));
+                r.yBodyRot = r.yHeadRot = r.getYRot();
+                if (t % 3 == 0) for (LivingEntity e : at(at.add(0, 1, 0), 1.9)) if (r.strike(e, 8, new Vec3(-Math.sin(a) * 1.9, 0.66, Math.cos(a) * 1.9))) r.say(SoundEvents.GOAT_RAM_IMPACT, 3F, 0.7F);
+                if (t % 4 == 0) r.burst(new Hue(r.colour()), at.add(0, 1, 0), 3, 0.5, 0.1);
+            }
+            if (t % 9 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 3F, 0.6F + (float) fast);
+            if (t == 127) {                                      // and lets go
+                for (Ram r : List.of(boss, o)) r.dash(new Vec3(-Math.sin(turn), 0, Math.cos(turn)).scale(r == boss ? 1.2 : -1.2));
+                Field.ripple(boss, boss.floor(mid), 15, 28, 0xC86AFF, 7);
+                boss.shake(true);
+                boss.endMove();
+                o.endMove();
+            }
+        }
+    };
+
+    private final LairMove<Ram> clash = new LairMove<>(this, "clash", 7, STUN, 18, 14) {
+        @Override
+        public void active(int t) {
+            if (t % 24 == 8) boss.say(SoundEvents.GOAT_HURT, 3F, 0.4F);
+            Ram o = twin();
+            if (boss.comesRound() || o != null && o.doing("clash") && boss.felt() + o.felt() > boss.getMaxHealth() * ENOUGH) {      // one life: enough is enough for both
+                boss.nextStage();
+                if (o != null && o.doing("clash") && o.stage() == BossMove.Stage.ACTIVE) o.nextStage();
+            }
+        }
+    };
+
+    private final LairMove<Ram> death = new LairMove<>(this, "death", 30, 66, 10, 0) {
+        @Override
+        public void start() {
+            super.start();
+            Ram t = twin();
+            if (!second() && t != null) t.startMove(t.death);
+            boss.side(second() ? -1 : 1);
+        }
+
+        @Override
+        public void windup(int t) {
+            if (t == 4) boss.say(SoundEvents.GOAT_SCREAMING_DEATH, 4F, second() ? 0.6F : 0.4F);
+            if (t % 5 == 0) boss.burst(new Mote(colour(), 2.2F, 14), chest(), 8, 0.6, 0.2);
+        }
+
+        @Override
+        public void active(int t) {
+            Ram o = twin();
+            if (t == 0) boss.say(SoundEvents.ANVIL_LAND, 4F, 0.4F);
+            if (o != null && !second() && t % 5 == 0) for (int i = 1; i < 8; i++) boss.burst(new Hue(0xC86AFF), chest().lerp(o.chest(), i / 8.0), 1, 0.1, 0.02);
+        }
+
+        @Override
+        public void recover(int t) {
+            if (t != 8 || second()) return;
+            for (Ram r : twin() == null ? List.of(boss) : List.of(boss, twin())) r.darts(new Hue(r.colour()), r.chest(), 70, 1.4, 0.8);
+            boss.say(SoundEvents.ANVIL_DESTROY, 5F, 0.4F);
+            boss.end();
+        }
+    };
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(FLIPS, 0);
+        entityData.define(FACED, 0F);
+    }
+
+    static Ram lay(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.core.BlockPos home) {
+        return lay(ForlornFossil.FERROX_AZUR.get(), level, home);
+    }
+}

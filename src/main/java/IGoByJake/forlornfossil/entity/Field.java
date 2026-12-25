@@ -134,6 +134,13 @@ public class Field extends Entity {
         return f;
     }
 
+    /** Which way the sweep goes, seen from above: 1 = clockwise, to the right of whoever makes it; -1 = the other way. */
+    public Field turns(int way) {
+        org.joml.Vector3f s = shape();
+        entityData.set(SHAPE, new org.joml.Vector3f(s.x, s.y, Integer.signum(way)));
+        return this;
+    }
+
     public org.joml.Vector3f shape() {
         return entityData.get(SHAPE);
     }

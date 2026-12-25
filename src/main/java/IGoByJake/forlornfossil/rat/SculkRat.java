@@ -98,10 +98,6 @@ public class SculkRat extends Monster {
         if (tickCount % 3 == 0) getNavigation().moveTo(to.x, boss.getY(), to.z, 1.9);
         if (onGround() && random.nextInt(14) == 0) setDeltaMovement(getDeltaMovement().add(0, 0.3, 0));
         if (tickCount % 17 == getId() % 17) playSound(SoundEvents.SCULK_CLICKING, 1.2F, 1.8F);
-        if (!boss.quilled() || since < 90 + getId() % 5 * 8) return;
-        IGoByJake.forlornfossil.entity.Harm.burst(level(), new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.SCULK.defaultBlockState()), position().add(0, 0.3, 0), 24, 0.3, 0.15);
-        playSound(SoundEvents.SCULK_BLOCK_BREAK, 1.5F, 0.8F);      // it has had enough: into the ground with it
-        discard();
     }
 
     /** Thrown at someone: bites the first it touches on the way, and is on its feet at once. */

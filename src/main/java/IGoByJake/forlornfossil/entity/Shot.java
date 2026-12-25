@@ -57,9 +57,10 @@ public class Shot extends Entity {
         STAR("star", 0.7F, 0.05, 1, Turn.SPIN, 0xEAF2FF, SoundEvents.AMETHYST_BLOCK_HIT),
         FILING("filing", 0.6F, 0.0, 1, Turn.POINT, 0xB9C4D8, SoundEvents.CHAIN_HIT),
         /** One of the Rat King's. It sticks where it falls, and goes home again. */
-        QUILL("quill", 0.5F, 0.03, 1, Turn.POINT, 0x5FE3DC, SoundEvents.AMETHYST_CLUSTER_HIT),
         /** Something that swims out of the dark, mostly mouth, with smoke for a tail. */
-        GLOOM("shade", 0.8F, 0.0, 1, Turn.POINT, 0x9C1108, SoundEvents.SOUL_ESCAPE),
+        GLOOM("", 0.8F, 0.0, 1, Turn.POINT, 0x9C1108, SoundEvents.SOUL_ESCAPE),
+        /** What the Dredge fires out of its mouth. Nothing stops it but the first thing in its way. */
+        COMET("", 1.3F, 0.0, 1, Turn.POINT, 0xFF5A14, SoundEvents.GENERIC_EXPLODE),
         /** A signal light. Nothing but fire and the smoke behind it. */
         FLARE("", 0.6F, 0.045, 0.995, Turn.POINT, 0xFF4A2A, SoundEvents.FIREWORK_ROCKET_BLAST);
 
@@ -275,9 +276,25 @@ public class Shot extends Entity {
                     Vec3 o = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(0.9 + getBbWidth());
                     level().addParticle(new Mote(k.colour, 1.5F, 8), true, m.x + o.x, m.y + o.y, m.z + o.z, -o.x * 0.16, -o.y * 0.16, -o.z * 0.16);
                 }
-            } else if (k == Kind.GLOOM) {
+            } else if (k == Kind.GLOOM) {                          // smoke, and nothing but smoke: a round head, two coals in it, and a tail that writhes
+                Vec3 m = middle(), l = aim.cross(new Vec3(0, 1, 0));
+                l = l.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : l.normalize();
+                Vec3 u = l.cross(aim).normalize();
+                for (int i = 0; i < 9; i++) level().addParticle(new Mote(i % 4 == 0 ? 0x2A0608 : 0x0A0608, 5.6F - i % 3, 5, Mote.PUFF), true, m.x + random.nextGaussian() * 0.2, m.y + random.nextGaussian() * 0.2, m.z + random.nextGaussian() * 0.2, v.x * 0.7, v.y * 0.7, v.z * 0.7);
+                for (int i = 1; i < 9; i++) {
+                    double wag = 0.5 * Math.sin(tickCount * 0.55 - i * 0.7) * Math.min(1, i / 3.0);
+                    Vec3 p = m.subtract(aim.scale(0.3 * i)).add(l.scale(wag)).add(u.scale(0.3 * wag));
+                    level().addParticle(new Mote(i % 3 == 0 ? 0x5A0E08 : 0x0A0608, 5.2F - i * 0.42F, 7, Mote.PUFF), true, p.x, p.y, p.z, v.x * 0.4, v.y * 0.4, v.z * 0.4);
+                }
+                for (int i = -1; i <= 1; i += 2) {
+                    Vec3 p = m.add(aim.scale(0.42)).add(l.scale(i * 0.24)).add(u.scale(0.12)).add(v);
+                    level().addParticle(new Mote(0xFF2A14, 2.2F, 2), true, p.x, p.y, p.z, v.x, v.y, v.z);
+                }
+                if (tickCount % 2 == 0) level().addParticle(new Mote(0xE81C0C, 2.4F, 16, Mote.EMBER), true, m.x - aim.x * 2, m.y - aim.y * 2, m.z - aim.z * 2, 0, 0.02, 0);
+            } else if (k == Kind.COMET) {
                 Vec3 m = middle();
-                for (int i = 0; i < 4; i++) level().addParticle(new Mote(i == 0 ? 0x2A0608 : 0x0A0608, 3.6F - i * 0.4F, 12), true, m.x + random.nextGaussian() * 0.14 - aim.x * (0.8 + i * 0.35), m.y + random.nextGaussian() * 0.14 - aim.y * (0.8 + i * 0.35), m.z + random.nextGaussian() * 0.14 - aim.z * (0.8 + i * 0.35), 0, 0.01, 0);
+                for (int i = 0; i < 9; i++) level().addParticle(new Mote(i % 3 == 0 ? 0xFFE0A0 : i % 3 == 1 ? 0xFF8A2A : 0xC81E10, 5F - i * 0.35F, 7 + i, i % 2 == 0 ? Mote.FLAME : Mote.EMBER), true, m.x - v.x * i / 9 + random.nextGaussian() * 0.2, m.y - v.y * i / 9 + random.nextGaussian() * 0.2, m.z - v.z * i / 9 + random.nextGaussian() * 0.2, 0, 0.01, 0);
+                level().addParticle(new Mote(0x3A3540, 5F, 26, Mote.PUFF), true, m.x - v.x, m.y - v.y, m.z - v.z, 0, 0.02, 0);
             } else if (k == Kind.FLARE) {
                 Vec3 m = middle();
                 for (int i = 0; i < 3; i++) level().addParticle(new Mote(i == 0 ? 0xFFF0C0 : 0xFF5A2A, 4F - i, 5, i == 0 ? Mote.STAR : Mote.FLAME), true, m.x - v.x * i * 0.3, m.y - v.y * i * 0.3, m.z - v.z * i * 0.3, 0, 0, 0);
@@ -362,10 +379,9 @@ public class Shot extends Entity {
     public void draw(float partial, float age, Pieces.Sink out) {
         Kind k = kind();
         Vec3 at = getPosition(partial).add(0, getBbHeight() / 2, 0), f = aimO.lerp(aim, partial).normalize(), up = Pieces.square(f, new Vec3(0, 1, 0));
-        if (k == Kind.FLARE) return;
+        if (k.piece.isEmpty()) return;
         int wait = entityData.get(WAIT);
         double p = Mth.clamp(age / (k == Kind.CLOD ? 9 : Math.max(5, wait)), 0, 1), grow = (wait > 6 ? p * p * (3 - 2 * p) * (1 + 0.12 * Math.sin(age * 0.9) * (1 - p)) : p) * big();
-        if (k == Kind.QUILL) grow = big() * (age < wait ? 1 + 0.12 * Math.sin(age * 0.8) * p : 1);
         if (k == Kind.ACID && age < wait && way.y < 0) {           // a drop, before it lets go
             Vec3 down = new Vec3(0, -1, 0);
             out.piece(k.piece, at.add(0, 0.25 * (1 - p), 0), down, new Vec3(1, 0, 0), grow * (1 - 0.3 * p), grow * (0.6 + 1.1 * p), 1);
@@ -409,7 +425,7 @@ public class Shot extends Entity {
         if (level().isClientSide || isRemoved() || !(source.getEntity() instanceof LivingEntity by) || by == owner) return false;
         if (owner instanceof LairBoss b && b.returned(this, by)) return true;
         if (kind() == Kind.MOON && !(owner instanceof LairBoss)) return false;              // on its way back already
-        if (kind() == Kind.STAR || kind() == Kind.SLICE || kind() == Kind.GLAIVE || kind().size > 0.95F && amount < 6) return false;
+        if (kind() == Kind.COMET || kind() == Kind.STAR || kind() == Kind.SLICE || kind() == Kind.GLAIVE || kind().size > 0.95F && amount < 6) return false;
         end(null);
         return true;
     }
