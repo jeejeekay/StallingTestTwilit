@@ -6,6 +6,21 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "name": "cataclysm:vitality_ankh"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "forge:mod_loaded",
+          "modid": "cataclysm"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
           "name": "forlornfossil:herd_horn"
         }
       ]

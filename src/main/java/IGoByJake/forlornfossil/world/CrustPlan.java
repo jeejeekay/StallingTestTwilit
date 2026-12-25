@@ -12,11 +12,11 @@ import net.minecraft.world.phys.AABB;
 import javax.annotation.Nullable;
 
 /**
- * The Dredge's flat test arena, as offsets from the middle of its floor: a basalt crust one block thick over a deep
- * lava lake, a few pillars to hide behind, a broken rim open to the south. Under open sky.
+ * The Dredge's flat test arena, as offsets from the middle of its floor: a basalt crust one block thick over six
+ * blocks of lava, a few pillars to hide behind, a low broken lip of a block or two, open to the south. Under open sky.
  */
 public final class CrustPlan {
-    public static final int RADIUS = 28, LAVA_TOP = -2, LAVA_BOTTOM = -13, OUT = RADIUS + 5;
+    public static final int RADIUS = 28, LAVA_TOP = -2, LAVA_BOTTOM = -7, OUT = RADIUS + 4;
     /** Pillars: x, z, height. */
     private static final int[][] PILLARS = {{13, 4, 5}, {-9, 11, 4}, {-15, -5, 6}, {3, -14, 5}, {8, 17, 4}, {17, -12, 5}, {-4, -21, 4}};
 
@@ -57,7 +57,7 @@ public final class CrustPlan {
         }
         if (y < 0) return rock(x, y, z);
         boolean gap = z > 0 && Math.abs(x) <= 2;
-        double top = 3.5 + wave(x, z) * 1.6 - Math.max(0, r - RADIUS - 2.5) * 1.3;
+        double top = 1.2 + wave(x, z) * 0.6 - Math.max(0, r - RADIUS - 2) * 0.7;
         return !gap && y < top ? Blocks.BASALT.defaultBlockState() : Blocks.AIR.defaultBlockState();
     }
 

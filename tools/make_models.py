@@ -75,9 +75,9 @@ def triceratops():
     # what it wears: a broad collar of gold and blue glass, and the stone. While it has its face the stone is down its gullet, in no more than its setting
     q = r.part('collar')
     for i in range(8): q.part(f'cl_{i}', rot=(0, 0, i*45)).box(-5, -14, -3, 10, 5, 6, 'gilt' if i % 2 else 'inlay').box(-3.5, -16.5, -2, 7, 3, 4, 'inlay' if i % 2 else 'gilt')
-    q = r.part('gem'); q.part('gm_set', rot=(0, 0, 45)).box(-5, -5, -1, 10, 10, 3, 'gilt'); q.box(-4, -4, -4, 8, 8, 5, 'sard')
-    q = r.part('gorget'); q.part('gg_set', rot=(0, 0, 45)).box(-9, -9, -2, 18, 18, 4, 'gilt'); q.box(-6.5, -6.5, -5, 13, 13, 8, 'sard').box(-10, -14, -1.5, 20, 6, 3, 'inlay').box(-3, 11, -1.5, 6, 7, 3, 'gilt')
-    for s, n in SIDES: q.part(f'gg_chain_{n}', (s*8, -12, 0), (0, 0, s*28)).box(-2, -8, -1.5, 4, 9, 3, 'gilt'); q.part(f'gg_drop_{n}', (s*8, 6, 0), (0, 0, s*-12)).box(-2, 0, -1.5, 4, 8, 3, 'inlay')
+    q = r.part('gem'); ankh(q, 'gm', 0.62)
+    q = r.part('gorget'); ankh(q, 'gg', 1.3).box(-10, -26, -1.5, 20, 5, 3, 'inlay')
+    for s, n in SIDES: q.part(f'gg_chain_{n}', (s*8, -23, 0), (0, 0, s*28)).box(-2, -8, -1.5, 4, 9, 3, 'gilt')
     r.part('humerus').box(-4.5, -5, -23, 9, 10, 24, 'fbone').box(-6, -7, -6, 12, 13, 10, 'fbone'); r.part('ulna').box(-4, -4.5, -22, 8, 9, 23, 'fbone').part('ul_spur', (0, 3, 0), (-30, 0, 0)).box(-2.5, -2, -2, 5, 8, 5, 'fold')
     r.part('thigh').box(-5, -6, -24, 10, 12, 26, 'fbone').box(-6.5, -7.5, -5, 13, 14, 9, 'fbone'); r.part('shin').box(-4.5, -5, -21, 9, 10, 22, 'fbone'); r.part('hock').box(-4.5, -4.5, -10, 9, 9, 12, 'fold')
     q = r.part('foot'); q.box(-7, -7, -6, 14, 7, 13, 'fold')
@@ -98,6 +98,15 @@ def triceratops():
     fr = k.part('frill', (0, -10, 8), (-24, 0, 0))
     for i, a in enumerate((-66, -33, 0, 33, 66)): L = (27, 30, 32, 30, 27)[i]; q = fr.part(f'frill{i}', rot=(0, 0, a)).box(-10, -L, -2, 20, L, 4, 'fbone'); q.part(f'scute{i}', (0, -L + 1, 0), (0, 0, 45)).box(-5.5, -5.5, -3, 11, 11, 6, 'fmask')
     return m
+
+
+def ankh(q, n, k):
+    """The ankh it wears: a loop round a glowing stone, two arms that widen, a stone where they meet, a foot. In the middle of the piece is the loop's stone."""
+    def b(x, y, z, w, h, d, c, to=q): return to.box(x*k, y*k, z*k, w*k, h*k, d*k, c)
+    b(-4, -4, -3.2, 8, 8, 5, 'sard'); b(-6, -9, -2, 12, 3.4, 4, 'gilt'); b(-9, -6, -2, 3.4, 12, 4, 'gilt'); b(5.6, -6, -2, 3.4, 12, 4, 'gilt'); b(-6, 5.4, -2, 12, 3, 4, 'gilt')
+    b(-3, 8, -2.6, 6, 6, 5, 'sard'); b(-12, 8.6, -2, 9, 5, 4, 'gilt'); b(3, 8.6, -2, 9, 5, 4, 'gilt'); b(-15, 7.2, -2.4, 4, 7.8, 5, 'gilt'); b(11, 7.2, -2.4, 4, 7.8, 5, 'gilt')
+    b(-2.5, 14, -2, 5, 9, 4, 'gilt'); b(-4.5, 22, -2.4, 9, 4, 5, 'gilt')
+    return q
 
 
 def face_pieces():

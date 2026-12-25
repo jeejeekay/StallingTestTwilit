@@ -1,5 +1,7 @@
 package IGoByJake.forlornfossil.dredge;
 
+import static IGoByJake.forlornfossil.dredge.Dredge.DEEPEST;
+
 import IGoByJake.forlornfossil.boss.BossMove;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -200,7 +202,7 @@ final class DredgeMoves {
         public void active(int t) {
             if (t == 0) {
                 Vec3 c = boss.centre();
-                boss.glide(new Vec3(Mth.lerp(0.7, c.x, at.x), Math.min(c.y, boss.floor() - 5), Mth.lerp(0.7, c.z, at.z)));
+                boss.glide(new Vec3(Mth.lerp(0.7, c.x, at.x), Math.min(c.y, boss.floor() - DEEPEST), Mth.lerp(0.7, c.z, at.z)));
                 boss.pace(0.8);
             }
             boss.swim(at.add(0, 11, 0), 0.95, 24, 0);
@@ -381,7 +383,7 @@ final class DredgeMoves {
             if (!through && parried()) return;
             Vec3 end = boss.at(boss.spot, 1.0);
             if (through) {
-                if (boss.swim(boss.at(boss.spot, -9), 1.1, 30, 0) < 2 || boss.centre().y < boss.floor() - 6) boss.nextStage();
+                if (boss.swim(boss.at(boss.spot, -DEEPEST), 1.1, 30, 0) < 2 || boss.centre().y < boss.floor() - DEEPEST + 0.3) boss.nextStage();
                 return;
             }
             if (boss.swim(end, Math.min(1.7, 0.7 + t * 0.09), 30, 0) < 2.2 || boss.centre().y < boss.floor() + 1.2) {
@@ -489,8 +491,8 @@ final class DredgeMoves {
             if (!boss.under()) {
                 Vec3 c = boss.centre();
                 double flat = c.subtract(over).horizontalDistance();
-                boss.swim(flat > 2 && c.y < boss.floor() + 4 && t < 30 ? boss.at(over, 5.5) : over.add(0, -8, 0), 0.8, t < 30 ? 15 : 40, 0);
-            } else if (boss.swim(over.add(boss.heading.multiply(4, 0, 4)).add(0, -6.5, 0), 0.8, 14, 0) < 2 || boss.centre().y < boss.floor() - 5.5) boss.nextStage();
+                boss.swim(flat > 2 && c.y < boss.floor() + 4 && t < 30 ? boss.at(over, 5.5) : over.add(0, -6, 0), 0.8, t < 30 ? 15 : 40, 0);
+            } else if (boss.swim(over.add(boss.heading.multiply(4, 0, 4)).add(0, -5, 0), 0.8, 14, 0) < 2 || boss.centre().y < boss.floor() - DEEPEST + 0.3) boss.nextStage();
         }
 
         @Override
@@ -507,7 +509,7 @@ final class DredgeMoves {
 
         private void hunt(int t) {
             Vec3 p = boss.inside(preyOrMiddle());
-            boss.swim(new Vec3(p.x, boss.floor() - 5.5, p.z), 0.42 + boss.phaseIndex() * 0.05, 8, 0.45);
+            boss.swim(new Vec3(p.x, boss.floor() - 4.2, p.z), 0.42 + boss.phaseIndex() * 0.05, 8, 0.45);
             if (t % 14 == 0) boss.say(SoundEvents.LAVA_AMBIENT, 2.5F, 0.6F);
         }
 
@@ -535,7 +537,7 @@ final class DredgeMoves {
 
         @Override
         public void windup(int t) {
-            boss.swim(boss.at(boss.spot, -7), 0.8, 30, 0);
+            boss.swim(boss.at(boss.spot, -DEEPEST), 0.8, 30, 0);
             boss.wake(boss.spot, 2 + t / 3, true);
             if (t == 0) warn(boss.spot, 2.6, 17);
             if (t % 4 == 0) boss.say(SoundEvents.LAVA_POP, 3F, 0.6F + t * 0.05F);
@@ -545,7 +547,7 @@ final class DredgeMoves {
         @Override
         public void active(int t) {
             if (t == 0) {
-                boss.glide(boss.at(boss.spot, -5.5));
+                boss.glide(boss.at(boss.spot, -DEEPEST));
                 boss.heading = new Vec3(0, 1, 0);
                 boss.pace(1.1);
             }

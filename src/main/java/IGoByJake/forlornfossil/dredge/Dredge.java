@@ -53,6 +53,8 @@ public class Dredge extends PhasedBoss {
     private static final EntityDataAccessor<Boolean> ASLEEP = SynchedEntityData.defineId(Dredge.class, EntityDataSerializers.BOOLEAN);
     /** How far from the middle it fights. */
     public static final double ARENA = 26, WAKES_AT = 13;
+    /** The deepest its head goes under the floor. The lava below the crust need only be six blocks deep. */
+    public static final double DEEPEST = 4.6;
 
     public final SerpentBody body = new SerpentBody();
     private final SerpentPart[] parts = new SerpentPart[SerpentBody.SEGMENTS];
@@ -93,7 +95,7 @@ public class Dredge extends PhasedBoss {
     public static Dredge lay(ServerLevel level, BlockPos home) {
         Dredge boss = ForlornFossil.DREDGE.get().create(level);
         boss.home = home.immutable();
-        boss.moveTo(home.getX() + 0.5, home.getY() - 7, home.getZ() + 0.5, 0, 0);
+        boss.moveTo(home.getX() + 0.5, home.getY() - DEEPEST - 1, home.getZ() + 0.5, 0, 0);
         level.addFreshEntity(boss);
         return boss;
     }
@@ -315,7 +317,11 @@ public class Dredge extends PhasedBoss {
     /** Moves the head here. Going through the crust breaks it, wherever and whichever way. */
     void glide(Vec3 to) {
         Vec3 was = centre();
-        double crust = floor() - 0.5;
+        double crust = floor() - 0.5, bed = floor() - DEEPEST;
+        if (to.y < bed) {                                                               // it levels out along the bottom
+            to = new Vec3(to.x, bed, to.z);
+            if (heading.y < 0) heading = heading.add(0, -heading.y * 0.35, 0).normalize();
+        }
         if (!asleep() && (was.y - crust) * (to.y - crust) < 0 && sinceHole == 0) {
             sinceHole = 6;
             burst(new Vec3(to.x, floor(), to.z), to.y > was.y);
@@ -590,7 +596,7 @@ public class Dredge extends PhasedBoss {
     /** Whoever falls down a hole comes straight up again, hurt, and beside it. */
     private void spitsOut() {
         for (LivingEntity e : challengers()) {
-            if (e.getY() > floor() - 0.7 || e.getY() < floor() - 14 || e.getDeltaMovement().y > 0.3 || e.position().subtract(middle()).horizontalDistance() > ARENA + 4) continue;
+            if (e.getY() > floor() - 0.7 || e.getY() < floor() - 9 || e.getDeltaMovement().y > 0.3 || e.position().subtract(middle()).horizontalDistance() > ARENA + 4) continue;
             Vec3 hole = middle();
             double best = 1.0E9;
             for (Vec3 h : holes) if (h.subtract(e.position()).horizontalDistance() < best) {
