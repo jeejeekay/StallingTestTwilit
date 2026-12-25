@@ -121,13 +121,17 @@ public final class MoonTest {
             S.place(0, 0, 0);
             S.bait(S.d(0, 9));
             S.make("gate");
+            S.boss.props(Prop.Kind.PRISM).forEach(net.minecraft.world.entity.Entity::discard);
             low = 99;
         }, () -> {
             if (S.during("gate", 1)) {
                 S.prey.moveTo(S.d(0, 1.6, 9));
                 low = Math.min(low, S.boss.body.now.head().distanceTo(S.d(0, 1, 9)));
             }
-            if (Fight.hurt(S.prey)) SelfTest.check("moonshear: caught in the air by the gate", false, "");
+            if (Fight.hurt(S.prey)) {
+                SelfTest.check("moonshear: caught in the air by the gate", false, S.boss.stage() + " " + S.boss.stageTicks() + " " + S.boss.caging() + " " + S.boss.body.now.head().y);
+                S.prey.setHealth(S.prey.getMaxHealth());
+            }
             return S.during("gate", 2) && low < 4;
         });
         S.step("under the sand to you, and up", 90, () -> {

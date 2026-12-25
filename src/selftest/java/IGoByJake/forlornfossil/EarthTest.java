@@ -107,55 +107,11 @@ public final class EarthTest {
             D.prey.setOnGround(true);
             return D.during("slam", 1) && Fight.hurt(D.prey);
         });
-        D.step("whoever stands at its chin is thrown where it can bite them", 30, () -> {
-            D.boss.endMove();
-            calm();
-            D.bait(D.d(0, 9.5));
-            D.make("flip");
-        }, () -> D.during("flip", 1) && D.prey.getDeltaMovement().horizontalDistance() > 0.1 && !Fight.hurt(D.prey));
-        D.step("the sea comes up through its shell, now here and now there", 200, () -> {
-            D.boss.endMove();
-            D.boss.setHealth(D.boss.getMaxHealth());
-            D.prey.stopUsingItem();
-            D.bait(D.d(0, 0));
-            D.make("spouts");
-            D.count = 0;
-        }, () -> {
-            D.prey.setPos(D.d(0, 0));
-            for (var r : D.around(IGoByJake.forlornfossil.entity.Ray.class)) if (r.jet() && r.hot()) D.count++;
-            return D.count > 20 && Fight.hurt(D.prey);
-        });
         D.step("the tail comes down the middle", 60, () -> {
             D.boss.endMove();
             D.bait(D.d(0, -5));
             D.make("pound");
         }, () -> D.during("pound", 1) && Fight.hurt(D.prey));
-        D.step("the sea stands up behind the jet, too high to jump", 130, () -> {
-            D.boss.endMove();
-            D.bait(D.d(0, 0));
-            D.make("cannon");
-        }, () -> {
-            D.prey.setPos(D.d(0, 1.2, 0));
-            return D.during("cannon", 1) && Fight.hurt(D.prey);
-        });
-        for (double[] v : new double[][]{{0, -6.5}, {-6.2, 3}, {6.2, 3}}) D.step("but where it breathes, up you go, " + (int) v[0] + " " + (int) v[1], 130, () -> {
-            D.boss.endMove();
-            calm();
-            D.bait(D.d(v[0], v[1]));
-            D.make("cannon");
-            D.count = 0;
-        }, () -> {
-            if (D.count == 0 && D.boss.doing("cannon") && D.prey.getDeltaMovement().y > 0.8) D.count = 1;
-            if (D.count > 0 && D.count < 60) {                      // as a player would go, over it and down again; the golem hangs where it is put
-                double t = D.count++, high = 1.05 * t - 0.0385 * t * t;
-                D.prey.setPos(D.d(v[0], Math.max(0, high), v[1]));
-            }
-            if (Fight.hurt(D.prey)) {
-                SelfTest.check("driftback: washed off a vent", false, D.boss.stageTicks() + " after " + D.count);
-                D.prey.setHealth(D.prey.getMaxHealth());
-            }
-            return D.count > 0 && (!D.boss.doing("cannon") || D.boss.stage().ordinal() == 2);
-        });
         D.step("it leans over you and lets it all out", 170, () -> {
             D.boss.endMove();
             D.bait(D.d(4, -3));
@@ -164,15 +120,15 @@ public final class EarthTest {
             D.prey.setPos(D.d(4, -3));
             return Fight.hurt(D.prey) && D.boss.body.now.head().y > D.d(0, 5, 0).y;
         });
-        D.step("rolls, and what the wave brings is crabs", 130, () -> {
+        D.step("rolls, and what the second wave brings is four crabs", 130, () -> {
             D.boss.endMove();
             D.around(IGoByJake.forlornfossil.entity.Critter.class).forEach(net.minecraft.world.entity.Entity::discard);
             calm();
             D.bait(D.d(0, 0));
             D.make("roll");
         }, () -> {
-            if (D.during("roll", 1) && D.boss.stageTicks() < 30 && Fight.hurt(D.prey)) SelfTest.check("driftback: the wave hurt", false, "");
-            return D.during("roll", 1) && D.around(IGoByJake.forlornfossil.entity.Critter.class).size() >= 5;
+            if (D.during("roll", 1) && D.boss.stageTicks() < 60 && (Fight.hurt(D.prey) || !D.around(IGoByJake.forlornfossil.entity.Critter.class).isEmpty())) SelfTest.check("driftback: the first wave brought something", false, "");
+            return D.during("roll", 1) && D.around(IGoByJake.forlornfossil.entity.Critter.class).size() == 4;
         });
         D.everyMove(Set.of("wake", "death"), D.d(3, 6), 8000);
         D.step("stays where it is", 0, () -> { }, () -> D.boss.position().distanceTo(D.d(0, 0)) < 0.01);

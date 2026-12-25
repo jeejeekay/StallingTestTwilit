@@ -380,7 +380,7 @@ public class Shot extends Entity {
     public void draw(float partial, float age, Pieces.Sink out) {
         Kind k = kind();
         Vec3 at = getPosition(partial).add(0, getBbHeight() / 2, 0), f = aimO.lerp(aim, partial).normalize(), up = Pieces.square(f, new Vec3(0, 1, 0));
-        if (k == Kind.FLARE || k == Kind.COMET) return;
+        if (k.piece.isEmpty()) return;
         int wait = entityData.get(WAIT);
         double p = Mth.clamp(age / (k == Kind.CLOD ? 9 : Math.max(5, wait)), 0, 1), grow = (wait > 6 ? p * p * (3 - 2 * p) * (1 + 0.12 * Math.sin(age * 0.9) * (1 - p)) : p) * big();
         if (k == Kind.QUILL) grow = big() * (age < wait ? 1 + 0.12 * Math.sin(age * 0.8) * p : 1);
