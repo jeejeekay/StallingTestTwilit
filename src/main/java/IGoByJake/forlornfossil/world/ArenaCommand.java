@@ -20,7 +20,7 @@ public final class ArenaCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> arena = Commands.literal("arena");
-        arena.then(builds("smeltcoil", CrustPlan::build));
+        arena.then(builds("dredge", CrustPlan::build));
         Arenas.all().forEach((id, plan) -> arena.then(builds(id, plan::build)));
         dispatcher.register(Commands.literal("forlornfossil").requires(s -> s.hasPermission(2)).then(arena)
                 .then(Commands.literal("phase").then(Commands.argument("number", IntegerArgumentType.integer(1, 9)).executes(c -> {

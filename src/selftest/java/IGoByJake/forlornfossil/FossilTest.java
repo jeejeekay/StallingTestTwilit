@@ -41,7 +41,7 @@ public final class FossilTest {
     }
 
     static void steps() {
-        F.builds("boneyard");
+        F.builds();
         F.generates("boneyard");
         F.step("a heap of bones, and it stays one while you keep back", 30, () -> F.bait(F.d(0, 16)), () -> SelfTest.waited == 29 && F.boss.asleep() && F.boss.loose(0) > 0.95 && open());
         F.step("comes together when you come close, and the gate falls", 5, () -> F.bait(F.d(2, 7)), () -> F.boss.doing("wake") && !open());

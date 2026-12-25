@@ -23,7 +23,7 @@ final class WarrenPlan extends Arena {
     static final int[][] HOARDS = {{13, 0}, {6, -11}, {-7, -11}, {-13, 0}, {-7, 11}, {7, 11}};
 
     WarrenPlan() {
-        super("warren", 28, -4, 17, "sculk_warren");
+        super("warren", 28, -4, 17);
     }
 
     @Override

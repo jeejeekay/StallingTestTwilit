@@ -161,7 +161,7 @@ public class Fight<T extends PhasedBoss> {
 
     // ------------------------------------------------------------------ what every boss has to pass
 
-    public void builds(String biome) {
+    public void builds() {
         step("its arena builds, with it asleep in there", 60, () -> {
             int cx = centre.getX() >> 4, cz = centre.getZ() >> 4;
             for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
@@ -174,7 +174,7 @@ public class Fight<T extends PhasedBoss> {
             List<T> all = bodies();
             if (all.isEmpty()) return false;
             boss = all.get(0);
-            return SelfTest.waited > 5 && (!(boss instanceof LairBoss b) || b.asleep()) && SelfTest.level.getBiome(centre.above(2)).is(ForlornFossil.id(biome));
+            return SelfTest.waited > 5 && (!(boss instanceof LairBoss b) || b.asleep());
         });
     }
 

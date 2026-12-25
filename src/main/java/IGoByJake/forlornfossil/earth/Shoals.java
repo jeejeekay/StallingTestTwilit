@@ -16,7 +16,7 @@ public final class Shoals extends Arena {
     private static final double[][] KEELS = {{-24.5, 5, 1.35, 7}, {14, 21.5, -0.55, 6}, {23, -11, 1.95, 6}};
 
     public Shoals() {
-        super("shoals", 31, -26, 16, "wreck_shoals");
+        super("shoals", 31, -26, 16);
     }
 
     @Override

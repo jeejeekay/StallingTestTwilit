@@ -4,8 +4,8 @@ import IGoByJake.forlornfossil.body.Gait;
 import IGoByJake.forlornfossil.boss.BeastBoss;
 import IGoByJake.forlornfossil.boss.LairBoss;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
-import IGoByJake.forlornfossil.smeltcoil.SerpentBody;
-import IGoByJake.forlornfossil.smeltcoil.Smeltcoil;
+import IGoByJake.forlornfossil.dredge.SerpentBody;
+import IGoByJake.forlornfossil.dredge.Dredge;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -42,8 +42,8 @@ final class Joints {
 
     private static Map<String, Joint> joints(PhasedBoss boss, float partial) {
         Map<String, Joint> all = new HashMap<>();
-        Vec3 from = boss instanceof Smeltcoil ? Vec3.ZERO : boss.getPosition(partial);              // that one is as long as its way: it is measured where it is
-        if (boss instanceof Smeltcoil s) for (int i = 0; i < SerpentBody.SEGMENTS; i++) all.put("segment " + i, new Joint(s.body.at(i, partial).subtract(from), Vec3.ZERO));
+        Vec3 from = boss instanceof Dredge ? Vec3.ZERO : boss.getPosition(partial);              // that one is as long as its way: it is measured where it is
+        if (boss instanceof Dredge s) for (int i = 0; i < SerpentBody.SEGMENTS; i++) all.put("segment " + i, new Joint(s.body.at(i, partial).subtract(from), Vec3.ZERO));
         else if (boss instanceof BeastBoss b) {
             if (!b.gait.ready()) return all;
             Gait.Frame f = new Gait.Frame(b.gait.build);
@@ -82,7 +82,7 @@ final class Joints {
         Map<String, Double> fast = new HashMap<>();
         is.forEach((k, j) -> {
             Joint o = was.get(k);
-            if (o == null || still > 0 || j.at.y < -0.6 && o.at.y < -0.6 && !(boss instanceof Smeltcoil) || k.startsWith("eye")) return;
+            if (o == null || still > 0 || j.at.y < -0.6 && o.at.y < -0.6 && !(boss instanceof Dredge) || k.startsWith("eye")) return;
             double d = j.at.distanceTo(o.at);
             fast.put(k, d);
             Double a = before.get(k), b = speed.get(k);

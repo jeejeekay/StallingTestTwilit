@@ -43,7 +43,7 @@ public final class MoonTest {
 
     static void moonshear() {
         Moonshear.meal = "minecraft:ravager";                        // Cataclysm is not here; anything will do to be eaten
-        S.builds("still_crater");
+        S.builds();
         S.step("something stands over it, and it lies under that and waits", 30, () -> { }, () -> SelfTest.waited > 20 && S.boss.meals().size() == 1 && S.boss.asleep() && S.boss.body.now.head().y < S.centre.getY() - 1);
         S.step("somebody comes close, and that is that for the crab", 90, () -> S.bait(S.d(0, 8)), () -> S.boss.doing("wake") && S.during("wake", 1) && S.boss.meals().isEmpty());
         S.step("and up it comes", 40, () -> { }, () -> S.boss.body.now.head().y > S.centre.getY() + 4);
@@ -245,7 +245,7 @@ public final class MoonTest {
     private static net.minecraft.world.entity.animal.Cat cat;
 
     static void ray() {
-        R.builds("still_crater");
+        R.builds();
         R.step("goes its own way, high up", 90, () -> R.was = 0, () -> SelfTest.waited > 70 && R.boss.asleep() && R.boss.getY() > R.centre.getY() + 6 && R.boss.position().subtract(R.d(0, 0)).horizontalDistance() > 5);
         R.step("and does nothing to whoever is right under it", 60, () -> R.bait(new Vec3(R.boss.getX(), R.centre.getY(), R.boss.getZ())), () -> {
             R.bait(new Vec3(R.boss.getX(), R.centre.getY(), R.boss.getZ()));

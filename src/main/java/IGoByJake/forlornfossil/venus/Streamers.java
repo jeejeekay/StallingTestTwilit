@@ -6,7 +6,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Radamander's gills: three long streamers a side. Every one is a chain that keeps the way it has, hangs with its own weight and lags
+ * The Toxolotl's gills: three long streamers a side. Every one is a chain that keeps the way it has, hangs with its own weight and lags
  * behind the head; each move says what it does with them on top of that: folds them back, fans them out round its head like a wheel,
  * shakes them, throws them forward. They also tell what is coming: before it lets anything go, light runs up them from the tips to its throat.
  */

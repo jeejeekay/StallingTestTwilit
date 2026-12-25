@@ -46,7 +46,7 @@ public final class EarthTest {
     }
 
     static void driftback() {
-        D.builds("drift_isle");
+        D.builds();
         D.step("until it wakes it is an island", 0, () -> { }, () -> count(Blocks.JUNGLE_LOG) > 20 && count(Blocks.GRASS_BLOCK) + count(Blocks.MOSS_BLOCK) > 150 && !D.boss.bared());
         D.step("then it shakes that off", 190, () -> D.bait(D.d(2, 6)), () -> !D.boss.asleep() && D.boss.move() == null && D.boss.bared() && count(Blocks.JUNGLE_LOG) == 0 && count(Blocks.GRASS_BLOCK) == 0 && count(Blocks.DEEPSLATE) > 60);
         D.step("the deck holds", 0, () -> { }, () -> {
@@ -207,7 +207,7 @@ public final class EarthTest {
     // ------------------------------------------------------------------ the crab
 
     static void wreckhermit() {
-        W.builds("wreck_shoals");
+        W.builds();
         W.generates("wreck_shoals");
         W.step("wakes, wearing a warship", 140, () -> W.bait(W.d(2, 6)), () -> !W.boss.asleep() && W.boss.move() == null && W.boss.hull() == CrabBody.GALLEON);
         W.step("the hull is not part of it", 0, () -> W.bait(W.round(0, 12)), () -> at(W, 2, 10) == 0 && at(W, 0, 10) > 7);

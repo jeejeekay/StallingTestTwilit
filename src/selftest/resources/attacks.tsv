@@ -83,20 +83,20 @@ dire mole	DM14	Rite	rite
 dire mole	state	Wakes	wake
 dire mole	state	Stunned	stunned
 dire mole	state	Dies	death
-radamander	RA1	Acid spit	spit
-radamander	RA2	Lunge	snap
-radamander	RA3	Tail flail	tail	breaks
-radamander	RA4	Tail swat	swat	through
-radamander	RA5	Tongue	tongue
-radamander	RA7	Glow pulse	pulse
-radamander	RA8	Ceiling drop	drop
-radamander	RA9	Acid stream	spray
-radamander	RA10	Split	split
-radamander	RA12	Slip	slip
-radamander	state	Wakes	wake
-radamander	state	Leaps onto the wall	mount
-radamander	state	Stunned	stunned
-radamander	state	Dies	death
+toxolotl	RA1	Acid spit	spit
+toxolotl	RA2	Lunge	snap
+toxolotl	RA3	Tail flail	tail	breaks
+toxolotl	RA4	Tail swat	swat	through
+toxolotl	RA5	Tongue	tongue
+toxolotl	RA7	Glow pulse	pulse
+toxolotl	RA8	Ceiling drop	drop
+toxolotl	RA9	Acid stream	spray
+toxolotl	RA10	Split	split
+toxolotl	RA12	Slip	slip
+toxolotl	state	Wakes	wake
+toxolotl	state	Leaps onto the wall	mount
+toxolotl	state	Stunned	stunned
+toxolotl	state	Dies	death
 rams	FA1	Wall circuit	circuit
 rams	FA2	Wall dash	dash
 rams	FA3	Wheel	roll
@@ -116,22 +116,22 @@ rams	state	Wakes	wake
 rams	state	One of them stunned	dazed
 rams	state	Both stunned	clash
 rams	state	Dies	death
-smeltcoil	VD1	Quick beam	circle
-smeltcoil	VD2	Bomb dive	bomb	stuns
-smeltcoil	VD3	Hunt	stalk
-smeltcoil	VD4	Breach bite	breach
-smeltcoil	VD5	Low whip	lash	through
-smeltcoil	VD6	Beam spin	spin
-smeltcoil	VD7	Charged ball	ball
-smeltcoil	VD8	Jaw snap	snap	breaks
-smeltcoil	VD9	Stitch	stitch
-smeltcoil	VD10	Constrict	constrict
-smeltcoil	VD11	Overheat	overheat
-smeltcoil	state	Comes up for the first time	rise
-smeltcoil	state	Takes off	launch
-smeltcoil	state	Goes under	burrow,sink
-smeltcoil	state	Stunned	thrash
-smeltcoil	state	Dies	death
+dredge	VD1	Quick beam	circle
+dredge	VD2	Bomb dive	bomb	stuns
+dredge	VD3	Hunt	stalk
+dredge	VD4	Breach bite	breach
+dredge	VD5	Low whip	lash	through
+dredge	VD6	Beam spin	spin
+dredge	VD7	Charged ball	ball
+dredge	VD8	Jaw snap	snap	breaks
+dredge	VD9	Stitch	stitch
+dredge	VD10	Constrict	constrict
+dredge	VD11	Overheat	overheat
+dredge	state	Comes up for the first time	rise
+dredge	state	Takes off	launch
+dredge	state	Goes under	burrow,sink
+dredge	state	Stunned	thrash
+dredge	state	Dies	death
 moonshear	MS1	Moon orb	orb
 moonshear	MS2	Parry	watch,bat
 moonshear	MS3	Fling	fling	through

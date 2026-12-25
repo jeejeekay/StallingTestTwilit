@@ -2,8 +2,8 @@ package IGoByJake.forlornfossil;
 
 import IGoByJake.forlornfossil.boss.BossMove;
 import IGoByJake.forlornfossil.boss.PhasedBoss;
-import IGoByJake.forlornfossil.smeltcoil.SerpentBody;
-import IGoByJake.forlornfossil.smeltcoil.Smeltcoil;
+import IGoByJake.forlornfossil.dredge.SerpentBody;
+import IGoByJake.forlornfossil.dredge.Dredge;
 import IGoByJake.forlornfossil.world.CrustPlan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -35,7 +35,7 @@ public final class SelfTest {
     private static int step;
     static int waited;
     static final BlockPos SHELF = new BlockPos(8, -30, 408);
-    private static Smeltcoil coil;
+    private static Dredge coil;
     private static double worst;
     private static int beams;
     private static boolean begun, done;
@@ -72,13 +72,13 @@ public final class SelfTest {
                 level = server.overworld();
                 String only = System.getProperty("forlornfossil.selftest");
                 java.util.Map<String, Runnable> all = new java.util.LinkedHashMap<>();
-                all.put("smeltcoil", SelfTest::smeltcoil);
+                all.put("dredge", SelfTest::dredge);
                 all.put("moonshear", MoonTest::moonshear);
                 all.put("ray", MoonTest::ray);
                 all.put("rat", RatKingTest::steps);
                 all.put("fossil", FossilTest::steps);
                 all.put("mole", MarsTest::mole);
-                all.put("radamander", VenusTest::radamander);
+                all.put("toxolotl", VenusTest::toxolotl);
                 all.put("rams", MercuryTest::rams);
                 all.put("driftback", EarthTest::driftback);
                 all.put("wreckhermit", EarthTest::wreckhermit);
@@ -152,7 +152,7 @@ public final class SelfTest {
             for (var e : all.entrySet()) if (e.getKey().location().getNamespace().equals(ForlornFossil.MODID))
                 check("somewhere for " + e.getKey().location().getPath(), e.getValue().biomes().size() > 0, e.getValue().biomes().stream().map(b -> b.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList().toString());
             placed("mars", "sunken_shrine", 1400, IGoByJake.forlornfossil.mars.DireMole.class);
-            placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Radamander.class);
+            placed("venus", "glow_pit", 1000, IGoByJake.forlornfossil.venus.Toxolotl.class);
             placed("mercury", "lode_yard", 1000, IGoByJake.forlornfossil.mercury.Ram.class);
         }, () -> true, 0));
     }
@@ -180,7 +180,7 @@ public final class SelfTest {
         for (int cx = (x >> 4) - 4; cx <= (x >> 4) + 4; cx++) for (int cz = -4; cz <= 9; cz++) moon.setChunkForced(cx, cz, false);
     }
 
-    // ------------------------------------------------------------------ the Smeltcoil
+    // ------------------------------------------------------------------ the Dredge
 
     private static Vec3 shelf(double x, double y, double z) {
         return Vec3.atBottomCenterOf(SHELF).add(x, y, z);
@@ -235,8 +235,8 @@ public final class SelfTest {
         Fight.start(boss, id);
     }
 
-    private static void smeltcoil() {
-        step("smeltcoil: its shelf builds, with it asleep below", 40, () -> {
+    private static void dredge() {
+        step("dredge: its shelf builds, with it asleep below", 40, () -> {
             int cx = SHELF.getX() >> 4, cz = SHELF.getZ() >> 4;
             for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
                 level.setChunkForced(cx + x, cz + z, true);
@@ -244,38 +244,37 @@ public final class SelfTest {
             }
             CrustPlan.build(level, SHELF);
         }, () -> {
-            List<Smeltcoil> all = level.getEntitiesOfClass(Smeltcoil.class, new AABB(SHELF).inflate(40));
+            List<Dredge> all = level.getEntitiesOfClass(Dredge.class, new AABB(SHELF).inflate(40));
             if (all.isEmpty()) return false;
             coil = all.get(0);
-            return coil.asleep() && coil.under() && holes() == 0 && level.getBlockState(SHELF.below(3)).is(net.minecraft.world.level.block.Blocks.LAVA)
-                    && level.getBiome(SHELF.above(2)).is(ForlornFossil.id("cinder_shelf"));
+            return coil.asleep() && coil.under() && holes() == 0 && level.getBlockState(SHELF.below(3)).is(net.minecraft.world.level.block.Blocks.LAVA);
         });
-        step("smeltcoil: nothing reaches it asleep", 0, () -> stand(shelf(30, 0, 0)), () -> !strikeCoil(20) && coil.asleep());
-        step("smeltcoil: stepping out over it wakes it", 5, () -> stand(shelf(8, 0, 0)), () -> !coil.asleep() && coil.doing("rise"));
-        step("smeltcoil: comes up through the crust", 120, () -> { }, () -> !coil.under() && holes() > 5 && coil.getY() > SHELF.getY() + 6);
-        step("smeltcoil: flies and fires", 200, () -> { }, () -> sees("circle") && coil.beam() == Smeltcoil.FIRING);
-        step("smeltcoil: its body keeps together", 60, () -> worst = 0, () -> {
+        step("dredge: nothing reaches it asleep", 0, () -> stand(shelf(30, 0, 0)), () -> !strikeCoil(20) && coil.asleep());
+        step("dredge: stepping out over it wakes it", 5, () -> stand(shelf(8, 0, 0)), () -> !coil.asleep() && coil.doing("rise"));
+        step("dredge: comes up through the crust", 120, () -> { }, () -> !coil.under() && holes() > 5 && coil.getY() > SHELF.getY() + 6);
+        step("dredge: flies and fires", 200, () -> { }, () -> sees("circle") && coil.beam() == Dredge.FIRING);
+        step("dredge: its body keeps together", 60, () -> worst = 0, () -> {
             for (int i = 1; i < SerpentBody.SEGMENTS; i++) worst = Math.max(worst, coil.body.at(i).distanceTo(coil.body.at(i - 1)));
             return waited == 60 || waited >= 59 && worst < SerpentBody.SPACING * 1.5;
         });
-        step("smeltcoil: comes down head first, and through", 500, () -> { }, () -> {
+        step("dredge: comes down head first, and through", 500, () -> { }, () -> {
             if (coil.doing("bomb")) dived = true;
-            if (coil.doing("thrash")) check("smeltcoil: fell on its face for nothing", false, "");
+            if (coil.doing("thrash")) check("dredge: fell on its face for nothing", false, "");
             return dived && coil.under();
         });
-        step("smeltcoil: lava throws you out again", 40, () -> {
+        step("dredge: lava throws you out again", 40, () -> {
             stand(shelf(6, -2, 3));
             rider.invulnerableTime = 0;
         }, () -> {
-            if (waited == 39) check("smeltcoil: in the lava", false, rider.position() + " " + rider.getHealth() + " target " + (coil.getTarget() == rider) + " near " + coil.challengers().size());
+            if (waited == 39) check("dredge: in the lava", false, rider.position() + " " + rider.getHealth() + " target " + (coil.getTarget() == rider) + " near " + coil.challengers().size());
             return rider.getY() > SHELF.getY() - 0.6 && rider.getHealth() < rider.getMaxHealth();
         });
-        step("smeltcoil: a shield held up to it on the way down, it lies there", 900, () -> { }, () -> {
+        step("dredge: a shield held up to it on the way down, it lies there", 900, () -> { }, () -> {
             if (!coil.under() && (coil.doing("circle") || coil.doing("ball") || coil.doing("spin") || coil.doing("snap"))) SelfTest.move(coil, "bomb");
             shield(rider, coil.centre());
             return sees("thrash");
         });
-        step("smeltcoil: thrashing hurts nobody, and any weapon hurts it", 40, () -> {
+        step("dredge: thrashing hurts nobody, and any weapon hurts it", 40, () -> {
             rider.stopUsingItem();
             stand(coil.position().add(2, 0, 0));
             worst = coil.getHealth();
@@ -283,7 +282,7 @@ public final class SelfTest {
             if (waited == 5) strikeCoil(20);
             return waited >= 39 && rider.getHealth() == rider.getMaxHealth() && coil.getHealth() < worst - 8 && coil.doing("thrash");
         });
-        step("smeltcoil: burrows, leaving another hole", 200, () -> {
+        step("dredge: burrows, leaving another hole", 200, () -> {
             worst = holes();
             dived = false;
         }, () -> {
@@ -292,8 +291,8 @@ public final class SelfTest {
             worst = holes();
             return coil.under() && dived;
         });
-        step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
-        step("smeltcoil: stands up, turns away and sweeps back over you with a beam", 300, () -> { }, () -> {
+        step("dredge: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
+        step("dredge: stands up, turns away and sweeps back over you with a beam", 300, () -> { }, () -> {
             if (waited >= 80 && waited % 80 == 0 && !coil.under() && !coil.doing("spin")) {          // it may as well snap at you first
                 coil.endMove();
                 SelfTest.move(coil, "spin");
@@ -306,7 +305,7 @@ public final class SelfTest {
             rider.invulnerableTime = 0;
             return false;
         });
-        step("smeltcoil: in the air it charges a ball and fires it, and there is a hole where it lands", 900, () -> {
+        step("dredge: in the air it charges a ball and fires it, and there is a hole where it lands", 900, () -> {
             dived = false;
             coil.endMove();
             SelfTest.move(coil, "launch");
@@ -320,7 +319,7 @@ public final class SelfTest {
             }
             return dived && level.getBlockState(net.minecraft.core.BlockPos.containing(rider.position()).below()).isAir();
         });
-        step("smeltcoil: an arrow into the ball while it grows brings it down", 900, () -> {
+        step("dredge: an arrow into the ball while it grows brings it down", 900, () -> {
             coil.endMove();
             dived = false;
             SelfTest.move(coil, "launch");
@@ -341,61 +340,61 @@ public final class SelfTest {
             }
             return dived && coil.doing("thrash") && coil.stage().ordinal() == 1 && coil.centre().y < SHELF.getY() + 3 && coil.getHealth() < worst - 15;
         });
-        step("smeltcoil: never through itself, once it has come to lie", 30, () -> { }, () -> {
+        step("dredge: never through itself, once it has come to lie", 30, () -> { }, () -> {
             for (int i = 0; i < SerpentBody.SEGMENTS; i++) for (int j = i + 3; j < SerpentBody.SEGMENTS; j++) if (coil.body.at(i).distanceTo(coil.body.at(j)) < 1.1) return false;
             return true;
         });
-        step("smeltcoil: four fifths health, it overheats", 1200, () -> Listed.check("smeltcoil", coil), () -> {
+        step("dredge: four fifths health, it overheats", 1200, () -> Listed.check("dredge", coil), () -> {
             stand(shelf(6, 0, 3));
             if (coil.phaseIndex() == 0 && !coil.under()) strikeCoil(30);
             return coil.phaseIndex() == 1 && coil.doing("overheat");
         });
-        step("smeltcoil: stitches through the crust", 2400, () -> { }, () -> sees("stitch"));
-        step("smeltcoil: with its head in the ground the rest of it can still be hurt", 600, () -> { }, () -> {
+        step("dredge: stitches through the crust", 2400, () -> { }, () -> sees("stitch"));
+        step("dredge: with its head in the ground the rest of it can still be hurt", 600, () -> { }, () -> {
             stand(shelf(6, 0, 3));
             if (!coil.doing("stitch") || !coil.under() || coil.getParts()[3].getBoundingBox().minY < SHELF.getY() + 1) return false;
             float had = coil.getHealth();
             strikeCoil(4);
             return coil.getHealth() < had;
         });
-        step("smeltcoil: a shield stops any of its dives", 2400, () -> { }, () -> {
+        step("dredge: a shield stops any of its dives", 2400, () -> { }, () -> {
             if (coil.doing("stitch") || coil.doing("sink") || coil.doing("burrow")) {
                 stand(coil.spot);
                 shield(rider, coil.centre());
             } else rider.stopUsingItem();
             return coil.doing("thrash");
         });
-        step("smeltcoil: up again, it throws everyone off", 320, () -> rider.stopUsingItem(), () -> {
+        step("dredge: up again, it throws everyone off", 320, () -> rider.stopUsingItem(), () -> {
             boolean thrown = coil.doing("lash") && coil.stage().ordinal() == 1 && rider.getDeltaMovement().horizontalDistance() > 0.45;
             stand(coil.position().add(3, 0, 0));
             return thrown;
         });
-        step("smeltcoil: last third", 2400, () -> { }, () -> {
+        step("dredge: last third", 2400, () -> { }, () -> {
             stand(shelf(6, 0, 3));
             if (coil.phaseIndex() == 1 && !coil.under()) strikeCoil(30);
             return coil.phaseIndex() == 2;
         });
-        step("smeltcoil: closes a ring", 3000, () -> { }, () -> sees("constrict"));
-        step("smeltcoil: eats the ground round you and leaves an island", 160, () -> worst = holes(), () -> {
+        step("dredge: closes a ring", 3000, () -> { }, () -> sees("constrict"));
+        step("dredge: eats the ground round you and leaves an island", 160, () -> worst = holes(), () -> {
             stand(shelf(6, 0, 3));
             rider.invulnerableTime = 60;
             return holes() > worst + 120 && !level.getBlockState(net.minecraft.core.BlockPos.containing(rider.position()).below()).isAir();
         });
-        step("smeltcoil: it can be killed", 3000, () -> { }, () -> {
+        step("dredge: it can be killed", 3000, () -> { }, () -> {
             stand(shelf(6, 0, 3));
             if (!coil.dying() && !coil.under()) strikeCoil(40);
             return coil.dying() && coil.doing("death");
         });
-        step("smeltcoil: goes to pieces, drops its lens, and the crust is whole", 220, () -> { }, () -> coil.isRemoved() && holes() == 0
-                && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(ForlornFossil.WELD_LENS.get())).isEmpty());
-        step("smeltcoil: moves seen", 0, () -> { }, () -> {
+        step("dredge: goes to pieces, drops what it had in it, and the crust is whole", 220, () -> { }, () -> coil.isRemoved() && holes() == 0
+                && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(net.minecraft.world.item.Items.MAGMA_CREAM)).isEmpty());
+        step("dredge: moves seen", 0, () -> { }, () -> {
             check("list of its moves", true, String.join(" ", MOVES));
-            for (String j : COIL.found()) check("smeltcoil: joint " + j, true, "");
+            for (String j : COIL.found()) check("dredge: joint " + j, true, "");
             return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "spin", "ball", "sink", "overheat", "stitch", "lash", "constrict", "death"));
         });
-        step("smeltcoil: left alone, it sleeps again and heals", 320, () -> {
+        step("dredge: left alone, it sleeps again and heals", 320, () -> {
             CrustPlan.build(level, SHELF);
-            coil = level.getEntitiesOfClass(Smeltcoil.class, new AABB(SHELF).inflate(40)).get(0);
+            coil = level.getEntitiesOfClass(Dredge.class, new AABB(SHELF).inflate(40)).get(0);
             coil.rouse();
             coil.setHealth(200);
             rider.discard();

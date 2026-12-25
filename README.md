@@ -11,7 +11,7 @@ A Minecraft **Forge 1.20.1** mod of boss fights in phases, made for a modpack wi
 | Dire Mole | under Mars, in the Sunken Shrine | `arena shrine` |
 | Toxolotl | under Venus, in the Glow Pit | `arena pit` |
 | Ferrox and Azur | under Mercury, in the Lode Yard | `arena lodeyard` |
-| The Dredge | not in the world yet | `arena smeltcoil` |
+| The Dredge | not in the world yet | `arena dredge` |
 | Moonshear | not in the world yet; meant for the Moon | `arena crater` |
 | Crescent Ray | goes by over the plains of the Moon now and then, high up | its spawn egg |
 

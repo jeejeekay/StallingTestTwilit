@@ -52,13 +52,13 @@ public final class Demo {
                 if (++ticks < 100) return;
                 String only = System.getProperty("forlornfossil.demo");
                 java.util.Map<String, Runnable> all = new java.util.LinkedHashMap<>();
-                all.put("smeltcoil", Demo::smeltcoil);
+                all.put("dredge", Demo::dredge);
                 all.put("moonshear", MoonDemo::moonshear);
                 all.put("ray", MoonDemo::ray);
                 all.put("rat", RatKingDemo::script);
                 all.put("fossil", FossilDemo::script);
                 all.put("mole", BestiaryDemo::mole);
-                all.put("radamander", VenusDemo::radamander);
+                all.put("toxolotl", VenusDemo::toxolotl);
                 all.put("rams", MercuryDemo::rams);
                 all.put("driftback", () -> {
                     EarthDemo.driftback();
@@ -115,7 +115,7 @@ public final class Demo {
         SHOTS.add(new Shot(name, wait, set));
     }
 
-    private static IGoByJake.forlornfossil.smeltcoil.Smeltcoil coil;
+    private static IGoByJake.forlornfossil.dredge.Dredge coil;
 
     private static Vec3 s(double x, double y, double z) {
         return Vec3.atBottomCenterOf(new BlockPos(8, -30, 408)).add(x, y, z);
@@ -137,15 +137,15 @@ public final class Demo {
         p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack().withLevel(p.serverLevel()).withPosition(at), "forlornfossil arena " + arena);
     }
 
-    private static void smeltcoil() {
+    private static void dredge() {
         shot("30_shelf", 120, p -> {
             p.setGameMode(GameType.SPECTATOR);
             look(p, s(0, 14, 34), s(0, 0, 0));
-            if (p.serverLevel().getEntitiesOfClass(IGoByJake.forlornfossil.smeltcoil.Smeltcoil.class, AABB.ofSize(s(0, 0, 0), 80, 60, 80)).isEmpty()) again(p, "smeltcoil", s(0, 0, 0));
+            if (p.serverLevel().getEntitiesOfClass(IGoByJake.forlornfossil.dredge.Dredge.class, AABB.ofSize(s(0, 0, 0), 80, 60, 80)).isEmpty()) again(p, "dredge", s(0, 0, 0));
         });
         shot("31_shelf_ground", 30, p -> look(p, s(-3, 1.8, 24), s(3, 1.5, 0)));
         shot("32_rising", 58, p -> {
-            coil = p.serverLevel().getEntitiesOfClass(IGoByJake.forlornfossil.smeltcoil.Smeltcoil.class, AABB.ofSize(s(0, 0, 0), 80, 60, 80)).get(0);
+            coil = p.serverLevel().getEntitiesOfClass(IGoByJake.forlornfossil.dredge.Dredge.class, AABB.ofSize(s(0, 0, 0), 80, 60, 80)).get(0);
             bait = new IGoByJake.forlornfossil.Dummy(p.level());
             bait.setNoAi(true);
             bait.setInvulnerable(true);

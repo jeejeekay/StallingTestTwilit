@@ -5,8 +5,9 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "minecraft:item",
-          "name": "forlornfossil:herd_horn"
+          "type": "minecraft:tag",
+          "name": "forlornfossil:worn_by_the_fossil",
+          "expand": false
         }
       ]
     },
@@ -15,17 +16,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "forlornfossil:mask_fragment",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 5,
-                "max": 9
-              }
-            }
-          ]
+          "name": "forlornfossil:herd_horn"
         }
       ]
     },

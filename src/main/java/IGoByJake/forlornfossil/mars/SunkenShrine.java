@@ -19,7 +19,7 @@ public final class SunkenShrine extends Arena {
     public static final double RING = 9;
 
     public SunkenShrine() {
-        super("shrine", 28, -4, ROOF + 5, "sunken_shrine");
+        super("shrine", 28, -4, ROOF + 5);
     }
 
     @Override

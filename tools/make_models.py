@@ -15,9 +15,9 @@ def octa(part, name, r, z, d, mat, sq=1.0):
     part.box(-w/2, -h/2, z, w, h, d, mat).part(name, rot=(0, 0, 45)).box(-w/2, -w/2, z + .15, w, w, d, mat)
 
 
-def smelt_head():
+def dredge_head():
     """Built round 0,0,0, facing -z. Three drill petals close to a point and open on a furnace."""
-    m = Model('smeltcoil_head', (256, 256)); h = m.root.part('head')
+    m = Model('dredge_head', (256, 256)); h = m.root.part('head')
     octa(h, 'skull', 13, -8, 20, 'gunmetal'); octa(h, 'collar', 15, 8, 5, 'bronzed'); octa(h, 'brow', 14.5, -11, 4, 'bronzed')
     h.box(-6, -6, -13, 12, 12, 4, 'ember').part('throat', rot=(0, 0, 45)).box(-6, -6, -12.6, 12, 12, 4, 'ember')
     for i in range(3):
@@ -32,8 +32,8 @@ def smelt_head():
     return m
 
 
-def smelt_segment():
-    m = Model('smeltcoil_segment', (128, 128)); b = m.root.part('segment')
+def dredge_segment():
+    m = Model('dredge_segment', (128, 128)); b = m.root.part('segment')
     octa(b, 'barrel', 10, -10, 20, 'gunmetal'); octa(b, 'band', 11.5, -3, 6, 'bronzed')
     octa(b, 'seam', 8.5, -12, 3, 'ember')
     p = b.part('stack', (0, -9, 2), (-26, 0, 0)); p.box(-2, -9, -3, 4, 10, 7, 'harbor').box(-1, -9.6, -2, 2, 1, 5, 'ember')
@@ -41,8 +41,8 @@ def smelt_segment():
     return m
 
 
-def smelt_tail():
-    m = Model('smeltcoil_tail', (128, 128)); b = m.root.part('tail')
+def dredge_tail():
+    m = Model('dredge_tail', (128, 128)); b = m.root.part('tail')
     octa(b, 'barrel', 8, -10, 10, 'gunmetal'); octa(b, 'mid', 6, 0, 9, 'bronzed'); octa(b, 'seam', 6.5, -12, 3, 'ember')
     for i in range(3):
         q = b.part(f'hook_arm{i}', rot=(0, 0, i*120)).part(f'hook{i}', (0, -3, 7), (-34, 0, 0)); q.box(-2, -2, 0, 4, 4, 13, 'gunmetal')
@@ -75,9 +75,9 @@ def triceratops():
     # what it wears: a broad collar of gold and blue glass, and the stone. While it has its face the stone is down its gullet, in no more than its setting
     q = r.part('collar')
     for i in range(8): q.part(f'cl_{i}', rot=(0, 0, i*45)).box(-5, -14, -3, 10, 5, 6, 'gilt' if i % 2 else 'inlay').box(-3.5, -16.5, -2, 7, 3, 4, 'inlay' if i % 2 else 'gilt')
-    q = r.part('gem'); q.part('gm_set', rot=(0, 0, 45)).box(-5, -5, -1, 10, 10, 3, 'gilt'); q.box(-4, -4, -4, 8, 8, 5, 'sard')
-    q = r.part('gorget'); q.part('gg_set', rot=(0, 0, 45)).box(-9, -9, -2, 18, 18, 4, 'gilt'); q.box(-6.5, -6.5, -5, 13, 13, 8, 'sard').box(-10, -14, -1.5, 20, 6, 3, 'inlay').box(-3, 11, -1.5, 6, 7, 3, 'gilt')
-    for s, n in SIDES: q.part(f'gg_chain_{n}', (s*8, -12, 0), (0, 0, s*28)).box(-2, -8, -1.5, 4, 9, 3, 'gilt'); q.part(f'gg_drop_{n}', (s*8, 6, 0), (0, 0, s*-12)).box(-2, 0, -1.5, 4, 8, 3, 'inlay')
+    q = r.part('gem'); ankh(q, 'gm', 0.62)
+    q = r.part('gorget'); ankh(q, 'gg', 1.2)
+    for s, n in SIDES: q.part(f'gg_chain_{n}', (s*4, -10, 0), (-14, 0, s*32)).box(-1.5, -15, -1.5, 3, 16, 3, 'gilt').box(-2, -8, -2, 4, 3, 4, 'inlay')
     r.part('humerus').box(-4.5, -5, -23, 9, 10, 24, 'fbone').box(-6, -7, -6, 12, 13, 10, 'fbone'); r.part('ulna').box(-4, -4.5, -22, 8, 9, 23, 'fbone').part('ul_spur', (0, 3, 0), (-30, 0, 0)).box(-2.5, -2, -2, 5, 8, 5, 'fold')
     r.part('thigh').box(-5, -6, -24, 10, 12, 26, 'fbone').box(-6.5, -7.5, -5, 13, 14, 9, 'fbone'); r.part('shin').box(-4.5, -5, -21, 9, 10, 22, 'fbone'); r.part('hock').box(-4.5, -4.5, -10, 9, 9, 12, 'fold')
     q = r.part('foot'); q.box(-7, -7, -6, 14, 7, 13, 'fold')
@@ -98,6 +98,15 @@ def triceratops():
     fr = k.part('frill', (0, -10, 8), (-24, 0, 0))
     for i, a in enumerate((-66, -33, 0, 33, 66)): L = (27, 30, 32, 30, 27)[i]; q = fr.part(f'frill{i}', rot=(0, 0, a)).box(-10, -L, -2, 20, L, 4, 'fbone'); q.part(f'scute{i}', (0, -L + 1, 0), (0, 0, 45)).box(-5.5, -5.5, -3, 11, 11, 6, 'fmask')
     return m
+
+
+def ankh(q, n, k):
+    """The ankh it wears: a loop round a glowing stone, two arms that widen, a stone where they meet, a foot. In the middle of the piece is the loop's stone."""
+    def b(x, y, z, w, h, d, c, to=q): return to.box(x*k, y*k, z*k, w*k, h*k, d*k, c)
+    b(-4, -4, -3.2, 8, 8, 5, 'sard'); b(-6, -9, -2, 12, 3.4, 4, 'gilt'); b(-9, -6, -2, 3.4, 12, 4, 'gilt'); b(5.6, -6, -2, 3.4, 12, 4, 'gilt'); b(-6, 5.4, -2, 12, 3, 4, 'gilt')
+    b(-3, 8, -2.6, 6, 6, 5, 'sard'); b(-12, 8.6, -2, 9, 5, 4, 'gilt'); b(3, 8.6, -2, 9, 5, 4, 'gilt'); b(-15, 7.2, -2.4, 4, 7.8, 5, 'gilt'); b(11, 7.2, -2.4, 4, 7.8, 5, 'gilt')
+    b(-2.5, 14, -2, 5, 9, 4, 'gilt'); b(-4.5, 22, -2.4, 9, 4, 5, 'gilt')
+    return q
 
 
 def face_pieces():
@@ -175,7 +184,7 @@ if __name__ == '__main__':
     prev = os.path.join(ROOT, 'tools/preview')
     for d in (TEX, JAVA, prev): os.makedirs(d, exist_ok=True)
     for fn, cls in ((triceratops, 'FossilGeometry'), (face_pieces, 'FacePieceGeometry'), (rib_spike, 'RibSpikeGeometry'),
-                    (smelt_head, 'SmeltHeadGeometry'), (smelt_segment, 'SmeltSegmentGeometry'), (smelt_tail, 'SmeltTailGeometry'),
+                    (dredge_head, 'DredgeHeadGeometry'), (dredge_segment, 'DredgeSegmentGeometry'), (dredge_tail, 'DredgeTailGeometry'),
                     (rat_king, 'RatKingGeometry'), (sculk_rat, 'SculkRatGeometry'), (sculk_spur, 'SculkSpurGeometry'),
                     ) + tuple(bestiary.ALL.items()):
         m = fn(); m.pack(); tex, glow = m.paint()
@@ -196,7 +205,7 @@ if __name__ == '__main__':
         open(f'{JAVA}/{cls}.java', 'w').write(m.java('IGoByJake.forlornfossil.client.model', cls))
         print(m.name, 'texture rows used', m.used, 'of', m.size[1], 'cubes', sum(1 for _ in m.cubes()))
         if fn in (rat_king, triceratops) or fn in bestiary.ALL: continue                # loose pieces: the game puts them together
-        sc, ce = {'smeltcoil_head': (9, (0, 0, -4)), 'smeltcoil_segment': (11, (0, 0, 0)), 'smeltcoil_tail': (10, (0, 0, 6)),
+        sc, ce = {'dredge_head': (9, (0, 0, -4)), 'dredge_segment': (11, (0, 0, 0)), 'dredge_tail': (10, (0, 0, 6)),
                   'sculk_rat': (17, (0, 17, 1)), 'sculk_spur': (15, (0, 12, 0)), 'rib_spike': (13, (0, 10, 0)), 'face_pieces': (8, (0, 10, 0))}[m.name]
         if fn is face_pieces: v = [m.render(tex, 30, 12, sc, (340, 560), center=ce, hide=[f'piece{k}' for k in range(5) if k != q]) for q in range(5)]
         else: v = [m.render(tex, a, p, sc, (560, 560), center=ce) for a, p in ((35, 20), (0, 5), (90, 5))]

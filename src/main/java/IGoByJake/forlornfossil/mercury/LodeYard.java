@@ -16,7 +16,7 @@ public final class LodeYard extends Arena {
     public static final double SPIRE = 2.6, WALL = 17;
 
     public LodeYard() {
-        super("lodeyard", 23, -4, ROOF + 4, "lode_yard");
+        super("lodeyard", 23, -4, ROOF + 4);
     }
 
     @Override

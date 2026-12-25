@@ -33,7 +33,7 @@ BESTIARY = {
     'crescent_ray': ('Crescent Ray', ('crescent', 'Crescent', 'Throws a blade of light that comes round again'), [('minecraft:phantom_membrane', (12, 24)), ('minecraft:amethyst_shard', (8, 16)), ('minecraft:glowstone_dust', (12, 24))],
         None, None, None, None, None,                                # it has no place of its own: it goes by over the plains (see the end)
         None, ('Lunatic', 'Tell the Crescent Ray from its reflections')),
-    'radamander': ('Toxolotl', ('radamander_gland', 'Toxolotl Gland', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
+    'toxolotl': ('Toxolotl', ('toxolotl_gland', 'Toxolotl Gland', 'Two gobs of acid that go on burning where they land'), [('minecraft:slime_ball', (16, 32)), ('minecraft:verdant_froglight', (4, 8)), ('minecraft:emerald', (4, 8))],
         'pit', 'glow_pit', 'Glow Pit', 'Look up', air(0x1C2A10, 0x182410, 0x4A7A20, 0x10200A, 0x6A9A30, 'warped_spore', 0.01, 'ambient.warped_forest.loop', 0.8),
         lies('buried', 44, ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens'], 30, 860114293), ('Half-Lived', 'Bring down the Toxolotl, however many of it there are')),
     'ferrox_azur': ('Ferrox and Azur', ('twin_poles', 'Twin Poles', 'Draws in what is near; sneak to throw it off'), [('minecraft:iron_ingot', (24, 48)), ('minecraft:redstone', (12, 24)), ('minecraft:lapis_lazuli', (12, 24))],
@@ -77,17 +77,16 @@ for b, name in ALL.items():
     put(f'{A}/models/item/{b}.json', {'parent': T(b)}); ENGLISH[f'block.{M}.{b}'] = name
 
 # ------------------------------------------------------------------ items: name, English, how it is held, what the tooltip says
-ITEMS = {'mask_fragment': ('Mask Fragment', 'generated', None), 'weld_lens': ('Weld Lens', 'generated', None),
-         'herd_horn': ('Herd Horn', 'generated', 'Blow it: old bones come up out of the ground where you look'), 'echo_tooth': ('Echo Tooth', 'handheld', 'Use it on the ground: a row of sculk spurs')}
+ITEMS = {'herd_horn': ('Herd Horn', 'generated', 'Blow it: old bones come up out of the ground where you look'), 'echo_tooth': ('Echo Tooth', 'handheld', 'Use it on the ground: a row of sculk spurs')}
 ITEMS.update({BESTIARY[b][1][0]: (BESTIARY[b][1][1], 'generated', BESTIARY[b][1][2]) for b in BESTIARY})
 for i, (name, how, tip) in ITEMS.items():
     put(f'{A}/models/item/{i}.json', {'parent': f'item/{how}', 'textures': {'layer0': f'{M}:item/{i}'}}); ENGLISH[f'item.{M}.{i}'] = name
 
 # ------------------------------------------------------------------ creatures: name, English, has an egg
-CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'smeltcoil': ('The Dredge', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
+CREATURES = {'forlorn_fossil': ('Forlorn Fossil', 1), 'dredge': ('The Dredge', 1), 'rat_king': ('Sculk Rat King', 1), 'sculk_rat': ('Sculk Rat', 1),
              **{b: (BESTIARY[b][0], 1) for b in READY},
-             'young_radamander': ('Young Toxolotl', 1), 'slag_glob': ('Slag', 0), 'face_piece': ('Shard of a Face', 0), 'ground_spike': ('Spike', 0),
-             'shot': ('Projectile', 0), 'field': ('Hazard', 0), 'ray': ('Beam', 0), 'prop': ('Thing', 0), 'critter': ('Small Fry', 0)}
+             'young_toxolotl': ('Young Toxolotl', 1), 'boss_slag': ('Slag', 0), 'boss_shard': ('Shard of a Face', 0), 'boss_spike': ('Spike', 0),
+             'boss_shot': ('Projectile', 0), 'boss_mark': ('Hazard', 0), 'boss_beam': ('Beam', 0), 'boss_prop': ('Thing', 0), 'boss_critter': ('Small Fry', 0)}
 for i, (name, egg) in CREATURES.items():
     ENGLISH[f'entity.{M}.{i}'] = name
     if egg: put(f'{A}/models/item/{i}_spawn_egg.json', {'parent': 'item/template_spawn_egg'}); ENGLISH[f'item.{M}.{i}_spawn_egg'] = f'{name} Spawn Egg'
@@ -100,11 +99,13 @@ def drop(item, n=None, extra=None):
 for b in ALL: put(f'{D}/loot_tables/blocks/{b}.json', {'type': 'minecraft:block', 'pools': [{**drop(f'{M}:{b}'), 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
 more = [{'function': 'minecraft:looting_enchant', 'count': {'min': 0, 'max': 1}}]
 def loot(who, *pools): put(f'{D}/loot_tables/entities/{who}.json', {'type': 'minecraft:entity', 'pools': list(pools)})
-loot('forlorn_fossil', drop(f'{M}:herd_horn'), drop(f'{M}:mask_fragment', (5, 9)), drop('minecraft:bone_block', (12, 24)), drop('minecraft:diamond', (2, 5)))
-loot('smeltcoil', drop(f'{M}:weld_lens'), drop('minecraft:magma_cream', (6, 12)), drop('minecraft:iron_ingot', (12, 24)), drop('minecraft:copper_ingot', (12, 24)))
+put(f'{D}/tags/items/worn_by_the_fossil.json', {'replace': False, 'values': [{'id': 'cataclysm:vitality_ankh', 'required': False}]})      # a tag, so that nothing breaks where that mod is missing
+ANKH = {'rolls': 1, 'entries': [{'type': 'minecraft:tag', 'name': f'{M}:worn_by_the_fossil', 'expand': False}]}
+loot('forlorn_fossil', ANKH, drop(f'{M}:herd_horn'), drop('minecraft:bone_block', (12, 24)), drop('minecraft:diamond', (2, 5)))
+loot('dredge', drop('minecraft:magma_cream', (6, 12)), drop('minecraft:iron_ingot', (12, 24)), drop('minecraft:copper_ingot', (12, 24)))
 loot('rat_king', drop(f'{M}:echo_tooth'), drop(f'{M}:rat_hoard', (2, 4)), drop('minecraft:echo_shard', (4, 8)), drop('minecraft:sculk', (12, 24)), drop('minecraft:diamond', (2, 5)))
 for b in READY: loot(b, drop(f'{M}:{BESTIARY[b][1][0]}'), *[drop(i, n) for i, n in BESTIARY[b][2]], drop('minecraft:diamond', (3, 6)))
-loot('young_radamander', drop('minecraft:slime_ball', (1, 4), more), drop('minecraft:glow_ink_sac', (0, 1), more))
+loot('young_toxolotl', drop('minecraft:slime_ball', (1, 4), more), drop('minecraft:glow_ink_sac', (0, 1), more))
 loot('sculk_rat', drop('minecraft:sculk_vein', (0, 1), more))
 
 # ------------------------------------------------------------------ recipes
@@ -114,13 +115,13 @@ def shaped(name, rows, key, n=1): put(f'{D}/recipes/{name}.json', {'type': 'mine
 def tag(p, v): put(f'{R}/data/{p}.json', {'replace': False, 'values': [{'id': x[1:], 'required': False} if x[0] == '?' else x for x in v]})
 tag(f'{M}/tags/blocks/fossil_breaks', ['minecraft:bone_block', 'minecraft:calcite', 'minecraft:smooth_sandstone', 'minecraft:chiseled_sandstone', 'minecraft:honeycomb_block', 'minecraft:packed_mud',
     *[f'?alexscaves:{b}' for b in ('limestone', 'smooth_limestone', 'limestone_chiseled', 'limestone_pillar', 'amber')]])
-tag(f'{M}/tags/blocks/smeltcoil_breaks', ['minecraft:basalt', 'minecraft:smooth_basalt', 'minecraft:polished_basalt', 'minecraft:blackstone', 'minecraft:magma_block', 'minecraft:polished_blackstone'])
+tag(f'{M}/tags/blocks/dredge_breaks', ['minecraft:basalt', 'minecraft:smooth_basalt', 'minecraft:polished_basalt', 'minecraft:blackstone', 'minecraft:magma_block', 'minecraft:polished_blackstone'])
 tag(f'{M}/tags/blocks/rat_king_breaks', [f'{M}:rat_hoard', 'minecraft:raw_copper_block', 'minecraft:barrel', 'minecraft:amethyst_block', 'minecraft:packed_mud', 'minecraft:sculk'])
 tag(f'{M}/tags/blocks/rat_king_cheese', ['?ad_astra:cheese_block', '?#forge:storage_blocks/cheese', '?#forge:cheese_blocks'])
 tag('minecraft/tags/blocks/mineable/pickaxe', [f'{M}:{b}' for b in ALL if b != 'rat_hoard'])
 tag('minecraft/tags/blocks/mineable/hoe', [f'{M}:rat_hoard'])
 # Ad Astra: these are at home where there is no air
-SPACE = ['critter', 'young_radamander', *READY, 'rat_king', 'sculk_rat', 'smeltcoil', 'forlorn_fossil']
+SPACE = ['boss_critter', 'young_toxolotl', *READY, 'rat_king', 'sculk_rat', 'dredge', 'forlorn_fossil']
 for t in ('can_survive_in_space', 'lives_without_oxygen', 'can_survive_extreme_cold', 'can_survive_extreme_heat'): tag(f'ad_astra/tags/entity_types/{t}', [f'{M}:{e}' for e in SPACE])
 
 # ------------------------------------------------------------------ what the Rat King sells: an item more or less is one line in rat_king_trades/moon.json
@@ -131,7 +132,7 @@ put(f'{D}/rat_king_trades/moon.json', {'trades': [{'cost': CHEESE(c), 'result': 
 
 # ------------------------------------------------------------------ arenas: name, English, biome, what the command says, where it generates
 ARENAS = {
-    'smeltcoil': ('cinder_shelf', 'Cinder Shelf', 'Something sleeps under the middle of it', air(0x5A3A34, 0x4A2C26, 0x4C6559, 0x1A1410, 0x6B5A3C, 'ash', 0.045, 'ambient.basalt_deltas.loop', 2.0), None),
+    'dredge': ('cinder_shelf', 'Cinder Shelf', 'Something sleeps under the middle of it', air(0x5A3A34, 0x4A2C26, 0x4C6559, 0x1A1410, 0x6B5A3C, 'ash', 0.045, 'ambient.basalt_deltas.loop', 2.0), None),
     'boneyard': ('boneyard', 'Boneyard', 'Mind the heap', air(0x3A2E24, 0x2A2019, 0x5C5138, 0x1A140C, 0x7A6A45, 'white_ash', 0.008, None, 0.8),
                  dict(name='boneyard', biomes=['#minecraft:is_overworld'], where='buried', depth=52, tunnel=False, spacing=36, separation=14, salt=734120951)),
     'warren': ('sculk_warren', 'Sculk Warren', 'He is only asleep. They all are', air(0x0A1518, 0x0A1A1E, 0x1E5A5C, 0x061214, 0x2E5A52, 'warped_spore', 0.003, 'ambient.warped_forest.loop', 0.3),
@@ -139,16 +140,15 @@ ARENAS = {
     **{BESTIARY[b][3]: (BESTIARY[b][4], BESTIARY[b][5], BESTIARY[b][6], BESTIARY[b][7], BESTIARY[b][8] and dict(BESTIARY[b][8], name=BESTIARY[b][4])) for b in READY if BESTIARY[b][3]},
 }
 for a, (biome, name, says, look, gen) in ARENAS.items():
-    put(f'{D}/worldgen/biome/{biome}.json', look); ENGLISH[f'biome.{M}.{biome}'] = name
     if not gen: continue
     n = gen['name']; tag(f'{M}/tags/worldgen/biome/has_structure/{n}', gen['biomes'])
-    put(f'{D}/worldgen/structure/{n}.json', {'type': f'{M}:arena', 'biomes': f'#{M}:has_structure/{n}', 'step': 'underground_structures' if gen['where'] == 'buried' else 'surface_structures', 'spawn_overrides': {'monster': {'bounding_box': 'full', 'spawns': []}},
+    put(f'{D}/worldgen/structure/{n}.json', {'type': f'{M}:boss_arena', 'biomes': f'#{M}:has_structure/{n}', 'step': 'underground_structures' if gen['where'] == 'buried' else 'surface_structures', 'spawn_overrides': {'monster': {'bounding_box': 'full', 'spawns': []}},
         'terrain_adaptation': 'none', 'arena': a, 'where': gen['where'], 'depth': gen['depth'], 'tunnel': gen['tunnel']})
     put(f'{D}/worldgen/structure_set/{n}.json', {'structures': [{'structure': f'{M}:{n}', 'weight': 1}], 'placement': {'type': 'minecraft:random_spread', 'spacing': gen['spacing'], 'separation': gen['separation'], 'salt': gen['salt']}})
 
-for p in ('streak', 'star_streak', 'soul_streak', 'hue_streak'): put(f'{A}/particles/{p}.json', {'textures': [f'{M}:streak']})
-put(f'{A}/particles/mote.json', {'textures': [f'{M}:{n}' for n in ('mote', 'ember', 'flame', 'puff', 'drop', 'grain', 'shard', 'star', 'wisp', 'bolt')]})
-put(f'{A}/particles/dizzy.json', {'textures': [f'{M}:dizzy']})
+for p in ('boss_streak', 'boss_soul_streak', 'boss_hue'): put(f'{A}/particles/{p}.json', {'textures': [f'{M}:streak']})
+put(f'{A}/particles/boss_mote.json', {'textures': [f'{M}:{n}' for n in ('mote', 'ember', 'flame', 'puff', 'drop', 'grain', 'shard', 'star', 'wisp', 'bolt')]})
+put(f'{A}/particles/boss_dizzy.json', {'textures': [f'{M}:dizzy']})
 
 # ------------------------------------------------------------------ advancements
 def adv(name, icon, title, says, crit, parent='root', frame='challenge'):
@@ -157,11 +157,12 @@ def adv(name, icon, title, says, crit, parent='root', frame='challenge'):
     put(f'{D}/advancements/{name}.json', {**({'parent': f'{M}:{parent}'} if parent else {}), 'display': d, 'criteria': {'done': crit}})
     ENGLISH[f'advancements.{M}.{name}.title'] = title; ENGLISH[f'advancements.{M}.{name}.description'] = says
 kill = lambda who: {'trigger': 'minecraft:player_killed_entity', 'conditions': {'entity': {'type': f'{M}:{who}'}}}
-bosses = ['forlorn_fossil', 'smeltcoil', 'rat_king', *READY]
+bosses = ['forlorn_fossil', 'dredge', 'rat_king', *READY]
 put(f'{D}/tags/entity_types/bosses.json', {'replace': False, 'values': [f'{M}:{b}' for b in bosses]})
-adv('root', f'{M}:mask_fragment', 'Forlorn Fossil', 'Hurt something far bigger than you', {'trigger': 'minecraft:player_hurt_entity', 'conditions': {'entity': {'type': f'#{M}:bosses'}}}, None, 'task')
+put(f'{D}/tags/entity_types/boss_things.json', {'replace': False, 'values': [f'#{M}:bosses', *[f'{M}:{e}' for e in ('young_toxolotl', 'sculk_rat', 'crescent_reflection', 'boss_critter', 'boss_shot', 'boss_mark', 'boss_beam', 'boss_prop', 'boss_slag', 'boss_shard', 'boss_spike')]]})
+adv('root', f'{M}:herd_horn', 'Forlorn Fossil', 'Hurt something far bigger than you', {'trigger': 'minecraft:player_hurt_entity', 'conditions': {'entity': {'type': f'#{M}:bosses'}}}, None, 'task')
 adv('win', f'{M}:herd_horn', 'Laid to Rest', 'Choke the Forlorn Fossil, break its face and put out the amber', kill('forlorn_fossil'))
-adv('smelt', f'{M}:weld_lens', 'Gone Cold', 'Break up the Dredge', kill('smeltcoil'))
+adv('dredge', 'minecraft:magma_cream', 'Gone Cold', 'Break up the Dredge', kill('dredge'))
 adv('rat', f'{M}:echo_tooth', 'Uneasy Lies the Head', 'Bring down the Sculk Rat King', kill('rat_king'))
 for b in READY: adv(b, f'{M}:{BESTIARY[b][1][0]}', *BESTIARY[b][9], kill(b))
 adv('cheese', 'minecraft:yellow_glazed_terracotta', 'The Moon Is Made Of', 'End a fight with a block of cheese', {'trigger': 'minecraft:impossible'}, 'root', 'goal')
@@ -170,7 +171,7 @@ put(f'{A}/lang/en_us.json', ENGLISH)
 put(f'{R}/pack.mcmeta', {'pack': {'description': 'Forlorn Fossil', 'pack_format': 15}})
 
 # ------------------------------------------------------------------ and what lives loose
-put(f'{D}/forge/biome_modifier/loose_radamanders.json', {'type': 'forge:add_spawns', 'biomes': f'#{M}:has_loose_radamanders', 'spawners': {'type': f'{M}:young_radamander', 'weight': 6, 'minCount': 1, 'maxCount': 1}})
+put(f'{D}/forge/biome_modifier/loose_toxolotls.json', {'type': 'forge:add_spawns', 'biomes': f'#{M}:has_loose_toxolotls', 'spawners': {'type': f'{M}:young_toxolotl', 'weight': 6, 'minCount': 1, 'maxCount': 1}})
 put(f'{D}/forge/biome_modifier/crescent_rays.json', {'type': 'forge:add_spawns', 'biomes': f'#{M}:has_crescent_rays', 'spawners': {'type': f'{M}:crescent_ray', 'weight': 3, 'minCount': 1, 'maxCount': 1}})
 tag(f'{M}/tags/worldgen/biome/has_crescent_rays', ['?ad_astra:lunar_wastelands', '?quicreate:lunar_cratered_maria'])
-tag(f'{M}/tags/worldgen/biome/has_loose_radamanders', ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens', '?ad_astra:venus_wastelands'])
+tag(f'{M}/tags/worldgen/biome/has_loose_toxolotls', ['?alexscaves:toxic_caves', '?ad_astra:infernal_venus_barrens', '?ad_astra:venus_wastelands'])

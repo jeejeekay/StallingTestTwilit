@@ -1,0 +1,27 @@
+{
+  "parent": "forlornfossil:root",
+  "display": {
+    "icon": {
+      "item": "minecraft:magma_cream"
+    },
+    "title": {
+      "translate": "advancements.forlornfossil.dredge.title"
+    },
+    "description": {
+      "translate": "advancements.forlornfossil.dredge.description"
+    },
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "forlornfossil:dredge"
+        }
+      }
+    }
+  }
+}

@@ -36,7 +36,7 @@ public final class MarsTest {
     }
 
     static void mole() {
-        M.builds("sunken_shrine");
+        M.builds();
         M.generates("sunken_shrine");
         M.step("sleeps in a heap in the middle", 30, () -> { }, () -> SelfTest.waited > 20 && M.boss.asleep() && M.boss.body.ready() && M.boss.body.now.rise < 0.5);
         M.step("wakes when you come in", 140, () -> M.bait(M.d(2, 6)), () -> !M.boss.asleep() && M.boss.move() == null);

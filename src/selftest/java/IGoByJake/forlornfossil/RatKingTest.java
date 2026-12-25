@@ -39,7 +39,7 @@ public final class RatKingTest {
     }
 
     static void steps() {
-        F.builds("sculk_warren");
+        F.builds();
         F.generates("sculk_warren");
         F.step("six hoards, and he lies low", 20, () -> { }, () -> standing() == 6 && F.boss.gait.ready() && F.boss.gait.now.chest.y < F.centre.getY() + 1.2);
         F.step("keeps sleeping while you stay back", 30, () -> F.bait(F.d(0, 15)), () -> SelfTest.waited == 29 && F.boss.asleep());

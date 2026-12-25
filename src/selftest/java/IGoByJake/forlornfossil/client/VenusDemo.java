@@ -1,7 +1,7 @@
 package IGoByJake.forlornfossil.client;
 
 import IGoByJake.forlornfossil.VenusTest;
-import IGoByJake.forlornfossil.venus.Radamander;
+import IGoByJake.forlornfossil.venus.Toxolotl;
 import net.minecraft.world.phys.Vec3;
 
 /** Build-only: the bosses of Venus, for the camera. */
@@ -9,8 +9,8 @@ final class VenusDemo {
     private VenusDemo() {
     }
 
-    static void radamander() {
-        Stage<Radamander> s = new Stage<>("newt", VenusTest.H);
+    static void toxolotl() {
+        Stage<Toxolotl> s = new Stage<>("newt", VenusTest.H);
         s.open(s.d(0, 10, 20), s.d(-6, 3, 17), s.d(-3, 3, 6), 4);
         s.act("10_walk", 0, "", VenusDemo::down, s.d(0, 0, 8), s.d(-6, 5, 10), s.d(0, 1, 2), 30, 16, 4);
         s.act("10_near", 0, "", VenusDemo::down, s.d(0, 0, 9), s.d(-3.6, 1.6, 4.2), s.d(0, 0.9, 0.4), 16, 9, 4);
@@ -31,7 +31,7 @@ final class VenusDemo {
         for (int i = 1; i < 12; i++) s.then("17_up_" + i, 14, p -> Demo.look(p, s.d(-1, 5, -1), s.boss.position()));
         s.then("18_drop_0", 16, p -> {
             s.boss.endMove();
-            if (s.boss.grip() == Radamander.CEILING) IGoByJake.forlornfossil.Fight.start(s.boss, "drop");
+            if (s.boss.grip() == Toxolotl.CEILING) IGoByJake.forlornfossil.Fight.start(s.boss, "drop");
             Demo.look(p, s.d(-10, 5, 12), s.d(0, 6, 4));
         });
         for (int i = 1; i < 8; i++) s.then("18_drop_" + i, 7, p -> { });
@@ -42,7 +42,7 @@ final class VenusDemo {
             up(s.boss);
         });
         for (int i = 0; i < 26; i++) s.then("19_spray_" + i, 12, p -> {
-            if (s.boss.grip() == Radamander.CEILING && s.boss.move() == null) IGoByJake.forlornfossil.Fight.start(s.boss, "spray");
+            if (s.boss.grip() == Toxolotl.CEILING && s.boss.move() == null) IGoByJake.forlornfossil.Fight.start(s.boss, "spray");
             Demo.look(p, s.d(-10, 4, 12), s.d(0, 6, 2));
         });
         s.then("19_split_0", 20, p -> {
@@ -65,25 +65,25 @@ final class VenusDemo {
 
     /** Down with it, wherever it was. */
     /** Down on the floor, with its back to the wall and the whole pit in front of it. */
-    private static void back(Radamander h) {
+    private static void back(Toxolotl h) {
         down(h);
         h.setPos(h.position().add(0, 0, -11));
     }
 
-    private static void down(Radamander h) {
+    private static void down(Toxolotl h) {
         try {
-            var m = Radamander.class.getDeclaredMethod("lets");
+            var m = Toxolotl.class.getDeclaredMethod("lets");
             m.setAccessible(true);
             m.invoke(h);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
-        IGoByJake.forlornfossil.Fight.set(Radamander.class, h, "high", false);
-        IGoByJake.forlornfossil.Fight.set(Radamander.class, h, "since", 0);
+        IGoByJake.forlornfossil.Fight.set(Toxolotl.class, h, "high", false);
+        IGoByJake.forlornfossil.Fight.set(Toxolotl.class, h, "since", 0);
     }
 
     /** Off the floor with it, now. */
-    private static void up(Radamander h) {
-        IGoByJake.forlornfossil.Fight.set(Radamander.class, h, "high", true);
+    private static void up(Toxolotl h) {
+        IGoByJake.forlornfossil.Fight.set(Toxolotl.class, h, "high", true);
     }
 }

@@ -1,5 +1,5 @@
 {
-  "type": "forlornfossil:arena",
+  "type": "forlornfossil:boss_arena",
   "biomes": "#forlornfossil:has_structure/boneyard",
   "step": "underground_structures",
   "spawn_overrides": {

@@ -47,6 +47,6 @@ public record Hue(int colour) implements ParticleOptions {
 
     @Override
     public String writeToString() {
-        return "forlornfossil:hue_streak " + colour;
+        return "forlornfossil:boss_hue " + colour;
     }
 }
