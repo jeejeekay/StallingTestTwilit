@@ -232,6 +232,28 @@ public final class RatKingTest {
             F.bait(F.d(0, 0));
             return F.during("zigzag", 2) && F.travelled > 12 && F.count > 0 && !F.boss.noPhysics && !F.boss.isNoGravity();
         });
+        for (int n = 0; n < 12; n++) {
+            StringBuilder said = new StringBuilder();
+            boolean[] was = new boolean[1];
+            F.step("probe " + n, 140, () -> {
+                F.boss.endMove();
+                F.place(0, -8, 0);
+                F.bait(F.d(0, 0));
+                F.make("zigzag");
+                F.count = 0;
+            }, () -> {
+                if (Fight.hurt(F.prey)) was[0] = true;
+                int t = F.boss.stageTicks();
+                if (F.during("zigzag", 1) && t % 2 == 0) {
+                    var a = F.boss.position().subtract(F.d(0, 0));
+                    var b = F.prey.position().subtract(F.d(0, 0));
+                    said.append(String.format(" %d:%.1f/%.1f/%.1f p%.1f/%.1f/%.1f v%.1f %s", t, a.x, a.y, a.z, b.x, b.y, b.z, F.boss.ahead(F.prey, 6).subtract(F.prey.position()).length(), was[0] ? "HIT" : "-"));
+                }
+                if (F.boss.doing("zigzag") || F.count++ < 2) return false;
+                SelfTest.check("probe zigzag", was[0], said.toString());
+                return true;
+            });
+        }
         F.step("a shield stops the harm of it, and you fly all the same", 120, () -> {
             F.place(0, -8, 0);
             F.bait(F.d(0, 0));

@@ -247,6 +247,31 @@ public final class EarthTest {
             W.bait(W.d(1, 12));
             W.make("froth");
         }, () -> Fight.hurt(W.prey));
+        for (int n = 0; n < 12; n++) {
+            StringBuilder said = new StringBuilder();
+            boolean[] was = new boolean[1];
+            W.step("probe " + n, 140, () -> {
+                W.boss.endMove();
+                W.place(0, 0, 0);
+                W.bait(W.d(1, 12));
+                W.make("froth");
+                W.count = 0;
+            }, () -> {
+                if (Fight.hurt(W.prey)) was[0] = true;
+                int t = W.boss.stageTicks();
+                Vec3 v = W.boss.ahead(W.prey, 14).subtract(W.prey.position());
+                if (W.during("froth", 1) && (t == 3 || t == 23 || t >= 35)) {
+                    for (var r : W.around(IGoByJake.forlornfossil.entity.Ray.class)) {
+                        Vec3 a = r.position().subtract(W.d(0, 0)), b = r.end().subtract(W.d(0, 0));
+                        said.append(String.format(" %d:%.1f/%.1f/%.1f>%.1f/%.1f/%.1f", t, a.x, a.y, a.z, b.x, b.y, b.z));
+                    }
+                    said.append(String.format(" p%.1f/%.1f/%.1f v%.1f %s", W.prey.position().subtract(W.d(0, 0)).x, W.prey.position().subtract(W.d(0, 0)).y, W.prey.position().subtract(W.d(0, 0)).z, v.length(), was[0] ? "HIT" : "-"));
+                }
+                if (W.boss.move() != null && W.boss.doing("froth") || W.count++ < 2) return false;
+                SelfTest.check("probe froth", was[0], said.toString());
+                return true;
+            });
+        }
         W.step("a mortar bomb is TNT too", 120, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
