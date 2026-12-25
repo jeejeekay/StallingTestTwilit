@@ -44,6 +44,7 @@ public final class SelfTest {
     private static IronGolem rider;
     private static Vec3 last;
     private static final Set<String> MOVES = new HashSet<>();
+    private static final Joints COIL = new Joints();
 
     private record Step(String name, Runnable start, BooleanSupplier until, int most) {
     }
@@ -90,6 +91,7 @@ public final class SelfTest {
             Step s = STEPS.get(step);
             if (waited == 0) s.start.run();
             if (coil != null && coil.move() != null) MOVES.add(coil.move().id);
+            if (coil != null && !coil.isRemoved() && !coil.asleep()) COIL.look(coil);
             if (Fight.now != null) Fight.now.watch();
             hurry(server);
             boolean ok = s.until.getAsBoolean();
@@ -389,6 +391,7 @@ public final class SelfTest {
                 && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(ForlornFossil.WELD_LENS.get())).isEmpty());
         step("smeltcoil: moves seen", 0, () -> { }, () -> {
             check("list of its moves", true, String.join(" ", MOVES));
+            for (String j : COIL.found()) check("smeltcoil: joint " + j, true, "");
             return MOVES.containsAll(List.of("rise", "circle", "bomb", "thrash", "burrow", "stalk", "breach", "spin", "ball", "sink", "overheat", "stitch", "lash", "constrict", "death"));
         });
         step("smeltcoil: left alone, it sleeps again and heals", 320, () -> {

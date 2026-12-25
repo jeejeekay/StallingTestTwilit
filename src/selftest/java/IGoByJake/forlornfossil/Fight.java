@@ -36,6 +36,7 @@ public class Fight<T extends PhasedBoss> {
     public T boss;
     public IronGolem prey;
     public final Set<String> moves = new TreeSet<>();
+    final Joints joints = new Joints();
     public double slid, bent, travelled, turned, twirl, highest;
     public int steps;
     /** Its walking body, for those that have one; {@link #footing} looks at it. */
@@ -258,6 +259,7 @@ public class Fight<T extends PhasedBoss> {
         });
         step("its own choices", 0, () -> { }, () -> {
             tells();
+            for (String s : joints.found()) check(name + ": joint " + s, true, "");
             check(name + ": chosen", true, String.join(" ", moves) + String.format("; %.0f degrees over %.0f blocks, back bent up to %.0f, most in one tick %.1f", turned, travelled, bent, twirl));
             return moves.size() >= atLeast && boss.position().subtract(d(0, 0)).horizontalDistance() < arena.out && boss.getY() > centre.getY() + arena.deep - 5;
         });
@@ -300,6 +302,7 @@ public class Fight<T extends PhasedBoss> {
     /** Every tick: feet that are down stay put; the back bends; it doesn't spin where it stands. */
     void watch() {
         if (boss == null || boss.isRemoved()) return;
+        joints.look(boss);
         if (boss.move() != null) moves.add(boss.move().id);
         highest = Math.max(highest, boss.getY() - centre.getY());
         if (boss.position().distanceTo(stood) > 2 || Math.abs(Mth.wrapDegrees(boss.getYRot() - faced)) > 30) jumped = 4;      // put there by a check, not walked
