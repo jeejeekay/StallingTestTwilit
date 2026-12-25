@@ -1,0 +1,150 @@
+[selftest] PASS rat king: it ends, leaves its prize, and its room is put right  (117 ticks)
+[selftest] PASS rat king: numbers  (slid 0.000000, 6201 degrees over 409 blocks, 580 steps, back bent up to 58, most in one tick 17.0 (zigzag ACTIVE 1))
+[selftest] PASS rat king: it walks: feet that are down never slid, and it bends as it turns  (0 ticks)
+[selftest] PASS rat king: chooses for itself, all through the fight  (2300 ticks)
+[selftest] PASS rat king: hits per use  ((after) 4/0  (ticks) 2156/2300  chomp 15/4  cuff 0/3  furrow 6/6  lash 4/5  leap 17/4  rake 13/7  scream 8/3  shed 6/2  wake 10/1  zigzag 7/7  )
+[selftest] PASS rat king: joint tail 8 jumps 3.53 x13 (rake > chomp WINDUP 0)
+[selftest] PASS rat king: joint tail 10 jumps 3.50 x12 (rake > chomp WINDUP 0)
+[selftest] PASS rat king: joint tail 7 jumps 3.50 x11 (rake > chomp WINDUP 0)
+[selftest] PASS rat king: joint tail 11 jumps 3.50 x9 (rake > chomp WINDUP 0)
+[selftest] PASS rat king: joint tail 9 jumps 3.47 x12 (rake > chomp WINDUP 0)
+[selftest] PASS rat king: joint tail 6 jumps 3.23 x10 (leap > rake WINDUP 0)
+[selftest] PASS rat king: joint tail 5 jumps 3.23 x8 (leap > rake WINDUP 0)
+[selftest] PASS rat king: joint tail 4 jumps 3.22 x6 (leap > rake WINDUP 0)
+[selftest] PASS rat king: joint foot 0 jumps 3.04 x13 (- > chomp ACTIVE 0)
+[selftest] PASS rat king: joint foot 1 jumps 3.01 x21 (rake > chomp ACTIVE 0)
+[selftest] PASS rat king: chosen  (chomp cuff furrow lash leap rake scream shed wake zigzag; 3958 degrees over 286 blocks, back bent up to 58, most in one tick 15.7)
+[selftest] PASS rat king: its own choices  (0 ticks)
+[selftest] PASS rat king: left alone, it goes home, heals and sleeps  (201 ticks)
+[selftest] PASS rat king: Ad Astra's cheese is cheese to him  (Block{ad_astra:cheese_block})
+[selftest] PASS rat king: the fight is over that very moment  (true)
+[selftest] PASS rat king: cheese: with a fight on, he stops at once and strolls over  (173 ticks)
+[selftest] PASS rat king: eats it, and is your friend  (99 ticks)
+[selftest] PASS rat king: nothing you do hurts him now, and he does not hurt you  (281 ticks)
+[selftest] PASS rat king: trades  ([6 cheese -> 2 echo_shard, 4 cheese -> 8 ice_shard, 12 cheese -> 3 desh_ingot, 4 cheese -> 16 amethyst_shard, 6 cheese -> 4 ender_pearl, 4 cheese -> 16 sculk, 10 cheese -> 1 sculk_sensor, 20 cheese -> 1 sculk_shrieker, 16 cheese -> 1 sculk_catalyst, 48 cheese -> 1 recovery_compass, 8 cheese -> 1 rat_hoard])
+[selftest] PASS rat king: he keeps shop, and wants cheese for it  (0 ticks)
+[selftest] PASS rat king: saved and loaded, he is still a friend  (0 ticks)
+[selftest] PASS wreckhermit: arena blocks  (75405)
+[selftest] PASS wreckhermit: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS wreckhermit: the world knows its structure  (0 ticks)
+[selftest] PASS wreckhermit: wakes, wearing a warship  (82 ticks)
+[selftest] PASS wreckhermit: the hull is not part of it  (0 ticks)
+[selftest] PASS wreckhermit: gives you all four guns: TNT, that lies there before it goes off  (72 ticks)
+[selftest] PASS wreckhermit: and it breaks nothing  (31 ticks)
+[selftest] PASS wreckhermit: ice  (155 blocks, 15 of them standing)
+[selftest] PASS wreckhermit: ice water in a Z, the last stroke at you, and everything it falls on freezes  (70 ticks)
+[selftest] PASS wreckhermit: and the ice it has put up already does not stop the next  (70 ticks)
+[selftest] PASS probe froth  ( 3:0.0/2.6/3.2>-3.3/0.6/8.5 p1.0/0.0/12.0 v0.0 - 23:1.6/2.6/2.7>3.8/0.4/7.1 p1.0/0.0/12.0 v0.0 - 35:0.9/2.7/3.0>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 36:0.6/2.7/3.1>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 37:0.4/2.7/3.1>-3.7/0.4/4.8 p1.0/0.0/12.0 v0.0 - 38:0.1/2.7/3.1>-3.1/2.4/5.6 p1.0/0.0/12.0 v0.0 - 39:-0.2/2.7/3.1>-2.6/2.4/6.4 p1.0/0.0/12.0 v0.0 - 40:-0.4/2.7/3.1>-2.1/0.4/7.2 p1.0/0.0/12.0 v0.0 - 41:-0.6/2.7/3.1>-1.6/2.4/8.0 p1.0/0.0/12.0 v0.0 - 42:-0.8/2.7/3.1>-1.0/2.4/8.8 p1.0/0.0/12.0 v0.0 - 43:-0.9/2.7/3.0>-0.5/0.4/9.7 p1.0/0.0/12.0 v0.0 - 44:-1.0/2.7/3.0>0.0/1.4/10.5 p1.0/0.0/12.0 v0.0 - 45:-1.1/2.7/3.0>0.5/0.4/11.3 p1.0/0.0/12.0 v0.0 HIT 46:-1.1/2.7/3.0>1.1/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:-1.1/2.7/3.0>1.6/0.4/12.9 p1.1/0.2/12.9 v2.1 HIT 48:-1.0/2.7/3.0>2.1/0.4/13.7 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 0  (84 ticks)
+[selftest] PASS probe froth  ( 3:0.5/2.7/3.3>5.0/0.4/8.3 p1.0/0.0/12.0 v0.0 - 23:-1.1/2.6/3.1>-2.2/1.0/6.5 p1.0/0.0/12.0 v0.0 - 35:-0.4/2.6/3.3>4.8/0.4/3.3 p1.0/0.0/12.0 v0.0 - 36:-0.1/2.6/3.3>4.8/0.4/3.3 p1.0/0.0/12.0 v0.0 - 37:0.1/2.6/3.3>4.4/0.4/4.2 p1.0/0.0/12.0 v0.0 - 38:0.4/2.6/3.3>3.5/2.4/4.8 p1.0/0.0/12.0 v0.0 - 39:0.7/2.6/3.2>3.6/0.4/6.0 p1.0/0.0/12.0 v0.0 - 40:0.9/2.6/3.2>3.2/0.4/6.9 p1.0/0.0/12.0 v0.0 - 41:1.1/2.6/3.1>2.9/0.4/7.7 p1.0/0.0/12.0 v0.0 - 42:1.3/2.6/3.0>2.5/1.4/8.6 p1.0/0.0/12.0 v0.0 - 43:1.4/2.6/3.0>2.1/1.4/9.5 p1.0/0.0/12.0 v0.0 - 44:1.5/2.6/2.9>1.7/1.4/10.4 p1.0/0.0/12.0 v0.0 - 45:1.5/2.6/2.9>1.3/0.4/11.3 p1.0/0.0/12.0 v0.0 HIT 46:1.6/2.6/2.9>0.9/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:1.5/2.7/2.9>0.6/0.4/13.0 p1.1/0.2/12.9 v2.1 HIT 48:1.5/2.7/2.9>0.2/0.4/13.9 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 1  (84 ticks)
+[selftest] PASS probe froth  ( 3:0.5/2.7/3.2>5.0/0.4/8.3 p1.0/0.0/12.0 v0.0 - 23:-1.1/2.6/3.0>-2.6/0.4/7.6 p1.0/0.0/12.0 v0.0 - 35:-0.4/2.6/3.2>4.8/0.4/3.3 p1.0/0.0/12.0 v0.0 - 36:-0.1/2.6/3.2>4.8/0.4/3.3 p1.0/0.0/12.0 v0.0 - 37:0.2/2.6/3.2>4.4/0.4/4.2 p1.0/0.0/12.0 v0.0 - 38:0.4/2.6/3.2>3.0/1.8/4.5 p1.0/0.0/12.0 v0.0 - 39:0.7/2.6/3.2>3.2/0.7/5.5 p1.0/0.0/12.0 v0.0 - 40:0.9/2.6/3.1>3.3/0.4/6.8 p1.0/0.0/12.0 v0.0 - 41:1.1/2.6/3.0>2.9/0.4/7.7 p1.0/0.0/12.0 v0.0 - 42:1.3/2.6/3.0>2.5/1.4/8.6 p1.0/0.0/12.0 v0.0 - 43:1.4/2.6/2.9>2.1/1.4/9.5 p1.0/0.0/12.0 v0.0 - 44:1.5/2.6/2.9>1.7/1.4/10.4 p1.0/0.0/12.0 v0.0 - 45:1.6/2.7/2.8>1.3/0.4/11.2 p1.0/0.0/12.0 v0.0 HIT 46:1.6/2.7/2.8>0.9/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:1.6/2.7/2.8>0.6/0.4/13.0 p1.1/0.2/12.9 v2.1 HIT 48:1.5/2.7/2.9>0.2/0.4/13.9 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 2  (84 ticks)
+[selftest] PASS probe froth  ( 3:0.1/2.6/3.3>-3.5/2.4/9.0 p1.0/0.0/12.0 v0.0 - 23:1.6/2.7/2.8>3.8/0.4/7.1 p1.0/0.0/12.0 v0.0 - 35:0.9/2.7/3.1>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 36:0.6/2.7/3.2>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 37:0.4/2.7/3.2>-3.6/0.4/4.8 p1.0/0.0/12.0 v0.0 - 38:0.1/2.6/3.2>-2.5/1.6/5.2 p1.0/0.0/12.0 v0.0 - 39:-0.1/2.6/3.2>-2.6/1.4/6.5 p1.0/0.0/12.0 v0.0 - 40:-0.4/2.6/3.2>-2.1/0.4/7.3 p1.0/0.0/12.0 v0.0 - 41:-0.6/2.6/3.2>-1.5/0.4/8.1 p1.0/0.0/12.0 v0.0 - 42:-0.8/2.6/3.1>-1.0/2.4/8.9 p1.0/0.0/12.0 v0.0 - 43:-0.9/2.6/3.1>-0.5/2.4/9.7 p1.0/0.0/12.0 v0.0 - 44:-1.0/2.6/3.1>0.0/2.4/10.5 p1.0/0.0/12.0 v0.0 - 45:-1.1/2.6/3.1>0.6/0.4/11.3 p1.0/0.0/12.0 v0.0 HIT 46:-1.1/2.6/3.1>1.1/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:-1.1/2.6/3.1>1.6/0.4/12.9 p1.1/0.2/12.9 v2.1 HIT 48:-1.0/2.6/3.1>2.1/0.4/13.7 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 3  (84 ticks)
+[selftest] PASS probe froth  ( 3:0.0/2.7/3.3>-3.6/2.4/9.0 p1.0/0.0/12.0 v0.0 - 23:1.6/2.7/2.8>3.8/0.4/7.1 p1.0/0.0/12.0 v0.0 - 35:0.9/2.8/3.1>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 36:0.6/2.7/3.2>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 37:0.4/2.7/3.2>-3.7/1.4/4.8 p1.0/0.0/12.0 v0.0 - 38:0.1/2.6/3.2>-1.6/2.0/4.5 p1.0/0.0/12.0 v0.0 - 39:-0.2/2.6/3.2>-2.6/1.4/6.5 p1.0/0.0/12.0 v0.0 - 40:-0.4/2.6/3.2>-2.1/0.4/7.3 p1.0/0.0/12.0 v0.0 - 41:-0.6/2.6/3.2>-1.6/0.4/8.1 p1.0/0.0/12.0 v0.0 - 42:-0.8/2.6/3.1>-1.0/0.4/8.9 p1.0/0.0/12.0 v0.0 - 43:-0.9/2.6/3.1>-0.5/2.4/9.7 p1.0/0.0/12.0 v0.0 - 44:-1.0/2.6/3.1>0.0/0.4/10.5 p1.0/0.0/12.0 v0.0 - 45:-1.1/2.6/3.1>0.6/0.4/11.3 p1.0/0.0/12.0 v0.0 HIT 46:-1.1/2.7/3.1>1.1/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:-1.1/2.7/3.1>1.6/0.4/12.9 p1.1/0.2/12.9 v2.1 HIT 48:-1.0/2.7/3.1>2.1/0.4/13.7 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 4  (84 ticks)
+[selftest] PASS probe froth  ( 3:0.5/2.7/3.2>5.0/0.4/8.3 p1.0/0.0/12.0 v0.0 - 23:-1.1/2.6/3.0>-2.2/0.9/6.5 p1.0/0.0/12.0 v0.0 - 35:-0.4/2.8/3.2>4.8/0.4/3.3 p1.0/0.0/12.0 v0.0 - 36:-0.1/2.8/3.2>4.8/0.4/3.3 p1.0/0.0/12.0 v0.0 - 37:0.2/2.8/3.2>4.4/0.4/4.2 p1.0/0.0/12.0 v0.0 - 38:0.4/2.8/3.2>4.0/1.4/5.0 p1.0/0.0/12.0 v0.0 - 39:0.7/2.7/3.2>3.6/0.4/5.9 p1.0/0.0/12.0 v0.0 - 40:0.9/2.7/3.1>3.2/0.4/6.8 p1.0/0.0/12.0 v0.0 - 41:1.1/2.7/3.0>2.9/2.4/7.7 p1.0/0.0/12.0 v0.0 - 42:1.3/2.7/3.0>2.5/2.4/8.5 p1.0/0.0/12.0 v0.0 - 43:1.4/2.7/2.9>2.0/2.4/8.5 p1.0/0.0/12.0 v0.0 - 44:1.5/2.7/2.9>1.7/1.4/10.4 p1.0/0.0/12.0 v0.0 - 45:1.5/2.7/2.8>1.3/0.4/11.2 p1.0/0.0/12.0 v0.0 HIT 46:1.6/2.7/2.8>0.9/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:1.6/2.7/2.8>0.6/0.4/13.0 p1.1/0.2/12.9 v2.1 HIT 48:1.5/2.7/2.9>0.2/0.4/13.9 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 5  (84 ticks)
+[selftest] PASS probe froth  ( 3:0.1/2.7/3.3>-3.5/1.4/9.0 p1.0/0.0/12.0 v0.0 - 23:1.6/2.7/2.8>3.8/2.4/7.1 p1.0/0.0/12.0 v0.0 - 35:0.9/2.8/3.1>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 36:0.6/2.8/3.2>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 37:0.4/2.7/3.2>-3.6/1.4/4.8 p1.0/0.0/12.0 v0.0 - 38:0.1/2.7/3.2>-3.1/1.4/5.6 p1.0/0.0/12.0 v0.0 - 39:-0.1/2.6/3.2>-2.6/1.4/6.5 p1.0/0.0/12.0 v0.0 - 40:-0.4/2.6/3.2>-2.1/0.4/7.3 p1.0/0.0/12.0 v0.0 - 41:-0.6/2.6/3.2>-1.4/0.7/7.5 p1.0/0.0/12.0 v0.0 - 42:-0.8/2.6/3.1>-1.0/2.4/8.9 p1.0/0.0/12.0 v0.0 - 43:-0.9/2.6/3.1>-0.5/0.5/9.5 p1.0/0.0/12.0 v0.0 - 44:-1.0/2.6/3.1>0.0/0.4/10.5 p1.0/0.0/12.0 v0.0 - 45:-1.1/2.6/3.1>0.6/0.4/11.3 p1.0/0.0/12.0 v0.0 HIT 46:-1.1/2.7/3.1>1.1/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:-1.1/2.7/3.1>1.6/0.4/12.9 p1.1/0.2/12.9 v2.1 HIT 48:-1.0/2.7/3.1>2.1/0.4/13.7 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 6  (84 ticks)
+[selftest] PASS probe froth  ( 3:0.5/2.7/3.3>5.0/2.4/8.3 p1.0/0.0/12.0 v0.0 - 23:-1.1/2.7/3.1>-2.6/0.4/7.6 p1.0/0.0/12.0 v0.0 - 35:-0.4/2.6/3.3>4.8/0.4/3.3 p1.0/0.0/12.0 v0.0 - 36:-0.1/2.6/3.3>4.8/0.4/3.3 p1.0/0.0/12.0 v0.0 - 37:0.1/2.6/3.3>4.4/0.4/4.2 p1.0/0.0/12.0 v0.0 - 38:0.4/2.5/3.2>4.0/1.4/5.1 p1.0/0.0/12.0 v0.0 - 39:0.7/2.5/3.2>3.6/1.4/6.0 p1.0/0.0/12.0 v0.0 - 40:0.9/2.5/3.1>3.2/0.4/6.8 p1.0/0.0/12.0 v0.0 - 41:1.1/2.5/3.1>2.9/1.4/7.7 p1.0/0.0/12.0 v0.0 - 42:1.2/2.5/3.0>2.5/1.4/8.6 p1.0/0.0/12.0 v0.0 - 43:1.4/2.6/3.0>2.1/1.4/9.5 p1.0/0.0/12.0 v0.0 - 44:1.5/2.6/2.9>1.7/1.4/10.4 p1.0/0.0/12.0 v0.0 - 45:1.5/2.6/2.9>1.3/0.4/11.3 p1.0/0.0/12.0 v0.0 HIT 46:1.6/2.6/2.9>0.9/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:1.5/2.6/2.9>0.6/0.4/13.0 p1.1/0.2/12.9 v2.1 HIT 48:1.5/2.6/2.9>0.2/0.4/13.9 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 7  (84 ticks)
+[selftest] PASS probe froth  ( 3:0.1/2.7/3.3>-3.5/2.4/8.9 p1.0/0.0/12.0 v0.0 - 23:1.6/2.6/2.9>3.5/0.7/6.5 p1.0/0.0/12.0 v0.0 - 35:0.9/2.8/3.1>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 36:0.7/2.7/3.2>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 37:0.4/2.7/3.2>-3.6/1.4/4.9 p1.0/0.0/12.0 v0.0 - 38:0.1/2.7/3.3>-3.1/1.4/5.7 p1.0/0.0/12.0 v0.0 - 39:-0.1/2.7/3.3>-2.6/1.4/6.5 p1.0/0.0/12.0 v0.0 - 40:-0.4/2.7/3.2>-2.1/0.4/7.3 p1.0/0.0/12.0 v0.0 - 41:-0.6/2.6/3.2>-1.4/0.7/7.5 p1.0/0.0/12.0 v0.0 - 42:-0.7/2.6/3.2>-1.0/2.4/8.5 p1.0/0.0/12.0 v0.0 - 43:-0.9/2.7/3.1>-0.6/2.4/8.5 p1.0/0.0/12.0 v0.0 - 44:-1.0/2.7/3.1>0.0/0.4/10.5 p1.0/0.0/12.0 v0.0 - 45:-1.0/2.7/3.1>0.6/0.4/11.3 p1.0/0.0/12.0 v0.0 HIT 46:-1.1/2.7/3.1>1.1/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:-1.0/2.7/3.1>1.6/0.4/12.9 p1.1/0.2/12.9 v2.1 HIT 48:-1.0/2.7/3.1>2.1/0.4/13.7 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 8  (84 ticks)
+[selftest] PASS probe froth  ( 3:0.0/2.7/3.3>-3.5/2.4/8.9 p1.0/0.0/12.0 v0.0 - 23:1.6/2.7/2.8>3.8/2.4/7.1 p1.0/0.0/12.0 v0.0 - 35:0.9/2.7/3.1>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 36:0.6/2.7/3.2>-4.2/0.4/4.0 p1.0/0.0/12.0 v0.0 - 37:0.4/2.7/3.2>-3.5/2.4/4.8 p1.0/0.0/12.0 v0.0 - 38:0.1/2.6/3.2>-1.6/2.0/4.5 p1.0/0.0/12.0 v0.0 - 39:-0.2/2.6/3.2>-2.6/1.4/6.5 p1.0/0.0/12.0 v0.0 - 40:-0.4/2.6/3.2>-2.1/0.4/7.3 p1.0/0.0/12.0 v0.0 - 41:-0.6/2.6/3.2>-1.6/0.4/8.1 p1.0/0.0/12.0 v0.0 - 42:-0.8/2.6/3.1>-1.0/2.4/8.9 p1.0/0.0/12.0 v0.0 - 43:-0.9/2.6/3.1>-0.5/2.4/9.5 p1.0/0.0/12.0 v0.0 - 44:-1.0/2.6/3.1>0.0/0.4/10.5 p1.0/0.0/12.0 v0.0 - 45:-1.1/2.7/3.1>0.6/0.4/11.3 p1.0/0.0/12.0 v0.0 HIT 46:-1.1/2.7/3.1>1.1/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:-1.1/2.7/3.1>1.6/0.4/12.9 p1.1/0.2/12.9 v2.1 HIT 48:-1.0/2.7/3.1>2.1/0.4/13.7 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 9  (84 ticks)
+[selftest] PASS probe froth  ( 3:0.0/2.8/3.3>-3.5/2.4/8.9 p1.0/0.0/12.0 v0.0 - 23:1.6/2.6/2.9>3.8/1.4/7.1 p1.0/0.0/12.0 v0.0 - 35:0.9/2.6/3.1>-4.2/0.4/4.1 p1.0/0.0/12.0 v0.0 - 36:0.6/2.6/3.2>-4.2/0.4/4.1 p1.0/0.0/12.0 v0.0 - 37:0.4/2.6/3.2>-3.5/2.4/4.8 p1.0/0.0/12.0 v0.0 - 38:0.1/2.6/3.3>-2.9/2.4/5.5 p1.0/0.0/12.0 v0.0 - 39:-0.2/2.6/3.3>-2.5/2.4/6.3 p1.0/0.0/12.0 v0.0 - 40:-0.4/2.6/3.2>-2.1/0.4/7.3 p1.0/0.0/12.0 v0.0 - 41:-0.6/2.6/3.2>-1.6/0.4/8.1 p1.0/0.0/12.0 v0.0 - 42:-0.8/2.6/3.2>-1.0/2.4/8.9 p1.0/0.0/12.0 v0.0 - 43:-0.9/2.6/3.2>-0.5/2.4/9.5 p1.0/0.0/12.0 v0.0 - 44:-1.0/2.6/3.1>0.0/0.4/10.5 p1.0/0.0/12.0 v0.0 - 45:-1.1/2.6/3.1>0.6/0.4/11.3 p1.0/0.0/12.0 v0.0 HIT 46:-1.1/2.6/3.1>1.1/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:-1.1/2.7/3.1>1.6/0.4/12.9 p1.1/0.2/12.9 v2.1 HIT 48:-1.0/2.7/3.1>2.1/0.4/13.7 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 10  (84 ticks)
+[selftest] PASS probe froth  ( 3:0.5/2.6/3.3>5.0/2.4/8.3 p1.0/0.0/12.0 v0.0 - 23:-1.1/2.7/3.1>-2.2/1.0/6.5 p1.0/0.0/12.0 v0.0 - 35:-0.4/2.7/3.3>4.8/0.4/3.3 p1.0/0.0/12.0 v0.0 - 36:-0.1/2.7/3.3>4.8/0.4/3.3 p1.0/0.0/12.0 v0.0 - 37:0.1/2.7/3.3>4.4/0.4/4.2 p1.0/0.0/12.0 v0.0 - 38:0.4/2.6/3.2>4.0/1.4/5.1 p1.0/0.0/12.0 v0.0 - 39:0.7/2.6/3.2>3.6/1.4/6.0 p1.0/0.0/12.0 v0.0 - 40:0.9/2.6/3.1>3.2/0.4/6.8 p1.0/0.0/12.0 v0.0 - 41:1.1/2.6/3.1>2.9/1.4/7.7 p1.0/0.0/12.0 v0.0 - 42:1.2/2.6/3.0>2.5/1.4/8.6 p1.0/0.0/12.0 v0.0 - 43:1.4/2.6/3.0>2.0/2.4/8.5 p1.0/0.0/12.0 v0.0 - 44:1.5/2.6/2.9>1.7/2.4/10.4 p1.0/0.0/12.0 v0.0 - 45:1.5/2.7/2.9>1.3/0.4/11.3 p1.0/0.0/12.0 v0.0 HIT 46:1.6/2.7/2.9>0.9/0.4/12.1 p1.0/0.1/12.5 v0.0 HIT 47:1.5/2.7/2.9>0.6/0.4/13.0 p1.1/0.2/12.9 v2.1 HIT 48:1.5/2.7/2.9>0.2/0.4/13.9 p1.1/0.2/13.3 v3.3 HIT)
+[selftest] PASS wreckhermit: probe 11  (84 ticks)
+[selftest] PASS wreckhermit: a mortar bomb is TNT too  (66 ticks)
+[selftest] PASS wreckhermit: the big claw stops arrows and blades, bare as well as in a ship  (14 ticks)
+[selftest] PASS wreckhermit: runs sideways into a shield, and over it goes  (44 ticks)
+[selftest] FAIL wreckhermit: flicks away whoever stands at it, and it does not hurt  (wreckhermit (8.744637211723608, -28.0, 6808.549311852773) yaw 9.930184 phase 0 health 469.052 move burrow WINDUP 17 removed false prey (7.818625012461832, -27.0, 6813.699999988079) 100.0; coil -)
+[selftest] PASS wreckhermit: each claw lands where its crosses were  (27 ticks)
+[selftest] PASS wreckhermit: behind the big claw nothing reaches it  (20 ticks)
+[selftest] PASS wreckhermit: comes up under you  (93 ticks)
+[selftest] PASS wreckhermit: without that hull it runs for the next  (0 ticks)
+[selftest] PASS wreckhermit: soft behind  (0 ticks)
+[selftest] PASS wreckhermit: a whaler  (76 ticks)
+[selftest] PASS wreckhermit: harpoons you, up in an arc, and down into its claw  (43 ticks)
+[selftest] PASS wreckhermit: a shield does not stop that  (29 ticks)
+[selftest] PASS wreckhermit: nor does running across it  (28 ticks)
+[selftest] PASS wreckhermit: swings the anchor  (28 ticks)
+[selftest] PASS wreckhermit: a lightship  (93 ticks)
+[selftest] PASS wreckhermit: its lamp goes round  (50 ticks)
+[selftest] PASS wreckhermit: the lamp is still going
+[selftest] PASS wreckhermit: shoot the lantern, and it is out  (3 ticks)
+[selftest] PASS wreckhermit: the whole lighthouse comes down on you  (30 ticks)
+[selftest] PASS wreckhermit: lights go up, and come down where you are  (31 ticks)
+[selftest] PASS wreckhermit: and then nothing  (52 ticks)
+[selftest] PASS wreckhermit: throws its big claw, never the small one, and gets it back  (48 ticks)
+[selftest] PASS wreckhermit: whoever it meets it brings home, crushes and throws away  (32 ticks)
+[selftest] PASS wreckhermit: enough blows, and it lets go  (49 ticks)
+[selftest] PASS wreckhermit: every move is in the attack list  (25 moves; not in the list []; in the list, not in the code [])
+[selftest] PASS wreckhermit: what breaks a shield is what the list says breaks one  (code [boomerang, frenzy, pinch], list [boomerang, frenzy, pinch])
+[selftest] PASS wreckhermit: every move runs to its end  (1810 ticks)
+[selftest] PASS wreckhermit: every move can be broken off anywhere  (1439 ticks)
+[selftest] PASS wreckhermit: on its way to another hull  (0 ticks)
+[selftest] PASS wreckhermit: it can be killed  (11 ticks)
+[selftest] PASS wreckhermit: it ends, leaves its prize, and its room is put right  (106 ticks)
+[selftest] PASS wreckhermit: chooses for itself, all through the fight  (3200 ticks)
+[selftest] PASS wreckhermit: hits per use  ((ticks) 3065/3200  anchor 0/1  boomerang 3/5  broadside 3/2  bulwark 0/1  burrow 0/1  crush 5/4  erupt 1/1  flick 1/12  frenzy 48/3  froth 2/4  harpoon 2/2  house 0/2  lamp 17/1  mortar 2/1  roar 0/1  scuttle 42/4  shove 6/1  tower 0/1  wake 0/1  young 0/1  )
+[selftest] PASS wreckhermit: joint coil_tip 1 jumps 6.08 x6 (- > broadside WINDUP 0)
+[selftest] PASS wreckhermit: joint coil 3 jumps 4.92 x5 (- > broadside WINDUP 0)
+[selftest] PASS wreckhermit: joint coil 2 jumps 3.64 x2 (- > broadside WINDUP 0)
+[selftest] PASS wreckhermit: joint arm 2 jumps 3.29 x1 (- > broadside WINDUP 0)
+[selftest] PASS wreckhermit: joint arm 1 jumps 3.27 x1 (- > broadside WINDUP 0)
+[selftest] PASS wreckhermit: joint tibia 5 jumps 3.12 x8 (- > frenzy WINDUP 1)
+[selftest] PASS wreckhermit: joint tibia 4 jumps 3.00 x7 (- > scuttle RECOVER 2)
+[selftest] PASS wreckhermit: joint @galleon 1 jumps 2.84 x1 (- > broadside WINDUP 0)
+[selftest] PASS wreckhermit: joint tibia 6 jumps 2.74 x7 (- > scuttle ACTIVE 5)
+[selftest] PASS wreckhermit: joint femur 2 jumps 2.69 x1 (- > broadside WINDUP 0)
+[selftest] PASS wreckhermit: joint claw_l 1 turns over 1.68 x12 (- > boomerang ACTIVE 5)
+[selftest] PASS wreckhermit: joint finger_l 1 turns over 1.67 x9 (boomerang > crush WINDUP 0)
+[selftest] PASS wreckhermit: joint link 1 turns over 1.47 x3 (- > harpoon ACTIVE 1)
+[selftest] PASS wreckhermit: joint arm 2 rolls over 1.47 x5 (- > lamp ACTIVE 35)
+[selftest] PASS wreckhermit: joint arm 1 rolls over 1.43 x4 (- > anchor ACTIVE 13)
+[selftest] PASS wreckhermit: joint femur 5 turns over 1.21 x1 (erupt > house WINDUP 27)
+[selftest] PASS wreckhermit: joint carapace 1 turns over 1.11 x1 (- > broadside WINDUP 0)
+[selftest] PASS wreckhermit: joint @galleon 1 turns over 1.11 x1 (- > broadside WINDUP 0)
+[selftest] PASS wreckhermit: chosen  (anchor boomerang broadside bulwark burrow crush erupt flick frenzy froth harpoon house lamp mortar roar scuttle shove tower wake young; 4068 degrees over 304 blocks, back bent up to 0, most in one tick 14.3)
+[selftest] PASS wreckhermit: its own choices  (0 ticks)
+[selftest] PASS wreckhermit: left alone, it goes home, heals and sleeps  (201 ticks)
+[17:08:41] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[17:08:41] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[17:08:41] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[17:08:42] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio_orbit
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars_orbit
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:earth_orbit
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus_orbit
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon_orbit
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury_orbit
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio_orbit): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars_orbit): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (earth_orbit): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus_orbit): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon_orbit): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury_orbit): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[17:08:44] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798218450808.json
+
+BUILD SUCCESSFUL in 1m 14s
+9 actionable tasks: 4 executed, 5 up-to-date
