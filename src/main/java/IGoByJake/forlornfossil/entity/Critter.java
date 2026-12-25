@@ -288,7 +288,6 @@ public class Critter extends Monster {
         super.defineSynchedData();
         entityData.define(KIND, 0);
         entityData.define(BOSS, -1);
-        entityData.define(FRIEND, false);
         entityData.define(FUSE, 0);
     }
 
