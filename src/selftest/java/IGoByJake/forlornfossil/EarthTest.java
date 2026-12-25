@@ -241,6 +241,12 @@ public final class EarthTest {
             if (ice > 90) SelfTest.check("wreckhermit: ice", true, ice + " blocks, " + high + " of them standing");
             return ice > 90 && high > 3 && W.travelled > 0;
         });
+        W.step("and the ice it has put up already does not stop the next", 110, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(1, 12));
+            W.make("froth");
+        }, () -> Fight.hurt(W.prey));
         W.step("a mortar bomb is TNT too", 120, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);

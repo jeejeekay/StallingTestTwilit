@@ -425,6 +425,16 @@ public abstract class LairBoss extends PhasedBoss {
         }
     }
 
+    /** One of those comes apart before its time, and what was there is there again. False if this is none of them. */
+    public final boolean breaks(BlockPos at) {
+        Brief b = brief.get(at);
+        if (b == null || level().getBlockState(at) != b.now) return false;
+        brief.remove(at);
+        level().levelEvent(2001, at, net.minecraft.world.level.block.Block.getId(b.now));
+        level().setBlock(at, b.was, 2 | 16);
+        return true;
+    }
+
     /** What stands on the floor and is not a part of it. */
     protected boolean spares(BlockState s) {
         return false;
