@@ -1,0 +1,120 @@
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.gui.screens.worldselection.WorldOpenFlows.doLoadLevel(WorldOpenFlows.java:232)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.gui.screens.worldselection.WorldOpenFlows.doLoadLevel(WorldOpenFlows.java:169)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.gui.screens.worldselection.WorldOpenFlows.loadLevel(WorldOpenFlows.java:65)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.quickplay.QuickPlay.joinSingleplayerWorld(QuickPlay.java:62)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.quickplay.QuickPlay.lambda$connect$0(QuickPlay.java:46)
+	at java.base/java.util.concurrent.CompletableFuture$UniRun.tryFire(CompletableFuture.java:787)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:482)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.util.thread.BlockableEventLoop.execute(BlockableEventLoop.java:90)
+	at java.base/java.util.concurrent.CompletableFuture.uniRunNow(CompletableFuture.java:817)
+	at java.base/java.util.concurrent.CompletableFuture.uniRunStage(CompletableFuture.java:803)
+	at java.base/java.util.concurrent.CompletableFuture.thenRunAsync(CompletableFuture.java:2204)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.quickplay.QuickPlay.connect(QuickPlay.java:44)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.Minecraft.setInitialScreen(Minecraft.java:599)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.Minecraft.lambda$new$4(Minecraft.java:583)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.Util.ifElse(Util.java:421)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.Minecraft.lambda$new$5(Minecraft.java:564)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.gui.screens.LoadingOverlay.render(LoadingOverlay.java:138)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.renderer.GameRenderer.render(GameRenderer.java:954)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.Minecraft.runTick(Minecraft.java:1146)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.Minecraft.run(Minecraft.java:718)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.main.Main.main(Main.java:218)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at MC-BOOTSTRAP/fmlloader@1.20.1-47.4.29/net.minecraftforge.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:111)
+	at MC-BOOTSTRAP/fmlloader@1.20.1-47.4.29/net.minecraftforge.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:99)
+	at MC-BOOTSTRAP/fmlloader@1.20.1-47.4.29/net.minecraftforge.fml.loading.targets.ForgeClientUserdevLaunchHandler.devService(ForgeClientUserdevLaunchHandler.java:19)
+	at MC-BOOTSTRAP/fmlloader@1.20.1-47.4.29/net.minecraftforge.fml.loading.targets.CommonDevLaunchHandler.lambda$makeService$7(CommonDevLaunchHandler.java:135)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.Launcher.run(Launcher.java:108)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.Launcher.main(Launcher.java:78)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23)
+	at cpw.mods.bootstraplauncher@1.1.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:141)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at net.neoforged.devlaunch.Main.main(Main.java:57)
+[demo] screen net.minecraft.client.gui.screens.ConfirmScreen
+[demo] pressing Proceed
+[07:01:39] [Render thread/INFO] [minecraft/RecipeManager]: Loaded 14 recipes
+[07:01:39] [Render thread/INFO] [minecraft/AdvancementList]: Loaded 1991 advancements
+[07:01:41] [Server thread/INFO] [minecraft/IntegratedServer]: Starting integrated minecraft server version 1.20.1
+[07:01:41] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
+[07:01:41] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[07:01:44] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[07:01:44] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[07:01:44] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[07:01:44] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[07:01:44] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[07:01:44] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[07:01:44] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 6%
+[07:01:45] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 61%
+[07:01:47] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 100%
+[07:01:47] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 100%
+[07:01:47] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 100%
+[07:01:47] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 100%
+[07:01:48] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 100%
+[07:01:48] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 100%
+[07:01:48] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 100%
+[07:01:49] [Render thread/INFO] [minecraft/LoggerChunkProgressListener]: Time elapsed: 7379 ms
+[07:01:49] [Server thread/INFO] [ne.mi.se.pe.PermissionAPI/]: Successfully initialized permission handler forge:default_handler
+[07:01:49] [Server thread/INFO] [minecraft/IntegratedServer]: Changing view distance to 6, from 10
+[07:01:49] [Server thread/INFO] [minecraft/IntegratedServer]: Changing simulation distance to 6, from 0
+[07:01:49] [Render thread/WARN] [io.ne.ut.in.SystemPropertyUtil/]: Unable to parse the boolean system property 'java.net.preferIPv6Addresses':system - using the default value: false
+[07:01:50] [Netty Local Client IO #0/INFO] [ne.mi.ne.NetworkHooks/]: Connected to a modded server.
+[07:01:50] [Server thread/INFO] [minecraft/PlayerList]: Dev[local:E:9df09351] logged in with entity id 1 at (-3.5, -60.0, 9.5)
+[07:01:50] [Server thread/INFO] [minecraft/MinecraftServer]: Dev joined the game
+Finalizing energy item registration
+Finalizing fluid item registration
+[07:01:52] [Render thread/INFO] [minecraft/AdvancementList]: Loaded 2 advancements
+[07:01:54] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2060ms or 41 ticks behind
+Finalizing energy block registration
+Finalizing fluid block registration
+[07:12:45] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2022ms or 40 ticks behind
+[07:13:04] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 3763ms or 75 ticks behind
+[07:14:42] [Render thread/INFO] [minecraft/Minecraft]: Stopping!
+[07:14:42] [Server thread/INFO] [minecraft/ServerGamePacketListenerImpl]: Dev lost connection: Disconnected
+[07:14:42] [Server thread/INFO] [minecraft/MinecraftServer]: Dev left the game
+[07:14:42] [Server thread/INFO] [minecraft/ServerGamePacketListenerImpl]: Stopping singleplayer server as player logged out
+[07:14:42] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[07:14:42] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[07:14:42] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury_orbit
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:earth_orbit
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio_orbit
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon_orbit
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus_orbit
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars_orbit
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (demo): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury_orbit): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (earth_orbit): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio_orbit): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon_orbit): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus_orbit): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars_orbit): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio): All chunks are saved
+[07:14:45] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798182050651.json
+
+BUILD SUCCESSFUL in 13m 59s
+9 actionable tasks: 3 executed, 6 up-to-date
