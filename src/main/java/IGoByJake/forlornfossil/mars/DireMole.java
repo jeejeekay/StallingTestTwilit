@@ -777,7 +777,7 @@ public class DireMole extends Quarry {
                 Vec3 off = prey().subtract(fingers()).multiply(1, 0, 1);
                 at = boss.floor(fingers().add(off.length() > 2.6 ? off.normalize().scale(2.6) : off));
             }
-            if (t == 5) warn(at, 2.5, 13);
+            if (t == 5) warn(at, 2.5, 13).breaks();
             // the hands close where the mark is, not somewhere past it
             boss.turnTo(at, 12);
             Vec3 left = at.subtract(fingers()).multiply(1, 0, 1);

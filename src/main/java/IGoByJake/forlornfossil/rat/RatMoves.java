@@ -584,7 +584,7 @@ final class RatMoves {
             }
             if (q < 0.4) return;
             for (LivingEntity e : meets(going, 1.7)) {
-                boolean guards = RatKing.guards(e, boss.gait.now.head);
+                boolean guards = RatKing.guards(e, boss.gait.now.head) || RatKing.guards(e, at[2]);       // his head may be past you by then: held up to where he came from will do
                 boss.strike(e, 10, going.multiply(1, 0, 1).normalize().scale(2.2).add(0, 0.6, 0));
                 if (!guards) continue;
                 clash();
