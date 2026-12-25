@@ -100,6 +100,13 @@ public final class RayBody {
                 gone = in;
                 sky = 0.45 + in;
             }
+            case "veil" -> {                                       // one of several, and none of them clearer than the next
+                flap = 26;
+                pace = 0.5;
+                gone = 0.6;
+                sky = 0.9;
+                snap = 0.6;
+            }
             case "hang" -> {
                 flap = 14;
                 pace = 0.17;

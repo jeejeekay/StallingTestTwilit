@@ -203,6 +203,7 @@ public final class ShearBody {
                 jaw = stage == 0 ? Math.max(0.3, Math.min(1, p / 0.4)) : stage == 1 && t < 14 ? 1 - 0.16 * Math.abs(Math.sin(t * 1.3)) : -0.05;
                 wave = stage == 1 ? 1.5 * Math.sin(Math.PI * Mth.clamp((t + 2) / 17, 0, 1)) : stage == 0 ? 0.6 * drags : 0;
                 wink = stage == 0 && slams > 0 || stage == 1 && t < 14 ? 1 : 0;
+                lit = stage == 0 && drags > 0 || stage == 1 && t < 8 ? 1 : 0;
                 snap = stage == 0 ? slams > 0 && drags <= 0 ? 4 : 2.2 : 3.4;
                 tilt = stage == 0 ? 0 : 12 * Math.sin(t * 0.9);
                 if (stage == 2) {                                  // shut, and up with it over its shoulder
@@ -262,22 +263,21 @@ public final class ShearBody {
                     tilt = 50 * Math.sin(p * 10) * (1 - p);
                 }
             }
-            case "moonfall" -> {                                   // its jaws into the ground like a shovel, and then up over its back with them, again and again
+            case "spray" -> {                                      // its jaws into the ground like a shovel, up over its back with them, and all of it over in one throw
                 if (stage == 0) {
-                    double dig = Math.min(1, p / 0.55);
-                    want = way.scale(mix(1.8, 3.6, Gait.ease(dig))).add(0, mix(4.5, 1.2, Gait.ease(dig)), 0);
-                    look = want.add(way.scale(3)).add(0, -3.4 * dig, 0);
-                    jaw = p < 0.55 ? 1 : 1 - Gait.ease((p - 0.55) / 0.45);
+                    double dig = Math.min(1, p / 0.45), back = Gait.ease(Mth.clamp((p - 0.62) / 0.34, 0, 1));
+                    want = way.scale(mix(mix(1.8, 3.6, Gait.ease(dig)), -2.4, back)).add(0, mix(mix(4.5, 1.1, Gait.ease(dig)), 6.4 + up, back), 0);
+                    look = want.add(way.scale(3)).add(0, mix(-3.4 * dig, 6, back), 0);
+                    jaw = p < 0.5 ? 1 : 0.5 - 0.45 * Mth.clamp((p - 0.5) / 0.12, 0, 1);
+                    lit = p > 0.4 ? 1 : 0;
                     wink = 1;
-                    snap = 2.4;
-                    tilt = 0;
+                    snap = 2.6;
+                    tilt = 9 * Math.sin(t * 1.7) * back;
                 } else {
-                    double u = t % 6;
-                    boolean on = stage == 1 && t < n - 4;
-                    want = on ? way.scale(u < 3 ? 2.6 : -1.6).add(0, u < 3 ? 5.6 + up : 3.4, 0) : way.scale(1.8).add(0, 4.6, 0);
-                    look = on ? prey.add(0, u < 3 ? 7 : 16, 0) : prey.add(0, 1, 0);
-                    jaw = on ? u < 3 ? 0.8 : 0.1 : 0.4;
-                    snap = on ? 3.6 : 1.4;
+                    want = way.scale(stage == 1 ? 4.2 : mix(1.8, 4.2, in)).add(0, stage == 1 ? 2.4 : mix(4.6, 2.4, in), 0);
+                    look = want.add(way.scale(8)).add(0, stage == 1 ? 0.4 : -1.5 * in, 0);
+                    jaw = stage == 1 ? 1 : 0.4 * in;
+                    snap = stage == 1 && t < 5 ? 4.2 : 1.6;
                 }
             }
             case "orb", "watch" -> {                               // leans over the floor with something round and white between its points; then watches it go
@@ -285,7 +285,7 @@ public final class ShearBody {
                 want = way.scale(makes ? mix(1.6, 0.2, in) : 1.6 + (stage == 1 && t < 6 ? 1.6 : 0)).add(0, 3.7 + up, 0);
                 look = prey.add(0, 1.2, 0);
                 jaw = makes ? shut ? -0.05 + 0.04 * Math.sin(t * 1.9) * p : mix(0.45, 0.72, in) : stage == 1 && move.equals("orb") && t < 6 ? 0.95 : 0.35;
-                lit = makes && t > n - 17 ? 1 : 0;                // the only thing in the fight that is worth every colour there is
+                lit = makes && t > n - 17 ? 1 : 0;
                 wink = makes ? 1 : 0;
                 snap = stage == 1 && t < 6 ? 2.6 : 1.3;
                 tilt *= 0.3;

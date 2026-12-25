@@ -282,10 +282,14 @@ public final class SelfTest {
             if (waited == 5) strikeCoil(20);
             return waited >= 39 && rider.getHealth() == rider.getMaxHealth() && coil.getHealth() < worst - 8 && coil.doing("thrash");
         });
-        step("smeltcoil: burrows, leaving another hole", 200, () -> worst = holes(), () -> {
+        step("smeltcoil: burrows, leaving another hole", 200, () -> {
+            worst = holes();
+            dived = false;
+        }, () -> {
             stand(shelf(6, 0, 3));
-            if (!coil.under()) worst = Math.min(worst, holes());            // the old ones close again meanwhile
-            return coil.under() && holes() > worst;
+            dived |= holes() > worst;                                      // the old ones close again meanwhile
+            worst = holes();
+            return coil.under() && dived;
         });
         step("smeltcoil: stalks, then breaches", 400, () -> { }, () -> sees("breach"));
         step("smeltcoil: stands up, turns away and sweeps back over you with a beam", 300, () -> { }, () -> {
@@ -346,6 +350,13 @@ public final class SelfTest {
             return coil.phaseIndex() == 1 && coil.doing("overheat");
         });
         step("smeltcoil: stitches through the crust", 2400, () -> { }, () -> sees("stitch"));
+        step("smeltcoil: with its head in the ground the rest of it can still be hurt", 600, () -> { }, () -> {
+            stand(shelf(6, 0, 3));
+            if (!coil.doing("stitch") || !coil.under() || coil.getParts()[3].getBoundingBox().minY < SHELF.getY() + 1) return false;
+            float had = coil.getHealth();
+            strikeCoil(4);
+            return coil.getHealth() < had;
+        });
         step("smeltcoil: a shield stops any of its dives", 2400, () -> { }, () -> {
             if (coil.doing("stitch") || coil.doing("sink") || coil.doing("burrow")) {
                 stand(coil.spot);

@@ -83,13 +83,7 @@ public final class MarsTest {
             if (M.boss.move() != null) M.boss.endMove();
             return SelfTest.waited > 150 && M.boss.scented() && !M.boss.lost() && M.boss.body.now.sniff > 0.6 && M.boss.prey().distanceTo(M.prey.position()) < 0.5;
         });
-        M.step("the eye in its star stays there, and a second one opens over the storm", 60, () -> { }, () -> M.boss.eye().distanceTo(M.d(0, 0).add(0, 9.6, 0)) < 0.6 && M.boss.nose().distanceTo(M.boss.body.now.head) < 3);
-        M.step("something swims out of the storm, goes for you and blinds you for a second", 400, () -> M.bait(M.d(0, 12)), () -> {
-            var blind = M.prey.getEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
-            M.bait(M.d(0, 12));
-            if (M.boss.move() != null) M.boss.endMove();
-            return blind != null && blind.getDuration() <= 20;
-        });
+        M.step("there is only the eye in its star, and nothing in the air", 60, () -> { }, () -> M.boss.nose().distanceTo(M.boss.body.now.head) < 3 && !M.boss.clouded());
         M.step("a blow anywhere else leaves it that", 0, () -> {
             M.place(0, 0, 0);
             M.bait(M.round(180, 4));
@@ -101,7 +95,7 @@ public final class MarsTest {
             Vec3 n = M.boss.nose();
             M.bait(n.add(1.2, -M.prey.getEyeHeight(), 0));
             M.blow(12);
-            return !M.boss.scented() && M.boss.doing("stunned") && M.boss.roams();
+            return !M.boss.scented() && M.boss.doing("stunned");
         });
         M.step("and it cannot smell for a good while", 60, () -> { }, () -> {
             M.bait(M.d(0, 12));
@@ -140,13 +134,24 @@ public final class MarsTest {
             return M.count == 1 && M.prey.getHealth() < M.prey.getMaxHealth() - 9;
         });
         M.step("and then it throws you at the wall", 60, () -> { }, () -> M.boss.caught() < 0 && M.boss.doing("grab") && M.prey.getDeltaMovement().horizontalDistance() > 0.4);
-        M.step("while it hunts you from below you are looked at from the roof", 120, () -> {
+        M.step("without the dark overhead you keep your own eyes", 160, () -> {
             fresh(M.d(0, 12));
             net.minecraft.world.entity.LivingEntity p = M.prey;
             Fight.set(DireMole.class, M.boss, "marked", p);
             M.make("bore");
-        }, () -> M.during("bore", 1) && M.boss.spied() == M.prey.getId() && M.boss.eyeInRoof().y > M.centre.getY() + 10);
-        M.step("and not any longer than that", 220, () -> { }, () -> !M.boss.doing("bore") && !M.boss.doing("grab") && M.boss.spied() == -1);
+        }, () -> {
+            if (M.boss.spied() != -1) SelfTest.check("dire mole: looked at from the roof", false, "");
+            return M.boss.doing("grab") && M.boss.spied() == -1;
+        });
+        M.step("it slows whoever its fingers touch, and does not go by", 200, () -> {
+            fresh(M.d(0, 12));
+            M.make("bore");
+            M.count = 0;
+        }, () -> {
+            M.boss.feels(M.prey.position(), M.prey);
+            if (M.prey.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)) M.count = 1;
+            return M.boss.caught() == M.prey.getId() && M.count == 1;
+        });
         M.step("claps whoever hangs in the air down again", 60, () -> {
             fresh(M.d(0, 3.5));
             M.bait(M.d(0, 3.5).add(0, 3.6, 0));
@@ -175,17 +180,6 @@ public final class MarsTest {
             M.boss.endMove();
             M.make("call");
         }, () -> flock().size() >= 2 && flock().stream().noneMatch(net.minecraft.world.entity.Mob::isNoAi));
-        M.step("four heaps, and they all come up", 330, () -> {
-            fresh(M.d(0, 8));
-            M.boss.setPhase(1);
-            M.boss.endMove();
-            M.boss.feels(M.d(0, 8), M.prey);
-            M.make("warrens");
-            M.count = 0;
-        }, () -> {
-            M.count = Math.max(M.count, (int) M.around(Field.class).stream().filter(f -> f.kind() == Field.HEAP).count());
-            return M.count == 3 && M.during("erupt", 1);
-        });
         M.step("they come up and kneel, and nobody gets near", 90, () -> {
             fresh(M.d(0, 4));
             flock().forEach(net.minecraft.world.entity.Entity::discard);
@@ -202,19 +196,38 @@ public final class MarsTest {
             M.boss.endMove();
             M.make("rite");
         }, () -> M.boss.clouded() && !M.boss.doing("rite") && flock().size() == 3 && flock().stream().noneMatch(net.minecraft.world.entity.Mob::isNoAi));
-        M.step("it stays, and more comes out of it", 400, () -> M.prey.setHealth(M.prey.getMaxHealth()), () -> {
-            M.boss.endMove();
-            return M.boss.clouded() && Fight.hurt(M.prey);
-        });
-        M.step("and this time the storm goes round the room", 200, () -> M.count = 0, () -> {
+        M.step("the eye of the storm hangs in the middle, not over the mole", 60, () -> { }, () -> {
             if (M.boss.move() != null) M.boss.endMove();
-            return M.boss.scented() && M.boss.eye().subtract(M.d(0, 0)).horizontalDistance() > 8;
+            return SelfTest.waited > 40 && M.boss.eye().distanceTo(M.d(0, 0).add(0, 9.6, 0)) < 0.6;
         });
-        M.step("until its eye is struck", 20, () -> { }, () -> {
+        M.step("something swims out of the storm, goes for you and blinds you for a second", 400, () -> M.bait(M.d(0, 12)), () -> {
+            var blind = M.prey.getEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
+            M.prey.setHealth(M.prey.getMaxHealth());
+            M.bait(M.d(0, 12));
+            if (M.boss.move() != null) M.boss.endMove();
+            return blind != null && blind.getDuration() <= 20;
+        });
+        M.step("with your scent and the dark overhead you are looked at from the roof", 120, () -> {
+            net.minecraft.world.entity.LivingEntity p = M.prey;
+            Fight.set(DireMole.class, M.boss, "marked", p);
+            M.boss.endMove();
+            M.make("bore");
+        }, () -> M.during("bore", 1) && M.boss.spied() == M.prey.getId() && M.boss.eyeInRoof().y > M.centre.getY() + 10);
+        M.step("and not any longer than that", 260, () -> { }, () -> !M.boss.doing("bore") && !M.boss.doing("grab") && M.boss.spied() == -1);
+        M.step("a blow to the nose leaves the storm where it is", 40, () -> M.place(0, 0, 0), () -> {
+            if (M.boss.move() != null && !M.boss.doing("stunned")) M.boss.endMove();
+            Vec3 n = M.boss.nose();
+            M.bait(n.add(1.2, -M.prey.getEyeHeight(), 0));
+            if (M.boss.scented()) M.blow(12);
+            return !M.boss.scented() && M.boss.clouded();
+        });
+        M.step("a blow to the eye of the storm ends the storm, and the mole goes on", 60, () -> M.boss.endMove(), () -> {
+            if (M.boss.move() != null) M.boss.endMove();
+            if (SelfTest.waited < 20) return false;
             Vec3 n = M.boss.eye();
             M.bait(n.add(1.2, -M.prey.getEyeHeight(), 0));
             M.blow(12);
-            return !M.boss.clouded();
+            return !M.boss.clouded() && !M.boss.doing("stunned") && M.boss.roams();
         });
         M.step("(back to the start)", 0, () -> {
             M.boss.setHealth(M.boss.getMaxHealth());

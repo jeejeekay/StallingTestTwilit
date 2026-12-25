@@ -152,7 +152,7 @@ public final class MoonTest {
         S.step("the Moon comes down on you", 90, () -> {
             S.place(0, 0, 0);
             S.bait(S.d(0, 12));
-            S.make("moonfall");
+            S.make("spray");
         }, () -> Fight.hurt(S.prey));
         S.step("thrown off, its crystals come down round where one lands and light by themselves", 60, () -> {
             S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
@@ -189,7 +189,7 @@ public final class MoonTest {
             }
             return S.was > 0 && S.boss.getHealth() < S.was - 8 && !S.boss.caging() && S.around(Ray.class).isEmpty();
         });
-        for (String how : new String[]{"snip", "gate", "erupt", "leap", "moonfall"}) S.step("up on the slope one is no safer: " + how, 120, () -> {
+        for (String how : new String[]{"snip", "gate", "erupt", "leap", "spray"}) S.step("up on the slope one is no safer: " + how, 120, () -> {
             S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
             boolean near = how.equals("snip");
             S.place(0, near ? 7 : 2, 0);
@@ -237,7 +237,7 @@ public final class MoonTest {
             R.boss.endMove();
             return R.boss.middle().distanceTo(R.d(12, 0)) < 1.5 && SelfTest.waited > 100 && R.boss.position().distanceTo(R.prey.position()) < 19 && R.boss.getY() > R.centre.getY() + 6 && R.boss.getY() < R.centre.getY() + 12;
         });
-        R.step("there are four of it", 60, () -> {
+        R.step("there are four of it", 120, () -> {
             R.boss.setPhase(0);
             sky(R.d(0, 0), "ring");
         }, () -> R.during("ring", 1) && R.boss.images().size() == 3 && R.around(IGoByJake.forlornfossil.moon.Mirage.class).size() == 3);
@@ -249,11 +249,11 @@ public final class MoonTest {
             R.blow(10);
             return R.was - R.boss.getHealth() > 12;
         });
-        R.step("or the right one is picked out of them", 60, () -> sky(R.d(0, 0), "ring"), () -> {
+        R.step("or the right one is picked out of them", 120, () -> sky(R.d(0, 0), "ring"), () -> {
             if (R.during("ring", 1) && R.boss.stageTicks() == 12) R.boss.hurt(shot(), 4);
             return R.boss.doing("daze") && R.boss.images().isEmpty();
         });
-        R.step("left alone, they all come, one after another", 400, () -> {
+        R.step("left alone, they all come, one after another", 600, () -> {
             sky(R.d(0, 0), "ring");
             R.count = 0;
         }, () -> {

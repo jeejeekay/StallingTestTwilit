@@ -175,7 +175,7 @@ public class Ram extends Paired {
     /** They come one after the other: none of them is that hard. */
     @Override
     protected float eased() {
-        return 0.68F;
+        return 0.85F;
     }
 
     /** The light of the storm: it grows over its back, and all through the storm it burns in the middle of it. That is what to shoot, at any time. */
@@ -405,11 +405,19 @@ public class Ram extends Paired {
     private int passes;
 
     private BossMove<?> choose() {
-        Ram t = twin();
-        if (t != null && t.attacking()) return null;               // one at a time, and turn about: the other one only gets into place
-        if (t != null && ((Ram) first()).blueLast == second() && ++passes < 45) return null;
+        Ram t = twin(), one = (Ram) first();
+        boolean busy = t != null && t.attacking();
+        if (t != null && act() > 0 && one.singles >= 4) {           // every so often it is both of them together, whatever else has been going on
+            if (busy) return null;
+            if (second()) return null;
+            one.singles = 0;
+            return together();
+        }
+        if (busy) return fills(t);
+        if (t != null && one.blueLast == second() && ++passes < 10) return null;         // turn about, but nobody waits long for the other
         passes = 0;
-        ((Ram) first()).blueLast = second();
+        one.blueLast = second();
+        one.singles++;
         LivingEntity e = nearest();
         if (e != null && e.invulnerableTime > 0 && random.nextInt(10) < 8) return null;            // they let you get up first
         int act = act();
@@ -418,8 +426,8 @@ public class Ram extends Paired {
             may(perch, act > 0 ? 8 : 6);
             may(hammer, 7);
             may(stomp, 5);
-            may(dash, 2);
-            may(volley, 3);
+            may(dash, 6);
+            may(volley, 4);
         } else {                                                    // the wall
             may(circuit, 7);
             may(roll, 6);
@@ -428,11 +436,42 @@ public class Ram extends Paired {
         may(pull, 3);
         may(butt, 7);
         may(pincer, free ? 3 : 0);
-        may(arc, free && act > 0 ? 5 : 0);
-        may(janus, free && act > 0 && !second() ? 7 : 0);
-        may(whirl, free && act > 1 && !second() ? 5 : 0);
         return pick();
     }
+
+    /** Moves of either of them since they last did something together; and what that was. */
+    private int singles, joint;
+
+    /** One after another, so that all of them come round: none of them waits for something else to have happened first. */
+    private BossMove<?> together() {
+        List<BossMove<?>> all = act() > 1 ? List.of(janus, arc, whirl) : List.of(janus, arc);
+        return all.get(joint++ % all.size());
+    }
+
+    /**
+     * The other one is at something: what this one does meanwhile. Never two heavy things at once, and never two that land together. While
+     * the storm hangs over the yard the red one has the floor to itself; otherwise it puts in something small between the other one's blows.
+     */
+    @Nullable
+    private BossMove<?> fills(Ram t) {
+        if (t.doing("janus") || t.doing("arc") || t.doing("whirl") || t.doing("pincer") || t.doing("repel") || ++waited < (t.doing("storm") ? 16 : 34)) return null;
+        waited = 0;
+        ((Ram) first()).singles++;
+        LivingEntity e = nearest();
+        if (e != null && e.invulnerableTime > 0) return null;
+        may(butt, 7);
+        if (red()) {
+            may(volley, 4);
+            if (t.doing("storm")) {
+                may(stomp, 5);
+                may(dash, 5);
+                may(hammer, 3);
+            }
+        } else if (!t.doing("perch")) may(roll, t.doing("volley") ? 5 : 0);
+        return pick();
+    }
+
+    private int waited;
 
     @Override
     @Nullable
@@ -503,14 +542,15 @@ public class Ram extends Paired {
 
     /** Straight on, striking whoever is before its horns; says what else was. */
     private Met rush(Vec3 way, double speed, float damage) {
-        return rush(way, speed, damage, 1.35);
+        return rush(way, speed, damage, 1.2);
     }
 
     private Met rush(Vec3 way, double speed, float damage, double wide) {
         turnTo(position().add(way.scale(8)), 16);
         dash(way.scale(speed));
-        Vec3 nose = position().add(way.scale(2.3)), tail = position().subtract(way.scale(Math.max(0.5, speed)));
-        List<LivingEntity> met = challengers().stream().filter(e -> Math.abs(e.getY() - getY()) < 2.6 && off(tail, nose, e.position()) < wide).toList();
+        Vec3 nose = position().add(way.scale(doing("roll") ? 1.1 : 1.7)), tail = position().subtract(way.scale(Math.max(0.5, speed)));
+        Vec3 going = way.scale(speed);
+        List<LivingEntity> met = challengers().stream().filter(e -> Math.abs(e.getY() - getY()) < 2.6 && off(shown(e, tail, going), shown(e, nose, going), e.position()) < wide).toList();
         for (LivingEntity e : met) {                                 // thrown to the side it was already on, not carried along
             Vec3 d = e.position().subtract(position()), l = new Vec3(way.z, 0, -way.x);
             if (strike(e, damage, way.scale(1.3).add(l.scale(d.dot(l) >= 0 ? 1.7 : -1.7)).add(0, 0.66, 0))) {
@@ -548,7 +588,8 @@ public class Ram extends Paired {
         @Override
         public void active(int t) {
             rounds(0.8);
-            for (LivingEntity e : near(boss.position().add(0, 1, 0), 1.5, -1)) if (boss.tickCount % 4 == 0) strike(e, 7, e.position().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(1.8).add(0, 0.6, 0));
+            Vec3 going = boss.position().subtract(boss.xo, boss.yo, boss.zo);
+            for (LivingEntity e : boss.challengers()) if (shown(e, boss.position(), going).subtract(e.position()).horizontalDistance() < 1.15 && Math.abs(e.getY() - boss.getY()) < 2) strike(e, 8, e.position().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(1.8).add(0, 0.6, 0));
             if (t > 34 + 12 * (boss.getId() % 3)) boss.startMove(roll);
         }
 
@@ -1386,7 +1427,7 @@ public class Ram extends Paired {
             speed = Math.min(1.25, speed + 0.17);
             mid = mid.add(way.scale(speed));
             Vec3 tail = mid.subtract(way.scale(NOSE)), nose = mid.add(way.scale(NOSE)), left = new Vec3(way.z, 0, -way.x);
-            for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 2.6 && off(tail, nose, e.position()) < 1.6)
+            for (LivingEntity e : boss.challengers()) if (Math.abs(e.getY() - boss.getY()) < 2.6 && off(shown(e, tail, way.scale(speed)), shown(e, nose, way.scale(speed)), e.position()) < 1.4)
                 if (strike(e, 12, way.scale(1.3).add(left.scale(e.position().subtract(mid).dot(left) >= 0 ? 1.7 : -1.7)).add(0, 0.66, 0))) boss.say(SoundEvents.GOAT_RAM_IMPACT, 4F, 0.5F);
             boss.burst(new Mote(RED, 2.2F, 13), mid.add(axis.scale(HALF)).add(0, 0.4, 0), 3, 0.4, 0.02);
             boss.burst(new Mote(BLUE, 2.2F, 13), mid.subtract(axis.scale(HALF)).add(0, 0.4, 0), 3, 0.4, 0.02);

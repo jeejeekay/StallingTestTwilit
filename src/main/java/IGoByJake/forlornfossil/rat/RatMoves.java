@@ -500,43 +500,56 @@ final class RatMoves {
         }
     }
 
-    /** Three dashes straight across, each started as the last one's slide runs out. */
+    /**
+     * Three dashes, one straight after the other, and every one of them at you. There is just time to see which way before he goes. Out of the
+     * lane, or a shield: it dazes him, though it sends you flying all the same.
+     */
     private final class Crosscut extends Move {
+        private final java.util.Set<LivingEntity> hit = new java.util.HashSet<>();
+        private Vec3 way = new Vec3(0, 0, 1);
+        private double fast = 1;
+
         Crosscut() {
-            super("crosscut", 14, RatPoses.DASH * 3, 14);
+            super("crosscut", 12, RatPoses.DASH * 3, 12);
         }
 
         @Override
         public void windup(int t) {
-            boss.turnTo(prey(), 6);
+            boss.turnTo(prey(), 14);
         }
 
         @Override
         public void active(int t) {
             int k = t % RatPoses.DASH;
-            if (k < 4) boss.turnTo(t / RatPoses.DASH % 2 == 0 ? prey() : boss.preyAhead(12), 12);
-            if (k == 4) lane(boss.position().add(boss.forward().scale(2)), boss.forward(), 7, 2.2, 4, 1);
+            Vec3 d = boss.preyAhead(5).subtract(boss.position()).multiply(1, 0, 1);
+            if (k < 4) boss.turnTo(prey(), 30);
+            if (k == 4) {
+                way = d.lengthSqr() < 0.1 ? boss.forward() : d.normalize();
+                double most = Math.toRadians(35), a = Math.atan2(way.x, way.z) - Math.atan2(boss.forward().x, boss.forward().z);      // he goes where he looks, more or less
+                a = Mth.wrapDegrees((float) Math.toDegrees(a)) * Mth.DEG_TO_RAD;
+                if (Math.abs(a) > most) way = boss.forward().yRot((float) (Math.signum(a) * most));
+                fast = Mth.clamp((d.length() + 4) / 7, 1.0, 1.75);
+                hit.clear();
+                lane(boss.position().add(way.scale(2)), way, fast * 7, 2.2, 4, 1);
+            }
+            if (k >= 4 && k < 14) boss.turnTo(boss.position().add(way.scale(9)), 20);
             if (k == 7) {
                 boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2.5F, 0.5F);
                 boss.say(SoundEvents.TRIDENT_RIPTIDE_1, 1.5F, 0.6F);
             }
-            if (k >= 7 && k < 14) {
-                boss.dash(boss.forward().scale(1.0));
-                AABB front = AABB.ofSize(boss.gait.now.head.add(0, -0.5, 0), 2.4, 2.4, 2.4);
-                for (LivingEntity e : boss.challengers()) {
-                    if (!front.intersects(e.getBoundingBox())) continue;
-                    if (RatKing.guards(e, boss.gait.now.head)) {
-                        clash();
-                        return;
-                    }
-                    boss.strike(e, 7, boss.forward().scale(0.7).add(0, 0.4, 0));
-                }
-                boss.echo(boss.gait.now.head, 2, 0.2, 0.3);
+            if (k < 7 || k >= 14) return;
+            Vec3 going = way.scale(fast);
+            boss.dash(going);
+            for (LivingEntity e : boss.challengers()) {
+                Vec3 head = RatKing.shown(e, boss.gait.now.head.add(0, -0.5, 0), going);
+                if (!AABB.ofSize(head, 2.4, 2.4, 2.4).intersects(e.getBoundingBox()) || !hit.add(e)) continue;
+                boolean guards = RatKing.guards(e, boss.gait.now.head);
+                boss.strike(e, 7, way.scale(2.2).add(0, 0.55, 0));
+                if (!guards) continue;
+                clash();
+                return;
             }
-            if (k == 14 && boss.phaseIndex() == 2) for (int i = -1; i <= 1; i++) {
-                Vec3 way = boss.forward().yRot((float) Math.toRadians(i * 40));
-                for (int j = 0; j < 3; j++) GroundSpike.raise(boss, GroundSpike.SCULK, boss.gait.now.head.add(way.scale(1.5 + j * 1.3)), way, 3 + j * 2, 1.1F);
-            }
+            boss.echo(boss.gait.now.head, 2, 0.2, 0.3);
         }
     }
 

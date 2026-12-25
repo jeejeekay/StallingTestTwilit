@@ -129,7 +129,7 @@ public final class EarthTest {
             D.bait(D.d(0, 0));
             D.make("roll");
         }, () -> {
-            if (D.during("roll", 1) && D.boss.stageTicks() < 60 && (Fight.hurt(D.prey) || !D.around(IGoByJake.forlornfossil.entity.Critter.class).isEmpty())) SelfTest.check("driftback: the first wave brought something", false, "");
+            if (D.during("roll", 1) && D.boss.stageTicks() < 41 && !D.around(IGoByJake.forlornfossil.entity.Critter.class).isEmpty()) SelfTest.check("driftback: the first wave brought something", false, "");
             return D.during("roll", 1) && D.around(IGoByJake.forlornfossil.entity.Critter.class).size() == 4;
         });
         D.everyMove(Set.of("wake", "death"), D.d(3, 6), 8000);

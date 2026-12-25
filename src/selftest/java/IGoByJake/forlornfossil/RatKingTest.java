@@ -194,6 +194,17 @@ public final class RatKingTest {
             F.bait(F.d(0, 0));
             return F.during("crosscut", 2) && F.travelled > 12;
         });
+        F.step("a shield stops the harm of a dash and dazes him, and you fly all the same", 120, () -> {
+            F.place(0, -8, 0);
+            F.bait(F.d(0, 0));
+            F.make("crosscut");
+            F.count = 0;
+        }, () -> {
+            if (F.prey.getDeltaMovement().horizontalDistance() > 0.8) F.count = 1;
+            SelfTest.shield(F.prey, F.boss.position());
+            return F.count == 1 && F.boss.doing("dazed") && !Fight.hurt(F.prey);
+        });
+        F.step("(shield down)", 0, () -> F.prey.stopUsingItem(), () -> true);
         F.everyMove(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 4200);
         F.dies(180, 4, 40, 900, ForlornFossil.ECHO_TOOTH.get(), () -> loose().isEmpty() && standing() == 6);
         F.footing(18, 30);

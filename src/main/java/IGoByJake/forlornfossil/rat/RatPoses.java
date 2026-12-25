@@ -10,7 +10,7 @@ public final class RatPoses {
     /** Ticks into a rake at which each cut lands. */
     public static final int CUT_ONE = 5, CUT_TWO = 15;
     /** One dash of the crossing cuts. */
-    public static final int DASH = 20;
+    public static final int DASH = 15;
     /** His three leaps, how long he is in the air for each, and one bound of the last. */
     public static final int POUNCE = 0, FLOP = 1, BOUNDS = 2, HOP = 7;
     public static final int[] FLIES = {12, 21, 26};
@@ -148,9 +148,9 @@ public final class RatPoses {
             }
             case "crosscut" -> {
                 double k = t % DASH;
-                if (stage == 1 && k >= 7 && k < 15) {
+                if (stage == 1 && k >= 7 && k < 14) {
                     c.head = new Vec3(0, -0.3, 1.25);
-                    c.glance = ((int) (t / DASH) % 2 == 0 ? 1 : -1) * (40 - (k - 7) * 10);
+                    c.glance = ((int) (t / DASH) % 2 == 0 ? 1 : -1) * (40 - (k - 7) * 11);
                     c.tilt = c.glance * 0.6;
                     c.roll = c.glance * 0.5;
                     c.swing = -c.glance * 0.6;

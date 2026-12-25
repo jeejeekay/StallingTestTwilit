@@ -274,14 +274,14 @@ public class Moonshear extends Quarry {
             Vec3 to = prey().subtract(position());
             entityData.set(HIGH, (float) Mth.clamp(to.y * 8 / Math.max(5, to.horizontalDistance()), -5, 8));
         }
-        if (move() == null || doing("orb") || doing("watch") || doing("moonfall") || doing("wake") || stage() == BossMove.Stage.RECOVER && !doing("fling")) turnTo(prey(), 9);
+        if (move() == null || doing("orb") || doing("watch") || doing("spray") && stage() == BossMove.Stage.WINDUP && stageTicks() < 11 || doing("wake") || stage() == BossMove.Stage.RECOVER && !doing("fling")) turnTo(prey(), 9);
         if (cage != null) cage.tick();
         crowds();
     }
 
     /** Somebody has come too close, and it is doing nothing that matters: off with them. */
     private void crowds() {
-        if (tickCount < flung + AGAIN || !(move() == null || doing("watch") || doing("moonfall") || doing("orb") && stage() != BossMove.Stage.WINDUP || stage() == BossMove.Stage.RECOVER && !doing("daze") && !move().whole() && !doing("fling"))) return;
+        if (tickCount < flung + AGAIN || !(move() == null || doing("watch") || doing("spray") || doing("orb") && stage() != BossMove.Stage.WINDUP || stage() == BossMove.Stage.RECOVER && !doing("daze") && !move().whole() && !doing("fling"))) return;
         for (LivingEntity e : challengers()) if (e.position().subtract(position()).horizontalDistance() < CLOSE && Math.abs(e.getY() - getY()) < 4) {
             startMove(fling);
             return;
@@ -412,12 +412,12 @@ public class Moonshear extends Quarry {
 
     @Override
     protected List<BossPhase<?>> createPhases() {
-        leads("fling", "orb", "moonfall", "gate");
+        leads("fling", "orb", "spray", "gate");
         leads("gate", "snip", "leap");
-        leads("snip", "gate", "moonfall");
-        leads("erupt", "moonfall", "snip");
+        leads("snip", "gate", "spray");
+        leads("erupt", "spray", "snip");
         leads("leap", "snip", "fling");
-        leads("moonfall", "gate", "erupt");
+        leads("spray", "gate", "erupt");
         return List.of(new Act<>(this, "calm", 0.8, this::choose, () -> { }, () -> { }), new Act<>(this, "stirred", 0.55, this::choose, () -> { }, () -> { }), new Act<>(this, "wild", -1, this::choose, () -> { }, () -> { }));
     }
 
@@ -438,7 +438,7 @@ public class Moonshear extends Quarry {
         may(gate, 3);
         may(erupt, 2.5);
         may(leap, 2.5);
-        may(moonfall, 3);
+        may(spray, 4);
         BossMove<?> m = pick();
         return m == null ? erupt : m;
     }
@@ -890,49 +890,66 @@ public class Moonshear extends Quarry {
     }
 
     /**
-     * Its jaws into the ground like a shovel, and up over its back with them: one lump of the Moon after another, each a little further
-     * along the way you are going. The last is the largest, and the floor carries it on.
+     * Its jaws go into the ground like a shovel, and what comes up it throws at you all at once: sand and crystals in one wide blast over the
+     * floor. The slice shows how wide. Out of it to the side, or be a long way off. It throws you as far as it throws the sand.
      */
-    private final LairMove<Moonshear> moonfall = falls();
+    private final LairMove<Moonshear> spray = sprays();
 
-    private LairMove<Moonshear> falls() {
-        LairMove<Moonshear> m = new LairMove<>(this, "moonfall", 24, 34, 8, 8) {
-            private int lumps() {
-                return 4;
-            }
+    private LairMove<Moonshear> sprays() {
+        LairMove<Moonshear> m = new LairMove<>(this, "spray", 30, 15, 12, 8) {
+            private static final int LOCKS = 11;
+            private static final double WIDE = 27, FAR = 18, FAST = 1.35;
+            private final Set<LivingEntity> hit = new HashSet<>();
+            private Vec3 way = new Vec3(0, 0, 1);
 
             @Override
             public void windup(int t) {
-                if (t == 5) boss.say(SoundEvents.SNIFFER_DIGGING, 4F, 0.5F);
-                if (t > 4 && t < 16 && t % 2 == 0) boss.sand(boss.floor(boss.body.now.tips()), 16);
-                if (t == 17) boss.say(SoundEvents.RAVAGER_ROAR, 3F, 0.8F);
+                if (t == 0) hit.clear();
+                if (t == 3) boss.say(SoundEvents.SNIFFER_DIGGING, 4F, 0.5F);
+                if (t > 3 && t < 18 && t % 2 == 0) {
+                    boss.sand(boss.floor(boss.body.now.tips()), 16);
+                    boss.burst(new Mote(0xC89CFF, 3F, 16, Mote.SHARD), boss.floor(boss.body.now.tips()).add(0, 0.3, 0), 3, 0.4, 0.2);
+                }
+                if (t == LOCKS) {
+                    Vec3 d = ahead(12).subtract(boss.position()).multiply(1, 0, 1);
+                    way = d.lengthSqr() < 0.1 ? boss.forward() : d.normalize();
+                    fan(boss.position().add(way.scale(0.8)), way, WIDE, FAR, 30 - LOCKS + 2);
+                }
+                if (t == 19) boss.say(SoundEvents.AMETHYST_BLOCK_RESONATE, 5F, 1.4F);
+                if (t > LOCKS) boss.turnTo(boss.position().add(way.scale(9)), 9);
             }
 
             @Override
             public void active(int t) {
-                if (t % 6 != 1 || t / 6 > lumps()) return;
-                boolean last = t / 6 == lumps();
-                Vec3 from = boss.body.now.tips(), aim = boss.prey();
-                int flies = (int) Math.max(18, aim.subtract(from).horizontalDistance() / 0.7);
-                Vec3 to = boss.floor(boss.ahead(flies * (last ? 0.9 : 0.65 + 0.1 * boss.random.nextInt(5))));
-                float big = last ? 2.1F : 1.25F;
-                double wide = last ? 3 : 2.1;
-                warn(to, wide, flies);
-                Vec3 way = Shot.lob(Shot.Kind.CLOD, from, to, to.subtract(from).horizontalDistance() / flies);
-                Shot.fire(boss, Shot.Kind.CLOD, from, way, 0).pierces().big(big).lands((s, on) -> {
-                    Vec3 at = boss.floor(s.middle());
-                    boss.sand(at, last ? 90 : 40);
-                    boss.burst(new Mote(0xDDEBFF, 3F, 18, Mote.SHARD), at.add(0, 0.4, 0), last ? 26 : 12, wide * 0.3, 0.35);
-                    boss.level().playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, boss.getSoundSource(), last ? 3F : 1.8F, last ? 0.6F : 1F);
-                    for (LivingEntity e : near(at.add(0, 1, 0), wide, -1)) boss.strike(e, last ? 9 : 7, e.position().subtract(at).multiply(1, 0, 1).normalize().scale(0.7).add(0, 0.45, 0));
-                    if (last) boss.quake(at, 9, 5);
-                    else boss.ripples(at, 3);
-                });
-                boss.say(SoundEvents.LLAMA_SPIT, 4F, 0.5F);
-                boss.sand(from, 14);
+                if (t == 0) {
+                    Vec3 from = boss.body.now.tips();
+                    boss.say(SoundEvents.LLAMA_SPIT, 5F, 0.4F);
+                    boss.say(SoundEvents.GENERIC_EXPLODE, 3F, 0.9F);
+                    boss.say(SoundEvents.AMETHYST_CLUSTER_BREAK, 4F, 0.6F);
+                    boss.shake(true);
+                    boss.sand(from, 40);
+                    for (int i = 0; i < 17; i++) {
+                        boolean sand = i % 2 == 0;
+                        Shot.Kind kind = sand ? Shot.Kind.CLOD : Shot.Kind.CRYSTAL;
+                        Vec3 d = way.yRot((float) Math.toRadians((i / 16.0 * 2 - 1) * (WIDE - 3) + boss.random.nextGaussian() * 2));
+                        Vec3 to = boss.floor(boss.position().add(d.scale(8 + boss.random.nextInt(10))));
+                        Shot.fire(boss, kind, from, Shot.lob(kind, from, to, FAST), 0).pierces().big(sand ? 0.7F + boss.random.nextFloat() * 0.5F : 1.1F).lands((s, on) -> {
+                            if (sand) boss.sand(boss.floor(s.middle()), 10);
+                            else boss.burst(new Mote(0xC89CFF, 2.8F, 16, Mote.SHARD), boss.floor(s.middle()).add(0, 0.3, 0), 8, 0.3, 0.25);
+                        });
+                    }
+                }
+                double front = 1.5 + t * FAST;                       // it hurts once, as it goes by
+                for (LivingEntity e : boss.challengers()) {
+                    Vec3 d = e.position().subtract(boss.position());
+                    double far = d.horizontalDistance();
+                    if (far > front + 0.8 || far < front - 2.6 || d.y > 3.4 || far > FAR + 0.5) continue;
+                    if (far > 1.5 && Math.toDegrees(Math.acos(Mth.clamp(d.multiply(1, 0, 1).normalize().dot(way), -1, 1))) > WIDE || !hit.add(e)) continue;
+                    boss.strike(e, 12, way.scale(2.1).add(0, 0.5, 0));
+                }
             }
         };
-        m.suits(6, 99, 0, 180);
+        m.suits(4, 19, 0, 180);
         return m;
     }
 
