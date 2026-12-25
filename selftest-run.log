@@ -1,0 +1,150 @@
+[01:35:18] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world"
+[01:35:19] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[01:35:20] [Worker-Main-3/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[01:35:20] [Worker-Main-3/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[01:35:20] [Worker-Main-1/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 10%
+[01:35:21] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 68%
+[01:35:21] [Server thread/INFO] [minecraft/LoggerChunkProgressListener]: Time elapsed: 1727 ms
+[01:35:21] [Server thread/INFO] [minecraft/DedicatedServer]: Done (2.381s)! For help, type "help"
+[01:35:21] [Server thread/INFO] [ne.mi.ga.ForgeGameTestHooks/]: Enabled Gametest Namespaces: []
+[01:35:21] [Server thread/INFO] [ne.mi.se.pe.PermissionAPI/]: Successfully initialized permission handler forge:default_handler
+[selftest] PASS recipes load
+[selftest] PASS advancements load
+[selftest] PASS Ad Astra is here
+[01:35:21] [Worker-Main-1/INFO] [citadel/]: merged 6 surface rules with vanilla rule SequenceRuleSource
+[01:35:30] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:boneyard" at 600, 80, 8
+[selftest] PASS moon puts together a boneyard, with one boss in it  ([(600.5, 48.0, 8.5) under 100])
+Finalizing energy block registration
+Finalizing fluid block registration
+[01:35:39] [Server thread/INFO] [minecraft/MinecraftServer]: Generated structure "forlornfossil:sculk_warren" at 900, 80, 8
+[selftest] PASS moon puts together a sculk_warren, with one boss in it  ([(904.5, 74.0, 8.5) under 104])
+[selftest] PASS smeltcoil: its shelf builds, with it asleep below  (0 ticks)
+[selftest] PASS smeltcoil: nothing reaches it asleep  (0 ticks)
+[selftest] PASS smeltcoil: stepping out over it wakes it  (1 ticks)
+[selftest] PASS smeltcoil: comes up through the crust  (69 ticks)
+[selftest] PASS smeltcoil: flies and fires  (111 ticks)
+[selftest] PASS smeltcoil: its body keeps together  (59 ticks)
+[selftest] PASS smeltcoil: comes down head first, and through  (256 ticks)
+[selftest] PASS smeltcoil: lava throws you out again  (1 ticks)
+Finalizing energy item registration
+Finalizing fluid item registration
+[selftest] PASS smeltcoil: a shield held up to it on the way down, it lies there  (35 ticks)
+[selftest] PASS smeltcoil: thrashing hurts nobody, and any weapon hurts it  (39 ticks)
+[selftest] PASS smeltcoil: burrows, leaving another hole  (154 ticks)
+[selftest] PASS smeltcoil: stalks, then breaches  (64 ticks)
+[selftest] PASS smeltcoil: stands up, turns away and sweeps back over you with a beam  (56 ticks)
+[selftest] PASS smeltcoil: in the air it charges a ball and fires it, and there is a hole where it lands  (346 ticks)
+[selftest] PASS smeltcoil: an arrow into the ball while it grows brings it down  (99 ticks)
+[selftest] PASS smeltcoil: never through itself, once it has come to lie  (0 ticks)
+[selftest] PASS smeltcoil: four fifths health, it overheats  (0 ticks)
+[selftest] PASS smeltcoil: stitches through the crust  (116 ticks)
+[selftest] PASS smeltcoil: a shield stops any of its dives  (9 ticks)
+[selftest] PASS smeltcoil: up again, it throws everyone off  (145 ticks)
+[selftest] PASS smeltcoil: last third  (3 ticks)
+[selftest] PASS smeltcoil: closes a ring  (851 ticks)
+[selftest] PASS smeltcoil: eats the ground round you and leaves an island  (28 ticks)
+[selftest] PASS smeltcoil: it can be killed  (5 ticks)
+[selftest] PASS smeltcoil: goes to pieces, drops its lens, and the crust is whole  (141 ticks)
+[selftest] PASS list of its moves  (stitch breach death sink launch bomb ball stalk overheat spin constrict lash thrash burrow rise circle snap)
+[selftest] PASS smeltcoil: moves seen  (0 ticks)
+[selftest] PASS smeltcoil: left alone, it sleeps again and heals  (201 ticks)
+[selftest] PASS wreckhermit: arena blocks  (75405)
+[selftest] PASS wreckhermit: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS wreckhermit: the world knows its structure  (0 ticks)
+[selftest] PASS wreckhermit: wakes, wearing a warship  (82 ticks)
+[selftest] PASS wreckhermit: the hull is not part of it  (0 ticks)
+[selftest] PASS wreckhermit: gives you all four guns: TNT, that lies there before it goes off  (69 ticks)
+[selftest] PASS wreckhermit: and it breaks nothing  (58 ticks)
+[selftest] PASS wreckhermit: ice  (149 blocks, 19 of them standing)
+[selftest] PASS wreckhermit: ice  (149 blocks, 19 of them standing)
+[selftest] PASS wreckhermit: ice  (149 blocks, 19 of them standing)
+[selftest] PASS wreckhermit: ice  (153 blocks, 23 of them standing)
+[selftest] PASS wreckhermit: ice  (153 blocks, 23 of them standing)
+[selftest] PASS wreckhermit: ice  (153 blocks, 23 of them standing)
+[selftest] PASS wreckhermit: ice  (153 blocks, 23 of them standing)
+[selftest] PASS wreckhermit: ice  (153 blocks, 23 of them standing)
+[selftest] PASS wreckhermit: ice  (156 blocks, 26 of them standing)
+[selftest] PASS wreckhermit: ice  (160 blocks, 26 of them standing)
+[selftest] PASS wreckhermit: ice  (164 blocks, 26 of them standing)
+[selftest] PASS wreckhermit: ice  (169 blocks, 26 of them standing)
+[selftest] PASS wreckhermit: ice  (175 blocks, 26 of them standing)
+[selftest] PASS wreckhermit: ice  (182 blocks, 30 of them standing)
+[selftest] PASS wreckhermit: ice water in a Z, the last stroke at you, and everything it falls on freezes  (73 ticks)
+[selftest] PASS wreckhermit: a mortar bomb is TNT too  (66 ticks)
+[selftest] PASS wreckhermit: runs sideways into a shield, and over it goes  (43 ticks)
+[selftest] PASS wreckhermit: flicks away whoever stands at it, and it does not hurt  (8 ticks)
+[selftest] PASS wreckhermit: each claw lands where its crosses were  (27 ticks)
+[selftest] PASS wreckhermit: behind the big claw nothing reaches it  (20 ticks)
+[selftest] PASS wreckhermit: comes up under you  (93 ticks)
+[selftest] PASS wreckhermit: without that hull it runs for the next  (0 ticks)
+[selftest] PASS wreckhermit: soft behind  (0 ticks)
+[selftest] PASS wreckhermit: a whaler  (76 ticks)
+[selftest] PASS wreckhermit: harpoon again 0  (43 ticks)
+[selftest] PASS wreckhermit: harpoon again 1  (43 ticks)
+[selftest] PASS wreckhermit: harpoon again 2  (43 ticks)
+[selftest] PASS wreckhermit: harpoon again 3  (43 ticks)
+[selftest] PASS wreckhermit: harpoon again 4  (43 ticks)
+[selftest] PASS wreckhermit: harpoon again 5  (43 ticks)
+[selftest] PASS wreckhermit: harpoon again 6  (43 ticks)
+[selftest] PASS wreckhermit: harpoon again 7  (43 ticks)
+[selftest] PASS harpoon log  ( ## harpoon0[0.5 0.0 12.5] harpoon0[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] crush0[0.5 1.5 12.5] crush0[0.5 1.5 12.5] crush1[2.1 2.7 6.3]  ## harpoon0[0.5 0.0 12.5] harpoon0[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] crush0[0.5 1.5 12.5] crush0[0.5 1.5 12.5] crush1[2.1 2.8 6.2]  ## harpoon0[0.5 0.0 12.5] harpoon0[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] crush0[0.5 1.5 12.5] crush0[0.5 1.5 12.5] crush1[2.1 2.8 6.2]  ## harpoon0[0.5 0.0 12.5] harpoon0[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] crush0[0.5 1.5 12.5] crush0[0.5 1.5 12.5] crush1[2.1 2.7 6.2]  ## harpoon0[0.5 0.0 12.5] harpoon0[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] crush0[0.5 1.5 12.5] crush0[0.5 1.5 12.5] crush1[2.1 2.8 6.2]  ## harpoon0[0.5 0.0 12.5] harpoon0[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] crush0[0.5 1.5 12.5] crush0[0.5 1.5 12.5] crush1[2.1 2.8 6.2]  ## harpoon0[0.5 0.0 12.5] harpoon0[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] crush0[0.5 1.5 12.5] crush0[0.5 1.5 12.5] crush1[2.1 2.8 6.2]  ## harpoon0[0.5 0.0 12.5] harpoon0[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] harpoon1[0.5 0.0 12.5] crush0[0.5 1.5 12.5] crush0[0.5 1.5 12.5] crush1[2.1 2.7 6.2] )
+[selftest] PASS wreckhermit: harpoon log  (0 ticks)
+[selftest] PASS wreckhermit: harpoons you, up in an arc, and down into its claw  (43 ticks)
+[selftest] PASS wreckhermit: a shield does not stop that  (29 ticks)
+[selftest] PASS wreckhermit: nor does running across it  (28 ticks)
+[selftest] PASS wreckhermit: swings the anchor  (28 ticks)
+[selftest] PASS wreckhermit: a lightship  (93 ticks)
+[selftest] PASS wreckhermit: its lamp goes round  (50 ticks)
+[selftest] PASS wreckhermit: the lamp is still going
+[selftest] PASS wreckhermit: shoot the lantern, and it is out  (3 ticks)
+[selftest] PASS wreckhermit: the whole lighthouse comes down on you  (30 ticks)
+[selftest] PASS wreckhermit: lights go up, and come down where you are  (47 ticks)
+[selftest] PASS wreckhermit: and then nothing  (52 ticks)
+[selftest] PASS wreckhermit: throws its big claw, never the small one, and gets it back  (48 ticks)
+[selftest] PASS wreckhermit: whoever it meets it brings home, crushes and throws away  (32 ticks)
+[selftest] PASS wreckhermit: enough blows, and it lets go  (49 ticks)
+[selftest] PASS wreckhermit: every move runs to its end  (1801 ticks)
+[selftest] PASS wreckhermit: on its way to another hull  (0 ticks)
+[selftest] PASS wreckhermit: it can be killed  (11 ticks)
+[selftest] PASS wreckhermit: it ends, leaves its prize, and its room is put right  (106 ticks)
+[selftest] PASS wreckhermit: chooses for itself, all through the fight  (3200 ticks)
+[selftest] PASS wreckhermit: hits per use  ((after) 2/0  anchor 0/1  boomerang 16/8  broadside 0/1  bulwark 5/1  burrow 0/1  crush 16/8  erupt 0/1  flick 4/11  frenzy 67/3  froth 5/2  harpoon 2/3  house 0/2  lamp 20/1  mortar 3/1  roar 0/1  scuttle 20/3  shove 9/1  tower 0/1  wake 0/1  young 0/1  )
+[selftest] PASS wreckhermit: chosen  (anchor boomerang broadside bulwark burrow crush erupt flick frenzy froth harpoon house lamp mortar roar scuttle shove tower wake young; 3673 degrees over 250 blocks, back bent up to 0, most in one tick 14.0)
+[selftest] PASS wreckhermit: its own choices  (0 ticks)
+[selftest] PASS wreckhermit: left alone, it goes home, heals and sleeps  (201 ticks)
+[01:35:52] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[01:35:52] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[01:35:52] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[01:35:52] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:glacio_orbit
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:venus_orbit
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mercury_orbit
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:moon_orbit
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:earth_orbit
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/ad_astra:mars_orbit
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio_orbit): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus_orbit): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury_orbit): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon_orbit): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (earth_orbit): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars_orbit): All chunks are saved
+[01:35:53] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798162488904.json
+
+BUILD SUCCESSFUL in 1m 5s
+8 actionable tasks: 4 executed, 4 up-to-date
