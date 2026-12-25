@@ -63,8 +63,8 @@ public class DireMole extends Quarry {
     private static final int HEAD = 0, CHEST = 1, BELLY = 2, HAND = 3, NOSE = 5, STORM = 6;
     /** Ticks it cannot smell after a blow to the eye, and how hard that has to be, in one or in several. */
     private static final int NUMB = 480;
-    /** How high the eye of the storm stands, how far under it the clouds go round, and how large it is. */
-    private static final double HANGS = 9.6, CLOUDS = 2.2, BIG = 2.6;
+    /** How high the eye of the storm stands, how far under it the clouds go round (over it, so that it looks down out of the middle of them), and how large it is. */
+    private static final double HANGS = 9.6, CLOUDS = -0.7, BIG = 2.6;
     /** Once it has been struck it does not stay where it is any more: so far out it goes round the room. */
     private static final double ROUNDS = 9.5;
     /** How much of the storm there is, 0 to 1; and how far round it has got. */
@@ -217,7 +217,7 @@ public class DireMole extends Quarry {
         Vec3 o = eye().add(0, -CLOUDS, 0);
         int many = (int) (26 * drift);
         for (int i = 0; i < many; i++) {
-            double a = random.nextDouble() * 6.283, d = 0.6 + Math.sqrt(random.nextDouble()) * 6.6, fast = 0.22 + 0.075 * d;
+            double a = random.nextDouble() * 6.283, d = 1.7 + Math.sqrt(random.nextDouble()) * 5.6, fast = 0.22 + 0.075 * d;
             boolean red = random.nextInt(9) == 0;
             l.sendParticles(new Mote(red ? 0x8A1208 : random.nextInt(4) == 0 ? 0x1E1216 : 0x0A0608, red ? 4.4F : 7.4F, 17, red ? Mote.EMBER : Mote.PUFF), o.x + Math.cos(a) * d, o.y + random.nextGaussian() * 0.35 + d * 0.09, o.z + Math.sin(a) * d, 0, -Math.sin(a) * fast - Math.cos(a) * 0.03 * d, 0.01, Math.cos(a) * fast - Math.sin(a) * 0.03 * d, 1);
         }
@@ -1164,7 +1164,7 @@ public class DireMole extends Quarry {
             super.start();
             dismiss();
             came = 0;
-            if (!scented()) {                                      // they show it who has come
+            if (!scented() || marked == null) {                    // they show it who has come
                 List<LivingEntity> all = boss.challengers();
                 if (!all.isEmpty()) {
                     marked = all.get(boss.random.nextInt(all.size()));

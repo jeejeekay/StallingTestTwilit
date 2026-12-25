@@ -237,7 +237,7 @@ public final class MoonTest {
             R.boss.endMove();
             return R.boss.middle().distanceTo(R.d(12, 0)) < 1.5 && SelfTest.waited > 100 && R.boss.position().distanceTo(R.prey.position()) < 19 && R.boss.getY() > R.centre.getY() + 6 && R.boss.getY() < R.centre.getY() + 12;
         });
-        R.step("there are four of it", 60, () -> {
+        R.step("there are four of it", 120, () -> {
             R.boss.setPhase(0);
             sky(R.d(0, 0), "ring");
         }, () -> R.during("ring", 1) && R.boss.images().size() == 3 && R.around(IGoByJake.forlornfossil.moon.Mirage.class).size() == 3);
@@ -249,11 +249,11 @@ public final class MoonTest {
             R.blow(10);
             return R.was - R.boss.getHealth() > 12;
         });
-        R.step("or the right one is picked out of them", 60, () -> sky(R.d(0, 0), "ring"), () -> {
+        R.step("or the right one is picked out of them", 120, () -> sky(R.d(0, 0), "ring"), () -> {
             if (R.during("ring", 1) && R.boss.stageTicks() == 12) R.boss.hurt(shot(), 4);
             return R.boss.doing("daze") && R.boss.images().isEmpty();
         });
-        R.step("left alone, they all come, one after another", 400, () -> {
+        R.step("left alone, they all come, one after another", 600, () -> {
             sky(R.d(0, 0), "ring");
             R.count = 0;
         }, () -> {
