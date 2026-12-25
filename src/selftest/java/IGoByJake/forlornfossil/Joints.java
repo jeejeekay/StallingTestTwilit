@@ -22,7 +22,11 @@ final class Joints {
     /** Farther than this in one tick, and more than three times what it did on either side of it. */
     private static final double JUMP = 1.1, STRAYS = 0.55;
 
-    private record Joint(Vec3 at, Vec3 way) { }
+    private record Joint(Vec3 at, Vec3 way, Vec3 up) {
+        Joint(Vec3 at, Vec3 way) {
+            this(at, way, Vec3.ZERO);
+        }
+    }
 
     /** The worst of its kind: how far, where in the fight. */
     private record Bad(double far, String when, int times) { }
@@ -57,7 +61,7 @@ final class Joints {
             l.draw(partial, boss.tickCount - 1 + partial, (name, at, way, up, wide, along, glow) -> {
                 String n = name.indexOf(';') < 0 ? name : name.substring(0, name.indexOf(';'));
                 int k = many.merge(n, 1, Integer::sum);
-                if (!n.equals("#")) all.put(n + " " + k, new Joint(at.subtract(from), way));
+                if (!n.equals("#")) all.put(n + " " + k, new Joint(at.subtract(from), way, up));
             });
         }
         return all;
@@ -90,6 +94,10 @@ final class Joints {
             }
             if (j.way.lengthSqr() > 0.5 && o.way.lengthSqr() > 0.5 && j.way.dot(o.way) < -0.35) tell(k + " turns over", Math.toDegrees(Math.acos(Math.max(-1, j.way.dot(o.way)))) / 100, when);
         });
+        is.forEach((k, j) -> {                                     // it points the same way and its back is suddenly its front
+            Joint o = was.get(k);
+            if (o != null && still <= 0 && j.up.lengthSqr() > 0.5 && o.up.lengthSqr() > 0.5 && j.at.y > -0.4 && j.way.dot(o.way) > 0.5 && j.up.dot(o.up) < -0.35) tell(k + " rolls over", Math.toDegrees(Math.acos(Math.max(-1, j.up.dot(o.up)))) / 100, when);
+        });
         before = speed;
         speed = fast;
         then = new HashMap<>();
@@ -106,6 +114,13 @@ final class Joints {
     List<String> found() {
         List<Map.Entry<String, Bad>> all = new ArrayList<>(bad.entrySet());
         all.sort((a, b) -> Double.compare(b.getValue().far, a.getValue().far));
-        return all.stream().limit(14).map(e -> String.format("%s %.2f x%d (%s)", e.getKey(), e.getValue().far, e.getValue().times, e.getValue().when)).toList();
+        return all.stream().filter(new java.util.function.Predicate<Map.Entry<String, Bad>>() {                 // the ten farthest, and whatever turned or rolled over
+            private int seen;
+
+            @Override
+            public boolean test(Map.Entry<String, Bad> e) {
+                return e.getKey().endsWith("over") || seen++ < 10;
+            }
+        }).limit(26).map(e -> String.format("%s %.2f x%d (%s)", e.getKey(), e.getValue().far, e.getValue().times, e.getValue().when)).toList();
     }
 }

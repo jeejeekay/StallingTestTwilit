@@ -104,6 +104,7 @@ public class Wreckhermit extends Quarry {
         toppled = move.equals("tower") ? CrabBody.topples(stage, t, n) : Mth.approach((float) toppled, 0, 13);
         CrabBody.pose(body, move, stage, t, n, asleep(), hull(), side(), tickCount);
         body.tick(position(), getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), this::ground);
+        comesHome();
         carries();
     }
 
@@ -126,7 +127,8 @@ public class Wreckhermit extends Quarry {
     public void draw(float partial, float age, Pieces.Sink out) {
         if (!body.ready()) return;
         frame.between(body.before, body.now, partial);
-        CrabBody.place(frame, age, asleep() ? 0.1 : 0.85, hull(), entityData.get(LOST), Mth.lerp(partial, toppledO, toppled), out);
+        boolean home = homes > 0 && entityData.get(LOST) < 0;
+        CrabBody.place(frame, age, asleep() ? 0.1 : 0.85, hull(), home ? CrabBody.CRUSHER : entityData.get(LOST), Mth.lerp(partial, toppledO, toppled), out);
         BlockPos hub = entityData.get(HUB).orElse(null);
         if (hub != null) for (int i = Math.max(1, entityData.get(NEXT)); i < CrabBody.NAKED; i++) {       // the others, lying where the sea left them
             Vec3 at = Vec3.atBottomCenterOf(hub).add(berth(i)), way = berth(i).normalize().yRot(0.5F), up = new Vec3(0, 1, 0).add(way.yRot(1.57F).scale(0.3)).normalize();
@@ -143,9 +145,32 @@ public class Wreckhermit extends Quarry {
             double t = stageTicks() + partial - THROW;
             Vec3 hand = frame.hand[CrabBody.CRUSHER].add(frame.point[CrabBody.CRUSHER].scale(1.2));      // out of its hand, and back into it
             CrabBody.boomerang(entityData.get(LOST), hand.lerp(flown(t), Gait.ease(Math.min(t, AWAY - t) / 6)), t * 0.85, out);
+        } else if (home) {
+            Vec3 hand = frame.hand[CrabBody.CRUSHER].add(frame.point[CrabBody.CRUSHER].scale(1.2));
+            CrabBody.boomerang(CrabBody.CRUSHER, flew.lerp(hand, Gait.ease(1 - (homes - partial) / HOMES)), age * 0.85, out);
         }
         Entity e = entityData.get(HOOK) < 0 ? null : level().getEntity(entityData.get(HOOK));
         if (e != null) CrabBody.chain(CrabBody.harpoon(frame), e.getPosition(partial).add(0, e.getBbHeight() * 0.5, 0), e instanceof Shot ? 0.3 : 0.05, out);
+    }
+
+    /** Broken off while its claw was out there: the claw comes home all the same, and does not simply sit on its arm again. */
+    private static final int HOMES = 10;
+    private Vec3 flew = Vec3.ZERO;
+    private int homes;
+    private boolean away;
+
+    private void comesHome() {
+        if (homes > 0) homes--;
+        Vec3 hand = body.now.hand[CrabBody.CRUSHER].add(body.now.point[CrabBody.CRUSHER].scale(1.2));
+        if (entityData.get(LOST) >= 0 && (doing("crush") || doing("boomerang") && stage() == BossMove.Stage.ACTIVE)) {
+            double t = stageTicks() - THROW;
+            flew = doing("crush") ? grip(0) : hand.lerp(flown(t), Gait.ease(Math.min(t, AWAY - t) / 6));
+            away = true;
+            homes = 0;
+        } else if (away && entityData.get(LOST) < 0) {
+            away = false;
+            if (flew.distanceTo(hand) > 2.2) homes = HOMES;
+        }
     }
 
     /** Where the anchor is, so many ticks into its swing. */

@@ -12,6 +12,19 @@ public final class Turning {
         return v.lengthSqr() < 1.0E-6 ? b : v.normalize();
     }
 
+    /**
+     * Some of the way from one direction to another, and never farther than so many degrees: right round if need be, but not from one tick to the
+     * next. For two that point away from each other it goes by way of the third.
+     */
+    public static Vec3 toward(Vec3 a, Vec3 b, double part, double most, Vec3 over) {
+        double angle = Math.acos(Math.max(-1, Math.min(1, a.dot(b)))), step = Math.min(angle * part, Math.toRadians(most));
+        if (step < 1.0E-4) return a;
+        Vec3 side = b.subtract(a.scale(a.dot(b)));
+        if (side.lengthSqr() < 1.0E-4) side = over.subtract(a.scale(a.dot(over)));
+        if (side.lengthSqr() < 1.0E-6) return b;
+        return a.scale(Math.cos(step)).add(side.normalize().scale(Math.sin(step))).normalize();
+    }
+
     static void mid(Vec3[] to, Vec3[] a, Vec3[] b, double t) {
         for (int i = 0; i < to.length; i++) to[i] = a[i] == null || b[i] == null ? b[i] : a[i].lerp(b[i], t);
     }
