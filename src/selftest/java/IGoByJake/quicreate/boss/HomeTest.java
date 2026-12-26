@@ -350,7 +350,7 @@ public final class HomeTest {
         SelfTest.step("venus: after its end there is a way down", 30, () -> {
             if (dredge == null) return;
             try {
-                var m = Class.forName("IGoByJake.quicreate.boss.dredge.Breach").getDeclaredMethod("tear", Dredge.class);
+                var m = Class.forName("IGoByJake.quicreate.boss.dredge.WayDown").getDeclaredMethod("tear", Dredge.class);
                 m.setAccessible(true);
                 m.invoke(null, dredge);
             } catch (ReflectiveOperationException e) {
