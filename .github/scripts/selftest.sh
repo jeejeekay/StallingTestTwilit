@@ -34,13 +34,13 @@ for W in demo homes; do
   rm -f $S/selftest.txt
   L="$RUNNER_TEMP/selftest-$W.log"
   (cd $S && exec timeout ${LIMIT:-1500} bash run.sh nogui) > "$L" 2>&1 &
-  pid=$!; over=0
-  while kill -0 $pid 2>/dev/null; do                       # the checks are done and it does not come to an end: say where it hangs
-    sleep 5; grep -q "^RESULT" $S/selftest.txt 2>/dev/null && over=$((over + 5))
-    if [ $over -ge 150 ]; then
-      echo "::warning title=self-test::the server ($W) would not stop"
+  pid=$!; over=0; long=0
+  while kill -0 $pid 2>/dev/null; do                       # nothing more comes out of it, but it does not come to an end either: say where it hangs
+    sleep 5; now=$(stat -c %s "$L"); if [ "$now" = "$long" ]; then over=$((over + 5)); else over=0; long=$now; fi
+    if [ $over -ge 180 ]; then
+      echo "::warning title=self-test::the server ($W) hangs"
       for j in $(pgrep -f 'java.*quicreate.selftest'); do jstack "$j" 2>/dev/null; done > "$OUT/hang-$W.txt"
-      echo "FAIL $W: the server does not stop when it is over" >> $S/selftest.txt; bad=1
+      echo "FAIL $W: the server hangs" >> $S/selftest.txt; bad=1
       pkill -9 -f 'java.*quicreate.selftest'; break
     fi
   done
