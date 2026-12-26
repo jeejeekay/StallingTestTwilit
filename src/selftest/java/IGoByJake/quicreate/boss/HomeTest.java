@@ -409,7 +409,7 @@ public final class HomeTest {
                         if (avoided) s.append(" (").append(x).append(z).append(' ').append(names.getKey(e.getKey())).append(' ').append(start == null ? null : start.getBoundingBox()).append(")");
                     }
                     var pos = new BlockPos(b.getX(), 0, b.getZ());
-                    s.append(" [field: volcano ").append(IGoByJake.quicreate.caves.VolcanoField.near(l, l, new net.minecraft.world.level.ChunkPos(pos), 8).size()).append(" maze ").append(IGoByJake.quicreate.caves.HoodooField.inField(l, pos)).append("; biomes ");
+                    s.append(" {log ").append(IGoByJake.quicreate.caves.SinkholeFeature.LOG.get(new net.minecraft.world.level.ChunkPos(pos).toString() + p)).append("} [field: volcano ").append(IGoByJake.quicreate.caves.VolcanoField.near(l, l, new net.minecraft.world.level.ChunkPos(pos), 8).size()).append(" maze ").append(IGoByJake.quicreate.caves.HoodooField.inField(l, pos)).append("; biomes ");
                     for (int y = 120; y > -60; y -= 20) s.append(l.getBiome(pos.atY(y)).unwrapKey().map(k -> k.location().getPath()).orElse("?")).append(' ');
                     s.append("; column ");
                     for (int y = 110; y > -60; y -= 6) s.append(l.getBlockState(pos.atY(y)).isAir() ? '.' : '#');
