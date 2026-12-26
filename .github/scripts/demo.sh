@@ -28,6 +28,8 @@ fullscreen:false
 pauseOnLostFocus:false
 renderDistance:$([ $W = homes ] && echo 10 || echo 6)
 simulationDistance:6
+screenEffectScale:0.0
+damageTiltStrength:0.0
 maxFps:30
 P
 echo 'earlyWindowControl = false' > $C/config/fml.toml

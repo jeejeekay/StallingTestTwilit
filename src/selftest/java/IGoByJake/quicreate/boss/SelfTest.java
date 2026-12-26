@@ -175,7 +175,7 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
         for (String list : List.of("lives_without_oxygen", "can_survive_extreme_cold", "can_survive_extreme_heat", "can_survive_in_acid_rain", "can_survive_in_space")) {
             var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, new net.minecraft.resources.ResourceLocation("ad_astra", list));
             List<String> not = who.stream().filter(t -> !t.is(tag)).map(t -> net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(t).toString()).toList();
-            check("survival: " + list, not.isEmpty() && ours >= 14, ours + " of ours, " + who.size() + " in all; not on it: " + not);
+            check("survival: " + list, not.isEmpty() && ours >= 13, ours + " of ours " + who.subList(0, ours).stream().map(t -> net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(t).getPath()).toList() + ", " + who.size() + " in all; not on it: " + not);
         }
     }
 

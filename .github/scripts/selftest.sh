@@ -3,7 +3,7 @@
 # up, write selftest.txt and stop it. Twice: the fights on flat ground ("demo"), and the homes in a world as the pack makes it,
 # a skyblock's sea and the planets ("homes"). [only ...] with names of the one kind leaves the other world out.
 S=server; mkdir -p $S/mods
-HOMES=" isles moon mars venus mercury sinkholes "
+HOMES=" isles moon mars venus mercury sinkholes throws "
 if [ ! -f $S/run.sh ]; then
   curl -fsSL --retry 4 -o /tmp/forge.jar https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.0/forge-1.20.1-47.4.0-installer.jar
   (cd $S && java -jar /tmp/forge.jar --installServer > /tmp/forge.log 2>&1) || { tail -40 /tmp/forge.log; exit 1; }
