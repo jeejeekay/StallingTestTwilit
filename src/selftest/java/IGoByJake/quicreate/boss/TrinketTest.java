@@ -1,0 +1,217 @@
+package IGoByJake.quicreate.boss;
+
+import IGoByJake.quicreate.boss.entity.Chakram;
+import IGoByJake.quicreate.boss.fossil.FossilBoss;
+import IGoByJake.quicreate.boss.item.ChakramItem;
+import IGoByJake.quicreate.boss.trinket.Trinkets;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import top.theillusivec4.curios.api.CuriosApi;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Build-only: what the bosses leave behind to wear and to throw, and the fossil as a bed. */
+public final class TrinketTest {
+    private static final BlockPos AT = new BlockPos(8, -40, 9608);
+    private static FakePlayer who;
+    private static ItemEntity loose;
+    private static Husk husk;
+    private static Chakram thrown;
+    private static double path, far;
+    private static Vec3 last;
+    private static LivingEntity diver;
+    private static FossilBoss heap;
+    private static boolean up;
+
+    private TrinketTest() {
+    }
+
+    private static ServerLevel level() {
+        return SelfTest.level;
+    }
+
+    private static boolean wear(String slot, Item what) {
+        var inv = CuriosApi.getCuriosInventory(who).resolve().orElse(null);
+        if (inv == null || inv.getCurios().get(slot) == null) return false;
+        inv.setEquippedCurio(slot, 0, new ItemStack(what));
+        return true;
+    }
+
+    private static void ticks() {
+        who.tickCount++;
+        Trinkets.tick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, who));
+    }
+
+    private static void glides(boolean on) {
+        who.setOnGround(false);
+        who.startFallFlying();
+        try {
+            var m = LivingEntity.class.getDeclaredMethod("m_21323_");
+            m.setAccessible(true);
+            m.invoke(who);
+        } catch (ReflectiveOperationException e) {
+            SelfTest.check("trinkets: the game's own name for it", false, e.toString());
+        }
+        SelfTest.check("trinkets: " + (on ? "with the wings on a flight goes on" : "without them it ends"), who.isFallFlying() == on, "");
+        who.stopFallFlying();
+    }
+
+    private static String makes(Item what) {
+        StringBuilder s = new StringBuilder();
+        for (var r : level().getRecipeManager().getRecipes()) if (r.getResultItem(level().registryAccess()).is(what)) s.append(r.getId()).append(' ');
+        return s.toString().trim();
+    }
+
+    static void steps() {
+        SelfTest.step("trinkets: a place for it", 40, () -> {
+            for (int x = -2; x <= 6; x++) for (int z = -1; z <= 5; z++) level().setChunkForced(new ChunkPos(AT).x + x, new ChunkPos(AT).z + z, true);
+            for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) level().setBlock(AT.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
+            who = new FakePlayer(level(), new GameProfile(UUID.nameUUIDFromBytes("tester".getBytes()), "tester"));
+            who.moveTo(AT.getX() + 0.5, AT.getY(), AT.getZ() + 0.5, 0, 0);
+        }, () -> SelfTest.waited > 20);
+        SelfTest.step("trinkets: recipes and drops", 0, () -> {
+            SelfTest.check("no Ad Astra pipe, duct or pump can be made", (makes(Fight.item("ad_astra:desh_fluid_pipe")) + makes(Fight.item("ad_astra:ostrum_fluid_pipe")) + makes(Fight.item("ad_astra:fluid_pipe_duct")) + makes(Fight.item("ad_astra:water_pump"))).isEmpty(), "");
+            for (String s : new String[]{"ad_astra:desh_engine", "ad_astra:ostrum_engine", "ad_astra:etrionic_blast_furnace", "quicreate:moon_chakram"}) {
+                Item i = Fight.item(s);
+                boolean ok = false;
+                StringBuilder of = new StringBuilder();
+                for (var r : level().getRecipeManager().getRecipes()) if (r.getResultItem(level().registryAccess()).is(i)) {
+                    ok = true;
+                    for (var in : r.getIngredients()) if (!in.isEmpty()) {
+                        if (in.getItems().length == 0) ok = false;
+                        else if (of.indexOf(in.getItems()[0].toString()) < 0) of.append(in.getItems()[0]).append("; ");
+                    }
+                    of.append(r.getType());
+                }
+                SelfTest.check("recipe: " + s, ok, of.toString());
+            }
+            for (String s : new String[]{"crescent_ray", "dire_mole", "moonshear", "toxolotl", "ferrox_azur", "dredge", "captive_fossil", "wreckhermit", "driftback"}) {
+                var table = level().getServer().getLootData().getLootTable(new ResourceLocation("quicreate", "entities/" + s));
+                Husk any = EntityType.HUSK.create(level());
+                var all = table.getRandomItems(new LootParams.Builder(level()).withParameter(LootContextParams.THIS_ENTITY, any).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).withParameter(LootContextParams.DAMAGE_SOURCE, level().damageSources().generic()).create(LootContextParamSets.ENTITY));
+                SelfTest.check("drops: " + s, !all.isEmpty() && all.stream().noneMatch(ItemStack::isEmpty), all.toString());
+            }
+        }, () -> true);
+        SelfTest.step("trinkets: there are slots for all of them", 0, () -> {
+            var inv = CuriosApi.getCuriosInventory(who).resolve().orElse(null);
+            StringBuilder s = new StringBuilder();
+            if (inv != null) inv.getCurios().forEach((k, v) -> s.append(k).append(' ').append(v.getSlots()).append(", "));
+            SelfTest.check("trinkets: slots", inv != null && inv.getCurios().containsKey("charm") && inv.getCurios().get("charm").getSlots() == 2, s.toString());
+            glides(false);
+            SelfTest.check("trinkets: worn", wear("head", Bosses.STAR_NOSE.get()) & wear("rings", Bosses.POLE_RING.get()) & wear("charm", Bosses.CRESCENT_FIN.get()), "");
+            SelfTest.check("trinkets: found", Trinkets.wears(who, Bosses.STAR_NOSE) && Trinkets.wears(who, Bosses.POLE_RING) && Trinkets.wears(who, Bosses.CRESCENT_FIN) && !Trinkets.wears(who, Bosses.STREAMER_GILL), "");
+            for (var e : java.util.Map.of("charm", Bosses.CRESCENT_FIN, "head", Bosses.STAR_NOSE, "rings", Bosses.POLE_RING).entrySet())
+                SelfTest.check("trinkets: " + e.getValue().getId() + " belongs there", new ItemStack(e.getValue().get()).is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, new ResourceLocation("curios", e.getKey()))), "");
+            glides(true);
+            who.setOnGround(false);
+            who.startFallFlying();
+            who.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FIREWORK_ROCKET));
+            var e = new PlayerInteractEvent.RightClickItem(who, InteractionHand.MAIN_HAND);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(e);
+            SelfTest.check("trinkets: no rocket on the wings", e.isCanceled(), "");
+            who.stopFallFlying();
+            who.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }, () -> true);
+        SelfTest.step("trinkets: the ring draws things in", 80, () -> {
+            loose = new ItemEntity(level(), AT.getX() + 6, AT.getY() + 0.2, AT.getZ() + 0.5, new ItemStack(Items.COBBLESTONE));
+            loose.setNoPickUpDelay();
+            level().addFreshEntity(loose);
+        }, () -> {
+            ticks();
+            return loose.distanceTo(who) < 1.2;
+        });
+        SelfTest.step("trinkets: a heart in ten seconds", 420, () -> {
+            loose.discard();
+            wear("charm", Bosses.STREAMER_GILL.get());
+            who.setHealth(10);
+            who.tickCount = 1;
+        }, () -> {
+            ticks();
+            if (who.tickCount == 400) SelfTest.check("trinkets: two hearts in twenty seconds", who.getHealth() == 14, "" + who.getHealth());
+            return who.tickCount == 400;
+        });
+        // ---- the chakram
+        SelfTest.step("chakram: goes off on what it hits, and is back", 100, () -> {
+            husk = EntityType.HUSK.create(level());
+            husk.setNoAi(true);
+            husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+            husk.setHealth(200);
+            husk.setNoGravity(true);
+            husk.moveTo(AT.getX() + 0.5, AT.getY(), AT.getZ() + 30.5, 0, 0);
+            level().addFreshEntity(husk);
+            who.getInventory().setItem(who.getInventory().selected, new ItemStack(Bosses.MOON_CHAKRAM.get()));
+            who.getMainHandItem().use(level(), who, InteractionHand.MAIN_HAND);
+            SelfTest.check("chakram: out of the hand", ChakramItem.out(who.getMainHandItem()), "");
+            thrown = level().getEntitiesOfClass(Chakram.class, new AABB(AT).inflate(20)).stream().findFirst().orElse(null);
+        }, () -> {
+            boolean ok = husk.getHealth() < 170 && thrown != null && thrown.isRemoved() && !ChakramItem.out(who.getMainHandItem());
+            if (ok) SelfTest.check("chakram: how hard", true, "husk " + husk.getHealth() + " of 200, wear " + who.getMainHandItem().getDamageValue());
+            return ok;
+        });
+        for (int k = 0; k < 2; k++) {
+            boolean wall = k == 1;
+            SelfTest.step("chakram: " + (wall ? "farther off a wall" : "far through open air"), 200, () -> {
+                husk.discard();
+                if (wall) for (int x = -3; x <= 3; x++) for (int y = -3; y <= 6; y++) level().setBlock(AT.offset(x + 0, y, 40), Blocks.STONE.defaultBlockState(), 2);
+                who.moveTo(AT.getX() + 0.5, AT.getY(), AT.getZ() + 0.5, 0, 0);
+                who.getMainHandItem().use(level(), who, InteractionHand.MAIN_HAND);
+                thrown = level().getEntitiesOfClass(Chakram.class, new AABB(AT).inflate(20)).stream().findFirst().orElse(null);
+                path = far = 0;
+                last = null;
+            }, () -> {
+                if (thrown == null) return false;
+                if (thrown.moon()) {
+                    if (last != null) path += thrown.position().distanceTo(last);
+                    last = thrown.position();
+                    far = Math.max(far, thrown.distanceTo(who));
+                }
+                boolean ok = thrown.isRemoved() && !ChakramItem.out(who.getMainHandItem());
+                if (ok) SelfTest.check("chakram: its way" + (wall ? " with a wall" : ""), wall ? path > 90 : path > 66 && path < 76, "path " + path + ", farthest " + far);
+                return ok;
+            });
+        }
+        // ---- the bed of bones
+        SelfTest.step("bones: a fall onto the heap", 200, () -> {
+            BlockPos home = AT.offset(0, 0, 60);
+            for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) level().setBlock(home.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
+            heap = FossilBoss.lay(level(), home);
+            diver = new Dummy(level());
+            diver.moveTo(home.getX() + 0.9, home.getY() + 30, home.getZ() + 0.5);
+            level().addFreshEntity(diver);
+            up = false;
+        }, () -> {
+            if (diver.getDeltaMovement().y > 0.4) up = true;
+            boolean ok = up && diver.onGround();
+            if (ok || SelfTest.waited == 199) SelfTest.check("bones: bounced, landed, unhurt", ok && diver.getHealth() == diver.getMaxHealth(), "bounced " + up + ", at " + diver.position().subtract(heap.position()) + ", health " + diver.getHealth() + " of " + diver.getMaxHealth() + ", heap " + heap.loose(0) + (heap.move() == null ? "" : " " + heap.move().id));
+            return ok;
+        });
+        SelfTest.step("bones: the same fall beside it does hurt", 200, () -> {
+            heap.discard();
+            diver.discard();
+            diver = new Dummy(level());
+            diver.moveTo(AT.getX() + 0.5, AT.getY() + 30, AT.getZ() + 60.5);
+            level().addFreshEntity(diver);
+        }, () -> diver.onGround() && diver.getHealth() < diver.getMaxHealth());
+    }
+}
