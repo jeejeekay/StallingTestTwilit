@@ -85,6 +85,7 @@ final class TrinketDemo {
                     client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
                 }
                 if (n == 1) client(() -> IGoByJake.quicreate.boss.trinket.Glide.ask(Minecraft.getInstance().player));   // what a jump in the air does
+                if (n == 2) client(() -> Minecraft.getInstance().player.setXRot(38));
                 if (n == 4) client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT));
             });
         }
