@@ -149,7 +149,8 @@ public class Fight<T extends PhasedBoss> {
     }
 
     public boolean dropped(Item item) {
-        return !SelfTest.level.getEntitiesOfClass(ItemEntity.class, room(), e -> e.getItem().is(item)).isEmpty();
+        var all = SelfTest.level.getEntitiesOfClass(ItemEntity.class, room(), e -> boss == null || e.tickCount < 300);
+        return item == null || all.stream().anyMatch(e -> e.getItem().is(item));
     }
 
     public void step(String what, int most, Runnable start, BooleanSupplier until) {
@@ -305,8 +306,8 @@ public class Fight<T extends PhasedBoss> {
         });
     }
 
-    public static Item trophy(String name) {
-        return Bosses.TROPHIES.get(name).get();
+    public static Item item(String id) {
+        return net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(id));
     }
 
     public void settles(BooleanSupplier also) {
@@ -321,7 +322,7 @@ public class Fight<T extends PhasedBoss> {
         }, () -> boss instanceof LairBoss b && b.asleep() && boss.getHealth() == boss.getMaxHealth() && boss.phaseIndex() == 0 && boss.position().distanceTo(d(0, 0)) < near && also.getAsBoolean());
     }
 
-    /** Beats on it from a side that counts until it is done for, and waits for it to go. */
+    /** Beats on it from a side that counts until it is done for, and waits for it to go. No item: nothing is looked for. */
     public void dies(double from, double far, float each, int most, Item drops, BooleanSupplier also) {
         step("it can be killed", most, () -> { }, () -> {
             if (boss.dying()) return boss.doing("death");

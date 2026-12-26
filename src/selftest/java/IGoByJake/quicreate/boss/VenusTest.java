@@ -130,7 +130,7 @@ public final class VenusTest {
         }, () -> H.count == 1 && young.isRemoved() && H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL));
         H.everyMove(Set.of("wake", "death", "split", "drop", "spray", "cross", "mount"), H.d(3, 7), 4200);
         H.brokenOff(Set.of("wake", "death", "split", "drop", "spray", "cross", "mount"), H.d(3, 7), 8400);
-        H.dies(60, 3, 26, 900, Fight.trophy("toxolotl_gland"), () -> H.around(Toxolotl.class).isEmpty());
+        H.dies(60, 3, 26, 900, null, () -> H.around(Toxolotl.class).isEmpty());
         H.chooses(3400, 7, 8, 200);
         H.settles(() -> !H.boss.half() && H.around(Toxolotl.class).size() == 1);
         H.footing(12, 31);

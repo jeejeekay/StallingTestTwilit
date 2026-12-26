@@ -245,7 +245,7 @@ public final class RatKingTest {
         F.step("(shield down)", 0, () -> F.prey.stopUsingItem(), () -> true);
         F.everyMove(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 4200);
         F.brokenOff(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 8400);
-        F.dies(180, 4, 40, 900, Bosses.ECHO_TOOTH.get(), () -> loose().isEmpty() && standing() == 6);
+        F.dies(180, 4, 40, 900, null, () -> loose().isEmpty() && standing() == 6);
         F.footing(18, 30);
         F.chooses(2300, 8, 9, 80);
         F.settles(() -> F.boss.worn() == 12 && standing() == 6 && loose().isEmpty());

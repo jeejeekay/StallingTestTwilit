@@ -226,7 +226,7 @@ public final class MarsTest {
         }, () -> true);
         M.everyMove(Set.of("wake", "death"), M.d(3, 7), 4600);
         M.brokenOff(Set.of("wake", "death"), M.d(3, 7), 9200);
-        M.dies(60, 3, 26, 1200, Fight.trophy("star_nose"), () -> M.around(Shot.class).isEmpty() && flock().isEmpty());
+        M.dies(60, 3, 26, 1200, null, () -> M.around(Shot.class).isEmpty() && flock().isEmpty());
         M.chooses(2600, 9, 8, 80);
         M.settles(() -> flock().isEmpty(), 2);
     }

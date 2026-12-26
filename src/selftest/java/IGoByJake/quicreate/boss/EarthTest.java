@@ -159,7 +159,7 @@ public final class EarthTest {
             at(D, 0, 30);
             return false;
         });
-        D.step("it ends, leaves its prize, and there is an island again", 260, () -> { }, () -> D.boss.isRemoved() && D.dropped(Fight.trophy("tide_shell")) && count(Blocks.JUNGLE_LOG) > 20);
+        D.step("it ends, leaves its prize, and there is an island again", 260, () -> { }, () -> D.boss.isRemoved() && D.dropped(Fight.item("quicreate:air_shell")) && count(Blocks.JUNGLE_LOG) > 20);
         D.step("chooses for itself, all through the fight", 2410, () -> {
             D.arena.build(SelfTest.level, D.centre);
             D.boss = D.bodies().get(0);
@@ -440,7 +440,7 @@ public final class EarthTest {
             W.boss.endMove();
             W.boss.setPhase(1);
         }, () -> W.during("house", 0));
-        W.dies(60, 3, 34, 1200, Fight.trophy("deck_gun"), () -> W.around(Critter.class).isEmpty() && W.around(Field.class).isEmpty());
+        W.dies(60, 3, 34, 1200, Fight.item("quicreate:rocket_claw_remnant"), () -> W.around(Critter.class).isEmpty() && W.around(Field.class).isEmpty());
         W.chooses(3200, 9, 8, 60);
         W.settles(() -> W.boss.hull() == CrabBody.GALLEON);
     }

@@ -389,7 +389,7 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
             return coil.dying() && coil.doing("death");
         });
         step("dredge: goes to pieces, drops what it had in it, and the crust is whole", 220, () -> { }, () -> coil.isRemoved() && holes() == 0
-                && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(net.minecraft.world.item.Items.MAGMA_CREAM)).isEmpty());
+                && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(Fight.item("cataclysm:witherite_ingot")) && e.getItem().getCount() == 3).isEmpty());
         step("dredge: moves seen", 0, () -> { }, () -> {
             check("list of its moves", true, String.join(" ", MOVES));
             for (String j : COIL.found()) check("dredge: joint " + j, true, "");

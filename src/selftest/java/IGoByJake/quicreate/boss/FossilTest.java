@@ -175,7 +175,7 @@ public final class FossilTest {
             F.blow(24);
             return F.boss.phaseIndex() == 2;
         });
-        F.dies(180, 5, 24, 700, Bosses.HERD_HORN.get(), () -> gone() == 0 && open() && F.around(FacePiece.class).isEmpty());
+        F.dies(180, 5, 24, 700, Fight.item("cataclysm:vitality_ankh"), () -> gone() == 0 && open() && F.around(FacePiece.class).isEmpty());
         F.chooses(2400, 9, 14, 90);
         F.step("the walls it has broken so far", 0, () -> { }, () -> {
             check("fossil: walls", true, F.boss.cracks() + " cracks, " + gone() + " blocks gone, face " + F.boss.hasFace());

@@ -32,6 +32,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
       - uses: actions/cache@v4
         with: { path: mods, key: "mods-${{ hashFiles('.github/scripts/mods.sh') }}" }
       - name: The mods it is built with
