@@ -67,6 +67,10 @@ final class HomeDemo {
             vision("venus", "Dredge", 130, 30);
             vision("mercury", "Ram", 24, 20);
         });
+        all.put("wave", () -> {
+            wave("mars", "mars", "FossilBoss", new Vec3(40.5, -999, 34.5), 14);
+            wave("cave", "moon", "RatKing", new Vec3(0.5, 0, 16.5), 6);
+        });
         all.put("sinkholes", () -> {
             for (String w : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) at("home_sinkhole_" + w, w, "sinkhole_" + w, new Vec3(17, 15, 17), new Vec3(0, -6, 0), new Vec3(1, 12, 1), new Vec3(0, -30, 0));
         });
@@ -160,6 +164,43 @@ final class HomeDemo {
             });
         }
         Demo.shot("home_vision_" + world + "_end", 20, p -> TrinketDemo.client(() -> net.minecraft.client.Minecraft.getInstance().options.keyShift.setDown(false)));
+    }
+
+    /** The Star Nose's wave from the moment one sneaks, step by step; then the crosshair over ores of the colours it used to be lost on. */
+    private static void wave(String name, String world, String spot, Vec3 off, float down) {
+        if (!FOUND.containsKey(spot)) return;
+        java.util.function.Consumer<Boolean> sneaks = on -> TrinketDemo.client(() -> net.minecraft.client.Minecraft.getInstance().options.keyShift.setDown(on));
+        Demo.shot("home_wave_" + name + "_before", 260, p -> {
+            BlockPos c = FOUND.get(spot);
+            ServerLevel l = HomeTest.world(p.server, world);
+            Vec3 at = new Vec3(c.getX() + off.x, c.getY() + off.y, c.getZ() + off.z);
+            l.getChunk(BlockPos.containing(at));
+            if (off.y < -900) at = new Vec3(at.x, l.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z)), at.z);
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            p.getInventory().clearContent();
+            Vec3 d = Vec3.atCenterOf(c).subtract(at);
+            p.teleportTo(l, at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), down);
+            TrinketDemo.wear(p, "head", IGoByJake.quicreate.boss.Bosses.STAR_NOSE.get());
+            TrinketDemo.client(() -> EarthVision.spends = 400_000_000L);              // no graphics card here: the lists take longer
+        });
+        for (int i = 0; i < 12; i++) {
+            int n = i;
+            Demo.shot(String.format("home_wave_%s_%02d", name, i), i == 0 ? 8 : i < 6 ? 5 : 11, p -> {
+                if (n == 0) sneaks.accept(true);
+                TrinketDemo.client(() -> Demo.note("wave " + name + " " + n + ": " + EarthVision.state()));
+            });
+        }
+        net.minecraft.world.level.block.Block[] ores = {net.minecraft.world.level.block.Blocks.COAL_ORE, net.minecraft.world.level.block.Blocks.IRON_ORE, net.minecraft.world.level.block.Blocks.LAPIS_ORE, net.minecraft.world.level.block.Blocks.QUARTZ_BLOCK};
+        for (int k = 0; k < 3; k++) {
+            int n = k;
+            Demo.shot("home_wave_" + name + "_cross_" + k, 16, p -> {
+                BlockPos c = BlockPos.containing(p.getEyePosition().add(p.getViewVector(1).scale(6)));
+                for (BlockPos b : BlockPos.betweenClosed(c.offset(-2, -2, -2), c.offset(2, 2, 2))) p.serverLevel().setBlock(b, ores[n].defaultBlockState(), 3);
+            });
+        }
+        Demo.shot("home_wave_" + name + "_after", 20, p -> sneaks.accept(false));
     }
 
     /** From wherever in the caves under it most of its underside can be seen. */

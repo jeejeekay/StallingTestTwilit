@@ -101,6 +101,11 @@ public final class Demo {
     private static double yaw, pitch, roll, shook, tipped;
     private static final StringBuilder MOVED = new StringBuilder();
 
+    /** Into the result file: the log of this game is not kept. */
+    static void note(String what) {
+        MOVED.append(what).append(System.lineSeparator());
+    }
+
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
     public static void before(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
         yaw = event.getYaw();
