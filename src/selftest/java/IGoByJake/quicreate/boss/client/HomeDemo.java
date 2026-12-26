@@ -101,6 +101,7 @@ final class HomeDemo {
                     TrinketDemo.wear(p, "head", IGoByJake.quicreate.boss.Bosses.STAR_NOSE.get());
                 }
                 TrinketDemo.client(() -> org.slf4j.LoggerFactory.getLogger("quicreate").info("DEMO {} {}: {}", world, n, EarthVision.state()));
+                TrinketDemo.client(() -> EarthVision.trial = n == 3 ? 1 : 0);
                 if (n == 1) TrinketDemo.client(() -> net.minecraft.client.Minecraft.getInstance().options.keyShift.setDown(true));
                 if (n > 1) {
                     BlockPos b = p.blockPosition();

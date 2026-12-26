@@ -40,6 +40,7 @@ jobs:
       - name: Build (compile + jar)
         run: |
           cp -r src/selftest quicreate/src/selftest
+          if [ -d probe ]; then cp -r probe/. quicreate/; fi          # looking for a fault: files that stand in for Quicreate's own, here only
           cp .github/scripts/withtests.gradle quicreate/withtests.gradle; echo "apply from: 'withtests.gradle'" >> quicreate/build.gradle
           chmod +x quicreate/gradlew
           bash .github/scripts/gradle-run.sh build build testJar
