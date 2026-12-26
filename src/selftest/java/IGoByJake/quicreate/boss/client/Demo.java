@@ -52,7 +52,7 @@ public final class Demo {
                 }
                 return;
             }
-            if (mc.screen != null) mc.setScreen(null);
+            if (mc.screen != null && !(mc.screen instanceof TrinketDemo.Tips)) mc.setScreen(null);
             if (at < 0) {
                 if (++ticks < 100) return;
                 String only = System.getProperty("quicreate.demo");

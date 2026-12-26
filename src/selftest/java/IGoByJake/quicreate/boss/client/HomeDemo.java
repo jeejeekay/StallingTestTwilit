@@ -61,9 +61,9 @@ final class HomeDemo {
             under("home_under_yard", "mercury", "Ram");
         });
         all.put("vision", () -> {
-            vision("mars", "DireMole", 14, 10);
+            vision("mars", "FossilBoss", 40, 34);
             vision("moon", "RatKing", 30, 20);
-            vision("venus", "Dredge", 90, 30);
+            vision("venus", "Dredge", 130, 30);
             vision("mercury", "Ram", 24, 20);
         });
         all.put("sinkholes", () -> {

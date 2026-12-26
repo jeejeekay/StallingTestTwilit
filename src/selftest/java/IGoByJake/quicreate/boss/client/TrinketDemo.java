@@ -40,9 +40,35 @@ final class TrinketDemo {
         p.teleportTo(p.serverLevel(), at.x, at.y, at.z, yaw, pitch);
     }
 
+    /** The tooltips, side by side. */
+    static final class Tips extends net.minecraft.client.gui.screens.Screen {
+        Tips() {
+            super(net.minecraft.network.chat.Component.empty());
+        }
+
+        @Override
+        public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float partial) {
+            renderBackground(g);
+            Item[] all = {Bosses.CRESCENT_FIN.get(), Bosses.STAR_NOSE.get(), Bosses.STREAMER_GILL.get(), Bosses.POLE_RING.get(), Bosses.MOON_CHAKRAM.get(), Bosses.SHEAR_EDGE.get(), Bosses.ORE_LASER_LENS.get()};
+            for (int i = 0; i < all.length; i++) {
+                int x = 20 + i % 2 * 290, y = 30 + i / 2 * 80;
+                g.pose().pushPose();
+                g.pose().translate(x, y, 0);
+                g.pose().scale(2, 2, 2);
+                g.renderItem(new ItemStack(all[i]), 0, 0);
+                g.pose().popPose();
+                g.renderTooltip(font, new ItemStack(all[i]), x + 32, y + 16);
+            }
+        }
+    }
+
     static void script() {
+        Demo.shot("90_tips", 80, p -> client(() -> Minecraft.getInstance().setScreen(new Tips())));
+        Demo.shot("90_tips_end", 5, p -> client(() -> Minecraft.getInstance().setScreen(null)));
         Demo.shot("91_fin_back", 90, p -> {
-            p.setGameMode(GameType.SURVIVAL);
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
             p.serverLevel().setDayTime(4000);
             p.serverLevel().setWeatherParameters(20000, 0, false, false);
             for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) p.serverLevel().setBlock(AT.offset(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState(), 2);
@@ -51,18 +77,15 @@ final class TrinketDemo {
             client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
         });
         Demo.shot("91_fin_front", 20, p -> client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT)));
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 6; i++) {
             int n = i;
-            Demo.shot("92_fin_glide_" + i, n == 0 ? 7 : 12, p -> {
+            Demo.shot("92_fin_glide_" + i, n == 0 ? 8 : 12, p -> {
                 if (n == 0) {
-                    place(p, at(0, 60, 0), 0, n == 0 ? 12 : 0);
-                    p.startFallFlying();
-                    client(() -> {
-                        Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK);
-                        Minecraft.getInstance().player.startFallFlying();
-                    });
+                    place(p, at(0, 70, 0), 0, 12);
+                    client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
                 }
-                if (n == 3) client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+                if (n == 1) client(() -> IGoByJake.quicreate.boss.trinket.Glide.ask(Minecraft.getInstance().player));   // what a jump in the air does
+                if (n == 4) client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT));
             });
         }
         Demo.shot("93_chakram_hand", 60, p -> {
