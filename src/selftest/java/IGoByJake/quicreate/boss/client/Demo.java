@@ -77,7 +77,7 @@ public final class Demo {
             Shot s = SHOTS.get(at);
             if (ticks == 0) mc.getSingleplayerServer().execute(() -> s.set.accept(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)));
             if (++ticks >= s.hold) {
-                System.out.printf("DEMO camera %s: %.2f sideways, %.2f in all; Distortion Effects %.1f, Damage Tilt %.1f%n", s.name, shook, tipped, mc.options.screenEffectScale().get(), mc.options.damageTiltStrength().get());
+                System.out.println(String.format("DEMO camera %s: %.2f sideways, %.2f in all; Distortion Effects %.1f, Damage Tilt %.1f", s.name, shook, tipped, mc.options.screenEffectScale().get(), mc.options.damageTiltStrength().get()));
                 shook = tipped = 0;
                 Screenshot.grab(mc.gameDirectory, s.name + ".png", mc.getMainRenderTarget(), m -> { });
                 ticks = 0;
