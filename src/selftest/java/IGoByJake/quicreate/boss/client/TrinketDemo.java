@@ -49,7 +49,7 @@ final class TrinketDemo {
         @Override
         public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float partial) {
             renderBackground(g);
-            Item[] all = {Bosses.CRESCENT_FIN.get(), Bosses.STAR_NOSE.get(), Bosses.STREAMER_GILL.get(), Bosses.POLE_RING.get(), Bosses.MOON_CHAKRAM.get(), Bosses.SHEAR_EDGE.get(), Bosses.ORE_LASER_LENS.get(), Bosses.OXSORPTION_PLATE.get()};
+            Item[] all = {Bosses.CRESCENT_FIN.get(), Bosses.STAR_NOSE.get(), Bosses.STREAMER_GILL.get(), Bosses.POLE_RING.get(), Bosses.MOON_CHAKRAM.get(), Bosses.SHEAR_EDGE.get(), Bosses.ORE_LASER_LENS.get(), IGoByJake.quicreate.boss.Fight.item("quicreate:oxsorption_plate")};
             for (int i = 0; i < all.length; i++) {
                 int x = 20 + i % 2 * 290, y = 30 + i / 2 * 80;
                 g.pose().pushPose();

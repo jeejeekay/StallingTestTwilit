@@ -44,7 +44,7 @@ public final class EarthTest {
     private static net.minecraft.world.entity.LivingEntity own;
 
     /** A pig stands beside whom this move is meant for: it is hurt as well, and what belongs to the bosses is not. Then, who is looked at how much. */
-    static <T extends LairBoss> void strays(Fight<T> f, net.minecraft.world.phys.Vec3 where, String move) {
+    static <T extends IGoByJake.quicreate.boss.core.LairBoss> void strays(Fight<T> f, net.minecraft.world.phys.Vec3 where, String move) {
         f.step("a pig in the way is hurt too, and one of the rats is not", 140, () -> {
             f.boss.endMove();
             f.place(0, 0, 0);

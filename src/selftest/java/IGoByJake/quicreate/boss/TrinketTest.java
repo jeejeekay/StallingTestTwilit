@@ -167,7 +167,7 @@ public final class TrinketTest {
         });
         // ---- the plate
         SelfTest.step("plate: a millibucket a tick where there is air, and it stops when full", 0, () -> {
-            ItemStack plate = new ItemStack(Bosses.OXSORPTION_PLATE.get());
+            ItemStack plate = new ItemStack(Fight.item("quicreate:oxsorption_plate"));
             breathes(plate, who, 100);
             SelfTest.check("plate: a hundred ticks", in(plate) == 100, in(plate) + " mB");
             breathes(plate, who, 1200);
@@ -175,7 +175,7 @@ public final class TrinketTest {
             ServerLevel moon = HomeTest.world(level().getServer(), "moon");
             FakePlayer there = new FakePlayer(moon, new GameProfile(UUID.nameUUIDFromBytes("tester2".getBytes()), "tester2"));
             there.moveTo(8, 200, 8);
-            ItemStack other = new ItemStack(Bosses.OXSORPTION_PLATE.get());
+            ItemStack other = new ItemStack(Fight.item("quicreate:oxsorption_plate"));
             breathes(other, there, 200);
             SelfTest.check("plate: nothing on the Moon", in(other) == 0, in(other) + " mB");
             SelfTest.check("plate: the Air Shells people already have", !net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(new ResourceLocation("quicreate", "air_shell")), "");
@@ -186,7 +186,7 @@ public final class TrinketTest {
             diver = new Dummy(level());
             diver.moveTo(AT.getX() + 20.5, AT.getY(), AT.getZ() + 0.5);
             level().addFreshEntity(diver);
-            under = new ItemStack(Bosses.OXSORPTION_PLATE.get());
+            under = new ItemStack(Fight.item("quicreate:oxsorption_plate"));
         }, () -> {
             if (SelfTest.waited > 10) under.inventoryTick(level(), diver, 0, false);
             if (SelfTest.waited < 50) return false;
@@ -203,7 +203,7 @@ public final class TrinketTest {
                 SelfTest.check("plate: no upgrades without that mod", level().getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.SMITHING).stream().noneMatch(r -> r instanceof IGoByJake.quicreate.boss.item.PlateCapacityRecipe), "");
                 return;
             }
-            ItemStack plate = new ItemStack(Bosses.OXSORPTION_PLATE.get());
+            ItemStack plate = new ItemStack(Fight.item("quicreate:oxsorption_plate"));
             breathes(plate, who, 300);
             long holds = 1000;
             for (int i = 0; i < 4; i++) {
