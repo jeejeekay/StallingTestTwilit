@@ -241,11 +241,13 @@ public final class HomeTest {
     private static boolean firm(ServerLevel l, String name, BlockPos at) {
         int loose = 0, coarse = 0, ores = 0, sand = 0;
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-34, 0, -34).atY(24), at.offset(34, 0, 34).atY(84))) {
-            var s = l.getBlockState(p);
+            var chunk = l.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
+            if (chunk == null) continue;                          // too far out to have been fetched, and no part of it
+            var s = chunk.getBlockState(p);
             if (s.isAir() || !s.getFluidState().isEmpty()) continue;
             if (s.getBlock() instanceof net.minecraft.world.level.block.Fallable) {
                 sand++;
-                if (net.minecraft.world.level.block.FallingBlock.isFree(l.getBlockState(p.below()))) loose++;
+                if (net.minecraft.world.level.block.FallingBlock.isFree(chunk.getBlockState(p.below()))) loose++;
             }
             if (s.is(Blocks.COARSE_DIRT)) coarse++;
             if (s.is(net.minecraftforge.common.Tags.Blocks.ORES)) ores++;
