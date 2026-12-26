@@ -45,6 +45,10 @@ public final class SelfTest {
     private static final Set<String> MOVES = new HashSet<>();
     private static final Joints COIL = new Joints();
 
+    /** How hard it pulls where each of them lives, against the Overworld's 1: their fights are played under that. */
+    private static final java.util.Map<String, Double> PULLS = java.util.Map.of("moonshear", 1.622 / 9.807, "ray", 1.622 / 9.807, "rat", 1.622 / 9.807, "fossil", 3.72076 / 9.807, "mole", 3.72076 / 9.807, "rams", 3.7 / 9.807, "toxolotl", 8.87 / 9.807, "dredge", 8.87 / 9.807);
+    static double pull = 1;
+
     private record Step(String name, Runnable start, BooleanSupplier until, int most) {
     }
 
@@ -86,8 +90,13 @@ public final class SelfTest {
                 all.put("trinkets", TrinketTest::steps);
                 still();
                 java.util.Map<String, Runnable> homes = HomeTest.all();
-                if (server.getWorldData().overworldData().getLevelName().equals("homes")) all = homes;             // the other world: the sea and the planets, as the pack makes them
-                for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) e.getValue().run();
+                boolean planets = server.getWorldData().overworldData().getLevelName().equals("homes");             // the other world: the sea and the planets, as the pack makes them
+                if (planets) all = homes;
+                else earth.terrarium.adastra.api.events.AdAstraEvents.EntityGravityEvent.register((who, was) -> who.level() == level ? (float) pull : was);
+                for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) {
+                    if (!planets) STEPS.add(new Step("(" + e.getKey() + " under the pull of its own planet)", () -> pull = PULLS.getOrDefault(e.getKey(), 1.0), () -> true, 0));
+                    e.getValue().run();
+                }
             }
             Step s = STEPS.get(step);
             if (waited == 0) s.start.run();
@@ -146,8 +155,28 @@ public final class SelfTest {
     private static void still() {
 check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r -> r.getId().getNamespace().equals(Bosses.MODID)), "");
         check("advancements load", level.getServer().getAdvancements().getAdvancement(Bosses.id("boss/win")) != null && level.getServer().getAdvancements().getAdvancement(Bosses.id("boss/cheese")) != null, "");
+        survives();
         firstRocket();
         check("Ad Astra is here", net.minecraftforge.fml.ModList.get().isLoaded("ad_astra"), "");
+    }
+
+    /** Every boss and every one of its creatures can live on every planet, whether or not it does; other mods' bosses as well. */
+    private static void survives() {
+        List<EntityType<?>> who = new ArrayList<>();
+        for (var t : net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES) if (net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(t).getNamespace().equals(Bosses.MODID)) {
+            Entity e = t.create(level);
+            if (e instanceof LivingEntity) who.add(t);
+        }
+        int ours = who.size();
+        for (String s : "cataclysm:scylla cataclysm:clawdian cataclysm:ignis cataclysm:ancient_remnant cataclysm:the_leviathan cataclysm:maledictus cataclysm:netherite_monstrosity cataclysm:ender_guardian cataclysm:the_harbinger cataclysm:amethyst_crab cataclysm:koboleton cataclysm:royal_draugr mowziesmobs:frostmaw mowziesmobs:ferrous_wroughtnaut mowziesmobs:umvuthi alexscaves:underzealot alexscaves:forsaken alexscaves:tremorzilla alexscaves:magnetron".split(" ")) {
+            var t = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation(s));
+            if (net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.containsKey(new net.minecraft.resources.ResourceLocation(s))) who.add(t);
+        }
+        for (String list : List.of("lives_without_oxygen", "can_survive_extreme_cold", "can_survive_extreme_heat", "can_survive_in_acid_rain", "can_survive_in_space")) {
+            var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, new net.minecraft.resources.ResourceLocation("ad_astra", list));
+            List<String> not = who.stream().filter(t -> !t.is(tag)).map(t -> net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(t).toString()).toList();
+            check("survival: " + list, not.isEmpty() && ours >= 14, ours + " of ours, " + who.size() + " in all; not on it: " + not);
+        }
     }
 
     /** What the two bosses at sea leave behind has to be enough for a whole rocket and suit, without a single circuit or bar of steel made. */

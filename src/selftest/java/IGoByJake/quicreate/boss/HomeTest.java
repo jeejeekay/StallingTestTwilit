@@ -49,6 +49,7 @@ public final class HomeTest {
         all.put("venus", HomeTest::venus);
         all.put("mercury", () -> lair("mercury", "quicreate:lode_yard", Ram.class, null));
         all.put("sinkholes", HomeTest::sinkholes);
+        all.put("throws", ThrowTest::steps);
         return all;
     }
 
