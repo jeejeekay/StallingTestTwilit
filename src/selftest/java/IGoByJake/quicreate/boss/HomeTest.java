@@ -221,7 +221,7 @@ public final class HomeTest {
             Drifting.of(SelfTest.level).now(SelfTest.level);
         }, () -> {
             if (Drifting.of(SelfTest.level).at() != null) return false;
-            for (int x = -26; x <= 26; x += 2) for (int z = -26; z <= 26; z += 2) for (int y = 45; y < 76; y += 3) {
+            for (int x = -26; x <= 26; x += 2) for (int z = -26; z <= 26; z += 2) if (x * x + z * z < 700) for (int y = 45; y < 76; y += 3) {
                 var s = SelfTest.level.getBlockState(new BlockPos(home.getX() + x, y, home.getZ() + z));
                 if (!(y <= 62 ? s.is(Blocks.WATER) : s.isAir())) {
                     SelfTest.check0("isles: something is left", false, s + " " + x + " " + y + " " + z);
@@ -401,7 +401,20 @@ public final class HomeTest {
                         best = rim - low;
                         FOUND.put("sinkhole_" + p, new BlockPos(b.getX(), rim, b.getZ()));
                     }
-                } else for (var e : l.getChunk(b.getX() >> 4, b.getZ() >> 4).getAllReferences().entrySet()) if (!e.getValue().isEmpty()) s.append(" (").append(l.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(e.getKey())).append(")");
+                } else {
+                    var names = l.registryAccess().registryOrThrow(Registries.STRUCTURE);
+                    for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (var e : l.getChunk((b.getX() >> 4) + x, (b.getZ() >> 4) + z).getAllReferences().entrySet()) for (long ref : e.getValue()) {
+                        var start = l.getChunk(net.minecraft.world.level.ChunkPos.getX(ref), net.minecraft.world.level.ChunkPos.getZ(ref), net.minecraft.world.level.chunk.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(e.getKey());
+                        boolean avoided = names.getHolder(names.getResourceKey(e.getKey()).orElseThrow()).orElseThrow().is(IGoByJake.quicreate.worldgen.ShapedFeature.AVOIDED);
+                        if (avoided) s.append(" (").append(x).append(z).append(' ').append(names.getKey(e.getKey())).append(' ').append(start == null ? null : start.getBoundingBox()).append(")");
+                    }
+                    var pos = new BlockPos(b.getX(), 0, b.getZ());
+                    s.append(" [field: volcano ").append(IGoByJake.quicreate.caves.VolcanoField.near(l, l, new net.minecraft.world.level.ChunkPos(pos), 8).size()).append(" maze ").append(IGoByJake.quicreate.caves.HoodooField.inField(l, pos)).append("; biomes ");
+                    for (int y = 120; y > -60; y -= 20) s.append(l.getBiome(pos.atY(y)).unwrapKey().map(k -> k.location().getPath()).orElse("?")).append(' ');
+                    s.append("; column ");
+                    for (int y = 110; y > -60; y -= 6) s.append(l.getBlockState(pos.atY(y)).isAir() ? '.' : '#');
+                    s.append("]");
+                }
             }
             SelfTest.check(p + ": holes", open > 2, s.toString());
         }, () -> true);

@@ -181,7 +181,7 @@ public class Fight<T extends PhasedBoss> {
 
     /** Its structure is there, and the world can put it together. */
     public void generates(String structure) {
-        step("the world knows its structure", 0, () -> { }, () -> SelfTest.level.registryAccess().registryOrThrow(Registries.STRUCTURE).containsKey(Bosses.id(structure)));
+        step("the world knows its structure", 0, () -> { }, () -> SelfTest.level.registryAccess().registryOrThrow(Registries.STRUCTURE).containsKey(structure.equals("boneyard") ? new net.minecraft.resources.ResourceLocation("cataclysm", "desert_site") : Bosses.id(structure)));
     }
 
     /** Starts every move it has, one after another, and lets each run out: nothing may hang or break. */

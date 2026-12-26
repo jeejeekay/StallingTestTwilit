@@ -176,15 +176,23 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
             return;
         }
         if (depth > 7 || id.startsWith("minecraft:")) return;
-        net.minecraft.world.item.crafting.Recipe<?> best = null;
+        List<net.minecraft.world.item.crafting.Ingredient> best = null;
+        int makes = 1;
         for (var r : level.getRecipeManager().getRecipes()) {
-            if (!r.getResultItem(level.registryAccess()).is(item) || r.getIngredients().isEmpty()) continue;
-            boolean claw = r.getIngredients().stream().anyMatch(i -> i.test(new net.minecraft.world.item.ItemStack(Fight.item("quicreate:rocket_claw_remnant"))));
-            if (best == null || claw) best = r;
+            List<net.minecraft.world.item.crafting.Ingredient> all = r.getIngredients();
+            net.minecraft.world.item.ItemStack out = r.getResultItem(level.registryAccess());
+            if (r instanceof earth.terrarium.adastra.common.recipes.machines.NasaWorkbenchRecipe w) {
+                all = w.ingredients();
+                out = w.result();
+            }
+            if (!out.is(item) || all.isEmpty()) continue;
+            boolean claw = all.stream().anyMatch(i -> i.test(new net.minecraft.world.item.ItemStack(Fight.item("quicreate:rocket_claw_remnant"))));
+            if (best != null && !claw) continue;
+            best = all;
+            makes = Math.max(1, out.getCount());
         }
         if (best == null) return;
-        int makes = Math.max(1, best.getResultItem(level.registryAccess()).getCount());
-        for (var i : best.getIngredients()) if (!i.isEmpty() && i.getItems().length > 0) needs(i.getItems()[0].getItem(), n / makes, into, depth + 1);
+        for (var i : best) if (!i.isEmpty() && i.getItems().length > 0) needs(i.getItems()[0].getItem(), n / makes, into, depth + 1);
     }
 
     // ------------------------------------------------------------------ the Dredge
