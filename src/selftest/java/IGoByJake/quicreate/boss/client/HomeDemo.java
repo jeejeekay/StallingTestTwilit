@@ -150,6 +150,15 @@ final class HomeDemo {
                 if (n == 4) p.connection.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot() + 100, 5);
             });
         }
+        for (int k = 0; k < 3; k++) {                                // somebody puts a lump of ore there, digs a corner out of it, takes all of it away: seen at once?
+            int n = k;
+            Demo.shot("home_vision_" + world + "_dig_" + k, 16, p -> {
+                Vec3 way = p.getViewVector(1).multiply(1, 0, 1).normalize();
+                BlockPos c = BlockPos.containing(p.position().add(way.scale(7)));
+                for (BlockPos b : BlockPos.betweenClosed(c.offset(-2, -1, -2), c.offset(2, 3, 2))) if (n != 1 || b.getY() > c.getY() + 0 && b.getX() >= c.getX())
+                    p.serverLevel().setBlock(b, (n == 0 ? net.minecraft.world.level.block.Blocks.DIAMOND_ORE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 3);
+            });
+        }
         Demo.shot("home_vision_" + world + "_end", 20, p -> TrinketDemo.client(() -> net.minecraft.client.Minecraft.getInstance().options.keyShift.setDown(false)));
     }
 
