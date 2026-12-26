@@ -48,6 +48,8 @@ public final class SelfTest {
     /** How hard it pulls where each of them lives, against the Overworld's 1: their fights are played under that. */
     private static final java.util.Map<String, Double> PULLS = java.util.Map.of("moonshear", 1.622 / 9.807, "ray", 1.622 / 9.807, "rat", 1.622 / 9.807, "fossil", 3.72076 / 9.807, "mole", 3.72076 / 9.807, "rams", 3.7 / 9.807, "toxolotl", 8.87 / 9.807, "dredge", 8.87 / 9.807);
     static double pull = 1;
+    /** What has hurt the stand-in, how much, when and where. */
+    private static final List<String> HURT = new ArrayList<>();
 
     private record Step(String name, Runnable start, BooleanSupplier until, int most) {
     }
@@ -91,6 +93,9 @@ public final class SelfTest {
                 still();
                 java.util.Map<String, Runnable> homes = HomeTest.all();
                 boolean planets = server.getWorldData().overworldData().getLevelName().equals("homes");             // the other world: the sea and the planets, as the pack makes them
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.living.LivingHurtEvent e) -> {
+                    if (e.getEntity() == rider) HURT.add(String.format("%s %.1f after %d ticks at %.1f %.1f %.1f, in %s, by %s", e.getSource().getMsgId(), e.getAmount(), waited, rider.getX(), rider.getY(), rider.getZ(), level.getBlockState(rider.blockPosition()).getBlock(), e.getSource().getEntity()));
+                });
                 if (planets) all = homes;
                 else earth.terrarium.adastra.api.events.AdAstraEvents.EntityGravityEvent.register((who, was) -> who.level() == level ? (float) pull : was);
                 for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) {
@@ -363,8 +368,10 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
             }
             stand(by);
             worst = coil.getHealth();
+            HURT.clear();
         }, () -> {
             if (waited == 5) strikeCoil(20);
+            if (waited == 39 && rider.getHealth() < rider.getMaxHealth()) check("dredge: what hurt the stand-in", true, HURT.toString());
             if (waited == 39) System.out.println("[selftest] thrash: rider " + rider.position() + " " + rider.getHealth() + " of " + rider.getMaxHealth() + ", coil " + worst + " to " + coil.getHealth());
             return waited >= 39 && rider.getHealth() == rider.getMaxHealth() && coil.getHealth() < worst - 8 && coil.doing("thrash");
         });
