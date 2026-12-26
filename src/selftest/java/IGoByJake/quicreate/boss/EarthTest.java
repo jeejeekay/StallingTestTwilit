@@ -261,6 +261,35 @@ public final class EarthTest {
             W.boss.getEntityData().set(sync, hull);
             return true;
         });
+        W.step("nor is there a way in under it, only round it", 60, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(0, 5));
+        }, () -> {
+            if (W.boss.move() != null) W.boss.endMove();
+            W.boss.setPos(W.d(0, 0));
+            W.boss.face(0);
+            if (SelfTest.waited < 14) return false;
+            var who = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(SelfTest.level);
+            Vec3 claw = W.boss.body.now.hand[0].add(W.boss.body.now.point[0].scale(0.9));
+            boolean ok = true;
+            for (double[] at : new double[][]{{claw.x, claw.z + 1.9, 0.35, 0}, {claw.x + 0.5, claw.z + 1.5, 0.7, 0}, {claw.x - 0.4, claw.z + 2.3, 0.15, 0}, {W.boss.getX() - 3.4, W.boss.getZ() + 0.2, 0.9, 1}, {W.boss.getX() + 3.4, W.boss.getZ() + 0.2, 0.9, 1}}) {
+                Vec3 to = W.boss.position().add(0, at[2], 0.3);
+                who.moveTo(at[0], W.d(0, 0).y, at[1]);
+                Vec3 d = to.subtract(who.getEyePosition());
+                who.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+                who.setXRot((float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())));
+                who.yHeadRot = who.getYRot();
+                W.boss.invulnerableTime = 0;
+                float had = W.boss.getHealth();
+                W.boss.hurt(SelfTest.level.damageSources().playerAttack(who), 9);
+                boolean in = W.boss.getHealth() < had, right = in == (at[3] > 0);
+                ok &= right;
+                SelfTest.check("wreckhermit: a blade " + (at[3] > 0 ? "from the side" : "low in front, at " + at[2]), right, (in ? "went in" : "stopped") + String.format(", claw at %.1f over the sand", claw.y - W.boss.getY()));
+                W.boss.setHealth(had);
+            }
+            return ok;
+        });
         W.step("runs sideways into a shield, and over it goes", 160, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);

@@ -173,7 +173,7 @@ public final class TrinketTest {
             boolean wall = k == 1;
             SelfTest.step("chakram: " + (wall ? "farther off a wall" : "far through open air"), 200, () -> {
                 husk.discard();
-                if (wall) for (int x = -3; x <= 3; x++) for (int y = -3; y <= 6; y++) level().setBlock(AT.offset(x + 0, y, 40), Blocks.STONE.defaultBlockState(), 2);
+                if (wall) for (int x = -3; x <= 3; x++) for (int y = -3; y <= 6; y++) level().setBlock(AT.offset(x + 0, y, 20), Blocks.STONE.defaultBlockState(), 2);
                 who.moveTo(AT.getX() + 0.5, AT.getY(), AT.getZ() + 0.5, 0, 0);
                 who.getMainHandItem().use(level(), who, InteractionHand.MAIN_HAND);
                 thrown = level().getEntitiesOfClass(Chakram.class, new AABB(AT).inflate(20)).stream().findFirst().orElse(null);
@@ -187,7 +187,7 @@ public final class TrinketTest {
                     far = Math.max(far, thrown.distanceTo(who));
                 }
                 boolean ok = thrown.isRemoved() && !ChakramItem.out(who.getMainHandItem());
-                if (ok) SelfTest.check("chakram: its way" + (wall ? " with a wall" : ""), wall ? path > 90 : path > 66 && path < 76, "path " + path + ", farthest " + far);
+                if (ok) SelfTest.check("chakram: its way" + (wall ? " with a wall" : ""), wall ? path > 44 && path < 56 : path > 30 && path < 40, "path " + path + ", farthest " + far);
                 return ok;
             });
         }

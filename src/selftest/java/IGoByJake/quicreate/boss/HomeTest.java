@@ -203,6 +203,11 @@ public final class HomeTest {
             }
             return ok;
         });
+        SelfTest.step("isles: nothing on them hangs loose over nothing", 0, () -> { }, () -> {
+            boolean ok = true;
+            for (var e : FOUND.entrySet()) if (e.getKey().startsWith("isle_") || e.getKey().equals("Wreckhermit")) ok &= firm(SelfTest.level, e.getKey(), e.getValue());
+            return ok;
+        });
         SelfTest.step("isles: a turtle under the other one", 20, () -> { }, () -> !FOUND.containsKey("isle_drift_isle") || boss(SelfTest.level, Driftback.class, FOUND.get("isle_drift_isle")) != null);
         SelfTest.step("isles: one turns up when nobody looks", 1200, () -> Drifting.of(SelfTest.level).now(SelfTest.level), () -> {
             if (SelfTest.waited % 60 == 59 && Drifting.of(SelfTest.level).at() == null) Drifting.of(SelfTest.level).now(SelfTest.level);
@@ -211,7 +216,7 @@ public final class HomeTest {
         });
         SelfTest.step("isles: it is really there", 60, () -> {
             if (home != null) fetch(SelfTest.level, home, 2);
-        }, () -> home != null && boss(SelfTest.level, Driftback.class, home) != null && SelfTest.level.getBlockState(home.below(5)).canOcclude() && SelfTest.level.getEntitiesOfClass(Driftback.class, new AABB(home).inflate(3)).get(0).asleep());
+        }, () -> home != null && boss(SelfTest.level, Driftback.class, home) != null && firm(SelfTest.level, "the one that drifts", home) && SelfTest.level.getBlockState(home.below(5)).canOcclude() && SelfTest.level.getEntitiesOfClass(Driftback.class, new AABB(home).inflate(3)).get(0).asleep());
         SelfTest.step("isles: with a chest on it, it stays", 200, () -> {
             SelfTest.level.setBlockAndUpdate(home.above(2), Blocks.CHEST.defaultBlockState());
             Drifting.of(SelfTest.level).now(SelfTest.level);
@@ -230,6 +235,25 @@ public final class HomeTest {
             }
             return SelfTest.level.getEntitiesOfClass(Driftback.class, new AABB(home).inflate(40)).isEmpty();
         });
+    }
+
+    /** No sand or gravel with nothing under it, none on its way down, no coarse dirt, and hardly any ore. */
+    private static boolean firm(ServerLevel l, String name, BlockPos at) {
+        int loose = 0, coarse = 0, ores = 0, sand = 0;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-34, 0, -34).atY(24), at.offset(34, 0, 34).atY(84))) {
+            var s = l.getBlockState(p);
+            if (s.isAir() || !s.getFluidState().isEmpty()) continue;
+            if (s.getBlock() instanceof net.minecraft.world.level.block.Fallable) {
+                sand++;
+                if (net.minecraft.world.level.block.FallingBlock.isFree(l.getBlockState(p.below()))) loose++;
+            }
+            if (s.is(Blocks.COARSE_DIRT)) coarse++;
+            if (s.is(net.minecraftforge.common.Tags.Blocks.ORES)) ores++;
+        }
+        int falling = l.getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, new AABB(at).inflate(40)).size();
+        boolean ok = loose == 0 && coarse == 0 && falling == 0 && ores < 15;
+        SelfTest.check("isles: " + name + " is firm", ok, sand + " sand or gravel, " + loose + " loose, " + falling + " falling, " + coarse + " coarse dirt, " + ores + " ores");
+        return ok;
     }
 
     private static String kind(Object isle) {

@@ -25,6 +25,7 @@ final class EarthDemo {
         s.act("16_flood", 1, "flood", null, s.d(3, 0, -4), s.d(-15, 7, -8), s.d(0, 4, 3), 50, 14, 7);
         s.act("16_flood_near", 1, "flood", null, s.d(3, 0, -2), s.d(-10, 2.4, 3), s.d(1, 5, 5), 60, 14, 5);
         s.act("17_roll", 1, "roll", null, s.d(0, 0, 2), s.d(-3, 5, -10), s.d(1, 1, 2), 14, 3, 20);
+        s.act("18_lean", 1, "roll", null, s.d(4, 0, 6), s.d(-2, 1.62, -3), s.d(-30, 3, -40), 14, 6, 10);           // from the deck, with its back to the turtle: the sea has to tip
         s.act("19_drum", 2, "drum", null, s.d(0, 0, 0), s.d(-16, 12, -14), mid, 18, 5, 12);
         s.act("22_death", 2, "death", null, s.d(0, 0, 0), s.d(-11, 7, 0), s.d(1, 2, 9), 34, 24, 4);
     }
