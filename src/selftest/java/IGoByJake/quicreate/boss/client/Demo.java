@@ -67,6 +67,7 @@ public final class Demo {
                 all.put("rams", MercuryDemo::rams);
                 all.put("driftback", EarthDemo::driftback);
                 all.put("wreckhermit", EarthDemo::wreckhermit);
+                all.put("under", Demo::under);
                 if (System.getProperty("quicreate.world", "demo").equals("homes")) all = HomeDemo.all();
                 for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) e.getValue().run();
                 at = 0;
@@ -136,6 +137,22 @@ public final class Demo {
     /** The test before this may have beaten what lived here: build the place again. */
     private static void again(ServerPlayer p, String arena, Vec3 at) {
         p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack().withLevel(p.serverLevel()).withPosition(at), "quicreate arena " + arena);
+    }
+
+    /** The halls that lie underground, whole, from below: here they hang in the air. */
+    private static void under() {
+        String[] names = {"boneyard", "warren", "shrine", "pit", "yard"};
+        IGoByJake.quicreate.boss.Fight<?>[] f = {IGoByJake.quicreate.boss.FossilTest.F, IGoByJake.quicreate.boss.RatKingTest.F, IGoByJake.quicreate.boss.MarsTest.M, IGoByJake.quicreate.boss.VenusTest.H, IGoByJake.quicreate.boss.MercuryTest.R};
+        for (int i = 0; i < f.length; i++) {
+            Vec3 c = Vec3.atBottomCenterOf(f[i].centre);
+            shot("90_under_" + names[i], 200, p -> {
+                p.setGameMode(GameType.SPECTATOR);
+                p.serverLevel().setDayTime(5000);
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 100000, 0, false, false));
+                look(p, c.add(34, -22, 38), c.add(0, -6, 0));
+            });
+            shot("90_under_" + names[i] + "_2", 60, p -> look(p, c.add(4, -27, 22), c.add(-2, -8, -6)));
+        }
     }
 
     private static void dredge() {

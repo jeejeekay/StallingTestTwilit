@@ -53,6 +53,13 @@ final class HomeDemo {
             at("home_pit", "venus", "Toxolotl", new Vec3(-12, 6, 9), new Vec3(4, 2, -4), new Vec3(2, 3, 34), new Vec3(0, 2, 14));
         });
         all.put("mercury", () -> at("home_yard", "mercury", "Ram", new Vec3(-12, 6, 9), new Vec3(4, 2, -4), new Vec3(2, 3, 36), new Vec3(0, 2, 16)));
+        all.put("under", () -> {
+            under("home_under_warren", "moon", "RatKing");
+            under("home_under_boneyard", "mars", "FossilBoss");
+            under("home_under_shrine", "mars", "DireMole");
+            under("home_under_pit", "venus", "Toxolotl");
+            under("home_under_yard", "mercury", "Ram");
+        });
         all.put("sinkholes", () -> {
             for (String w : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) at("home_sinkhole_" + w, w, "sinkhole_" + w, new Vec3(17, 15, 17), new Vec3(0, -6, 0), new Vec3(1, 12, 1), new Vec3(0, -30, 0));
         });
@@ -66,6 +73,38 @@ final class HomeDemo {
             Vec3 from = looks[i], to = looks[i + 1];
             Demo.shot(name + "_" + i / 2, i == 0 ? 260 : 60, p -> stand(p, world, Vec3.atBottomCenterOf(FOUND.get(spot)), from, to));
         }
+    }
+
+    /** From wherever in the caves under it most of its underside can be seen. */
+    private static void under(String name, String world, String spot) {
+        if (!FOUND.containsKey(spot)) return;
+        Vec3[] seen = new Vec3[2];
+        Demo.shot(name + "_0", 260, p -> {
+            BlockPos c = FOUND.get(spot);
+            ServerLevel l = HomeTest.world(p.server, world);
+            int best = -1;
+            for (int y = -12; y >= -40; y -= 4) for (int x = -40; x <= 40; x += 5) for (int z = -40; z <= 40; z += 5) {
+                BlockPos at = c.offset(x, y, z);
+                if (!l.getBlockState(at).isAir() || !l.getBlockState(at.above()).isAir()) continue;
+                int see = 0;
+                Vec3 eye = Vec3.atCenterOf(at), sum = Vec3.ZERO;
+                for (int tx = -24; tx <= 24; tx += 6) for (int tz = -24; tz <= 24; tz += 6) {
+                    var hit = l.clip(new net.minecraft.world.level.ClipContext(eye, Vec3.atCenterOf(c.offset(tx, -3, tz)), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, null));
+                    if (hit.getLocation().distanceTo(eye) > 9 && hit.getBlockPos().getY() > at.getY()) {
+                        see++;
+                        sum = sum.add(hit.getLocation());
+                    }
+                }
+                if (see > best) {
+                    best = see;
+                    seen[0] = eye.subtract(Vec3.atBottomCenterOf(c));
+                    seen[1] = see == 0 ? Vec3.ZERO : sum.scale(1.0 / see).subtract(Vec3.atBottomCenterOf(c));
+                }
+            }
+            System.out.println("[demo] " + name + ": sees " + best + " of 81 from " + seen[0] + " to " + seen[1]);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 100000, 0, false, false));
+            stand(p, world, Vec3.atBottomCenterOf(c), seen[0], seen[1]);
+        });
     }
 
     private static void stand(ServerPlayer p, String world, Vec3 spot, Vec3 from, Vec3 to) {
