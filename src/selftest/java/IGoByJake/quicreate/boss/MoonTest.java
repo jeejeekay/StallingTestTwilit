@@ -44,6 +44,7 @@ public final class MoonTest {
     static void moonshear() {
         Moonshear.meal = "minecraft:ravager";                        // Cataclysm is not here; anything will do to be eaten
         S.builds();
+        S.sleeps();
         S.step("something stands over it, and it lies under that and waits", 30, () -> { }, () -> SelfTest.waited > 20 && S.boss.meals().size() == 1 && S.boss.asleep() && S.boss.body.now.head().y < S.centre.getY() - 1);
         S.step("somebody comes close, and that is that for the crab", 90, () -> S.bait(S.d(0, 8)), () -> S.boss.doing("wake") && S.during("wake", 1) && S.boss.meals().isEmpty());
         S.step("and up it comes", 40, () -> { }, () -> S.boss.body.now.head().y > S.centre.getY() + 4);

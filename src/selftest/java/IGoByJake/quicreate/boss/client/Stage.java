@@ -62,7 +62,7 @@ public class Stage<T extends PhasedBoss> {
             if (boss instanceof LairBoss b) b.rouse();
             Demo.look(p, asleep.add(asleep.subtract(d(0, 0, 0)).normalize().scale(2)).add(0, 1, 0), d(0, 1.6, 0.5));
         });
-        for (int i = 1; i <= wakes; i++) Demo.shot(tag + "_03_wakes_" + i, 16, p -> { });
+        for (int i = 1; i <= wakes; i++) Demo.shot(tag + "_03_wakes_" + (wakes > 9 ? String.format("%02d", i) : i), wakes > 9 ? 6 : 16, p -> { });
     }
 
     private AABB box() {

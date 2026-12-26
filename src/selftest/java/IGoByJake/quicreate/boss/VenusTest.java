@@ -28,6 +28,7 @@ public final class VenusTest {
     static void toxolotl() {
         H.gait = () -> H.boss.body;
         H.builds();
+        H.sleeps();
         H.generates("glow_pit");
         H.step("wakes, in one piece", 140, () -> H.bait(H.d(2, 6)), () -> !H.boss.asleep() && H.boss.move() == null && H.boss.other() == null);
         H.step("it leaves the floor for the wall by itself", 900, () -> { }, () -> {

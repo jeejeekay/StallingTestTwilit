@@ -179,6 +179,24 @@ public class Fight<T extends PhasedBoss> {
         });
     }
 
+    /** Asleep, with a pig in its room that even bites it: only people wake it. */
+    public void sleeps() {
+        net.minecraft.world.entity.animal.Pig[] pig = new net.minecraft.world.entity.animal.Pig[1];
+        step("a pig does not wake it", 50, () -> {
+            pig[0] = net.minecraft.world.entity.EntityType.PIG.create(SelfTest.level);
+            pig[0].setNoAi(true);
+            pig[0].moveTo(d(3, 6));
+            SelfTest.level.addFreshEntity(pig[0]);
+        }, () -> {
+            if (SelfTest.waited == 20) (boss.getParts() == null || boss.getParts().length == 0 ? boss : boss.getParts()[0]).hurt(SelfTest.level.damageSources().mobAttack(pig[0]), 3);
+            if (!((LairBoss) boss).asleep()) SelfTest.check0(name + ": asleep beside a pig", false, "" + SelfTest.waited);
+            if (SelfTest.waited < 45) return false;
+            boolean ok = ((LairBoss) boss).asleep() && pig[0].getHealth() == pig[0].getMaxHealth();
+            pig[0].discard();
+            return ok;
+        });
+    }
+
     /** Its structure is there, and the world can put it together. */
     public void generates(String structure) {
         step("the world knows its structure", 0, () -> { }, () -> SelfTest.level.registryAccess().registryOrThrow(Registries.STRUCTURE).containsKey(structure.equals("boneyard") ? new net.minecraft.resources.ResourceLocation("cataclysm", "desert_site") : Bosses.id(structure)));

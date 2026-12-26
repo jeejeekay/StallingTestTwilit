@@ -13,11 +13,11 @@ final class MoonDemo {
     static void moonshear() {
         Moonshear.meal = "minecraft:ravager";
         Stage<Moonshear> s = new Stage<>("shear", MoonTest.S);
-        s.open(s.d(0, 16, 26), s.d(-9, 3, 12), s.d(-5, 3.4, 6), 9);
+        s.open(s.d(0, 16, 26), s.d(-9, 3, 12), s.d(-5, 3.4, 6), 26);
         Vec3 mid = s.d(0, 2.6, 2), far = s.d(0, 0, 10);
         s.act("10_calm", 0, "", b -> { }, far, s.d(-7, 4, 9), mid, 14, 3, 1);
         s.act("10_face", 0, "", b -> { }, far, s.d(-3.4, 4.2, 9), s.d(0, 4, 3), 14, 3, 1);
-        s.act("11_orb", 0, "orb", b -> { }, far, s.d(-12, 4, 8), s.d(0, 2.6, 5), 14, 5, 8);
+        s.act("11_orb", 0, "orb", b -> { }, far, s.d(-12, 4, 8), s.d(0, 2.6, 5), 14, 3, 20);
         s.act("12_snip", 0, "snip", b -> { }, s.d(0, 0, 8), s.d(-9, 4, 8), s.d(0, 1.6, 4), 4, 3, 10);
         s.act("13_gate", 0, "gate", b -> { }, s.d(0, 0, 12), s.d(-10, 7, 13), s.d(0, 1, 6), 4, 4, 11);
         s.act("14_fling", 0, "fling", b -> { }, s.d(2, 0, 3), s.d(-13, 9, 14), s.d(0, 1, 5), 3, 3, 9);

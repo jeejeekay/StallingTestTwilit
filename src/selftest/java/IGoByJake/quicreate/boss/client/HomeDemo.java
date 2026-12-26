@@ -70,6 +70,7 @@ final class HomeDemo {
         all.put("wave", () -> {
             wave("mars", "mars", "FossilBoss", new Vec3(40.5, -999, 34.5), 14);
             wave("cave", "moon", "RatKing", new Vec3(0.5, 0, 16.5), 6);
+            FOUND.keySet().stream().filter(k -> k.startsWith("isle_") && !k.contains("wreck") && !k.contains("drift")).findFirst().ifPresent(k -> wave("night", "overworld", k, new Vec3(0.5, -999, 0.5), -14));
         });
         all.put("sinkholes", () -> {
             for (String w : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) at("home_sinkhole_" + w, w, "sinkhole_" + w, new Vec3(17, 15, 17), new Vec3(0, -6, 0), new Vec3(1, 12, 1), new Vec3(0, -30, 0));
@@ -176,6 +177,8 @@ final class HomeDemo {
             Vec3 at = new Vec3(c.getX() + off.x, c.getY() + off.y, c.getZ() + off.z);
             l.getChunk(BlockPos.containing(at));
             if (off.y < -900) at = new Vec3(at.x, l.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z)), at.z);
+            l.setDayTime(18000);
+            l.setWeatherParameters(20000, 0, false, false);
             p.setGameMode(GameType.CREATIVE);
             p.getAbilities().flying = false;
             p.onUpdateAbilities();

@@ -77,6 +77,20 @@ public final class TrinketTest {
         who.stopFallFlying();
     }
 
+    private static ItemStack under = ItemStack.EMPTY;
+
+    /** What is in this plate, in millibuckets. */
+    private static long in(ItemStack plate) {
+        return earth.terrarium.adastra.common.utils.FluidUtils.getTank(plate).getFluidAmount();
+    }
+
+    private static void breathes(ItemStack plate, net.minecraft.world.entity.Entity who, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            who.tickCount++;
+            plate.inventoryTick(who.level(), who, 0, false);
+        }
+    }
+
     private static String makes(Item what) {
         StringBuilder s = new StringBuilder();
         for (var r : level().getRecipeManager().getRecipes()) if (r.getResultItem(level().registryAccess()).is(what)) s.append(r.getId()).append(' ');
@@ -151,6 +165,62 @@ public final class TrinketTest {
             if (who.tickCount == 400) SelfTest.check("trinkets: two hearts in twenty seconds", who.getHealth() == 14, "" + who.getHealth());
             return who.tickCount == 400;
         });
+        // ---- the plate
+        SelfTest.step("plate: a millibucket a tick where there is air, and it stops when full", 0, () -> {
+            ItemStack plate = new ItemStack(Bosses.OXSORPTION_PLATE.get());
+            breathes(plate, who, 100);
+            SelfTest.check("plate: a hundred ticks", in(plate) == 100, in(plate) + " mB");
+            breathes(plate, who, 1200);
+            SelfTest.check("plate: full", in(plate) == 1000, in(plate) + " mB");
+            ServerLevel moon = HomeTest.world(level().getServer(), "moon");
+            FakePlayer there = new FakePlayer(moon, new GameProfile(UUID.nameUUIDFromBytes("tester2".getBytes()), "tester2"));
+            there.moveTo(8, 200, 8);
+            ItemStack other = new ItemStack(Bosses.OXSORPTION_PLATE.get());
+            breathes(other, there, 200);
+            SelfTest.check("plate: nothing on the Moon", in(other) == 0, in(other) + " mB");
+            SelfTest.check("plate: the Air Shells people already have", !net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(new ResourceLocation("quicreate", "air_shell")), "");
+        }, () -> true);
+        SelfTest.step("plate: nothing under water", 60, () -> {
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 0; y < 5; y++) level().setBlock(AT.offset(20 + x, y, z), (x == 0 && z == 0 ? Blocks.WATER : Blocks.GLASS).defaultBlockState(), 3);
+            level().setBlock(AT.offset(20, -1, 0), Blocks.STONE.defaultBlockState(), 3);
+            diver = new Dummy(level());
+            diver.moveTo(AT.getX() + 20.5, AT.getY(), AT.getZ() + 0.5);
+            level().addFreshEntity(diver);
+            under = new ItemStack(Bosses.OXSORPTION_PLATE.get());
+        }, () -> {
+            if (SelfTest.waited > 10) under.inventoryTick(level(), diver, 0, false);
+            if (SelfTest.waited < 50) return false;
+            boolean ok = diver.isUnderWater() && in(under) == 0;
+            diver.discard();
+            return ok;
+        });
+        SelfTest.step("plate: the sealing mod's upgrades", 0, () -> {
+            Item template = Fight.item("adastra_sealing:capacity_upgrade_template");
+            boolean there = net.minecraftforge.fml.ModList.get().isLoaded("adastra_sealing");
+            long[][] all = {{100, 2000}, {250, 4000}, {500, 8000}, {2000, 10000}};
+            String[] tanks = {"steel", "desh", "ostrum", "calorite"};
+            if (!there) {
+                SelfTest.check("plate: no upgrades without that mod", level().getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.SMITHING).stream().noneMatch(r -> r instanceof IGoByJake.quicreate.boss.item.PlateCapacityRecipe), "");
+                return;
+            }
+            ItemStack plate = new ItemStack(Bosses.OXSORPTION_PLATE.get());
+            breathes(plate, who, 300);
+            long holds = 1000;
+            for (int i = 0; i < 4; i++) {
+                int times = 0;
+                for (; times < 100; times++) {
+                    var in = new net.minecraft.world.SimpleContainer(new ItemStack(template), plate, new ItemStack(Fight.item("ad_astra:" + tanks[i] + "_tank")));
+                    var r = level().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMITHING, in, level()).orElse(null);
+                    if (r == null) break;
+                    plate = r.assemble(in, level().registryAccess());
+                    holds = Math.min(all[i][1], holds + all[i][0]);
+                }
+                long cap = plate.getItem() instanceof IGoByJake.quicreate.boss.item.OxsorptionPlateItem p ? p.getFluidContainer(plate).getTankCapacity(0) : -1;
+                SelfTest.check("plate: with " + tanks[i] + " tanks", cap == all[i][1] && holds == cap && in(plate) == 300, times + " of them, holds " + cap + ", still " + in(plate) + " in it");
+            }
+            breathes(plate, who, 11000);
+            SelfTest.check("plate: and that much goes in", in(plate) == 10000, in(plate) + " mB");
+        }, () -> true);
         // ---- the chakram
         SelfTest.step("chakram: goes off on what it hits, and is back", 100, () -> {
             husk = EntityType.HUSK.create(level());

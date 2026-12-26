@@ -150,6 +150,8 @@ public final class HomeTest {
     // ------------------------------------------------------------------ the Overworld
 
     private static BlockPos home, was;
+    /** Where all of the hermits and turtles are that stay in one place. */
+    private static final List<BlockPos> lairs = new ArrayList<>();
 
     private static void isles() {
         SelfTest.step("isles: the sandbank near the middle", 200, () -> {
@@ -178,10 +180,14 @@ public final class HomeTest {
                     if (name.equals("small_isle")) name = kind(e.getValue().getPieces().get(0));
                     n.merge(name, 1, Integer::sum);
                     first.putIfAbsent(name, e.getValue().getBoundingBox().getCenter());
-                    SelfTest.check0("isles: no " + name + " too near", Math.hypot(x, z) >= (name.equals("animals") ? 12 : name.equals("wreck_shoals") || name.equals("drift_isle") ? 14 : 4), x + " " + z);
+                    if (name.equals("wreck_shoals") || name.equals("drift_isle") || name.equals("wreck_shoals_near")) lairs.add(new BlockPos(x * 16 + 8, name.equals("drift_isle") ? 1 : 0, z * 16 + 8));
+                    SelfTest.check0("isles: no " + name + " too near", Math.hypot(x, z) >= (name.equals("animals") ? 12 : name.equals("wreck_shoals") || name.equals("drift_isle") ? 17 : 4), x + " " + z);
                 }
             }
             first.forEach((k, v) -> FOUND.put("isle_" + k, v));
+            double least = 1e9;
+            for (BlockPos a : lairs) for (BlockPos b : lairs) if (a != b) least = Math.min(least, Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ()));
+            SelfTest.check("isles: the two bosses at sea are well apart", lairs.size() > 4 && least >= 144, lairs.size() + " of them, the nearest two " + (int) least + " blocks from each other");
             SelfTest.check("isles: in 81 by 81 chunks", n.size() >= 9, n.toString());
         }, () -> true);
         SelfTest.step("isles: one of each, built", 200, () -> FOUND.forEach((k, v) -> {
@@ -209,15 +215,34 @@ public final class HomeTest {
             for (var e : FOUND.entrySet()) if (e.getKey().startsWith("isle_") || e.getKey().equals("Wreckhermit")) ok &= firm(SelfTest.level, e.getKey(), e.getValue());
             return ok;
         });
+        SelfTest.step("isles: no sandstone on the turtle's", 0, () -> { }, () -> !FOUND.containsKey("isle_drift_isle") || sandstone(FOUND.get("isle_drift_isle")) == 0);
         SelfTest.step("isles: a turtle under the other one", 20, () -> { }, () -> !FOUND.containsKey("isle_drift_isle") || boss(SelfTest.level, Driftback.class, FOUND.get("isle_drift_isle")) != null);
         SelfTest.step("isles: one turns up when nobody looks", 1200, () -> Drifting.of(SelfTest.level).now(SelfTest.level), () -> {
             if (SelfTest.waited % 60 == 59 && Drifting.of(SelfTest.level).at() == null) Drifting.of(SelfTest.level).now(SelfTest.level);
             home = Drifting.of(SelfTest.level).at();
-            return home != null;
+            if (home == null) return false;
+            double least = 1e9;
+            for (BlockPos b : lairs) least = Math.min(least, Math.hypot(home.getX() - b.getX(), home.getZ() - b.getZ()));
+            SelfTest.check("isles: the one that comes and goes keeps its distance", least >= 126, home + ", " + (int) least + " blocks to the nearest of the others");
+            return true;
         });
+        SelfTest.step("isles: and would every time", 0, () -> {
+            double least = 1e9, near = 1e9, far = 0;
+            int n = 0;
+            for (int i = 0; i < 4000; i++) {
+                BlockPos p = Drifting.tries(SelfTest.level);
+                if (p == null) continue;
+                n++;
+                for (BlockPos b : lairs) least = Math.min(least, Math.hypot(p.getX() - b.getX(), p.getZ() - b.getZ()));
+                double d = Math.hypot(p.getX(), p.getZ());
+                near = Math.min(near, d);
+                far = Math.max(far, d);
+            }
+            SelfTest.check("isles: every place it could take", n > 400 && least >= 126, n + " of 4000 tries found one, " + (int) least + " blocks to the nearest of the others, " + (int) near + " to " + (int) far + " from where the world begins");
+        }, () -> true);
         SelfTest.step("isles: it is really there", 60, () -> {
             if (home != null) fetch(SelfTest.level, home, 2);
-        }, () -> home != null && boss(SelfTest.level, Driftback.class, home) != null && firm(SelfTest.level, "the one that drifts", home) && SelfTest.level.getBlockState(home.below(5)).canOcclude() && SelfTest.level.getEntitiesOfClass(Driftback.class, new AABB(home).inflate(3)).get(0).asleep());
+        }, () -> home != null && boss(SelfTest.level, Driftback.class, home) != null && firm(SelfTest.level, "the one that drifts", home) && sandstone(home) == 0 && SelfTest.level.getBlockState(home.below(5)).canOcclude() && SelfTest.level.getEntitiesOfClass(Driftback.class, new AABB(home).inflate(3)).get(0).asleep());
         SelfTest.step("isles: with a chest on it, it stays", 200, () -> {
             SelfTest.level.setBlockAndUpdate(home.above(2), Blocks.CHEST.defaultBlockState());
             Drifting.of(SelfTest.level).now(SelfTest.level);
@@ -236,6 +261,16 @@ public final class HomeTest {
             }
             return SelfTest.level.getEntitiesOfClass(Driftback.class, new AABB(home).inflate(40)).isEmpty();
         });
+    }
+
+    private static int sandstone(BlockPos at) {
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-30, 0, -30).atY(24), at.offset(30, 0, 30).atY(84))) {
+            var chunk = SelfTest.level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
+            if (chunk != null && net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(chunk.getBlockState(p).getBlock()).getPath().contains("sandstone")) n++;
+        }
+        SelfTest.check("isles: sandstone", n == 0, "" + n);
+        return n;
     }
 
     /** No sand or gravel with nothing under it, none on its way down, no coarse dirt, and hardly any ore. */

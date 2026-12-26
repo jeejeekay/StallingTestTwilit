@@ -38,6 +38,54 @@ public final class EarthTest {
         return n;
     }
 
+    // ------------------------------------------------------------------ whatever has strayed in there
+
+    private static net.minecraft.world.entity.animal.Pig pig;
+    private static net.minecraft.world.entity.LivingEntity own;
+
+    /** A pig stands beside whom this move is meant for: it is hurt as well, and what belongs to the bosses is not. Then, who is looked at how much. */
+    static <T extends LairBoss> void strays(Fight<T> f, net.minecraft.world.phys.Vec3 where, String move) {
+        f.step("a pig in the way is hurt too, and one of the rats is not", 140, () -> {
+            f.boss.endMove();
+            f.place(0, 0, 0);
+            f.bait(where);
+            pig = net.minecraft.world.entity.EntityType.PIG.create(SelfTest.level);
+            pig.setNoAi(true);
+            pig.moveTo(where.x + 0.9, where.y, where.z);
+            SelfTest.level.addFreshEntity(pig);
+            own = (net.minecraft.world.entity.LivingEntity) net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(Bosses.id("sculk_rat")).create(SelfTest.level);
+            ((net.minecraft.world.entity.Mob) own).setNoAi(true);
+            own.moveTo(where.x - 0.9, where.y, where.z);
+            SelfTest.level.addFreshEntity(own);
+            f.make(move);
+        }, () -> pig.getHealth() < pig.getMaxHealth());
+        f.step("(the rat)", 40, () -> { }, () -> SelfTest.waited >= 30 && own.getHealth() == own.getMaxHealth());
+        f.step("it looks at the pig now and then, at people most of the time", 6010, () -> {
+            own.discard();
+            f.boss.endMove();
+            f.place(0, 0, 0);
+            f.count = 0;
+            f.travelled = 0;
+        }, () -> {
+            f.boss.endMove();
+            f.bait(f.d(3, 9));
+            if (!pig.isAlive() || pig.isRemoved()) {
+                pig = net.minecraft.world.entity.EntityType.PIG.create(SelfTest.level);
+                pig.setNoAi(true);
+                SelfTest.level.addFreshEntity(pig);
+            }
+            pig.setHealth(pig.getMaxHealth());
+            pig.moveTo(f.d(-3, 7));
+            var now = f.boss.nearest();
+            if (now == pig) f.count++;
+            if (now == f.prey) f.travelled++;
+            if (SelfTest.waited < 6000) return false;
+            SelfTest.check(f.name + ": whom it is after", f.count > 60 && f.count < 1800, f.count + " ticks the pig, " + (int) f.travelled + " the other");
+            pig.discard();
+            return true;
+        });
+    }
+
     // ------------------------------------------------------------------ the turtle
 
     /** Whatever still runs across the deck from the check before. */
@@ -47,6 +95,7 @@ public final class EarthTest {
 
     static void driftback() {
         D.builds();
+        D.sleeps();
         D.step("until it wakes it is an island", 0, () -> { }, () -> count(Blocks.JUNGLE_LOG) > 20 && count(Blocks.GRASS_BLOCK) + count(Blocks.MOSS_BLOCK) > 150 && !D.boss.bared());
         D.step("then it shakes that off", 190, () -> D.bait(D.d(2, 6)), () -> !D.boss.asleep() && D.boss.move() == null && D.boss.bared() && count(Blocks.JUNGLE_LOG) == 0 && count(Blocks.GRASS_BLOCK) == 0 && count(Blocks.DEEPSLATE) > 60);
         D.step("the deck holds", 0, () -> { }, () -> {
@@ -140,6 +189,7 @@ public final class EarthTest {
             SelfTest.level.addFreshEntity(a);
             return false;
         });
+        strays(D, D.d(3, 5), "snap");
         D.step("rolls, and what the second wave brings is four crabs", 130, () -> {
             D.boss.endMove();
             D.around(IGoByJake.quicreate.boss.entity.Critter.class).forEach(net.minecraft.world.entity.Entity::discard);
@@ -159,7 +209,7 @@ public final class EarthTest {
             at(D, 0, 30);
             return false;
         });
-        D.step("it ends, leaves its prize, and there is an island again", 260, () -> { }, () -> D.boss.isRemoved() && D.dropped(Fight.item("quicreate:air_shell")) && count(Blocks.JUNGLE_LOG) > 20);
+        D.step("it ends, leaves its prize, and there is an island again", 260, () -> { }, () -> D.boss.isRemoved() && D.dropped(Fight.item("quicreate:oxsorption_plate")) && count(Blocks.JUNGLE_LOG) > 20);
         D.step("chooses for itself, all through the fight", 2410, () -> {
             D.arena.build(SelfTest.level, D.centre);
             D.boss = D.bodies().get(0);
@@ -188,6 +238,7 @@ public final class EarthTest {
 
     static void wreckhermit() {
         W.builds();
+        W.sleeps();
         W.generates("wreck_shoals");
         W.step("wakes, wearing a warship", 140, () -> W.bait(W.d(2, 6)), () -> !W.boss.asleep() && W.boss.move() == null && W.boss.hull() == CrabBody.GALLEON);
         W.step("the hull is not part of it", 0, () -> W.bait(W.round(0, 12)), () -> at(W, 2, 10) == 0 && at(W, 0, 10) > 7);
@@ -221,6 +272,25 @@ public final class EarthTest {
             if (ice > 90) SelfTest.check("wreckhermit: ice", true, ice + " blocks, " + high + " of them standing");
             return ice > 90 && high > 3 && W.travelled > 0;
         });
+        for (int side = 0; side < 2; side++) W.step("its head goes with its water, first two strokes" + (side == 0 ? "" : ", again"), 110, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(1, 12));
+            W.make("froth");
+            W.travelled = W.turned = 0;
+            W.count = 0;
+        }, () -> {
+            if (!W.during("froth", 1) || W.boss.stageTicks() < 1) return false;
+            if (W.boss.stageTicks() < 36) {
+                W.travelled = Math.max(W.travelled, W.boss.astray);
+                W.turned += W.boss.astray;
+                W.count++;
+                return false;
+            }
+            SelfTest.check("wreckhermit: head off its water", W.travelled < 25, String.format("%.0f degrees at most, %.0f on average", W.travelled, W.turned / W.count));
+            return true;
+        });
+        strays(W, W.d(0, 10), "froth");
         W.step("and the ice it has put up already does not stop the next", 110, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);

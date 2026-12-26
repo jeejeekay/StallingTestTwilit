@@ -49,7 +49,7 @@ final class TrinketDemo {
         @Override
         public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float partial) {
             renderBackground(g);
-            Item[] all = {Bosses.CRESCENT_FIN.get(), Bosses.STAR_NOSE.get(), Bosses.STREAMER_GILL.get(), Bosses.POLE_RING.get(), Bosses.MOON_CHAKRAM.get(), Bosses.SHEAR_EDGE.get(), Bosses.ORE_LASER_LENS.get()};
+            Item[] all = {Bosses.CRESCENT_FIN.get(), Bosses.STAR_NOSE.get(), Bosses.STREAMER_GILL.get(), Bosses.POLE_RING.get(), Bosses.MOON_CHAKRAM.get(), Bosses.SHEAR_EDGE.get(), Bosses.ORE_LASER_LENS.get(), Bosses.OXSORPTION_PLATE.get()};
             for (int i = 0; i < all.length; i++) {
                 int x = 20 + i % 2 * 290, y = 30 + i / 2 * 80;
                 g.pose().pushPose();
@@ -99,9 +99,22 @@ final class TrinketDemo {
             p.serverLevel().addFreshEntity(husk);
             client(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
         });
-        for (int i = 0; i < 9; i++) {
+        Demo.shot("93_chakram_hand_1", 7, p -> { });
+        Demo.shot("93_chakram_hand_2", 7, p -> { });
+        Demo.shot("93_chakram_hand_front", 14, p -> client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT)));
+        Demo.shot("93_chakram_hand_back", 14, p -> client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK)));
+        Demo.shot("93_chakram_hand_left", 14, p -> {
+            p.setItemInHand(InteractionHand.OFF_HAND, p.getMainHandItem().copy());
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            client(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
+        });
+        Demo.shot("93_chakram_hand_end", 14, p -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, p.getOffhandItem().copy());
+            p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        });
+        for (int i = 0; i < 14; i++) {
             int n = i;
-            Demo.shot("94_chakram_" + i, 2, p -> {
+            Demo.shot("94_chakram_" + String.format("%02d", i), 1, p -> {
                 if (n == 0) p.getMainHandItem().use(p.serverLevel(), p, InteractionHand.MAIN_HAND);
             });
         }
