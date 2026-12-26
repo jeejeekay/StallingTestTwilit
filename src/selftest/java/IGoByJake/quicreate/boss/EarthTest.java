@@ -40,6 +40,7 @@ public final class EarthTest {
 
     // ------------------------------------------------------------------ whatever has strayed in there
 
+    private static double sum;
     private static final StringBuilder SWAY = new StringBuilder();
     private static net.minecraft.world.entity.animal.Pig pig;
 
@@ -278,24 +279,24 @@ public final class EarthTest {
             if (ice > 90) SelfTest.check("wreckhermit: ice", true, ice + " blocks, " + high + " of them standing");
             return ice > 90 && high > 3 && W.travelled > 0;
         });
-        for (int side = 0; side < 2; side++) W.step("its head goes with its water, first two strokes" + (side == 0 ? "" : ", again"), 110, () -> {
+        for (int far : new int[]{12, 7, 12}) W.step("its head goes with its water, first two strokes, at somebody " + far + " blocks off", 110, () -> {
             W.boss.endMove();
             W.place(0, 0, 0);
-            W.bait(W.d(1, 12));
+            W.bait(W.d(1, far));
             W.make("froth");
-            W.travelled = W.turned = 0;
+            W.travelled = sum = 0;
             W.count = 0;
         }, () -> {
             if (!W.during("froth", 1) || W.boss.stageTicks() < 1) return false;
             if (W.boss.stageTicks() < 36) {
                 W.travelled = Math.max(W.travelled, Math.abs(W.boss.astray));
-                W.turned += Math.abs(W.boss.astray);
+                sum += Math.abs(W.boss.astray);
                 if (W.boss.stageTicks() == 1) SWAY.setLength(0);
                 SWAY.append(String.format(" %.0f", W.boss.astray * W.boss.side()));
                 W.count++;
                 return false;
             }
-            SelfTest.check("wreckhermit: head off its water", W.travelled < 25, String.format("%.0f degrees at most, %.0f on average:", W.travelled, W.turned / W.count) + SWAY);
+            SelfTest.check("wreckhermit: head off its water", W.travelled < 25, String.format("%.0f degrees at most, %.0f on average:", W.travelled, sum / W.count) + SWAY);
             return true;
         });
         strays(W, W.d(0, 10), "froth");
