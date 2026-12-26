@@ -77,6 +77,8 @@ public final class Demo {
             Shot s = SHOTS.get(at);
             if (ticks == 0) mc.getSingleplayerServer().execute(() -> s.set.accept(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)));
             if (++ticks >= s.hold) {
+                System.out.printf("DEMO camera %s: %.2f sideways, %.2f in all; Distortion Effects %.1f, Damage Tilt %.1f%n", s.name, shook, tipped, mc.options.screenEffectScale().get(), mc.options.damageTiltStrength().get());
+                shook = tipped = 0;
                 Screenshot.grab(mc.gameDirectory, s.name + ".png", mc.getMainRenderTarget(), m -> { });
                 ticks = 0;
                 if (++at >= SHOTS.size()) {
@@ -94,6 +96,22 @@ public final class Demo {
             }
             mc.stop();
         }
+    }
+
+    private static double yaw, pitch, roll, shook, tipped;
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    public static void before(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        yaw = event.getYaw();
+        pitch = event.getPitch();
+        roll = event.getRoll();
+    }
+
+    /** What the bosses do to the camera, in degrees: only the shake turns it sideways, a tilt never does. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void after(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        shook = Math.max(shook, Math.abs(event.getYaw() - yaw));
+        tipped = Math.max(tipped, Math.max(Math.abs(event.getPitch() - pitch), Math.abs(event.getRoll() - roll)));
     }
 
     /** Any "are you sure" screen on the way into the world: the first button goes on. */
