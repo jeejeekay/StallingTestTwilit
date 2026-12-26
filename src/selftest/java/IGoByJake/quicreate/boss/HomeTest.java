@@ -389,7 +389,7 @@ public final class HomeTest {
             int open = 0;
             for (int i = 0; i < Math.min(3, all.size()); i++) {
                 BlockPos b = all.get(i);
-                l.getChunk(b.getX() >> 4, b.getZ() >> 4);
+                for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) l.getChunk((b.getX() >> 4) + x, (b.getZ() >> 4) + z);
                 int low = 400, rim = 0;
                 for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) low = Math.min(low, l.getHeight(Heightmap.Types.WORLD_SURFACE, b.getX() + x, b.getZ() + z));
                 rim = l.getHeight(Heightmap.Types.WORLD_SURFACE, b.getX() + 22, b.getZ());
