@@ -264,12 +264,16 @@ public final class HomeTest {
     }
 
     private static int sandstone(BlockPos at) {
-        int n = 0;
+        int n = 0, out = IGoByJake.quicreate.boss.world.Arenas.ISLE.out;            // not what stands beside it
+        String where = "";
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-30, 0, -30).atY(24), at.offset(30, 0, 30).atY(84))) {
             var chunk = SelfTest.level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
-            if (chunk != null && net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(chunk.getBlockState(p).getBlock()).getPath().contains("sandstone")) n++;
+            if (chunk == null || Math.hypot(p.getX() - at.getX(), p.getZ() - at.getZ()) > out || !net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(chunk.getBlockState(p).getBlock()).getPath().contains("sandstone")) continue;
+            n++;
+            where += " " + p.subtract(at).toShortString();
         }
-        SelfTest.check("isles: sandstone", n == 0, "" + n);
+        if (n == 0) SelfTest.check("isles: no sandstone within " + out, true, at.toShortString());
+        else SelfTest.check0("isles: sandstone", false, n + ":" + where);
         return n;
     }
 
