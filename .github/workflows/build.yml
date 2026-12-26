@@ -45,6 +45,7 @@ jobs:
           chmod +x quicreate/gradlew
           bash .github/scripts/gradle-run.sh build build testJar
           ls -la quicreate/build/libs > "$OUT/jars.txt"
+          case "$MESSAGE" in *"[jar]"*) cp "$(ls quicreate/build/libs/quicreate-*.jar | grep -v withtests | head -1)" "$OUT/"; (cd "$OUT"; sha256sum quicreate-*.jar >> jars.txt; git -C "$GITHUB_WORKSPACE/quicreate" rev-parse HEAD >> jars.txt);; esac
       - name: Self-test on a dedicated server
         if: "!contains(env.MESSAGE, '[compile]')"
         run: bash .github/scripts/selftest.sh
