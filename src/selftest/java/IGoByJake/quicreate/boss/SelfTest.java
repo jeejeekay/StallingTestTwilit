@@ -292,10 +292,21 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
         step("dredge: thrashing hurts nobody, and any weapon hurts it", 40, () -> {
             rider.stopUsingItem();
             rider.clearFire();
-            stand(coil.position().add(2, 0, 0));
+            Vec3 by = coil.position().add(2, 0, 0);                             // on whole ground, not over one of its holes
+            for (int i = 0; i < 16; i++) {
+                Vec3 v = coil.position().add(Math.cos(i * 0.785) * (2 + i / 8), 0, Math.sin(i * 0.785) * (2 + i / 8));
+                boolean whole = true;
+                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) whole &= level.getBlockState(new BlockPos((int) Math.floor(v.x) + x, SHELF.getY() - 1, (int) Math.floor(v.z) + z)).isSolid();
+                if (whole) {
+                    by = new Vec3(v.x, SHELF.getY(), v.z);
+                    break;
+                }
+            }
+            stand(by);
             worst = coil.getHealth();
         }, () -> {
             if (waited == 5) strikeCoil(20);
+            if (waited == 39) System.out.println("[selftest] thrash: rider " + rider.position() + " " + rider.getHealth() + " of " + rider.getMaxHealth() + ", coil " + worst + " to " + coil.getHealth());
             return waited >= 39 && rider.getHealth() == rider.getMaxHealth() && coil.getHealth() < worst - 8 && coil.doing("thrash");
         });
         step("dredge: burrows, leaving another hole", 200, () -> {

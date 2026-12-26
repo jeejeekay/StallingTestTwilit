@@ -83,14 +83,14 @@ final class HomeDemo {
             BlockPos c = FOUND.get(spot);
             ServerLevel l = HomeTest.world(p.server, world);
             int best = -1;
-            for (int y = -12; y >= -40; y -= 4) for (int x = -40; x <= 40; x += 5) for (int z = -40; z <= 40; z += 5) {
+            for (int y = -12; y >= -52; y -= 4) for (int x = -40; x <= 40; x += 5) for (int z = -40; z <= 40; z += 5) {
                 BlockPos at = c.offset(x, y, z);
                 if (!l.getBlockState(at).isAir() || !l.getBlockState(at.above()).isAir()) continue;
                 int see = 0;
                 Vec3 eye = Vec3.atCenterOf(at), sum = Vec3.ZERO;
                 for (int tx = -24; tx <= 24; tx += 6) for (int tz = -24; tz <= 24; tz += 6) {
                     var hit = l.clip(new net.minecraft.world.level.ClipContext(eye, Vec3.atCenterOf(c.offset(tx, -3, tz)), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, null));
-                    if (hit.getLocation().distanceTo(eye) > 9 && hit.getBlockPos().getY() > at.getY()) {
+                    if (hit.getLocation().distanceTo(eye) > 14 && hit.getBlockPos().getY() > at.getY()) {
                         see++;
                         sum = sum.add(hit.getLocation());
                     }

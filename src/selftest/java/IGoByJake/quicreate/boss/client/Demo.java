@@ -145,7 +145,9 @@ public final class Demo {
         IGoByJake.quicreate.boss.Fight<?>[] f = {IGoByJake.quicreate.boss.FossilTest.F, IGoByJake.quicreate.boss.RatKingTest.F, IGoByJake.quicreate.boss.MarsTest.M, IGoByJake.quicreate.boss.VenusTest.H, IGoByJake.quicreate.boss.MercuryTest.R};
         for (int i = 0; i < f.length; i++) {
             Vec3 c = Vec3.atBottomCenterOf(f[i].centre);
+            var fight = f[i];
             shot("90_under_" + names[i], 200, p -> {
+                fight.arena.build(p.serverLevel(), fight.centre);
                 p.setGameMode(GameType.SPECTATOR);
                 p.serverLevel().setDayTime(5000);
                 p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 100000, 0, false, false));
