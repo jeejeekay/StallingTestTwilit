@@ -77,12 +77,12 @@ public final class Demo {
             Shot s = SHOTS.get(at);
             if (ticks == 0) mc.getSingleplayerServer().execute(() -> s.set.accept(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)));
             if (++ticks >= s.hold) {
-                System.out.println(String.format("DEMO camera %s: %.2f sideways, %.2f in all; Distortion Effects %.1f, Damage Tilt %.1f", s.name, shook, tipped, mc.options.screenEffectScale().get(), mc.options.damageTiltStrength().get()));
+                MOVED.append(String.format("%s: %.2f sideways, %.2f in all; Distortion Effects %.1f, Damage Tilt %.1f%n", s.name, shook, tipped, mc.options.screenEffectScale().get(), mc.options.damageTiltStrength().get()));
                 shook = tipped = 0;
                 Screenshot.grab(mc.gameDirectory, s.name + ".png", mc.getMainRenderTarget(), m -> { });
                 ticks = 0;
                 if (++at >= SHOTS.size()) {
-                    Files.writeString(Path.of("demo-done.txt"), "ok");
+                    Files.writeString(Path.of("demo-done.txt"), "ok\n" + MOVED);
                     at = 0;
                     System.setProperty("quicreate.demo.over", "true");
                     mc.stop();
@@ -99,6 +99,7 @@ public final class Demo {
     }
 
     private static double yaw, pitch, roll, shook, tipped;
+    private static final StringBuilder MOVED = new StringBuilder();
 
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
     public static void before(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
