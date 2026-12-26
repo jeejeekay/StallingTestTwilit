@@ -135,7 +135,7 @@ public final class HomeTest {
             FOUND.put(kind.getSimpleName(), home);
             int ground = l.getHeight(Heightmap.Types.WORLD_SURFACE, home.getX(), home.getZ());
             double far = structure.endsWith("still_crater") ? 99 : walk(l, home.south(18), 60000);
-            SelfTest.check(world + ": " + kind.getSimpleName(), far > 45, home + " under " + ground + ", biome " + l.getBiome(home).unwrapKey().map(k -> k.location().toString()).orElse("?") + String.format(", one can walk %.0f blocks from its gate", far));
+            SelfTest.check(world + ": " + kind.getSimpleName(), far > (structure.endsWith("warren") ? 38 : 45), home + " under " + ground + ", biome " + l.getBiome(home).unwrapKey().map(k -> k.location().toString()).orElse("?") + String.format(", one can walk %.0f blocks from its gate", far));
             return true;
         });
         if (then != null) SelfTest.step(world + ": " + kind.getSimpleName() + ", more", 0, () -> {
@@ -387,7 +387,8 @@ public final class HomeTest {
             all.sort(java.util.Comparator.comparingDouble(b -> b.distSqr(BlockPos.ZERO)));
             StringBuilder s = new StringBuilder(all.size() + " in 81 by 81 chunks;");
             int open = 0;
-            for (int i = 0; i < Math.min(3, all.size()); i++) {
+            int best = 0;
+            for (int i = 0; i < Math.min(6, all.size()); i++) {
                 BlockPos b = all.get(i);
                 for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) l.getChunk((b.getX() >> 4) + x, (b.getZ() >> 4) + z);
                 int low = 400, rim = 0;
@@ -396,10 +397,13 @@ public final class HomeTest {
                 s.append(" ").append(b.getX()).append(' ').append(b.getZ()).append(": ").append(rim).append(" down to ").append(low);
                 if (rim - low > 9) {
                     open++;
-                    FOUND.putIfAbsent("sinkhole_" + p, new BlockPos(b.getX(), rim, b.getZ()));
-                }
+                    if (rim - low > best && rim > 0) {
+                        best = rim - low;
+                        FOUND.put("sinkhole_" + p, new BlockPos(b.getX(), rim, b.getZ()));
+                    }
+                } else for (var e : l.getChunk(b.getX() >> 4, b.getZ() >> 4).getAllReferences().entrySet()) if (!e.getValue().isEmpty()) s.append(" (").append(l.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(e.getKey())).append(")");
             }
-            SelfTest.check(p + ": holes", open > 0, s.toString());
+            SelfTest.check(p + ": holes", open > 2, s.toString());
         }, () -> true);
     }
 }

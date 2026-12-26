@@ -144,7 +144,47 @@ public final class SelfTest {
     private static void still() {
 check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r -> r.getId().getNamespace().equals(Bosses.MODID)), "");
         check("advancements load", level.getServer().getAdvancements().getAdvancement(Bosses.id("boss/win")) != null && level.getServer().getAdvancements().getAdvancement(Bosses.id("boss/cheese")) != null, "");
+        firstRocket();
         check("Ad Astra is here", net.minecraftforge.fml.ModList.get().isLoaded("ad_astra"), "");
+    }
+
+    /** What the two bosses at sea leave behind has to be enough for a whole rocket and suit, without a single circuit or bar of steel made. */
+    private static void firstRocket() {
+        java.util.Map<String, Double> needs = new java.util.TreeMap<>();
+        String[] all = {"ad_astra:nasa_workbench", "ad_astra:space_helmet", "ad_astra:space_suit", "ad_astra:space_pants", "ad_astra:space_boots", "ad_astra:tier_1_rocket", "ad_astra:launch_pad", "ad_astra:fuel_refinery"};
+        StringBuilder each = new StringBuilder();
+        for (String s : all) {
+            java.util.Map<String, Double> one = new java.util.TreeMap<>();
+            needs(Fight.item(s), 1, one, 0);
+            one.forEach((k, v) -> needs.merge(k, v, Double::sum));
+            each.append(s, 9, s.length()).append(' ').append(one).append("; ");
+        }
+        double steel = needs.getOrDefault("steel", 0D), circuits = needs.getOrDefault("circuit", 0D), claws = needs.getOrDefault("claw", 0D);
+        check("first rocket: nine blocks of steel, six circuits and one claw are enough", steel <= 81 && steel > 40 && circuits <= 6 && claws == 1, "steel " + steel + ", circuits " + circuits + ", claws " + claws + ": " + each);
+    }
+
+    private static void needs(net.minecraft.world.item.Item item, double n, java.util.Map<String, Double> into, int depth) {
+        String id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item).toString();
+        String counts = switch (id) {
+            case "ad_astra:steel_plate", "ad_astra:steel_ingot" -> "steel";
+            case "create_new_age:copper_circuit" -> "circuit";
+            case "quicreate:rocket_claw_remnant" -> "claw";
+            default -> null;
+        };
+        if (counts != null) {
+            into.merge(counts, n, Double::sum);
+            return;
+        }
+        if (depth > 7 || id.startsWith("minecraft:")) return;
+        net.minecraft.world.item.crafting.Recipe<?> best = null;
+        for (var r : level.getRecipeManager().getRecipes()) {
+            if (!r.getResultItem(level.registryAccess()).is(item) || r.getIngredients().isEmpty()) continue;
+            boolean claw = r.getIngredients().stream().anyMatch(i -> i.test(new net.minecraft.world.item.ItemStack(Fight.item("quicreate:rocket_claw_remnant"))));
+            if (best == null || claw) best = r;
+        }
+        if (best == null) return;
+        int makes = Math.max(1, best.getResultItem(level.registryAccess()).getCount());
+        for (var i : best.getIngredients()) if (!i.isEmpty() && i.getItems().length > 0) needs(i.getItems()[0].getItem(), n / makes, into, depth + 1);
     }
 
     // ------------------------------------------------------------------ the Dredge
@@ -243,6 +283,7 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
         });
         step("dredge: thrashing hurts nobody, and any weapon hurts it", 40, () -> {
             rider.stopUsingItem();
+            rider.clearFire();
             stand(coil.position().add(2, 0, 0));
             worst = coil.getHealth();
         }, () -> {
