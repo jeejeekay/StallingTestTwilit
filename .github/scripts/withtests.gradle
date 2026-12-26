@@ -1,0 +1,17 @@
+// Only on the test machine: a second jar with the tests in it, next to the one that is released.
+sourceSets {
+    selftest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+tasks.register('testJar', Jar) {
+    archiveClassifier = 'withtests'
+    from sourceSets.main.output
+    from sourceSets.selftest.output
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest { attributes(['Implementation-Title': 'quicreate', 'Implementation-Version': project.version, 'MixinConfigs': 'quicreate.mixins.json']) }
+    finalizedBy 'reobfTestJar'
+}
+reobf {
+    testJar { classpath.from(sourceSets.selftest.compileClasspath) }
+}

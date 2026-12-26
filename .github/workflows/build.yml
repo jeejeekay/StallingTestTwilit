@@ -1,11 +1,7 @@
-# Builds the jar and tests it, but only when asked: put [build] in the commit message, or press "Run workflow" on the
-# Actions page. Every other push is just saved, so nobody waits for small changes. Add [only moonshear] to test and
-# photograph just that boss (the others are skipped); several with _ between them. [nopics] leaves the pictures out. Test what
-# has changed, not everything: a full run takes 25 minutes, one boss about 5. [compile] only builds the jar, which takes about two minutes.
-#   1. Build        compiles the mod and makes the jar
-#   2. Self-test    a real dedicated server: every boss, move by move, and its arena
-#   3. Screenshots  a real client on a virtual screen
-# Logs, report and pictures go to the branch "ci-out/<this branch>".
+# The workshop of Quicreate's bosses: takes Quicreate from its own repository (branch "bosses", or [from <branch>]), builds it with the
+# real mods and plays it with them, on a server and on a client. Only when asked: [build] in the commit message.
+# [only moonshear] tests and photographs just that (several with _ between them), [nopics] leaves the pictures out,
+# [compile] only builds. Results and pictures go to the branch "ci-out/<this branch>".
 name: build
 on:
   push:
@@ -15,7 +11,7 @@ permissions:
   contents: write   # only to push the results branch
 jobs:
   build:
-    name: forge 1.20.1
+    name: quicreate
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]') || contains(github.event.head_commit.message, '[compile]')
     runs-on: ubuntu-latest
     timeout-minutes: 70
@@ -24,6 +20,10 @@ jobs:
       MESSAGE: ${{ github.event.head_commit.message }}
     steps:
       - uses: actions/checkout@v5
+      - name: Which Quicreate
+        run: echo "FROM=$(printf '%s' "$MESSAGE" | grep -oE '\[from [A-Za-z0-9_./-]+\]' | head -1 | tr -d '[]' | cut -d' ' -f2)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v5
+        with: { repository: jeejeekay/quicreate, ref: "${{ env.FROM || 'bosses' }}", path: quicreate }
       - name: Results folder
         run: |
           mkdir -p "$RUNNER_TEMP/out"
@@ -32,13 +32,17 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with: { path: mods, key: "mods-${{ hashFiles('.github/scripts/mods.sh') }}" }
+      - name: The mods it is built with
+        run: bash .github/scripts/mods.sh
       - name: Build (compile + jar)
-        run: bash .github/scripts/gradle-run.sh build build selftestClasses
-      - name: Tests are not in the released jar
         run: |
-          unzip -l build/libs/*.jar > "$OUT/jar-contents.txt"
-          if grep -iE 'SelfTest|Demo' "$OUT/jar-contents.txt"; then echo "::error::test classes in the jar"; exit 1; fi
-          mkdir -p "$OUT/jar"; cp build/libs/*.jar "$OUT/jar/"
+          cp -r src/selftest quicreate/src/selftest
+          cp .github/scripts/withtests.gradle quicreate/withtests.gradle; echo "apply from: 'withtests.gradle'" >> quicreate/build.gradle
+          chmod +x quicreate/gradlew
+          bash .github/scripts/gradle-run.sh build build testJar
+          ls -la quicreate/build/libs > "$OUT/jars.txt"
       - name: Self-test on a dedicated server
         if: "!contains(env.MESSAGE, '[compile]')"
         run: bash .github/scripts/selftest.sh
@@ -53,4 +57,4 @@ jobs:
         run: bash .github/scripts/push-results.sh
       - name: Upload jar
         uses: actions/upload-artifact@v4
-        with: { name: forlornfossil-forge-mc1.20.1, path: build/libs/*.jar, if-no-files-found: ignore }
+        with: { name: quicreate, path: quicreate/build/libs/*.jar, if-no-files-found: ignore }

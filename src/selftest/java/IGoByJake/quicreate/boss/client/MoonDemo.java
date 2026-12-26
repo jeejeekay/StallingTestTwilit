@@ -1,0 +1,59 @@
+package IGoByJake.quicreate.boss.client;
+
+import IGoByJake.quicreate.boss.MoonTest;
+import IGoByJake.quicreate.boss.moon.CrescentRay;
+import IGoByJake.quicreate.boss.moon.Moonshear;
+import net.minecraft.world.phys.Vec3;
+
+/** Build-only: the boss of the Moon's craters, for the camera. */
+final class MoonDemo {
+    private MoonDemo() {
+    }
+
+    static void moonshear() {
+        Moonshear.meal = "minecraft:ravager";
+        Stage<Moonshear> s = new Stage<>("shear", MoonTest.S);
+        s.open(s.d(0, 16, 26), s.d(-9, 3, 12), s.d(-5, 3.4, 6), 9);
+        Vec3 mid = s.d(0, 2.6, 2), far = s.d(0, 0, 10);
+        s.act("10_calm", 0, "", b -> { }, far, s.d(-7, 4, 9), mid, 14, 3, 1);
+        s.act("10_face", 0, "", b -> { }, far, s.d(-3.4, 4.2, 9), s.d(0, 4, 3), 14, 3, 1);
+        s.act("11_orb", 0, "orb", b -> { }, far, s.d(-12, 4, 8), s.d(0, 2.6, 5), 14, 5, 8);
+        s.act("12_snip", 0, "snip", b -> { }, s.d(0, 0, 8), s.d(-9, 4, 8), s.d(0, 1.6, 4), 4, 3, 10);
+        s.act("13_gate", 0, "gate", b -> { }, s.d(0, 0, 12), s.d(-10, 7, 13), s.d(0, 1, 6), 4, 4, 11);
+        s.act("14_fling", 0, "fling", b -> { }, s.d(2, 0, 3), s.d(-13, 9, 14), s.d(0, 1, 5), 3, 3, 9);
+        for (int i = 0; i < 24; i++) s.then("14_cage_" + i, 3, p -> { });
+        s.act("15_erupt", 0, "erupt", b -> { }, s.d(4, 0, 8), s.d(-6, 5, 14), s.d(3, 1, 7), 12, 6, 9);
+        s.act("16_leap", 0, "leap", b -> { }, s.d(0, 0, 13), s.d(-19, 6, 8), s.d(0, 3, 8), 3, 3, 28);
+        s.act("17_spray", 0, "spray", b -> { }, s.d(0, 0, 12), s.d(-15, 6, 10), s.d(0, 3, 6), 12, 6, 12);
+        s.act("17_slope", 0, "snip", b -> b.setPos(b.position().add(0, 0, 7)), b19(s), s.d(-9, 6, 12), s.d(0, 3, 15), 9, 4, 5);
+        s.act("17_lights", 0, "gate", b -> { }, s.d(0, 0, 12), s.d(-6, 4.4, 5), s.d(0, 3, 0), 4, 2, 9);
+        s.act("18_daze", 0, "daze", b -> { }, far, s.d(-6, 4, 10), s.d(0, 1, 4), 16, 14, 3);
+        s.act("19_death", 0, "death", b -> { }, far, s.d(-11, 6, 11), s.d(0, 2.4, 2), 16, 14, 8);
+    }
+
+    private static Vec3 b19(Stage<Moonshear> s) {
+        return s.d(0, 3, 19);
+    }
+
+    static void ray() {
+        Stage<CrescentRay> s = new Stage<>("ray", MoonTest.R);
+        s.open(s.d(0, 17, 28), s.d(-9, 3, 14), s.d(-5, 3.4, 6), 6);
+        s.act("10_side", 0, "", up(), s.d(0, 0, 8), s.d(-6, 9, 9), s.d(0, 8.4, 0), 9, 6, 7);
+        s.act("10_below", 0, "", up(), s.d(0, 0, 8), s.d(-3, 0.4, 5), s.d(0, 8.4, 0), 14, 5, 2);
+        s.act("11_ring", 0, "ring", up(), s.d(0, 0, 0), s.d(0, 11, 20), s.d(0, 5, 0), 10, 10, 15);
+        s.act("11_ringin", 1, "ring", up(), s.d(0, 0, 0), s.d(-1, 2.4, 2), s.d(4, 5, -8), 30, 12, 9);
+        s.act("12_swoop", 0, "swoop", up(), s.d(0, 0, 7), s.d(-11, 4, 9), s.d(0, 2.4, 4), 12, 5, 8);
+        s.act("12_three", 2, "swoop", up(), s.d(0, 0, 4), s.d(-13, 11, 13), s.d(0, 2, 4), 12, 5, 8);
+        s.act("17_daze", 0, "daze", up(), s.d(0, 0, 8), s.d(-6, 4, 9), s.d(0, 0.8, 0), 18, 14, 3);
+        s.act("19_hunt", 0, "hunt", up(), s.d(0, 0, 0), s.d(-3, 2.2, 12), s.d(0, 3.4, -6), 24, 5, 8);
+        s.act("20_brood", 1, "brood", up(), s.d(0, 0, 9), s.d(-3, 4, 8), s.d(0, 5, 0), 18, 8, 5);
+        s.act("22_death", 0, "death", up(), s.d(0, 0, 8), s.d(-3, 4, 11), s.d(0, 3, 0), 24, 9, 8);
+    }
+
+    private static java.util.function.Consumer<CrescentRay> up() {
+        return b -> {
+            b.endMove();
+            b.setPos(b.position().add(0, 7.4, 0));
+        };
+    }
+}

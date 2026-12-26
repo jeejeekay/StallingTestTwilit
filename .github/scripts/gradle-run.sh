@@ -4,7 +4,7 @@
 # usage: gradle-run.sh <label> <gradle args...>
 label="$1"; shift
 log="$(mktemp)"
-./gradlew "$@" --console=plain 2>&1 | tee "$log"
+(cd quicreate && ./gradlew "$@" --console=plain 2>&1) | tee "$log"
 code=${PIPESTATUS[0]}
 {
   echo "exit code $code"

@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
-# Starts a dedicated server with the mod. src/selftest runs its checks once the server is up, writes
-# run/selftest/selftest.txt and stops the server.
-mkdir -p run/selftest
-echo "eula=true" > run/selftest/eula.txt
-cat > run/selftest/server.properties <<'P'
+# Starts a real Forge server with the real mods and Quicreate (with the tests inside). The tests run once the server is
+# up, write server/selftest.txt and stop it.   usage: selftest.sh <folder> <level settings...>
+S=server; mkdir -p $S/mods
+if [ ! -f $S/run.sh ]; then
+  curl -fsSL --retry 4 -o /tmp/forge.jar https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.0/forge-1.20.1-47.4.0-installer.jar
+  (cd $S && java -jar /tmp/forge.jar --installServer > /tmp/forge.log 2>&1) || { tail -40 /tmp/forge.log; exit 1; }
+fi
+rm -f $S/mods/*; cp mods/*.jar $S/mods/; cp quicreate/build/libs/*-withtests.jar $S/mods/
+echo "eula=true" > $S/eula.txt
+cat > $S/server.properties <<'P'
 level-type=minecraft\:flat
 generate-structures=false
 online-mode=false
 max-tick-time=-1
 spawn-protection=0
 P
-timeout 1500 ./gradlew runSelftestServer --console=plain > "$RUNNER_TEMP/selftest-run.log" 2>&1
-echo "gradle exit code $?"
+echo "-Xmx6G -Dquicreate.selftest=${ONLY:-all}" > $S/user_jvm_args.txt
+(cd $S && timeout ${LIMIT:-1500} bash run.sh nogui) > "$RUNNER_TEMP/selftest-run.log" 2>&1
+echo "server exit code $?"
 tail -150 "$RUNNER_TEMP/selftest-run.log" > "$OUT/selftest-run.log"
-grep -nE "forlornfossil|Exception|ERROR|FATAL|Caused by|\[selftest\]" "$RUNNER_TEMP/selftest-run.log" | head -200 > "$OUT/selftest-notable.log"
-[ -f run/selftest/logs/latest.log ] && tail -300 run/selftest/logs/latest.log > "$OUT/selftest-latest.log"
-if [ ! -f run/selftest/selftest.txt ]; then
+grep -nE "quicreate|Exception|ERROR|FATAL|Caused by|\[selftest\]" "$RUNNER_TEMP/selftest-run.log" | head -300 > "$OUT/selftest-notable.log"
+cp $S/crash-reports/*.txt "$OUT/" 2>/dev/null
+if [ ! -f $S/selftest.txt ]; then
   echo "::error title=self-test::the server never got as far as the checks (see ci-out: selftest-run.log)"
   exit 1
 fi
-cp run/selftest/selftest.txt "$OUT/selftest.txt"
-cat run/selftest/selftest.txt
-if grep -q "^RESULT PASS" run/selftest/selftest.txt; then
-  echo "::notice title=self-test::$(grep -c '^PASS' run/selftest/selftest.txt) checks passed"
-else
-  echo "::error title=self-test::$(grep '^FAIL' run/selftest/selftest.txt | head -20 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
-  exit 1
-fi
+cp $S/selftest.txt "$OUT/selftest.txt"
+grep -q "^RESULT PASS" $S/selftest.txt || { echo "::error title=self-test::$(grep '^FAIL' $S/selftest.txt | head -20 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
