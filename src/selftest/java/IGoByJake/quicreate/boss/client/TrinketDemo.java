@@ -99,9 +99,23 @@ final class TrinketDemo {
             p.serverLevel().addFreshEntity(husk);
             client(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
         });
+        for (int i = 0; i < 26; i++) {                             // put away, and taken out again: what one sees of it, tick by tick
+            int n = i;
+            Demo.shot(String.format("93_draw_%02d", i), i == 1 ? 30 : 1, p -> {
+                if (n == 0) client(() -> Minecraft.getInstance().player.getInventory().selected = 3);
+                if (n == 2) client(() -> Minecraft.getInstance().player.getInventory().selected = 0);
+            });
+        }
         Demo.shot("93_chakram_hand_1", 7, p -> { });
         Demo.shot("93_chakram_hand_2", 7, p -> { });
         Demo.shot("93_chakram_hand_front", 14, p -> client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT)));
+        for (int i = 0; i < 12; i++) {
+            int n = i;
+            Demo.shot(String.format("93_drawn_%02d", i), i == 1 ? 30 : 1, p -> {
+                if (n == 0) client(() -> Minecraft.getInstance().player.getInventory().selected = 3);
+                if (n == 2) client(() -> Minecraft.getInstance().player.getInventory().selected = 0);
+            });
+        }
         Demo.shot("93_chakram_hand_back", 14, p -> client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK)));
         Demo.shot("93_chakram_hand_left", 14, p -> {
             p.setItemInHand(InteractionHand.OFF_HAND, p.getMainHandItem().copy());
@@ -112,7 +126,7 @@ final class TrinketDemo {
             p.setItemInHand(InteractionHand.MAIN_HAND, p.getOffhandItem().copy());
             p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         });
-        for (int i = 0; i < 14; i++) {
+        for (int i = 0; i < 34; i++) {
             int n = i;
             Demo.shot("94_chakram_" + String.format("%02d", i), 1, p -> {
                 if (n == 0) p.getMainHandItem().use(p.serverLevel(), p, InteractionHand.MAIN_HAND);

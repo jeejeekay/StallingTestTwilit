@@ -40,7 +40,13 @@ public final class EarthTest {
 
     // ------------------------------------------------------------------ whatever has strayed in there
 
+    private static final StringBuilder SWAY = new StringBuilder();
     private static net.minecraft.world.entity.animal.Pig pig;
+
+    private static boolean by(net.minecraft.world.entity.LivingEntity e, Fight<?> f) {
+        return e.getLastDamageSource() != null && e.getLastDamageSource().getEntity() == f.boss;
+    }
+
     private static net.minecraft.world.entity.LivingEntity own;
 
     /** A pig stands beside whom this move is meant for: it is hurt as well, and what belongs to the bosses is not. Then, who is looked at how much. */
@@ -58,8 +64,8 @@ public final class EarthTest {
             own.moveTo(where.x - 0.9, where.y, where.z);
             SelfTest.level.addFreshEntity(own);
             f.make(move);
-        }, () -> pig.getHealth() < pig.getMaxHealth());
-        f.step("(the rat)", 40, () -> { }, () -> SelfTest.waited >= 30 && own.getHealth() == own.getMaxHealth());
+        }, () -> !by(own, f) && by(pig, f));
+        f.step("(the rat)", 40, () -> { }, () -> SelfTest.waited >= 30 && !by(own, f));
         f.step("it looks at the pig now and then, at people most of the time", 6010, () -> {
             own.discard();
             f.boss.endMove();
@@ -282,12 +288,14 @@ public final class EarthTest {
         }, () -> {
             if (!W.during("froth", 1) || W.boss.stageTicks() < 1) return false;
             if (W.boss.stageTicks() < 36) {
-                W.travelled = Math.max(W.travelled, W.boss.astray);
-                W.turned += W.boss.astray;
+                W.travelled = Math.max(W.travelled, Math.abs(W.boss.astray));
+                W.turned += Math.abs(W.boss.astray);
+                if (W.boss.stageTicks() == 1) SWAY.setLength(0);
+                SWAY.append(String.format(" %.0f", W.boss.astray * W.boss.side()));
                 W.count++;
                 return false;
             }
-            SelfTest.check("wreckhermit: head off its water", W.travelled < 25, String.format("%.0f degrees at most, %.0f on average", W.travelled, W.turned / W.count));
+            SelfTest.check("wreckhermit: head off its water", W.travelled < 25, String.format("%.0f degrees at most, %.0f on average:", W.travelled, W.turned / W.count) + SWAY);
             return true;
         });
         strays(W, W.d(0, 10), "froth");
