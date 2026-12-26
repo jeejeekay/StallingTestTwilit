@@ -1,0 +1,150 @@
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key equipment.placementAssistRange was corrected from null to its default, 12. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key equipment.toolboxRange was corrected from null to its default, 10. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key equipment.airInBacktank was corrected from null to its default, 900. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key equipment.enchantedBacktankCapacity was corrected from null to its default, 300. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key equipment.maxExtendoGripActions was corrected from null to its default, 1000. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key equipment.maxPotatoCannonShots was corrected from null to its default, 200. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains was corrected from null to its default, SimpleCommentedConfig:{}. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.trainsCauseDamage was corrected from null to its default, true. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.maxTrackPlacementLength was corrected from null to its default, 32. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.maxAssemblyLength was corrected from null to its default, 128. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.maxBogeyCount was corrected from null to its default, 20. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.manualTrainSpeedModifier was corrected from null to its default, 0.75. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.trainStats was corrected from null to its default, SimpleCommentedConfig:{}. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.trainStats.trainTopSpeed was corrected from null to its default, 28.0. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.trainStats.trainTurningTopSpeed was corrected from null to its default, 14.0. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.trainStats.trainAcceleration was corrected from null to its default, 3.0. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.poweredTrainStats was corrected from null to its default, SimpleCommentedConfig:{}. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.poweredTrainStats.poweredTrainTopSpeed was corrected from null to its default, 40.0. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.poweredTrainStats.poweredTrainTurningTopSpeed was corrected from null to its default, 20.0. 
+[19:29:17] [Server thread/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key trains.poweredTrainStats.poweredTrainAcceleration was corrected from null to its default, 3.0. 
+[19:29:17] [Server thread/ERROR] [mixin/]: Injection error: LVT in net/minecraft/world/entity/npc/VillagerTrades$EmeraldsForVillagerTypeItem::m_213663_(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/item/trading/MerchantOffer; has incompatible changes at opcode 34 in callback fabric-object-builder-v1.mixins.json:TradeOffersTypeAwareBuyForOneEmeraldFactoryMixin->@Inject::failOnNullItem(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/util/RandomSource;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;Lnet/minecraft/world/item/ItemStack;)V.
+ Expected: [Lnet/minecraft/world/item/ItemStack;]
+    Found: [Lnet/minecraft/world/item/Item;]
+Available: [Lnet/minecraft/world/item/Item;, Lnet/minecraft/world/item/ItemStack;]
+[19:29:17] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "demo"
+[19:29:18] [Server thread/INFO] [GlobalGameRules/]: Applying config gamerules to level demo
+[19:29:18] [Server thread/INFO] [GlobalGameRules/]: Applying config modded gamerules to level demo
+[19:29:19] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[19:29:19] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[19:29:19] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 0%
+[19:29:20] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 10%
+[19:29:20] [Worker-Main-2/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 58%
+[19:29:21] [Server thread/INFO] [minecraft/LoggerChunkProgressListener]: Time elapsed: 1948 ms
+[19:29:21] [Server thread/INFO] [minecraft/DedicatedServer]: Done (3.186s)! For help, type "help"
+[19:29:21] [Server thread/INFO] [ne.mi.se.pe.PermissionAPI/]: Successfully initialized permission handler forge:default_handler
+[19:29:21] [Server thread/INFO] [patchouli/]: Sending reload packet to clients
+[selftest] PASS recipes load
+[selftest] PASS advancements load
+[selftest] PASS survival: lives_without_oxygen  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, moonshear, crescent_ray, driftback, wreckhermit, dredge], 32 in all; not on it: [])
+[selftest] PASS survival: can_survive_extreme_cold  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, moonshear, crescent_ray, driftback, wreckhermit, dredge], 32 in all; not on it: [])
+[selftest] PASS survival: can_survive_extreme_heat  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, moonshear, crescent_ray, driftback, wreckhermit, dredge], 32 in all; not on it: [])
+[selftest] PASS survival: can_survive_in_acid_rain  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, moonshear, crescent_ray, driftback, wreckhermit, dredge], 32 in all; not on it: [])
+[selftest] PASS survival: can_survive_in_space  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, moonshear, crescent_ray, driftback, wreckhermit, dredge], 32 in all; not on it: [])
+[selftest] PASS first rocket: nine blocks of steel, six circuits and one claw are enough  (steel 75.0, circuits 6.0, claws 1.0: nasa_workbench {circuit=2.0, steel=4.0}; space_helmet {steel=5.0}; space_suit {circuit=2.0, steel=3.0}; space_pants {steel=5.0}; space_boots {steel=2.0}; tier_1_rocket {claw=1.0, steel=49.0}; launch_pad {steel=7.0}; fuel_refinery {circuit=2.0}; ; more than one way: [ad_astra:tier_1_rocket {ad_astra:nasa_workbench/tier_1_rocket_from_nasa_workbench=76.0, quicreate:compat/ad_astra/tier_1_rocket_with_claw=49.0}, create:crushed_raw_zinc {create:crushing/asurine=0.0, create:crushing/asurine_recycling=0.0, create:crushing/deepslate_zinc_ore=0.0, create:crushing/raw_zinc=4.0, create:crushing/raw_zinc_block=4.0, create:crushing/zinc_ore=0.0, createsifter:sifting/sand_brass_mesh=0.0}, create:zinc_ingot {create:blasting/zinc_ingot_from_crushed=0.0, create:blasting/zinc_ingot_from_ore=0.0, create:blasting/zinc_ingot_from_raw_ore=4.0, create:crafting/materials/zinc_ingot_from_compacting=0.0, create:smelting/zinc_ingot_from_crushed=0.0, create:smelting/zinc_ingot_from_ore=0.0, create:smelting/zinc_ingot_from_raw_ore=4.0}])
+[selftest] PASS Ad Astra is here
+[selftest] PASS (rat under the pull of its own planet)  (0 ticks)
+Finalizing energy block registration
+Finalizing fluid block registration
+[selftest] PASS rat king: arena blocks  (18916)
+[selftest] PASS rat king: its arena builds, with it asleep in there  (6 ticks)
+[selftest] PASS rat king: the world knows its structure  (0 ticks)
+[selftest] PASS rat king: six hoards, and he lies low  (0 ticks)
+[selftest] PASS rat king: keeps sleeping while you stay back  (29 ticks)
+[selftest] PASS rat king: wakes when you come close  (1 ticks)
+[selftest] PASS rat king: stands up and shrieks  (84 ticks)
+[selftest] PASS rat king: in front and at his sides his people turn it aside  (0 ticks)
+[selftest] PASS rat king: behind him it goes in, nobody lets go, and then his tail comes round  (0 ticks)
+[selftest] PASS rat king: when he comes teeth first, they turn blows aside  (15 ticks)
+[selftest] PASS rat king: where nobody sits, a blow goes in from anywhere  (0 ticks)
+Finalizing energy item registration
+Finalizing fluid item registration
+[selftest] PASS rat king: a shield against his claws is only a shield  (39 ticks)
+[selftest] PASS rat king: his teeth come down through a shield and beat it aside  (28 ticks)
+[selftest] PASS rat king: the last jump of the Z on a shield: down he sits, and all of them come off him  (52 ticks)
+[selftest] PASS rat king: they run round him and bite nobody  (61 ticks)
+[selftest] PASS rat king: two of them killed; the rest climb back on, and those two are gone for good  (84 ticks)
+[selftest] PASS rat king: stunned, and in the middle of that a phase ends: they still come back  (75 ticks)
+[selftest] PASS rat king: leaps onto where you stood, one way or another 0  (53 ticks)
+[selftest] PASS rat king: leaps onto where you stood, one way or another 1  (39 ticks)
+[selftest] PASS rat king: leaps onto where you stood, one way or another 2  (48 ticks)
+[selftest] PASS rat king: leaps onto where you stood, one way or another 3  (39 ticks)
+[selftest] PASS rat king: rakes what is in front of it  (21 ticks)
+[selftest] PASS rat king: cuffs away whoever crowds him, and it does not hurt  (7 ticks)
+[selftest] PASS rat king: tears a furrow out of the ground that comes after you  (41 ticks)
+[selftest] PASS rat king: under your feet  (4 ticks)
+[selftest] PASS rat king: and it bends  (64 ticks)
+[selftest] PASS rat king: at four fifths he screams  (13 ticks)
+[selftest] PASS rat king: and every so often a blow from behind shakes one of them off  (46 ticks)
+[selftest] PASS rat king: at two fifths he screams again, and they stay on him  (47 ticks)
+[selftest] PASS rat king: screams in one line, through anyone in it  (36 ticks)
+[selftest] PASS rat king: but not through a hoard  (44 ticks)
+[selftest] PASS rat king: lashes its tail at whoever is behind  (19 ticks)
+[selftest] PASS rat king: he goes for the last place he heard you  (45 ticks)
+[selftest] PASS rat king: (on your feet again)  (0 ticks)
+[selftest] PASS rat king: one side, the other side, and at you  (48 ticks)
+[selftest] PASS rat king: a shield stops the harm of it, and you fly all the same  (44 ticks)
+[selftest] PASS rat king: (shield down)  (0 ticks)
+[selftest] PASS rat king: every move is in the attack list  (14 moves; not in the list []; in the list, not in the code [])
+[selftest] PASS rat king: what breaks a shield is what the list says breaks one  (code [chomp], list [chomp])
+[selftest] PASS rat king: every move runs to its end  (509 ticks)
+[selftest] PASS rat king: every move can be broken off anywhere  (632 ticks)
+[selftest] PASS rat king: it can be killed  (4 ticks)
+[selftest] PASS rat king: it ends, leaves its prize, and its room is put right  (117 ticks)
+[selftest] PASS rat king: numbers  (slid 0.000000, 2637 degrees over 120 blocks, 396 steps, back bent up to 58, most in one tick 16.8 (zigzag ACTIVE 1))
+[selftest] PASS rat king: it walks: feet that are down never slid, and it bends as it turns  (0 ticks)
+[selftest] PASS rat king: chooses for itself, all through the fight  (2300 ticks)
+[selftest] PASS rat king: hits per use  ((ticks) 2116/2300  chomp 2/7  cuff 0/2  furrow 1/4  lash 4/5  leap 1/4  rake 15/8  scream 1/2  shed 0/2  wake 10/1  zigzag 12/8  )
+[selftest] PASS rat king: joint tail 8 jumps 3.53 x13 (rake > chomp WINDUP 0)
+[selftest] PASS rat king: joint tail 10 jumps 3.50 x12 (rake > chomp WINDUP 0)
+[selftest] PASS rat king: joint tail 7 jumps 3.50 x10 (rake > chomp WINDUP 0)
+[selftest] PASS rat king: joint tail 11 jumps 3.50 x12 (rake > chomp WINDUP 0)
+[selftest] PASS rat king: joint tail 9 jumps 3.47 x12 (rake > chomp WINDUP 0)
+[selftest] PASS rat king: joint foot 0 jumps 3.08 x14 (- > chomp ACTIVE 0)
+[selftest] PASS rat king: joint foot 1 jumps 2.99 x26 (- > chomp ACTIVE 0)
+[selftest] PASS rat king: joint knee 2 jumps 2.79 x30 (chomp > cuff WINDUP 7)
+[selftest] PASS rat king: joint knee 3 jumps 2.53 x27 (- > rake ACTIVE 8)
+[selftest] PASS rat king: joint knee 1 jumps 2.31 x32 (chomp > shed WINDUP 0)
+[selftest] PASS rat king: chosen  (chomp cuff furrow lash leap rake scream shed wake zigzag; 4573 degrees over 373 blocks, back bent up to 58, most in one tick 16.0)
+[selftest] PASS rat king: its own choices  (0 ticks)
+[selftest] PASS rat king: left alone, it goes home, heals and sleeps  (201 ticks)
+[selftest] PASS rat king: Ad Astra's cheese is cheese to him  (Block{ad_astra:cheese_block})
+[selftest] PASS rat king: the fight is over that very moment  (true)
+[selftest] PASS rat king: cheese: with a fight on, he stops at once and strolls over  (177 ticks)
+[selftest] PASS rat king: eats it, and is your friend  (99 ticks)
+[selftest] PASS rat king: nothing you do hurts him now, and he does not hurt you  (281 ticks)
+[selftest] PASS rat king: trades  ([6 cheese -> 2 echo_shard, 4 cheese -> 8 ice_shard, 12 cheese -> 3 desh_ingot, 4 cheese -> 16 amethyst_shard, 6 cheese -> 4 ender_pearl, 4 cheese -> 16 sculk, 10 cheese -> 1 sculk_sensor, 20 cheese -> 1 sculk_shrieker, 16 cheese -> 1 sculk_catalyst, 48 cheese -> 1 recovery_compass, 8 cheese -> 1 rat_hoard])
+[selftest] PASS rat king: he keeps shop, and wants cheese for it  (0 ticks)
+[selftest] PASS rat king: saved and loaded, he is still a friend  (0 ticks)
+[19:29:30] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[19:29:30] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[19:29:30] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/minecraft:overworld
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/ad_astra:venus_orbit
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/ad_astra:moon_orbit
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/ad_astra:mars
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/ad_astra:venus
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/ad_astra:glacio_orbit
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/ad_astra:mercury_orbit
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/ad_astra:mars_orbit
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/ad_astra:mercury
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/ad_astra:moon
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/minecraft:the_nether
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/ad_astra:glacio
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/ad_astra:earth_orbit
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[demo]'/minecraft:the_end
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (demo): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus_orbit): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon_orbit): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (venus): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio_orbit): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury_orbit): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mars_orbit): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (mercury): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (moon): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (glacio): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (earth_orbit): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[19:29:32] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved

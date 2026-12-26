@@ -1,0 +1,124 @@
+exit code 0
+===== errors
+===== warnings (first 40)
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/QuicreateContent.java:41: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/worldgen/ShapedFeature.java:47: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/worldgen/ShapePiece.java:67: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/worldgen/OutsideSinkholeFilter.java:24: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/worldgen/PlanetSpawnRules.java:30: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/worldgen/PlanetSpawnRules.java:31: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/worldgen/PlanetSpawnRules.java:44: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/worldgen/PlanetSpawnRules.java:46: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/worldgen/PlanetSpawnRules.java:73: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/entity/StepHeights.java:34: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/spawn/SpawnPlacementFixes.java:28: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/spawn/SpawnPlacementFixes.java:29: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/spawn/MobLimits.java:66: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/spawn/MobLimits.java:75: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/dive/DiveNetwork.java:19: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/dive/Dive.java:57: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/dive/Dive.java:58: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/dive/Dive.java:59: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/dive/Dive.java:60: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/VolcanoHillFeature.java:54: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/SandstormTrinkets.java:26: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/SandstormTrinkets.java:27: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/SinkholeConfiguration.java:39: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/CaveEvents.java:34: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/CaveEvents.java:35: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/CaveEvents.java:37: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/CaveEvents.java:39: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/CaveEvents.java:73: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/CaveEvents.java:92: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/CaveEvents.java:99: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/CaveEvents.java:103: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/CaveEvents.java:105: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/CaveEvents.java:203: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/HazheatSuit.java:14: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/PlanetCaveBiomes.java:94: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/PlanetCaveBiomes.java:96: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/HoodooCleanupFeature.java:38: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/HoodooCleanupFeature.java:40: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/HoodooCleanupFeature.java:41: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/main/java/IGoByJake/quicreate/caves/HoodooCleanupFeature.java:43: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+===== last 80 lines
+> Task :downloadMcpConfig
+> Task :extractSrg
+> Task :createMcpToSrg
+> Task :reobfJar
+> Task :jarJar SKIPPED
+> Task :reobfJarJar SKIPPED
+
+> Task :compileSelftestJava
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/SelfTest.java:172: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+            var t = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation(s));
+                                                                                        ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/SelfTest.java:173: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+            if (net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.containsKey(new net.minecraft.resources.ResourceLocation(s))) who.add(t);
+                                                                                       ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/SelfTest.java:176: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, new net.minecraft.resources.ResourceLocation("ad_astra", list));
+                                                                                                             ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/Fight.java:184: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        step("the world knows its structure", 0, () -> { }, () -> SelfTest.level.registryAccess().registryOrThrow(Registries.STRUCTURE).containsKey(structure.equals("boneyard") ? new net.minecraft.resources.ResourceLocation("cataclysm", "desert_site") : Bosses.id(structure)));
+                                                                                                                                                                                   ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/Fight.java:310: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        return net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(id));
+                                                                            ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/HomeTest.java:57: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return name.equals("overworld") ? server.overworld() : server.getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation("ad_astra", name)));
+                                                                                                                        ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/HomeTest.java:62: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        var key = ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(structure));
+                                                           ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/PipeTest.java:46: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        if (h != null) for (int i = 0; i < h.getTanks(); i++) if (!h.getFluidInTank(i).isEmpty() && h.getFluidInTank(i).getFluid().isSame(ForgeRegistries.FLUIDS.getValue(new net.minecraft.resources.ResourceLocation(fluid)))) n += h.getFluidInTank(i).getAmount();
+                                                                                                                                                                          ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/PipeTest.java:74: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                var f = ForgeRegistries.FLUIDS.getValue(new net.minecraft.resources.ResourceLocation(IN[k]));
+                                                        ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/PipeTest.java:94: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                long in = c.internalInsert(earth.terrarium.botarium.common.fluid.base.FluidHolder.ofMillibuckets(ForgeRegistries.FLUIDS.getValue(new net.minecraft.resources.ResourceLocation(OUT[n])), 1000), false);
+                                                                                                                                                 ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/TrinketTest.java:110: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                var table = level().getServer().getLootData().getLootTable(new ResourceLocation("quicreate", "entities/" + s));
+                                                                           ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/TrinketTest.java:125: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                SelfTest.check("trinkets: " + e.getValue().getId() + " belongs there", new ItemStack(e.getValue().get()).is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, new ResourceLocation("curios", e.getKey()))), "");
+                                                                                                                                                                                                            ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/RatKingTest.java:288: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        var id = new net.minecraft.resources.ResourceLocation("ad_astra", "cheese_block");
+                 ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/client/HomeDemo.java:134: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                        var e = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation("alexscaves", k < 2 ? "notor" : "teletor")).create(l);
+                                                                                                    ^
+/home/runner/work/StallingTestTwilit/StallingTestTwilit/quicreate/src/selftest/java/IGoByJake/quicreate/boss/client/RatKingDemo.java:44: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            p.level().setBlockAndUpdate(at, net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("ad_astra", "cheese_block")).defaultBlockState());
+                                                                                                          ^
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+15 warnings
+
+> Task :processSelftestResources
+> Task :selftestClasses
+> Task :testJar
+> Task :reobfTestJar
+> Task :assemble
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :build
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798313266299.json
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.8/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 40s
+11 actionable tasks: 11 executed

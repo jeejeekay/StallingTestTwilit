@@ -1,0 +1,5 @@
+total 16380
+drwxr-xr-x  2 runner runner    4096 Dec 26 19:28 .
+drwxr-xr-x 14 runner runner    4096 Dec 26 19:28 ..
+-rw-r--r--  1 runner runner 8490946 Dec 26 19:28 quicreate-1.7-withtests.jar
+-rw-r--r--  1 runner runner 8271243 Dec 26 19:28 quicreate-1.7.jar

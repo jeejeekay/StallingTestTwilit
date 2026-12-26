@@ -1,0 +1,118 @@
+16:[19:28:45] [main/ERROR] [mixin/]: Mixin config fabric-item-api-v1.client.mixins.json does not specify "minVersion" property
+18:[19:28:45] [main/ERROR] [mixin/]: Mixin config fabric-data-attachment-api-v1.mixins.json does not specify "minVersion" property
+19:[19:28:45] [main/ERROR] [mixin/]: Mixin config fabric-data-attachment-api-v1.client.mixins.json does not specify "minVersion" property
+20:[19:28:45] [main/ERROR] [mixin/]: Mixin config fabric-item-group-api-v1.mixins.json does not specify "minVersion" property
+21:[19:28:45] [main/ERROR] [mixin/]: Mixin config fabric-item-group-api-v1.client.mixins.json does not specify "minVersion" property
+45:[19:28:46] [main/ERROR] [ne.mi.fm.lo.RuntimeDistCleaner/DISTXFORM]: Attempted to load class net/minecraft/client/MouseHandler for invalid dist DEDICATED_SERVER
+46:[19:28:46] [main/WARN] [mixin/]: Error loading class: net/minecraft/client/MouseHandler (java.lang.RuntimeException: Attempted to load class net/minecraft/client/MouseHandler for invalid dist DEDICATED_SERVER)
+48:[19:28:46] [main/ERROR] [ne.mi.fm.lo.RuntimeDistCleaner/DISTXFORM]: Attempted to load class net/minecraft/client/gui/screens/Screen for invalid dist DEDICATED_SERVER
+49:[19:28:46] [main/WARN] [mixin/]: Error loading class: net/minecraft/client/gui/screens/Screen (java.lang.RuntimeException: Attempted to load class net/minecraft/client/gui/screens/Screen for invalid dist DEDICATED_SERVER)
+51:[19:28:47] [main/WARN] [mixin/]: Error loading class: com/copycatsplus/copycats/content/copycat/slab/CopycatSlabBlock (java.lang.ClassNotFoundException: com.copycatsplus.copycats.content.copycat.slab.CopycatSlabBlock)
+53:[19:28:47] [main/WARN] [mixin/]: Error loading class: com/copycatsplus/copycats/content/copycat/board/CopycatBoardBlock (java.lang.ClassNotFoundException: com.copycatsplus.copycats.content.copycat.board.CopycatBoardBlock)
+55:[19:28:47] [main/WARN] [mixin/]: Error loading class: me/jellysquid/mods/lithium/common/ai/pathing/PathNodeDefaults (java.lang.ClassNotFoundException: me.jellysquid.mods.lithium.common.ai.pathing.PathNodeDefaults)
+192:[19:29:01] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Incorrect key settings.placementStateExceptions was corrected from null to its default, [minecraft:chest[type], minecraft:stone_button[face], minecraft:vine[north,east,south,west,up], minecraft:creeper_head[rotation], minecraft:glow_lichen[north,east,south,west,up,down], minecraft:oak_sign[rotation], minecraft:oak_trapdoor[half]]. 
+629:[19:29:02] [main/ERROR] [oreexcavation/]: An error occured while writing JSON to file (Directory Setup): java.io.IOException: Unable to create parent directory!
+630:[19:29:02] [main/ERROR] [oreexcavation/]: An error occured while writing JSON to file (Temp Copy): java.io.IOException: Failed to rename temp file!
+631:[19:29:02] [main/ERROR] [oreexcavation/]: An error occured while writing JSON to file (Validation Check): java.io.FileNotFoundException: /home/runner/work/StallingTestTwilit/StallingTestTwilit/server/config/oreexcavation/block_groups.json.tmp (No such file or directory)
+1183:[19:29:11] [main/ERROR] [minecraft/DedicatedServerProperties]: No key layers in MapLike[{}]
+1184:[19:29:11] [Worker-Main-3/ERROR] [minecraft/TagLoader]: Couldn't load tag quicreate:breeding/mutagenic as it is missing following references: orefishfarm:sturgzinc (from quicreate-1.7-withtests.jar)
+1185:[19:29:11] [Worker-Main-1/ERROR] [minecraft/TagLoader]: Couldn't load tag minecraft:fan_transparent as it is missing following references: create:void_steel_bars (from createutilities-0.3.2+1.20.1.jar)
+1189:[19:29:13] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe orefishfarm:squid_spinner
+1190:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:squid_spinner'
+1226:[19:29:13] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:orefishfarm/fish_tank
+1227:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:fish_tank'
+1260:[19:29:13] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:orefishfarm/pipe_tank
+1261:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:fish_tank'
+1300:[19:29:13] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:orefishfarm/puffloater
+1301:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:puffloater'
+1334:[19:29:13] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:minecraft/string_from_furry_trout
+1335:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:furry_trout'
+1372:[19:29:13] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe orefishfarm:shell_sinker
+1373:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:shell_sinker'
+1405:net.minecraftforge.fml.config.ConfigFileTypeHandler$ConfigLoadingException: Failed loading config file sophisticatedcore-common.toml of type COMMON for modid sophisticatedcore
+1408:Caused by: com.electronwill.nightconfig.core.io.ParsingException: Table with path [common] has been declared twice.
+1423:[19:29:13] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/obsidian_sinker: Expected item to be an item, was unknown string 'orefishfarm:obsidian_sinker'
+1424:[19:29:13] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/squid_spinner: Expected item to be an item, was unknown string 'orefishfarm:squid_spinner'
+1425:[19:29:13] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/skim_pickle: Expected item to be an item, was unknown string 'orefishfarm:skim_pickle'
+1426:[19:29:13] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/shell_sinker: Expected item to be an item, was unknown string 'orefishfarm:shell_sinker'
+1427:[19:29:13] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/fish_tank: Expected item to be an item, was unknown string 'orefishfarm:fish_tank'
+1428:[19:29:13] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/puffloater: Expected item to be an item, was unknown string 'orefishfarm:puffloater'
+2010:[19:29:17] [Server thread/ERROR] [mixin/]: Injection error: LVT in net/minecraft/world/entity/npc/VillagerTrades$EmeraldsForVillagerTypeItem::m_213663_(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/item/trading/MerchantOffer; has incompatible changes at opcode 34 in callback fabric-object-builder-v1.mixins.json:TradeOffersTypeAwareBuyForOneEmeraldFactoryMixin->@Inject::failOnNullItem(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/util/RandomSource;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;Lnet/minecraft/world/item/ItemStack;)V.
+2026:[selftest] PASS recipes load
+2027:[selftest] PASS advancements load
+2028:[selftest] PASS survival: lives_without_oxygen  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, moonshear, crescent_ray, driftback, wreckhermit, dredge], 32 in all; not on it: [])
+2029:[selftest] PASS survival: can_survive_extreme_cold  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, moonshear, crescent_ray, driftback, wreckhermit, dredge], 32 in all; not on it: [])
+2030:[selftest] PASS survival: can_survive_extreme_heat  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, moonshear, crescent_ray, driftback, wreckhermit, dredge], 32 in all; not on it: [])
+2031:[selftest] PASS survival: can_survive_in_acid_rain  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, moonshear, crescent_ray, driftback, wreckhermit, dredge], 32 in all; not on it: [])
+2032:[selftest] PASS survival: can_survive_in_space  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, moonshear, crescent_ray, driftback, wreckhermit, dredge], 32 in all; not on it: [])
+2033:[selftest] PASS first rocket: nine blocks of steel, six circuits and one claw are enough  (steel 75.0, circuits 6.0, claws 1.0: nasa_workbench {circuit=2.0, steel=4.0}; space_helmet {steel=5.0}; space_suit {circuit=2.0, steel=3.0}; space_pants {steel=5.0}; space_boots {steel=2.0}; tier_1_rocket {claw=1.0, steel=49.0}; launch_pad {steel=7.0}; fuel_refinery {circuit=2.0}; ; more than one way: [ad_astra:tier_1_rocket {ad_astra:nasa_workbench/tier_1_rocket_from_nasa_workbench=76.0, quicreate:compat/ad_astra/tier_1_rocket_with_claw=49.0}, create:crushed_raw_zinc {create:crushing/asurine=0.0, create:crushing/asurine_recycling=0.0, create:crushing/deepslate_zinc_ore=0.0, create:crushing/raw_zinc=4.0, create:crushing/raw_zinc_block=4.0, create:crushing/zinc_ore=0.0, createsifter:sifting/sand_brass_mesh=0.0}, create:zinc_ingot {create:blasting/zinc_ingot_from_crushed=0.0, create:blasting/zinc_ingot_from_ore=0.0, create:blasting/zinc_ingot_from_raw_ore=4.0, create:crafting/materials/zinc_ingot_from_compacting=0.0, create:smelting/zinc_ingot_from_crushed=0.0, create:smelting/zinc_ingot_from_ore=0.0, create:smelting/zinc_ingot_from_raw_ore=4.0}])
+2034:[selftest] PASS Ad Astra is here
+2035:[selftest] PASS (rat under the pull of its own planet)  (0 ticks)
+2038:[selftest] PASS rat king: arena blocks  (18916)
+2039:[selftest] PASS rat king: its arena builds, with it asleep in there  (6 ticks)
+2040:[selftest] PASS rat king: the world knows its structure  (0 ticks)
+2041:[selftest] PASS rat king: six hoards, and he lies low  (0 ticks)
+2042:[selftest] PASS rat king: keeps sleeping while you stay back  (29 ticks)
+2043:[selftest] PASS rat king: wakes when you come close  (1 ticks)
+2044:[selftest] PASS rat king: stands up and shrieks  (84 ticks)
+2045:[selftest] PASS rat king: in front and at his sides his people turn it aside  (0 ticks)
+2046:[selftest] PASS rat king: behind him it goes in, nobody lets go, and then his tail comes round  (0 ticks)
+2047:[selftest] PASS rat king: when he comes teeth first, they turn blows aside  (15 ticks)
+2048:[selftest] PASS rat king: where nobody sits, a blow goes in from anywhere  (0 ticks)
+2051:[selftest] PASS rat king: a shield against his claws is only a shield  (39 ticks)
+2052:[selftest] PASS rat king: his teeth come down through a shield and beat it aside  (28 ticks)
+2053:[selftest] PASS rat king: the last jump of the Z on a shield: down he sits, and all of them come off him  (52 ticks)
+2054:[selftest] PASS rat king: they run round him and bite nobody  (61 ticks)
+2055:[selftest] PASS rat king: two of them killed; the rest climb back on, and those two are gone for good  (84 ticks)
+2056:[selftest] PASS rat king: stunned, and in the middle of that a phase ends: they still come back  (75 ticks)
+2057:[selftest] PASS rat king: leaps onto where you stood, one way or another 0  (53 ticks)
+2058:[selftest] PASS rat king: leaps onto where you stood, one way or another 1  (39 ticks)
+2059:[selftest] PASS rat king: leaps onto where you stood, one way or another 2  (48 ticks)
+2060:[selftest] PASS rat king: leaps onto where you stood, one way or another 3  (39 ticks)
+2061:[selftest] PASS rat king: rakes what is in front of it  (21 ticks)
+2062:[selftest] PASS rat king: cuffs away whoever crowds him, and it does not hurt  (7 ticks)
+2063:[selftest] PASS rat king: tears a furrow out of the ground that comes after you  (41 ticks)
+2064:[selftest] PASS rat king: under your feet  (4 ticks)
+2065:[selftest] PASS rat king: and it bends  (64 ticks)
+2066:[selftest] PASS rat king: at four fifths he screams  (13 ticks)
+2067:[selftest] PASS rat king: and every so often a blow from behind shakes one of them off  (46 ticks)
+2068:[selftest] PASS rat king: at two fifths he screams again, and they stay on him  (47 ticks)
+2069:[selftest] PASS rat king: screams in one line, through anyone in it  (36 ticks)
+2070:[selftest] PASS rat king: but not through a hoard  (44 ticks)
+2071:[selftest] PASS rat king: lashes its tail at whoever is behind  (19 ticks)
+2072:[selftest] PASS rat king: he goes for the last place he heard you  (45 ticks)
+2073:[selftest] PASS rat king: (on your feet again)  (0 ticks)
+2074:[selftest] PASS rat king: one side, the other side, and at you  (48 ticks)
+2075:[selftest] PASS rat king: a shield stops the harm of it, and you fly all the same  (44 ticks)
+2076:[selftest] PASS rat king: (shield down)  (0 ticks)
+2077:[selftest] PASS rat king: every move is in the attack list  (14 moves; not in the list []; in the list, not in the code [])
+2078:[selftest] PASS rat king: what breaks a shield is what the list says breaks one  (code [chomp], list [chomp])
+2079:[selftest] PASS rat king: every move runs to its end  (509 ticks)
+2080:[selftest] PASS rat king: every move can be broken off anywhere  (632 ticks)
+2081:[selftest] PASS rat king: it can be killed  (4 ticks)
+2082:[selftest] PASS rat king: it ends, leaves its prize, and its room is put right  (117 ticks)
+2083:[selftest] PASS rat king: numbers  (slid 0.000000, 2637 degrees over 120 blocks, 396 steps, back bent up to 58, most in one tick 16.8 (zigzag ACTIVE 1))
+2084:[selftest] PASS rat king: it walks: feet that are down never slid, and it bends as it turns  (0 ticks)
+2085:[selftest] PASS rat king: chooses for itself, all through the fight  (2300 ticks)
+2086:[selftest] PASS rat king: hits per use  ((ticks) 2116/2300  chomp 2/7  cuff 0/2  furrow 1/4  lash 4/5  leap 1/4  rake 15/8  scream 1/2  shed 0/2  wake 10/1  zigzag 12/8  )
+2087:[selftest] PASS rat king: joint tail 8 jumps 3.53 x13 (rake > chomp WINDUP 0)
+2088:[selftest] PASS rat king: joint tail 10 jumps 3.50 x12 (rake > chomp WINDUP 0)
+2089:[selftest] PASS rat king: joint tail 7 jumps 3.50 x10 (rake > chomp WINDUP 0)
+2090:[selftest] PASS rat king: joint tail 11 jumps 3.50 x12 (rake > chomp WINDUP 0)
+2091:[selftest] PASS rat king: joint tail 9 jumps 3.47 x12 (rake > chomp WINDUP 0)
+2092:[selftest] PASS rat king: joint foot 0 jumps 3.08 x14 (- > chomp ACTIVE 0)
+2093:[selftest] PASS rat king: joint foot 1 jumps 2.99 x26 (- > chomp ACTIVE 0)
+2094:[selftest] PASS rat king: joint knee 2 jumps 2.79 x30 (chomp > cuff WINDUP 7)
+2095:[selftest] PASS rat king: joint knee 3 jumps 2.53 x27 (- > rake ACTIVE 8)
+2096:[selftest] PASS rat king: joint knee 1 jumps 2.31 x32 (chomp > shed WINDUP 0)
+2097:[selftest] PASS rat king: chosen  (chomp cuff furrow lash leap rake scream shed wake zigzag; 4573 degrees over 373 blocks, back bent up to 58, most in one tick 16.0)
+2098:[selftest] PASS rat king: its own choices  (0 ticks)
+2099:[selftest] PASS rat king: left alone, it goes home, heals and sleeps  (201 ticks)
+2100:[selftest] PASS rat king: Ad Astra's cheese is cheese to him  (Block{ad_astra:cheese_block})
+2101:[selftest] PASS rat king: the fight is over that very moment  (true)
+2102:[selftest] PASS rat king: cheese: with a fight on, he stops at once and strolls over  (177 ticks)
+2103:[selftest] PASS rat king: eats it, and is your friend  (99 ticks)
+2104:[selftest] PASS rat king: nothing you do hurts him now, and he does not hurt you  (281 ticks)
+2105:[selftest] PASS rat king: trades  ([6 cheese -> 2 echo_shard, 4 cheese -> 8 ice_shard, 12 cheese -> 3 desh_ingot, 4 cheese -> 16 amethyst_shard, 6 cheese -> 4 ender_pearl, 4 cheese -> 16 sculk, 10 cheese -> 1 sculk_sensor, 20 cheese -> 1 sculk_shrieker, 16 cheese -> 1 sculk_catalyst, 48 cheese -> 1 recovery_compass, 8 cheese -> 1 rat_hoard])
+2106:[selftest] PASS rat king: he keeps shop, and wants cheese for it  (0 ticks)
+2107:[selftest] PASS rat king: saved and loaded, he is still a friend  (0 ticks)
