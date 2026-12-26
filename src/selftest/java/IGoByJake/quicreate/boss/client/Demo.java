@@ -68,6 +68,7 @@ public final class Demo {
                 all.put("driftback", EarthDemo::driftback);
                 all.put("wreckhermit", EarthDemo::wreckhermit);
                 all.put("under", Demo::under);
+                all.put("trinkets", TrinketDemo::script);
                 if (System.getProperty("quicreate.world", "demo").equals("homes")) all = HomeDemo.all();
                 for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) e.getValue().run();
                 at = 0;

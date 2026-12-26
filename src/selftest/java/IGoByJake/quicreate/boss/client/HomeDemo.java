@@ -60,6 +60,12 @@ final class HomeDemo {
             under("home_under_pit", "venus", "Toxolotl");
             under("home_under_yard", "mercury", "Ram");
         });
+        all.put("vision", () -> {
+            vision("mars", "DireMole", 14, 10);
+            vision("moon", "RatKing", 30, 20);
+            vision("venus", "Dredge", 90, 30);
+            vision("mercury", "Ram", 24, 20);
+        });
         all.put("sinkholes", () -> {
             for (String w : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) at("home_sinkhole_" + w, w, "sinkhole_" + w, new Vec3(17, 15, 17), new Vec3(0, -6, 0), new Vec3(1, 12, 1), new Vec3(0, -30, 0));
         });
@@ -73,6 +79,32 @@ final class HomeDemo {
             Vec3 from = looks[i], to = looks[i + 1];
             Demo.shot(name + "_" + i / 2, i == 0 ? 260 : 60, p -> stand(p, world, Vec3.atBottomCenterOf(FOUND.get(spot)), from, to));
         }
+    }
+
+    /** On the ground over a home: without the nose, then sneaking with it. */
+    private static void vision(String world, String spot, int dx, int dz) {
+        if (!FOUND.containsKey(spot)) return;
+        for (int i = 0; i < 5; i++) {
+            int n = i;
+            Demo.shot("home_vision_" + world + "_" + i, n == 0 ? 260 : n == 1 ? 14 : n == 2 ? 40 : 60, p -> {
+                if (n == 0) {
+                    BlockPos c = FOUND.get(spot);
+                    ServerLevel l = HomeTest.world(p.server, world);
+                    int x = c.getX() + dx, z = c.getZ() + dz;
+                    l.getChunk(x >> 4, z >> 4);
+                    double y = l.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                    p.setGameMode(GameType.CREATIVE);
+                    p.getAbilities().flying = false;
+                    p.onUpdateAbilities();
+                    Vec3 at = new Vec3(x + 0.5, y, z + 0.5), d = Vec3.atCenterOf(c).subtract(at);
+                    p.teleportTo(l, at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), 28);
+                    TrinketDemo.wear(p, "head", IGoByJake.quicreate.boss.Bosses.STAR_NOSE.get());
+                }
+                if (n == 1) TrinketDemo.client(() -> net.minecraft.client.Minecraft.getInstance().options.keyShift.setDown(true));
+                if (n == 4) p.connection.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot() + 100, 5);
+            });
+        }
+        Demo.shot("home_vision_" + world + "_end", 20, p -> TrinketDemo.client(() -> net.minecraft.client.Minecraft.getInstance().options.keyShift.setDown(false)));
     }
 
     /** From wherever in the caves under it most of its underside can be seen. */
