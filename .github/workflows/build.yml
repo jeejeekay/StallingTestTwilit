@@ -37,6 +37,9 @@ jobs:
         with: { path: mods, key: "mods-${{ hashFiles('.github/scripts/mods.sh') }}" }
       - name: The mods it is built with
         run: bash .github/scripts/mods.sh
+      - name: The rest of the pack
+        if: contains(env.MESSAGE, '[pack]')
+        run: bash .github/scripts/pack.sh
       - name: Build (compile + jar)
         run: |
           cp -r src/selftest quicreate/src/selftest

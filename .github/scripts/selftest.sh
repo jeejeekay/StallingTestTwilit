@@ -9,6 +9,7 @@ if [ ! -f $S/run.sh ]; then
   (cd $S && java -jar /tmp/forge.jar --installServer > /tmp/forge.log 2>&1) || { tail -40 /tmp/forge.log; exit 1; }
 fi
 rm -f $S/mods/*; cp mods/*.jar $S/mods/; cp quicreate/build/libs/*-withtests.jar $S/mods/
+[ -d pack-both ] && cp pack-both/*.jar $S/mods/
 ls mods > "$OUT/mods.txt"
 echo "eula=true" > $S/eula.txt
 want() { # does the list ask for anything of this world?
