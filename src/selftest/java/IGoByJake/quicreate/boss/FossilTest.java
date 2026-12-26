@@ -135,6 +135,31 @@ public final class FossilTest {
             if (F.during("flip", 1)) F.prey.setNoAi(false);           // it stands still until the horns are under it
             return F.prey.getY() > F.centre.getY() + 4;
         });
+        for (double pull : new double[]{1, 3.72076 / 9.807}) {
+            double was = 3.72076 / 9.807;
+            float[] had = new float[3];
+            F.step(String.format("tosses you and has you in its jaws again before you land, where it pulls %.2f", pull), 160, () -> {
+                SelfTest.pull = pull;
+                F.prey.setNoAi(true);
+                F.place(0, 0, 0);
+                F.bait(F.d(0, 5));
+                F.make("flip");
+                F.count = 0;
+                had[0] = 0;
+                had[2] = 0;
+            }, () -> {
+                if (F.during("flip", 1)) F.prey.setNoAi(false);
+                if (F.boss.doing("catch") && had[0] == 0) had[0] = F.prey.getHealth();
+                if (had[0] > 0 && had[2] == 0) had[1]++;
+                if (had[0] > 0 && F.prey.getHealth() < had[0] - 3 && !F.prey.onGround()) had[2] = had[0] - F.prey.getHealth();
+                boolean over = had[0] > 0 && !F.boss.doing("catch");
+                if (over || SelfTest.waited > 155) {
+                    check("fossil: the catch, where it pulls " + String.format("%.2f", pull), had[2] > 0, String.format("%.0f ticks after the toss, for %.1f, at %.1f above the ground", had[1], had[2], F.prey.getY() - F.centre.getY()));
+                    SelfTest.pull = was;
+                }
+                return over && had[2] > 0;
+            });
+        }
         F.step("(put the prey back)", 0, () -> {
             F.prey.setNoAi(true);
             F.bait(F.d(0, 7));
