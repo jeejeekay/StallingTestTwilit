@@ -388,7 +388,7 @@ public final class HomeTest {
             StringBuilder s = new StringBuilder(all.size() + " in 81 by 81 chunks;");
             int open = 0;
             int best = 0;
-            for (int i = 0; i < Math.min(6, all.size()); i++) {
+            for (int i = 0; i < Math.min(9, all.size()); i++) {
                 BlockPos b = all.get(i);
                 for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) l.getChunk((b.getX() >> 4) + x, (b.getZ() >> 4) + z);
                 int low = 400, rim = 0;
@@ -408,15 +408,9 @@ public final class HomeTest {
                         boolean avoided = names.getHolder(names.getResourceKey(e.getKey()).orElseThrow()).orElseThrow().is(IGoByJake.quicreate.worldgen.ShapedFeature.AVOIDED);
                         if (avoided) s.append(" (").append(x).append(z).append(' ').append(names.getKey(e.getKey())).append(' ').append(start == null ? null : start.getBoundingBox()).append(")");
                     }
-                    var pos = new BlockPos(b.getX(), 0, b.getZ());
-                    s.append(" {log ").append(IGoByJake.quicreate.caves.SinkholeFeature.LOG.get(new net.minecraft.world.level.ChunkPos(pos).toString() + p)).append("} [field: volcano ").append(IGoByJake.quicreate.caves.VolcanoField.near(l, l, new net.minecraft.world.level.ChunkPos(pos), 8).size()).append(" maze ").append(IGoByJake.quicreate.caves.HoodooField.inField(l, pos)).append("; biomes ");
-                    for (int y = 120; y > -60; y -= 20) s.append(l.getBiome(pos.atY(y)).unwrapKey().map(k -> k.location().getPath()).orElse("?")).append(' ');
-                    s.append("; column ");
-                    for (int y = 110; y > -60; y -= 6) s.append(l.getBlockState(pos.atY(y)).isAir() ? '.' : '#');
-                    s.append("]");
                 }
             }
-            SelfTest.check(p + ": holes", open > 2, s.toString());
+            SelfTest.check(p + ": holes", open > 5, s.toString());
         }, () -> true);
     }
 }
