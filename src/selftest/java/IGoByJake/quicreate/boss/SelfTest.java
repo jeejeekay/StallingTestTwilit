@@ -183,32 +183,25 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
     private static void firstRocket() {
         java.util.Map<String, Double> needs = new java.util.TreeMap<>();
         String[] all = {"ad_astra:nasa_workbench", "ad_astra:space_helmet", "ad_astra:space_suit", "ad_astra:space_pants", "ad_astra:space_boots", "ad_astra:tier_1_rocket", "ad_astra:launch_pad", "ad_astra:fuel_refinery"};
+        ways();
         StringBuilder each = new StringBuilder();
         for (String s : all) {
-            java.util.Map<String, Double> one = new java.util.TreeMap<>();
-            needs(Fight.item(s), 1, one, 0);
+            java.util.Map<String, Double> one = needs(Fight.item(s), 0);
+            if (one == null) one = java.util.Map.of();
             one.forEach((k, v) -> needs.merge(k, v, Double::sum));
             each.append(s, 9, s.length()).append(' ').append(one).append("; ");
         }
         double steel = needs.getOrDefault("steel", 0D), circuits = needs.getOrDefault("circuit", 0D), claws = needs.getOrDefault("claw", 0D);
-        check("first rocket: nine blocks of steel, six circuits and one claw are enough", steel <= 81 && steel > 40 && circuits <= 6 && claws == 1, "steel " + steel + ", circuits " + circuits + ", claws " + claws + ": " + each);
+        check("first rocket: nine blocks of steel, six circuits and one claw are enough", steel <= 81 && steel > 40 && circuits <= 6 && claws == 1, "steel " + steel + ", circuits " + circuits + ", claws " + claws + ": " + each + "; more than one way: " + SEVERAL);
     }
 
-    private static void needs(net.minecraft.world.item.Item item, double n, java.util.Map<String, Double> into, int depth) {
-        String id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item).toString();
-        String counts = switch (id) {
-            case "ad_astra:steel_plate", "ad_astra:steel_ingot" -> "steel";
-            case "create_new_age:copper_circuit" -> "circuit";
-            case "quicreate:rocket_claw_remnant" -> "claw";
-            default -> null;
-        };
-        if (counts != null) {
-            into.merge(counts, n, Double::sum);
-            return;
-        }
-        if (depth > 7 || id.startsWith("minecraft:")) return;
-        List<net.minecraft.world.item.crafting.Ingredient> best = null;
-        int makes = 1;
+    private record Way(List<net.minecraft.world.item.crafting.Ingredient> of, int makes, String by) { }
+
+    private static final java.util.Map<net.minecraft.world.item.Item, List<Way>> WAYS = new java.util.HashMap<>();
+    private static final java.util.Map<String, java.util.Map<String, Double>> KNOWN = new java.util.HashMap<>();
+    private static final Set<String> OPEN = new HashSet<>(), SEVERAL = new java.util.TreeSet<>();
+
+    private static void ways() {
         for (var r : level.getRecipeManager().getRecipes()) {
             List<net.minecraft.world.item.crafting.Ingredient> all = r.getIngredients();
             net.minecraft.world.item.ItemStack out = r.getResultItem(level.registryAccess());
@@ -216,14 +209,49 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
                 all = w.ingredients();
                 out = w.result();
             }
-            if (!out.is(item) || all.isEmpty()) continue;
-            boolean claw = all.stream().anyMatch(i -> i.test(new net.minecraft.world.item.ItemStack(Fight.item("quicreate:rocket_claw_remnant"))));
-            if (best != null && !claw) continue;
-            best = all;
-            makes = Math.max(1, out.getCount());
+            if (!out.isEmpty() && !all.isEmpty()) WAYS.computeIfAbsent(out.getItem(), k -> new ArrayList<>()).add(new Way(all, Math.max(1, out.getCount()), r.getId().toString()));
         }
-        if (best == null) return;
-        for (var i : best) if (!i.isEmpty() && i.getItems().length > 0) needs(i.getItems()[0].getItem(), n / makes, into, depth + 1);
+    }
+
+    private static double dear(java.util.Map<String, Double> one) {
+        return one.getOrDefault("steel", 0D) + one.getOrDefault("circuit", 0D) * 10;
+    }
+
+    /** What one of these takes, the cheapest way; with the boss's claw where there is a way with it. Null: only out of itself. */
+    private static java.util.Map<String, Double> needs(net.minecraft.world.item.Item item, int depth) {
+        String id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item).toString();
+        String counts = switch (id) {
+            case "ad_astra:steel_plate", "ad_astra:steel_ingot" -> "steel";
+            case "create_new_age:copper_circuit" -> "circuit";
+            case "quicreate:rocket_claw_remnant" -> "claw";
+            default -> null;
+        };
+        if (counts != null) return java.util.Map.of(counts, 1.0);
+        if (depth > 7 || id.startsWith("minecraft:")) return java.util.Map.of();
+        if (KNOWN.containsKey(id)) return KNOWN.get(id);
+        if (!OPEN.add(id)) return null;
+        java.util.Map<String, Double> best = null;
+        java.util.Map<String, Double> prices = new java.util.TreeMap<>();
+        boolean clawed = false, any = false;
+        ways:
+        for (Way w : WAYS.getOrDefault(item, List.of())) {
+            any = true;
+            java.util.Map<String, Double> one = new java.util.TreeMap<>();
+            for (var i : w.of) if (!i.isEmpty() && i.getItems().length > 0) {
+                var part = needs(i.getItems()[0].getItem(), depth + 1);
+                if (part == null) continue ways;
+                part.forEach((k, v) -> one.merge(k, v / w.makes, Double::sum));
+            }
+            prices.put(w.by, dear(one));
+            boolean claw = one.containsKey("claw");
+            if (best == null || claw && !clawed || claw == clawed && dear(one) < dear(best)) best = one;
+            clawed |= claw;
+        }
+        OPEN.remove(id);
+        if (best == null) return any ? null : java.util.Map.of();
+        KNOWN.put(id, best);
+        if (new HashSet<>(prices.values()).size() > 1) SEVERAL.add(id + " " + prices);
+        return best;
     }
 
     // ------------------------------------------------------------------ the Dredge
