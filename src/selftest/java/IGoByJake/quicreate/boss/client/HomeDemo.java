@@ -100,6 +100,7 @@ final class HomeDemo {
                     p.teleportTo(l, at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), 28);
                     TrinketDemo.wear(p, "head", IGoByJake.quicreate.boss.Bosses.STAR_NOSE.get());
                 }
+                TrinketDemo.client(() -> System.out.println("[demo] " + world + " " + n + ": " + EarthVision.state()));
                 if (n == 1) TrinketDemo.client(() -> net.minecraft.client.Minecraft.getInstance().options.keyShift.setDown(true));
                 if (n == 4) p.connection.teleport(p.getX(), p.getY(), p.getZ(), p.getYRot() + 100, 5);
             });
