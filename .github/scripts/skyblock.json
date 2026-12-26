@@ -1,0 +1,485 @@
+{
+  "comment": "Docs: https://github.com/jeejeekay/easy-skyblock-island#configuration . Each world keeps its own copy of these settings (easy_skyblock_island.json in the world folder) from the moment it is created.",
+  "make_default_world_type": true,
+  "dimensions": {
+    "minecraft:overworld": {
+      "enabled": true,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "minecraft:water",
+        "liquid_bottom_y": null,
+        "sea_level": 63
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "coastalcrescent",
+        "placement": "spawn",
+        "y": 64,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "minecraft:the_nether": {
+      "enabled": true,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "minecraft:lava",
+        "liquid_bottom_y": null,
+        "sea_level": 63
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "nether",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "minecraft:the_end": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": true,
+        "list_is_whitelist": true,
+        "list": [
+          "minecraft:end_spike",
+          "minecraft:end_gateway_return"
+        ]
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "ad_astra:mercury_orbit": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "ad_astra:mars": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "ad_astra:earth_orbit": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "ad_astra:glacio": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "ad_astra:mars_orbit": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "ad_astra:venus_orbit": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "ad_astra:moon": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "ad_astra:moon_orbit": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "ad_astra:glacio_orbit": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "ad_astra:mercury": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    },
+    "ad_astra:venus": {
+      "enabled": false,
+      "replace_generator": true,
+      "generator": {
+        "layers": "",
+        "layers_bottom_y": null,
+        "liquid": "",
+        "liquid_bottom_y": null,
+        "sea_level": null
+      },
+      "biomes": {
+        "use_list": false,
+        "list_is_whitelist": true,
+        "list": [],
+        "checkerboard_size": 3
+      },
+      "features": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "structures": {
+        "generate": false,
+        "list_is_whitelist": false,
+        "list": []
+      },
+      "island": {
+        "template": "",
+        "placement": "first_arrival",
+        "y": null,
+        "x": 0,
+        "z": 0
+      }
+    }
+  }
+}

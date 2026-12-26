@@ -1,0 +1,405 @@
+package IGoByJake.quicreate.boss;
+
+import IGoByJake.quicreate.boss.core.LairBoss;
+import IGoByJake.quicreate.boss.core.PhasedBoss;
+import IGoByJake.quicreate.boss.dredge.Dredge;
+import IGoByJake.quicreate.boss.earth.Drifting;
+import IGoByJake.quicreate.boss.earth.Driftback;
+import IGoByJake.quicreate.boss.earth.Wreckhermit;
+import IGoByJake.quicreate.boss.fossil.FossilBoss;
+import IGoByJake.quicreate.boss.mars.DireMole;
+import IGoByJake.quicreate.boss.mercury.Ram;
+import IGoByJake.quicreate.boss.moon.Moonshear;
+import IGoByJake.quicreate.boss.rat.RatKing;
+import IGoByJake.quicreate.boss.rat.SculkRat;
+import IGoByJake.quicreate.boss.venus.Toxolotl;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/** Where the bosses live, in a world made as the pack makes it: a skyblock's sea and the real planets. */
+public final class HomeTest {
+    /** Every place that was found, for the pictures. */
+    public static final Map<String, BlockPos> FOUND = new LinkedHashMap<>();
+
+    static Map<String, Runnable> all() {
+        Map<String, Runnable> all = new LinkedHashMap<>();
+        all.put("isles", HomeTest::isles);
+        all.put("moon", HomeTest::moon);
+        all.put("mars", HomeTest::mars);
+        all.put("venus", HomeTest::venus);
+        all.put("mercury", () -> lair("mercury", "quicreate:lode_yard", Ram.class, null));
+        all.put("sinkholes", HomeTest::sinkholes);
+        return all;
+    }
+
+    public static ServerLevel world(net.minecraft.server.MinecraftServer server, String name) {
+        return name.equals("overworld") ? server.overworld() : server.getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation("ad_astra", name)));
+    }
+
+    /** As /locate does it: the nearest to the middle of the world; null if there is none within so many chunks. */
+    public static BlockPos find(ServerLevel l, String structure, int chunks) {
+        var key = ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(structure));
+        var holder = l.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(key).orElse(null);
+        if (holder == null) return null;
+        var found = l.getChunkSource().getGenerator().findNearestMapStructure(l, HolderSet.direct(holder), BlockPos.ZERO, chunks, false);
+        return found == null ? null : found.getFirst();
+    }
+
+    static void fetch(ServerLevel l, BlockPos at, int chunks) {
+        int x = at.getX() >> 4, z = at.getZ() >> 4;
+        for (int i = -chunks; i <= chunks; i++) for (int k = -chunks; k <= chunks; k++) {
+            l.setChunkForced(x + i, z + k, true);
+            l.getChunk(x + i, z + k);
+        }
+    }
+
+    static void leave(ServerLevel l, BlockPos at, int chunks) {
+        int x = at.getX() >> 4, z = at.getZ() >> 4;
+        for (int i = -chunks; i <= chunks; i++) for (int k = -chunks; k <= chunks; k++) l.setChunkForced(x + i, z + k, false);
+    }
+
+    private static <T extends PhasedBoss> T boss(ServerLevel l, Class<T> kind, BlockPos near) {
+        List<T> all = l.getEntitiesOfClass(kind, new AABB(near).inflate(110, 400, 110));
+        SelfTest.check0(kind.getSimpleName() + " is alone", all.size() < 2, "" + all.stream().map(b -> b.position().toString()).toList());
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    /** How far one can walk, fall or climb a block at a time from here, up to so many places. */
+    private static double walk(ServerLevel l, BlockPos from, int most) {
+        ArrayDeque<BlockPos> next = new ArrayDeque<>();
+        Set<BlockPos> been = new HashSet<>();
+        next.add(from);
+        been.add(from);
+        double far = 0;
+        while (!next.isEmpty() && been.size() < most) {
+            BlockPos p = next.poll();
+            far = Math.max(far, Math.sqrt(p.distSqr(from)));
+            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) for (int up = 1; up >= -8; up--) {
+                BlockPos q = p.relative(d).above(up);
+                if (been.contains(q) || !free(l, q) || !free(l, q.above()) || free(l, q.below())) continue;
+                if (up < 0 && !free(l, p.relative(d))) break;
+                been.add(q);
+                next.add(q);
+                break;
+            }
+        }
+        return far;
+    }
+
+    private static boolean free(ServerLevel l, BlockPos p) {
+        return l.getBlockState(p).getCollisionShape(l, p).isEmpty() && l.getFluidState(p).isEmpty();
+    }
+
+    /** Finds a lair, fetches it, and looks whether its boss is in it, in the right biome, with a way out of its gate. */
+    private static <T extends LairBoss> void lair(String world, String structure, Class<T> kind, Consumer<T> then) {
+        Object[] it = new Object[2];
+        SelfTest.step(world + ": there is a " + structure, 0, () -> {
+            ServerLevel l = world(SelfTest.level.getServer(), world);
+            long t = System.currentTimeMillis();
+            BlockPos at = find(l, structure, 100);
+            it[0] = at;
+            SelfTest.check(world + ": nearest " + structure, at != null, at + " in " + (System.currentTimeMillis() - t) + " ms");
+        }, () -> it[0] != null);
+        SelfTest.step(world + ": its boss sleeps in it", 200, () -> {
+            if (it[0] != null) fetch(world(SelfTest.level.getServer(), world), (BlockPos) it[0], 6);
+        }, () -> {
+            if (it[0] == null) return true;
+            if (it[1] == null) it[1] = boss(world(SelfTest.level.getServer(), world), kind, (BlockPos) it[0]);
+            return it[1] != null && SelfTest.waited > 40 && ((LairBoss) it[1]).asleep();
+        });
+        SelfTest.step(world + ": where it is and what is round it", 0, () -> { }, () -> {
+            if (it[1] == null) return false;
+            T b = kind.cast(it[1]);
+            ServerLevel l = (ServerLevel) b.level();
+            BlockPos home = BlockPos.containing(b.middle());
+            FOUND.put(kind.getSimpleName(), home);
+            int ground = l.getHeight(Heightmap.Types.WORLD_SURFACE, home.getX(), home.getZ());
+            double far = structure.endsWith("still_crater") ? 99 : walk(l, home.south(18), 60000);
+            SelfTest.check(world + ": " + kind.getSimpleName(), far > 45, home + " under " + ground + ", biome " + l.getBiome(home).unwrapKey().map(k -> k.location().toString()).orElse("?") + String.format(", one can walk %.0f blocks from its gate", far));
+            return true;
+        });
+        if (then != null) SelfTest.step(world + ": " + kind.getSimpleName() + ", more", 0, () -> {
+            if (it[1] != null) then.accept(kind.cast(it[1]));
+        }, () -> true);
+        SelfTest.step("(" + structure + " left again)", 0, () -> {
+            if (it[0] != null) leave(world(SelfTest.level.getServer(), world), (BlockPos) it[0], 6);
+        }, () -> true);
+    }
+
+    // ------------------------------------------------------------------ the Overworld
+
+    private static BlockPos home, was;
+
+    private static void isles() {
+        SelfTest.step("isles: the sandbank near the middle", 200, () -> {
+            home = find(SelfTest.level, "quicreate:wreck_shoals_near", 40);
+            if (home != null) fetch(SelfTest.level, home, 3);
+        }, () -> {
+            if (home == null) return true;
+            Wreckhermit h = boss(SelfTest.level, Wreckhermit.class, home);
+            if (h == null || SelfTest.waited < 20) return false;
+            FOUND.put("Wreckhermit", BlockPos.containing(h.middle()));
+            return h.asleep();
+        });
+        SelfTest.step("isles: five to seven chunks out", 0, () -> { }, () -> {
+            double d = home == null ? -1 : Math.hypot(home.getX() - 8, home.getZ() - 8) / 16;
+            SelfTest.check("isles: sandbank", d >= 4.4 && d <= 7.6, home + ", " + d + " chunks");
+            return home != null;
+        });
+        SelfTest.step("isles: what else there is", 0, () -> {
+            Map<String, Integer> n = new LinkedHashMap<>();
+            Map<String, BlockPos> first = new LinkedHashMap<>();
+            var names = SelfTest.level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+            for (int x = -40; x <= 40; x++) for (int z = -40; z <= 40; z++) {
+                var chunk = SelfTest.level.getChunk(x, z, net.minecraft.world.level.chunk.ChunkStatus.STRUCTURE_STARTS);
+                for (var e : chunk.getAllStarts().entrySet()) if (e.getValue().isValid()) {
+                    String name = names.getKey(e.getKey()).getPath();
+                    if (name.equals("small_isle")) name = kind(e.getValue().getPieces().get(0));
+                    n.merge(name, 1, Integer::sum);
+                    first.putIfAbsent(name, e.getValue().getBoundingBox().getCenter());
+                    SelfTest.check0("isles: no " + name + " too near", Math.hypot(x, z) >= (name.equals("animals") ? 12 : name.equals("wreck_shoals") || name.equals("drift_isle") ? 14 : 4), x + " " + z);
+                }
+            }
+            first.forEach((k, v) -> FOUND.put("isle_" + k, v));
+            SelfTest.check("isles: in 81 by 81 chunks", n.size() >= 9, n.toString());
+        }, () -> true);
+        SelfTest.step("isles: one of each, built", 200, () -> FOUND.forEach((k, v) -> {
+            if (k.startsWith("isle_")) fetch(SelfTest.level, v, 2);
+        }), () -> SelfTest.waited > 30);
+        SelfTest.step("isles: they are land, and closed underneath", 0, () -> { }, () -> {
+            boolean ok = true;
+            for (var e : FOUND.entrySet()) if (e.getKey().startsWith("isle_")) {
+                int dry = 0, land = 0;
+                BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+                for (int x = -14; x <= 14; x++) for (int z = -14; z <= 14; z++) {
+                    int y = SelfTest.level.getHeight(Heightmap.Types.OCEAN_FLOOR, e.getValue().getX() + x, e.getValue().getZ() + z) - 1;
+                    if (y < 40) continue;
+                    land++;
+                    if (y > 62) dry++;
+                }
+                boolean sea = SelfTest.level.getFluidState(p.set(e.getValue().getX(), 30, e.getValue().getZ())).is(net.minecraft.tags.FluidTags.WATER);
+                SelfTest.check("isles: " + e.getKey(), dry > 8 && sea, e.getValue() + ", " + land + " columns, " + dry + " dry");
+                ok &= dry > 8 && sea;
+            }
+            return ok;
+        });
+        SelfTest.step("isles: a turtle under the other one", 20, () -> { }, () -> !FOUND.containsKey("isle_drift_isle") || boss(SelfTest.level, Driftback.class, FOUND.get("isle_drift_isle")) != null);
+        SelfTest.step("isles: one turns up when nobody looks", 1200, () -> Drifting.of(SelfTest.level).now(SelfTest.level), () -> {
+            if (SelfTest.waited % 60 == 59 && Drifting.of(SelfTest.level).at() == null) Drifting.of(SelfTest.level).now(SelfTest.level);
+            home = Drifting.of(SelfTest.level).at();
+            return home != null;
+        });
+        SelfTest.step("isles: it is really there", 60, () -> {
+            if (home != null) fetch(SelfTest.level, home, 2);
+        }, () -> home != null && boss(SelfTest.level, Driftback.class, home) != null && SelfTest.level.getBlockState(home.below(5)).canOcclude() && SelfTest.level.getEntitiesOfClass(Driftback.class, new AABB(home).inflate(3)).get(0).asleep());
+        SelfTest.step("isles: with a chest on it, it stays", 200, () -> {
+            SelfTest.level.setBlockAndUpdate(home.above(2), Blocks.CHEST.defaultBlockState());
+            Drifting.of(SelfTest.level).now(SelfTest.level);
+        }, () -> SelfTest.waited > 100 && Drifting.of(SelfTest.level).at() != null && SelfTest.level.getBlockState(home.below(5)).canOcclude());
+        SelfTest.step("isles: without, it goes, and there is only sea", 400, () -> {
+            SelfTest.level.setBlockAndUpdate(home.above(2), Blocks.AIR.defaultBlockState());
+            Drifting.of(SelfTest.level).now(SelfTest.level);
+        }, () -> {
+            if (Drifting.of(SelfTest.level).at() != null) return false;
+            for (int x = -26; x <= 26; x += 2) for (int z = -26; z <= 26; z += 2) for (int y = 45; y < 76; y += 3) {
+                var s = SelfTest.level.getBlockState(new BlockPos(home.getX() + x, y, home.getZ() + z));
+                if (!(y <= 62 ? s.is(Blocks.WATER) : s.isAir())) {
+                    SelfTest.check0("isles: something is left", false, s + " " + x + " " + y + " " + z);
+                    return false;
+                }
+            }
+            return SelfTest.level.getEntitiesOfClass(Driftback.class, new AABB(home).inflate(40)).isEmpty();
+        });
+    }
+
+    private static String kind(Object isle) {
+        return Fight.get(isle.getClass(), isle, "kind").toString().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    // ------------------------------------------------------------------ the Moon
+
+    private static RatKing king;
+    private static SculkRat rat;
+    private static Moonshear shear;
+    private static Vec3 crab;
+    private static double strayed;
+
+    private static void moon() {
+        lair("moon", "quicreate:sculk_warren", RatKing.class, k -> king = k);
+        SelfTest.step("moon: somebody keeps watch over the hole", 100, () -> {
+            if (king != null) fetch((ServerLevel) king.level(), king.blockPosition(), 6);
+        }, () -> {
+            if (king == null) return true;
+            List<SculkRat> all = king.level().getEntitiesOfClass(SculkRat.class, new AABB(king.blockPosition()).inflate(90));
+            if (all.isEmpty()) return false;
+            rat = all.get(0);
+            BlockPos hole = (BlockPos) Fight.get(SculkRat.class, rat, "hole");
+            FOUND.put("hole", hole);
+            FOUND.put("rat", rat.blockPosition());
+            SelfTest.check("moon: the lookout", all.size() == 1 && rat.state() == SculkRat.WATCHING && king.level().canSeeSky(hole), rat.position() + " over " + hole + ", sky " + king.level().canSeeSky(hole));
+            return true;
+        });
+        SelfTest.step("moon: it noses about", 420, () -> crab = rat == null ? null : rat.position(), () -> rat == null || rat.position().distanceTo(crab) > 3 && rat.state() == SculkRat.WATCHING);
+        SelfTest.step("moon: startled, it dives and gets to the King", 700, () -> {
+            if (rat != null) rat.hurt(rat.damageSources().generic(), 1);
+        }, () -> rat == null || rat.isRemoved() && Fight.get(RatKing.class, king, "hole") != null);
+        SelfTest.step("moon: later another one goes up", 220, () -> { }, () -> king == null || !king.level().getEntitiesOfClass(SculkRat.class, new AABB(FOUND.get("rat")).inflate(30)).isEmpty());
+        SelfTest.step("(the warren left again)", 0, () -> {
+            if (king != null) leave((ServerLevel) king.level(), king.blockPosition(), 6);
+        }, () -> true);
+        lair("moon", "quicreate:still_crater", Moonshear.class, s -> shear = s);
+        SelfTest.step("moon: its crab goes about", 500, () -> {
+            if (shear == null) return;
+            fetch((ServerLevel) shear.level(), shear.blockPosition(), 3);
+            crab = shear.meals().isEmpty() ? null : shear.meals().get(0).position();
+            strayed = 0;
+        }, () -> {
+            if (shear == null || crab == null) return false;
+            Mob m = shear.meals().get(0);
+            strayed = Math.max(strayed, m.position().distanceTo(crab));
+            return strayed > 4 && SelfTest.waited > 200;
+        });
+        SelfTest.step("moon: and is eaten in the middle", 80, () -> {
+            if (shear != null) shear.rouse();
+        }, () -> shear == null || shear.meals().isEmpty());
+        SelfTest.step("(the crater left again)", 0, () -> {
+            if (shear != null) leave((ServerLevel) shear.level(), shear.blockPosition(), 3);
+        }, () -> true);
+    }
+
+    // ------------------------------------------------------------------ Mars and Venus
+
+    private static void mars() {
+        lair("mars", "quicreate:sunken_shrine", DireMole.class, null);
+        lair("mars", "cataclysm:desert_site", FossilBoss.class, f -> {
+            ServerLevel l = (ServerLevel) f.level();
+            BlockPos h = BlockPos.containing(f.middle());
+            int free = 0;
+            for (int y = 0; y < 29; y++) if (free(l, h.above(y))) free++;
+            var top = l.getBlockState(h.above(28));
+            SelfTest.check("mars: the shaft over it is open up to the building", free >= 27, free + " of 29, under " + top);
+        });
+        SelfTest.step("mars: storms still have the maze to themselves", 0, () -> {
+            ServerLevel l = world(SelfTest.level.getServer(), "mars");
+            var set = IGoByJake.quicreate.caves.HoodooField.settings(l.registryAccess());
+            double near = 1e9;
+            int lost = 0, cells = 0;
+            for (int salt = 1; salt <= 60; salt++) for (int ring = 0; ring < IGoByJake.quicreate.caves.HoodooField.mazeRings(set, salt * 7919); ring++)
+                for (int cell = 0; cell < IGoByJake.quicreate.caves.HoodooField.mazeCells(set, salt * 7919, ring); cell++) {
+                    double[] c = IGoByJake.quicreate.caves.HoodooField.cellCentre(set, salt * 7919, ring, cell), w = IGoByJake.quicreate.caves.HoodooField.toWorld(set, salt * 7919, c[0], c[1]);
+                    near = Math.min(near, Math.hypot(w[0], w[1]));
+                    cells++;
+                    if (IGoByJake.quicreate.caves.HoodooField.moves(set, salt * 7919, ring, cell).isEmpty()) lost++;
+                }
+            double reach = set.storms().catchRadius() + set.storms().sway();
+            SelfTest.check("mars: storms", near - reach > set.storms().calmRadius() && lost < cells / 20, String.format("the nearest one comes to the middle is %.1f, it takes hold %.1f round it, calm within %.0f; %d of %d cells without a way on; plaza %d", near, reach, set.storms().calmRadius(), lost, cells, set.layout().plazaRadius()));
+        }, () -> true);
+    }
+
+    private static BlockPos factory;
+    private static Dredge dredge;
+
+    private static void venus() {
+        lair("venus", "quicreate:glow_pit", Toxolotl.class, null);
+        SelfTest.step("venus: the Dredge over the factory", 200, () -> {
+            ServerLevel l = world(SelfTest.level.getServer(), "venus");
+            factory = find(l, "cataclysm:ancient_factory", 100);
+            if (factory != null) fetch(l, factory, 9);
+        }, () -> {
+            if (factory == null) return false;
+            dredge = boss(world(SelfTest.level.getServer(), "venus"), Dredge.class, factory);
+            return dredge != null && dredge.asleep() && SelfTest.waited > 40;
+        });
+        SelfTest.step("venus: its floor lies whole on the lava", 0, () -> { }, () -> {
+            if (dredge == null) return false;
+            ServerLevel l = (ServerLevel) dredge.level();
+            BlockPos h = BlockPos.containing(dredge.middle());
+            FOUND.put("Dredge", h);
+            int crust = 0, lava = 0, deep = 99, all = 0;
+            for (int x = -27; x <= 27; x++) for (int z = -27; z <= 27; z++) if (x * x + z * z <= 27 * 27) {
+                all++;
+                if (l.getBlockState(h.offset(x, -1, z)).canOcclude()) crust++;
+                int d = 0;
+                while (d < 20 && l.getFluidState(h.offset(x, -2 - d, z)).is(net.minecraft.tags.FluidTags.LAVA)) d++;
+                if (d > 0) lava++;
+                deep = Math.min(deep, d);
+            }
+            SelfTest.check("venus: crust", crust == all && lava == all && deep >= 6, h + ": " + crust + " of " + all + ", lava under " + lava + ", at least " + deep + " deep");
+            return true;
+        });
+        SelfTest.step("venus: after its end there is a way down", 30, () -> {
+            if (dredge == null) return;
+            try {
+                var m = Class.forName("IGoByJake.quicreate.boss.dredge.Breach").getDeclaredMethod("tear", Dredge.class);
+                m.setAccessible(true);
+                m.invoke(null, dredge);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }, () -> {
+            if (dredge == null || SelfTest.waited < 20) return dredge == null;
+            ServerLevel l = (ServerLevel) dredge.level();
+            BlockPos h = BlockPos.containing(dredge.middle());
+            for (int x = -21; x <= 21; x++) for (int z = -21; z <= 21; z++) if (l.getBlockState(h.offset(x, -1, z)).isAir()) {
+                int d = 0;
+                while (d < 60 && free(l, h.offset(x, -1 - d, z))) d++;
+                if (d < 14) continue;
+                FOUND.put("breach", h.offset(x, 0, z));
+                SelfTest.check("venus: the breach", true, "at " + x + " " + z + ", " + d + " deep, below it " + l.getBlockState(h.offset(x, -1 - d, z)));
+                return true;
+            }
+            return false;
+        });
+        SelfTest.step("(the volcano left again)", 0, () -> {
+            if (factory != null) leave(world(SelfTest.level.getServer(), "venus"), factory, 9);
+        }, () -> true);
+    }
+
+    // ------------------------------------------------------------------ holes
+
+    private static void sinkholes() {
+        for (String p : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) SelfTest.step(p + ": sinkholes", 0, () -> {
+            ServerLevel l = world(SelfTest.level.getServer(), p);
+            var feature = l.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).get(Bosses.id(p + "_sinkhole"));
+            var cfg = (IGoByJake.quicreate.caves.SinkholeConfiguration) feature.config();
+            List<BlockPos> all = new ArrayList<>();
+            for (int x = -40; x <= 40; x++) for (int z = -40; z <= 40; z++) if (IGoByJake.quicreate.caves.SinkholeField.at(l, x, z, cfg) != null) all.add(new BlockPos(x * 16 + 8, 0, z * 16 + 8));
+            all.sort(java.util.Comparator.comparingDouble(b -> b.distSqr(BlockPos.ZERO)));
+            StringBuilder s = new StringBuilder(all.size() + " in 81 by 81 chunks;");
+            int open = 0;
+            for (int i = 0; i < Math.min(3, all.size()); i++) {
+                BlockPos b = all.get(i);
+                l.getChunk(b.getX() >> 4, b.getZ() >> 4);
+                int low = 400, rim = 0;
+                for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) low = Math.min(low, l.getHeight(Heightmap.Types.WORLD_SURFACE, b.getX() + x, b.getZ() + z));
+                rim = l.getHeight(Heightmap.Types.WORLD_SURFACE, b.getX() + 22, b.getZ());
+                s.append(" ").append(b.getX()).append(' ').append(b.getZ()).append(": ").append(rim).append(" down to ").append(low);
+                if (rim - low > 9) {
+                    open++;
+                    FOUND.putIfAbsent("sinkhole_" + p, new BlockPos(b.getX(), rim, b.getZ()));
+                }
+            }
+            SelfTest.check(p + ": holes", open > 0, s.toString());
+        }, () -> true);
+    }
+}

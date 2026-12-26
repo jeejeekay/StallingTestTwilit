@@ -48,7 +48,7 @@ public final class Demo {
                 if (mc.screen != null && ++idle % 60 == 0) press(mc.screen);
                 if (mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen && mc.getOverlay() == null && idle > 120 && !opened) {
                     opened = true;
-                    mc.createWorldOpenFlows().loadLevel(mc.screen, "demo");
+                    mc.createWorldOpenFlows().loadLevel(mc.screen, System.getProperty("quicreate.world", "demo"));
                 }
                 return;
             }
@@ -65,14 +65,10 @@ public final class Demo {
                 all.put("mole", BestiaryDemo::mole);
                 all.put("toxolotl", VenusDemo::toxolotl);
                 all.put("rams", MercuryDemo::rams);
-                all.put("driftback", () -> {
-                    EarthDemo.driftback();
-                    EarthDemo.drifting();
-                });
+                all.put("driftback", EarthDemo::driftback);
                 all.put("wreckhermit", EarthDemo::wreckhermit);
-                all.put("worlds", () -> { });
-                if (all.keySet().containsAll(List.of(only.split("_")))) for (String one : only.split("_")) all.get(one).run();
-                else all.values().forEach(Runnable::run);
+                if (System.getProperty("quicreate.world", "demo").equals("homes")) all = HomeDemo.all();
+                for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) e.getValue().run();
                 at = 0;
                 ticks = 0;
             }

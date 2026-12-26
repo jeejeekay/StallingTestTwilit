@@ -82,10 +82,10 @@ public final class SelfTest {
                 all.put("rams", MercuryTest::rams);
                 all.put("driftback", EarthTest::driftback);
                 all.put("wreckhermit", EarthTest::wreckhermit);
-                all.put("worlds", SelfTest::worlds);
                 still();
-                if (all.keySet().containsAll(List.of(only.split("_")))) for (String one : only.split("_")) all.get(one).run();
-                else all.values().forEach(Runnable::run);
+                java.util.Map<String, Runnable> homes = HomeTest.all();
+                if (server.getWorldData().overworldData().getLevelName().equals("homes")) all = homes;             // the other world: the sea and the planets, as the pack makes them
+                for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) e.getValue().run();
             }
             Step s = STEPS.get(step);
             if (waited == 0) s.start.run();
@@ -132,6 +132,7 @@ public final class SelfTest {
         LINES.add(0, "RESULT " + (pass ? "PASS" : "FAIL"));
         try {
             Files.write(Path.of("selftest.txt"), LINES);
+            if (!HomeTest.FOUND.isEmpty()) Files.write(Path.of("homes/found.txt"), HomeTest.FOUND.entrySet().stream().map(e -> e.getKey() + " " + e.getValue().getX() + " " + e.getValue().getY() + " " + e.getValue().getZ()).toList());
         } catch (java.io.IOException e) {
             e.printStackTrace();
         }
@@ -144,43 +145,6 @@ public final class SelfTest {
 check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r -> r.getId().getNamespace().equals(Bosses.MODID)), "");
         check("advancements load", level.getServer().getAdvancements().getAdvancement(Bosses.id("boss/win")) != null && level.getServer().getAdvancements().getAdvancement(Bosses.id("boss/cheese")) != null, "");
         check("Ad Astra is here", net.minecraftforge.fml.ModList.get().isLoaded("ad_astra"), "");
-        placed("boneyard", 600, IGoByJake.quicreate.boss.fossil.FossilBoss.class);
-        placed("sculk_warren", 900, IGoByJake.quicreate.boss.rat.RatKing.class);
-    }
-
-    /** Every new place, on the planet it belongs to; and that each has somewhere to be at all. */
-    static void worlds() {
-        STEPS.add(new Step("the planets put them together", () -> {
-            var all = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
-            for (var e : all.entrySet()) if (e.getKey().location().getNamespace().equals(Bosses.MODID))
-                check("somewhere for " + e.getKey().location().getPath(), e.getValue().biomes().size() > 0, e.getValue().biomes().stream().map(b -> b.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList().toString());
-            placed("mars", "sunken_shrine", 1400, IGoByJake.quicreate.boss.mars.DireMole.class);
-            placed("venus", "glow_pit", 1000, IGoByJake.quicreate.boss.venus.Toxolotl.class);
-            placed("mercury", "lode_yard", 1000, IGoByJake.quicreate.boss.mercury.Ram.class);
-        }, () -> true, 0));
-    }
-
-    /** Lets the real Moon put a structure together, chunk by chunk, and looks for its boss. (The test's own world is flat.) */
-    static void placed(String structure, int x, Class<? extends PhasedBoss> kind) {
-        placed("moon", structure, x, kind);
-    }
-
-    static void placed(String world, String structure, int x, Class<? extends PhasedBoss> kind) {
-        ServerLevel moon = level.getServer().getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, new net.minecraft.resources.ResourceLocation("ad_astra", world)));
-        if (moon == null) {
-            check("there is a world called " + world, false, "" + level.getServer().levelKeys());
-            return;
-        }
-        for (int cx = (x >> 4) - 4; cx <= (x >> 4) + 4; cx++) for (int cz = -4; cz <= 9; cz++) {
-            moon.setChunkForced(cx, cz, true);
-            moon.getChunk(cx, cz);
-        }
-        level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withLevel(moon), "place structure quicreate:" + structure + " " + x + " 80 8");
-        List<? extends PhasedBoss> all = moon.getEntitiesOfClass(kind, new AABB(new BlockPos(x, 60, 8)).inflate(60, 260, 60));
-        String where = all.stream().map(b -> b.position() + " under " + moon.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, b.getBlockX(), b.getBlockZ())).toList().toString();
-        check(world + " puts together a " + structure + ", with one boss in it", all.size() == 1, where);
-        all.forEach(Entity::discard);
-        for (int cx = (x >> 4) - 4; cx <= (x >> 4) + 4; cx++) for (int cz = -4; cz <= 9; cz++) moon.setChunkForced(cx, cz, false);
     }
 
     // ------------------------------------------------------------------ the Dredge

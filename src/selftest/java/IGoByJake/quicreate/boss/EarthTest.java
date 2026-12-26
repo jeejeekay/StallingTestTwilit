@@ -181,28 +181,8 @@ public final class EarthTest {
             return D.moves.size() >= 6;
         });
         D.settles(() -> count(Blocks.JUNGLE_LOG) > 20);
-        D.step("at sea it only drifts by, and nothing wakes it", 200, () -> {
-            D.bodies().forEach(net.minecraft.world.entity.Entity::discard);
-            sea = SelfTest.level.getSeaLevel();
-            for (int x = -32; x <= 32; x++) for (int z = -32; z <= 32; z++) for (int y = -14; y < 3; y++)
-                SelfTest.level.setBlock(new BlockPos(D.centre.getX() + x, sea + y, D.centre.getZ() + z), y == -14 || Math.max(Math.abs(x), Math.abs(z)) == 32 && y < 0 ? Blocks.STONE.defaultBlockState() : y < 0 ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2 | 16);
-            wild = Driftback.pass(SelfTest.level, new Vec3(D.centre.getX(), sea, D.centre.getZ()), 40);
-            D.boss = null;
-            D.bait(new Vec3(D.centre.getX() + 5, sea + 1, D.centre.getZ()));
-        }, () -> SelfTest.waited > 190 && wild.adrift() && !wild.isRemoved() && Math.abs(wild.getY() - sea) < 1);
-        D.step("strike it and it comes up under you", 100, () -> {
-            wild.setPos(D.centre.getX() + 0.5, sea, D.centre.getZ() + 0.5);
-            wild.hurt(SelfTest.level.damageSources().mobAttack(D.prey), 5);
-        }, () -> !wild.adrift() && !wild.asleep() && SelfTest.level.getBlockState(new BlockPos(D.centre.getX(), sea + 1, D.centre.getZ())).is(net.minecraft.world.level.block.Blocks.AIR) == false);
-        D.step("nobody left, it goes, and there is only sea", 330, () -> D.prey.discard(), () -> wild.isRemoved() && SelfTest.level.getBlockState(new BlockPos(D.centre.getX(), sea - 1, D.centre.getZ())).is(Blocks.WATER)
-                && SelfTest.level.getBlockState(new BlockPos(D.centre.getX(), sea + 1, D.centre.getZ())).isAir());
-        D.step("(the sea drained again)", 0, () -> {
-            for (int x = -32; x <= 32; x++) for (int z = -32; z <= 32; z++) for (int y = -14; y < 3; y++) SelfTest.level.setBlock(new BlockPos(D.centre.getX() + x, sea + y, D.centre.getZ() + z), Blocks.AIR.defaultBlockState(), 2 | 16);
-        }, () -> true);
     }
 
-    private static Driftback wild;
-    private static int sea;
 
     // ------------------------------------------------------------------ the crab
 
