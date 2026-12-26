@@ -35,6 +35,7 @@ final class HomeDemo {
                 FOUND.put(k, new BlockPos(p.getX(), 63, p.getZ()));
                 at("home_" + k, "overworld", k, new Vec3(13 * f, 8 * f, 14 * f), new Vec3(0, 0, 0), new Vec3(-16 * f, 2.2, 8 * f), new Vec3(0, 1, 0), new Vec3(16 * f, -9, 6 * f), new Vec3(0, -4, 0));
             });
+            if (FOUND.containsKey("isle_drift_isle")) lean(FOUND.get("isle_drift_isle"));
         });
         all.put("moon", () -> {
             at("home_hole", "moon", "rat", new Vec3(12, 9, 12), new Vec3(-10, 0, -2), new Vec3(5, 2.5, 6), new Vec3(0, 0.5, 0), new Vec3(-15, 14, -2), new Vec3(-17, -20, -2));
@@ -78,6 +79,36 @@ final class HomeDemo {
         for (int i = 0; i < looks.length; i += 2) {
             Vec3 from = looks[i], to = looks[i + 1];
             Demo.shot(name + "_" + i / 2, i == 0 ? 260 : 60, p -> stand(p, world, Vec3.atBottomCenterOf(FOUND.get(spot)), from, to));
+        }
+    }
+
+    /** Its island as it lies in the sea, somebody on it as one plays, and it leans over: seen from the deck, with the eyes on it and off it. */
+    private static void lean(BlockPos c) {
+        for (int i = 0; i < 12; i++) {
+            int n = i;
+            Demo.shot(String.format("home_lean_%02d", i), i == 0 ? 60 : i == 1 ? 120 : i == 2 || i == 7 ? 22 : 9, p -> {
+                ServerLevel l = p.serverLevel();
+                var all = l.getEntitiesOfClass(IGoByJake.quicreate.boss.earth.Driftback.class, new net.minecraft.world.phys.AABB(c).inflate(30));
+                org.slf4j.LoggerFactory.getLogger("quicreate").info("DEMO lean {}: {}", n, all.stream().map(b -> b.position() + " " + b.asleep() + " " + (b.move() == null ? "" : b.move().id + " " + b.stage())).toList());
+                if (all.isEmpty()) return;
+                var boss = all.get(0);
+                if (n == 0) {
+                    p.setGameMode(GameType.SURVIVAL);
+                    p.setInvulnerable(true);
+                    p.teleportTo(l, boss.getX() + 0.5, boss.getY() + 1, boss.getZ() - 3, 0, 0);
+                }
+                if (n == 1) {
+                    boss.setTarget(p);
+                    boss.rouse();
+                }
+                if (n == 2 || n == 7) {
+                    boss.endMove();
+                    boss.setPhase(1);
+                    boss.endMove();
+                    p.teleportTo(l, boss.getX(), boss.getY() + 0.1, boss.getZ() - 3, n == 2 ? 0 : 180, 0);
+                    IGoByJake.quicreate.boss.Fight.start(boss, "roll");
+                }
+            });
         }
     }
 

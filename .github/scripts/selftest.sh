@@ -33,8 +33,19 @@ for W in demo homes; do
   echo "-Xmx6G -Dquicreate.selftest=${ONLY:-all}" > $S/user_jvm_args.txt
   rm -f $S/selftest.txt
   L="$RUNNER_TEMP/selftest-$W.log"
-  (cd $S && timeout ${LIMIT:-1500} bash run.sh nogui) > "$L" 2>&1
-  echo "$W: server exit code $?"
+  (cd $S && exec timeout ${LIMIT:-1500} bash run.sh nogui) > "$L" 2>&1 &
+  pid=$!; over=0
+  while kill -0 $pid 2>/dev/null; do                       # the checks are done and it does not come to an end: say where it hangs
+    sleep 5; grep -q "^RESULT" $S/selftest.txt 2>/dev/null && over=$((over + 5))
+    if [ $over -ge 150 ]; then
+      echo "::warning title=self-test::the server ($W) would not stop"
+      for j in $(pgrep -f 'java.*quicreate.selftest'); do jstack "$j" 2>/dev/null; done > "$OUT/hang-$W.txt"
+      echo "FAIL $W: the server does not stop when it is over" >> $S/selftest.txt; bad=1
+      pkill -9 -f 'java.*quicreate.selftest'; break
+    fi
+  done
+  wait $pid; echo "$W: server exit code $?"
+  grep -m2 -A70 "Preparing crash report\|ReportedException: Feature placement" "$L" | cut -c1-240 > "$OUT/worldgen-$W.txt"
   tail -150 "$L" > "$OUT/selftest-$W.log"
   grep -nE "quicreate|Exception|ERROR|FATAL|Caused by|\[selftest\]" "$L" | head -400 > "$OUT/selftest-$W-notable.log"
   cp $S/crash-reports/*.txt "$OUT/" 2>/dev/null
