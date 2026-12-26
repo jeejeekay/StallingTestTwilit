@@ -10,6 +10,12 @@ export DISPLAY=:99; sleep 2; bad=0
 for W in $(cat "$RUNNER_TEMP/worlds"); do
 rm -rf $C; mkdir -p $C/saves $C/mods $C/config
 cp server/mods/*.jar $C/mods/; cp -r server/$W $C/saves/$W; rm -f $C/saves/$W/session.lock
+case "$MESSAGE" in *"[embeddium]"*)                      # the way the pack draws: with its three mods for speed
+  for want in "embeddium embeddium-0.3.31+mc1.20.1.jar" "immediatelyfast ImmediatelyFast-Forge-1.5.6+1.20.4.jar" "entityculling entityculling-forge-1.12.3-mc1.20.1.jar"; do
+    set -- $want; url=$(curl -fsSL -G "https://api.modrinth.com/v2/project/$1/version" --data-urlencode 'loaders=["forge"]' | python3 -c 'import json,sys
+print(next((f["url"] for v in json.load(sys.stdin) for f in v["files"] if f["filename"] == sys.argv[1]), ""))' "$2")
+    [ -n "$url" ] && curl -fsSL -o "$C/mods/$2" "$url"; ls -la "$C/mods/$2" >> "$OUT/mods-client.txt" 2>&1
+  done;; esac
 cat > $C/options.txt <<P
 onboardAccessibility:false
 skipMultiplayerWarning:true
