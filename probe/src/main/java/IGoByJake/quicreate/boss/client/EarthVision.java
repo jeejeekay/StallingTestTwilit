@@ -320,7 +320,10 @@ public final class EarthVision {
         PoseStack pose = new PoseStack();                          // the one that comes with this event is the lens, not the way the camera is turned
         pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(event.getCamera().getXRot()));
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(event.getCamera().getYRot() + 180));
-        Matrix4f projection = RenderSystem.getProjectionMatrix();
+        // the lens from the event: whoever puts a picture of his own over the world last (a hologram of the Notor in the caves does) leaves a flat one behind
+        Matrix4f projection = event.getProjectionMatrix(), was = RenderSystem.getProjectionMatrix();
+        VertexSorting sorting = RenderSystem.getVertexSorting();
+        RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
 
         StringBuilder say = new StringBuilder();
         gl(say, "before");
@@ -353,7 +356,7 @@ public final class EarthVision {
         gl(say, "scents");
         float most = 0;
         for (Mesh m : on) most = Math.max(most, grown(m, p, partial, spread));
-        drew = " | drew " + on.size() + " of " + SEEN.size() + ", f " + f + ", spread " + spread + ", most " + most + ", eye " + eye + " player " + p.position() + ", turn " + event.getCamera().getXRot() + "/" + event.getCamera().getYRot() + ", projection " + projection.m00() + " " + projection.m11() + " " + projection.m22() + " " + projection.m32() + ", vertices " + sum(on) + ", scents " + lastScents + ";" + say;
+        drew = " | drew " + on.size() + " of " + SEEN.size() + ", f " + f + ", spread " + spread + ", most " + most + ", eye " + eye + " player " + p.position() + ", turn " + event.getCamera().getXRot() + "/" + event.getCamera().getYRot() + ", lens " + (Math.abs(was.m00() - projection.m00()) < 1.0E-4F ? "as it was" : "TAKEN AWAY") + ", projection " + projection.m00() + " " + projection.m11() + " " + projection.m22() + " " + projection.m32() + ", vertices " + sum(on) + ", scents " + lastScents + ";" + say;
         if (p.tickCount / 8 != logged) {
             logged = p.tickCount / 8;
             org.slf4j.LoggerFactory.getLogger("quicreate").info("DEMO frame{}", drew);
@@ -363,6 +366,7 @@ public final class EarthVision {
         RenderSystem.disableBlend();
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
+        RenderSystem.setProjectionMatrix(was, sorting);
     }
 
     private static int lastScents;

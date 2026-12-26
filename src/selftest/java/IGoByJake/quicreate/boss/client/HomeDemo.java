@@ -99,6 +99,11 @@ final class HomeDemo {
                     Vec3 at = new Vec3(x + 0.5, y, z + 0.5), d = Vec3.atCenterOf(c).subtract(at);
                     p.teleportTo(l, at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), 28);
                     TrinketDemo.wear(p, "head", IGoByJake.quicreate.boss.Bosses.STAR_NOSE.get());
+                    if (world.equals("mercury")) for (int k = 0; k < 4; k++) {            // those whose light goes over the picture last
+                        var e = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation("alexscaves", k < 2 ? "notor" : "teletor")).create(l);
+                        e.moveTo(at.add(d.multiply(1, 0, 1).normalize().scale(5 + k)).add(k % 2 * 2 - 1, 2, 0));
+                        l.addFreshEntity(e);
+                    }
                 }
                 TrinketDemo.client(() -> org.slf4j.LoggerFactory.getLogger("quicreate").info("DEMO {} {}: {}", world, n, EarthVision.state()));
                 TrinketDemo.client(() -> EarthVision.trial = n == 3 ? 1 : 0);
