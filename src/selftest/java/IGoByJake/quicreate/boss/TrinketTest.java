@@ -222,6 +222,27 @@ public final class TrinketTest {
             SelfTest.check("plate: and that much goes in", in(plate) == 10000, in(plate) + " mB");
         }, () -> true);
         // ---- the chakram
+        SelfTest.step("chakram: does not wear out, takes no enchantment, does not stack", 0, () -> {
+            ItemStack c = new ItemStack(Bosses.MOON_CHAKRAM.get());
+            who.setItemInHand(InteractionHand.MAIN_HAND, c);
+            c.hurtAndBreak(5000, who, p -> { });
+            c.getItem().hurtEnemy(c, who, who);
+            SelfTest.check("chakram: unbreakable", !c.isEmpty() && !c.isDamageableItem() && c.getDamageValue() == 0 && !c.isBarVisible() && c.getMaxStackSize() == 1, "");
+            StringBuilder takes = new StringBuilder();
+            int asked = 0;
+            for (var e : net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS) {
+                asked++;
+                if (e.canEnchant(c) || e.canApplyAtEnchantingTable(c)) takes.append(" table:").append(net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getKey(e));
+                var anvil = new net.minecraft.world.inventory.AnvilMenu(0, who.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(level(), AT));
+                anvil.getSlot(0).set(c.copy());
+                anvil.getSlot(1).set(net.minecraft.world.item.EnchantedBookItem.createForEnchantment(new net.minecraft.world.item.enchantment.EnchantmentInstance(e, 1)));
+                if (!anvil.getSlot(2).getItem().isEmpty()) takes.append(" anvil:").append(net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getKey(e));
+            }
+            SelfTest.check("chakram: unenchantable", takes.isEmpty() && !c.isEnchantable() && net.minecraft.world.item.enchantment.EnchantmentHelper.selectEnchantment(level().random, c, 30, true).isEmpty(), asked + " enchantments tried" + takes);
+            ItemStack old = c.copy();                                  // one from before that has been used
+            old.getOrCreateTag().putInt("Damage", 300);
+            SelfTest.check("chakram: a used one from before", !old.isDamaged() && !old.isBarVisible(), "");
+        }, () -> true);
         SelfTest.step("chakram: goes off on what it hits, and is back", 100, () -> {
             husk = EntityType.HUSK.create(level());
             husk.setNoAi(true);
@@ -236,7 +257,7 @@ public final class TrinketTest {
             thrown = level().getEntitiesOfClass(Chakram.class, new AABB(AT).inflate(20)).stream().findFirst().orElse(null);
         }, () -> {
             boolean ok = husk.getHealth() < 170 && thrown != null && thrown.isRemoved() && !ChakramItem.out(who.getMainHandItem());
-            if (ok) SelfTest.check("chakram: how hard", true, "husk " + husk.getHealth() + " of 200, wear " + who.getMainHandItem().getDamageValue());
+            if (ok) SelfTest.check("chakram: how hard", true, "husk " + husk.getHealth() + " of 200");
             return ok;
         });
         for (int k = 0; k < 2; k++) {
