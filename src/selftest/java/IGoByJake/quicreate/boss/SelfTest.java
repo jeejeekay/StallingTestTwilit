@@ -362,7 +362,10 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
             for (int i = 0; i < 16; i++) {
                 Vec3 v = coil.position().add(Math.cos(i * 0.785) * (2 + i / 8), 0, Math.sin(i * 0.785) * (2 + i / 8));
                 boolean whole = true;
-                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) whole &= level.getBlockState(new BlockPos((int) Math.floor(v.x) + x, SHELF.getY() - 1, (int) Math.floor(v.z) + z)).isSolid();
+                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                    var under = level.getBlockState(new BlockPos((int) Math.floor(v.x) + x, SHELF.getY() - 1, (int) Math.floor(v.z) + z));
+                    whole &= under.isSolid() && !under.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK);
+                }
                 if (whole) {
                     by = new Vec3(v.x, SHELF.getY(), v.z);
                     break;

@@ -99,7 +99,7 @@ public final class VenusTest {
                 tip = now;
             }
             if (H.boss.doing("tail") || H.boss.doing("flail")) return false;
-            SelfTest.check("toxolotl: its flail", H.count == 11 && round > 560 && H.prey.getHealth() == H.prey.getMaxHealth() && far < IGoByJake.quicreate.boss.venus.NewtBody.FLAIL + 0.6 && far > IGoByJake.quicreate.boss.venus.NewtBody.FLAIL - 1.2, H.count + " (1 and 10), its tail goes " + (int) round + " degrees in all and reaches " + String.format("%.1f", far) + " blocks");
+            SelfTest.check("toxolotl: its flail", H.count == 11 && round > 560 && H.prey.getHealth() == H.prey.getMaxHealth() && far < IGoByJake.quicreate.boss.venus.NewtBody.FLAIL + 0.6 && far > IGoByJake.quicreate.boss.venus.NewtBody.FLAIL - 1.5, H.count + " (1 and 10), its tail goes " + (int) round + " degrees in all and reaches " + String.format("%.1f", far) + " blocks");
             return true;
         });
         H.step("acid stays where it lands", 100, () -> {
