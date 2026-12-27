@@ -64,6 +64,20 @@ final class MoonDemo {
             Demo.held = Demo.slow = 0;
             Fight.set(IGoByJake.quicreate.boss.core.PhasedBoss.class, null, "keepsTime", true);
         });
+        for (int k = 0; k < 2; k++) {                              // left to itself for a minute each, against somebody who runs and hops about it: is what is seen where it is?
+            int slow = k * 70;
+            s.act("32_free" + k, 1, "", b -> {
+                held = b;
+                free = 1;
+                OFF.clear();
+                Demo.slow = slow;
+            }, s.d(0, 0, 10), s.d(-17, 12, 17), s.d(0, 1, 2), 40, 40, 34);
+            s.then("32_free_end" + k, 2, p -> {
+                free = 0;
+                Demo.slow = 0;
+                OFF.forEach((n, v) -> Demo.note(String.format("OFF %s %s: most %.2f (%s), %.2f on average over %.0f ticks", slow > 0 ? "slow" : "smooth", n, v[0], WHEN.get(n), v[1] / v[2], v[2])));
+            });
+        }
         s.act("17_spray", 0, "spray", b -> { }, s.d(0, 0, 12), s.d(-15, 6, 10), s.d(0, 3, 6), 12, 6, 12);
         s.act("17_slope", 0, "snip", b -> b.setPos(b.position().add(0, 0, 7)), b19(s), s.d(-9, 6, 12), s.d(0, 3, 15), 9, 4, 5);
         s.act("17_lights", 0, "gate", b -> { }, s.d(0, 0, 12), s.d(-6, 4.4, 5), s.d(0, 3, 0), 4, 2, 9);
@@ -85,6 +99,7 @@ final class MoonDemo {
 
     /** Every tick of the client. The server's own one runs in the same game, so that the two can be held against each other. */
     static void watches() {
+        if (free > 0) compares();
         if (what == null || net.minecraft.client.Minecraft.getInstance().level == null) return;
         Cratershear real = (Cratershear) held;
         if (real != null && real.doing("leap")) {
@@ -103,6 +118,56 @@ final class MoonDemo {
     }
 
     static Object held;
+
+    private static int free;
+    private static final java.util.Map<String, double[]> OFF = new java.util.TreeMap<>();
+    private static final java.util.Map<String, String> WHEN = new java.util.HashMap<>();
+
+    private static void off(String what, double by, String when) {
+        double[] v = OFF.computeIfAbsent(what, k -> new double[3]);
+        if (by > v[0]) {
+            v[0] = by;
+            WHEN.put(what, when);
+        }
+        v[1] += by;
+        v[2]++;
+    }
+
+    /** The worm of the client against the one of the server, and against the little moon between its jaws. */
+    private static void compares() {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        Cratershear real = (Cratershear) held;
+        if (level == null || real == null || real.isRemoved()) return;
+        Vec3 m = MoonTest.S.d(0, 0);
+        net.minecraft.client.Minecraft.getInstance().getSingleplayerServer().execute(() -> {
+            LivingRun.go(real, MoonTest.S.d(0, 0));
+            if (real.getHealth() < real.getMaxHealth() * 0.4) real.setHealth(real.getMaxHealth() * 0.6F);
+        });
+        for (var e : level.entitiesForRendering()) if (e instanceof Cratershear seen && seen.getId() == real.getId() && seen.body.ready()) {
+            free++;
+            String when = (seen.move() == null ? "-" : seen.move().id) + " " + seen.stage() + " " + seen.stageTicks() + ", there " + (real.move() == null ? "-" : real.move().id) + " " + real.stage() + " " + real.stageTicks() + ", " + free;
+            if (free < 10) return;
+            off("hole", seen.position().distanceTo(real.position()), when);
+            off("head in " + (real.move() == null ? "nothing" : real.move().id), seen.body.now.head().distanceTo(real.body.now.head()), when);
+            off("way it faces", Math.abs(net.minecraft.util.Mth.wrapDegrees(seen.getYRot() - real.getYRot())), when);
+            for (var o : level.entitiesForRendering()) if (o instanceof IGoByJake.quicreate.boss.entity.Shot s && s.kind() == IGoByJake.quicreate.boss.entity.Shot.Kind.MOON && seen.doing("orb") && seen.stage().ordinal() == 0 && seen.stageTicks() > 8)
+                off("moon and jaws", s.middle().distanceTo(seen.side() > 0 ? seen.body.now.tips() : seen.body.now.mouth().lerp(seen.body.now.tips(), 0.4)), when);
+        }
+    }
+
+    /** Runs round it, and leaps, now one way and now the other. */
+    private static final class LivingRun {
+        private static double a;
+
+        static void go(Cratershear b, Vec3 mid) {
+            var prey = b.getTarget();
+            if (prey == null) return;
+            a += 0.024 * (Math.sin(prey.tickCount * 0.011) > -0.3 ? 1 : -1.6);
+            double r = 10 + 5 * Math.sin(prey.tickCount * 0.017), hop = Math.max(0, Math.sin(prey.tickCount * 0.09)) * 5;
+            Vec3 to = b.floor(mid.add(Math.cos(a) * r, 0, Math.sin(a) * r));
+            prey.moveTo(to.x, to.y + hop, to.z);
+        }
+    }
 
     // ---- hitboxes
 
