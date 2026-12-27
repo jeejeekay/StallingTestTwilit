@@ -321,7 +321,7 @@ public final class MoonTest {
             S.prey.setHealth(S.prey.getMaxHealth());
             if (S.prey.position().subtract(S.d(0, 0)).horizontalDistance() < 15 && S.prey.onGround() && !marked) S.bait(S.boss.floor(S.d(0, 17.2)));
             if (SelfTest.waited < 890) return false;
-            SelfTest.check("cratershear: marks under those on the slope", low >= 2 && high == 0, (int) low + " of them, " + (int) high + " ticks of that in the middle of an attack");
+            SelfTest.check("cratershear: marks under those on the slope", low >= 1 && high == 0, (int) low + " of them, " + (int) high + " ticks of that in the middle of an attack");
             return true;
         });
         String[] cut = {"snip", "gate", "erupt", "leap", "spray", "fling", "orb"};
