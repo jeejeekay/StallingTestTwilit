@@ -343,12 +343,13 @@ public final class TrinketTest {
             BlockPos d = AT.offset(6, 4, 0);
             SelfTest.level.setBlockAndUpdate(d.below(2), Blocks.BIRCH_LOG.defaultBlockState());
             SelfTest.level.setBlockAndUpdate(d, id.get(new ResourceLocation("create:deployer")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.DOWN));
-            var be = SelfTest.level.getBlockEntity(d);
-            be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).ifPresent(h -> h.insertItem(0, new ItemStack(Bosses.SHEAR_EDGE.get()), false));
             var motor = id.get(new ResourceLocation("create:creative_motor")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.WEST);
             SelfTest.level.setBlockAndUpdate(d.east(), motor);
             SelfTest.level.setBlockAndUpdate(d.south(), id.get(new ResourceLocation("create:creative_motor")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.NORTH));
             SelfTest.level.setBlockAndUpdate(d.west(), id.get(new ResourceLocation("create:creative_motor")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.EAST));
-        }, () -> SelfTest.level.getBlockState(AT.offset(6, 2, 0)).is(Blocks.STRIPPED_BIRCH_LOG));
+        }, () -> {
+            if (SelfTest.waited == 20) SelfTest.level.getBlockEntity(AT.offset(6, 4, 0)).getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).ifPresent(h -> h.insertItem(0, new ItemStack(Bosses.SHEAR_EDGE.get()), false));
+            return SelfTest.level.getBlockState(AT.offset(6, 2, 0)).is(Blocks.STRIPPED_BIRCH_LOG);
+        });
     }
 }

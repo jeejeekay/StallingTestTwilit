@@ -274,6 +274,6 @@ public final class Demo {
             coil.startMove(coilMove("death"));
             look(p, s(-17, 10, 21), s(0, 5, 2));
         });
-        for (int i = 1; i < 46; i++) shot(String.format("49_death_%02d", i), 6, p -> { });
+        for (int i = 1; i < 40; i++) shot(String.format("49_death_%02d", i), 6, p -> look(p, s(-12, 5, 9), s(0, 3.4, 3)));
     }
 }

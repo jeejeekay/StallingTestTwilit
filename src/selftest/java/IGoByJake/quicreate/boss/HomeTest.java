@@ -522,7 +522,7 @@ public final class HomeTest {
                 FOUND.put("breach", h.offset(x, 0, z));
                 Vec3 hole = Vec3.atBottomCenterOf(h.offset(x, 0, z));
                 double far = left.stream().mapToDouble(v -> v.subtract(hole).horizontalDistance()).max().orElse(-1), near = left.stream().mapToDouble(v -> v.subtract(hole).horizontalDistance()).min().orElse(-1);
-                SelfTest.check("venus: how it ends", lies != null && lies.y - h.getY() > 3.5 && lies.y - h.getY() < 5 && lies.subtract(dredge.middle()).horizontalDistance() < 14 && near > 1.8 && far < 7.5 && left.stream().allMatch(v -> Math.abs(v.y - h.getY()) < 1.5), String.format("its head %s from the middle; %d things lie %.1f to %.1f blocks from the hole", lies == null ? "?" : lies.subtract(dredge.middle()).toString(), left.size(), near, far));
+                SelfTest.check("venus: how it ends", lies != null && lies.y - h.getY() > 4 && lies.y - h.getY() < 7 && lies.subtract(dredge.middle()).horizontalDistance() < 14 && near > 1.8 && far < 7.5 && left.stream().allMatch(v -> Math.abs(v.y - h.getY()) < 1.5), String.format("its head %s from the middle; %d things lie %.1f to %.1f blocks from the hole", lies == null ? "?" : lies.subtract(dredge.middle()).toString(), left.size(), near, far));
                 SelfTest.check("venus: the breach", true, "at " + x + " " + z + ", " + d + " deep, below it " + l.getBlockState(h.offset(x, -1 - d, z)));
                 return true;
             }

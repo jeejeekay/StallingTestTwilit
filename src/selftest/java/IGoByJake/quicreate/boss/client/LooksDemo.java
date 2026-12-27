@@ -4,7 +4,6 @@ import IGoByJake.quicreate.boss.Bosses;
 import IGoByJake.quicreate.boss.Dummy;
 import IGoByJake.quicreate.boss.entity.Hue;
 import IGoByJake.quicreate.boss.entity.Mote;
-import IGoByJake.quicreate.boss.entity.Ray;
 import IGoByJake.quicreate.caves.CaveContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -44,20 +43,7 @@ final class LooksDemo {
         kind("53_sand_gust", 9, () -> CaveContent.SAND_GUST.get(), 0.1);
         kind("53_sand_puff", 9, () -> CaveContent.SAND_PUFF.get(), 0.1);
         kind("53_sand_grit", 9, () -> CaveContent.SAND_GRIT.get(), 0.2);
-        for (int k = 0; k < 4; k++) {
-            int how = k;
-            Demo.shot("54_beam_" + k, 34, p -> {
-                Beams.jets = Math.min(2, how);
-                Ray r = Ray.cast(who, () -> new Vec3[]{at(-7, 3.4, 0), at(6, 1.2, 0)}, how == 3 ? 0.9 : 1.6, 8, 900, how == 3 ? 0xFF3A14 : 0x46B4E8, 0).through();
-                if (how == 3) r.and(0xFFC24A);
-                else r.wet();
-                Demo.look(p, at(0, 3, how == 3 ? 5 : 8), at(0, 2.3, 0));
-            });
-            Demo.shot("54_beam_" + k + "_b", 5, p -> { });
-            Demo.shot("54_beam_" + k + "_c", 20, p -> p.serverLevel().getEntitiesOfClass(Ray.class, who.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard));
-        }
         Demo.shot("55_end", 5, p -> {
-            Beams.jets = 0;
             who.discard();
         });
     }

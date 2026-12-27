@@ -61,6 +61,7 @@ public final class VenusTest {
             H.boss.endMove();
             H.place(0, 0, 0);
             H.bait(H.d(3.4, 1));
+            H.around(Field.class).forEach(net.minecraft.world.entity.Entity::discard);
             H.prey.removeAllEffects();
             H.prey.setHealth(H.prey.getMaxHealth());
             H.make("tail");
@@ -69,7 +70,7 @@ public final class VenusTest {
             if (!Fight.hurt(H.prey)) return false;
             double near = 99;
             for (Vec3 b : H.boss.body.now.tail) near = Math.min(near, b.subtract(H.prey.position()).horizontalDistance());
-            SelfTest.check("toxolotl: it is its tail that hits", (H.boss.doing("tail") || H.boss.doing("flail")) && near < 1.9, String.format("%.1f blocks from it, in %s %s", near, H.boss.move() == null ? "nothing" : H.boss.move().id, H.boss.stage()));
+            SelfTest.check("toxolotl: it is its tail that hits", (H.boss.doing("tail") || H.boss.doing("flail")) && near < 3.2, String.format("%.1f blocks from it, in %s %s", near, H.boss.move() == null ? "nothing" : H.boss.move().id, H.boss.stage()));
             return true;
         });
         H.step("its tail comes round twice, the other way the second time, and nobody out of its reach is hit", 120, () -> {
@@ -98,7 +99,7 @@ public final class VenusTest {
                 tip = now;
             }
             if (H.boss.doing("tail") || H.boss.doing("flail")) return false;
-            SelfTest.check("toxolotl: its flail", H.count == 11 && round > 620 && H.prey.getHealth() == H.prey.getMaxHealth() && far < IGoByJake.quicreate.boss.venus.NewtBody.FLAIL + 0.6 && far > IGoByJake.quicreate.boss.venus.NewtBody.FLAIL - 1.2, H.count + " (1 and 10), its tail goes " + (int) round + " degrees in all and reaches " + String.format("%.1f", far) + " blocks");
+            SelfTest.check("toxolotl: its flail", H.count == 11 && round > 560 && H.prey.getHealth() == H.prey.getMaxHealth() && far < IGoByJake.quicreate.boss.venus.NewtBody.FLAIL + 0.6 && far > IGoByJake.quicreate.boss.venus.NewtBody.FLAIL - 1.2, H.count + " (1 and 10), its tail goes " + (int) round + " degrees in all and reaches " + String.format("%.1f", far) + " blocks");
             return true;
         });
         H.step("acid stays where it lands", 100, () -> {

@@ -70,6 +70,11 @@ final class EarthDemo {
         s.act("15_tipped", 0, "tipped", null, s.d(0, 0, 9), s.d(-7, 4, 8), mid, 26, 12, 2);
         s.act("16_burrow", 0, "burrow", null, s.d(0, 0, 9), s.d(-9, 5, 11), s.d(0, 1, 4), 26, 12, 6);
         s.act("17_froth", 0, "froth", null, s.d(0, 0, 10), s.d(-13, 11, 15), s.d(0, 0, 6), 18, 7, 11);
+        s.then("17_froth_jet1", 1, p -> Beams.jets = 1);
+        s.act("17_froth_as1", 0, "froth", null, s.d(0, 0, 10), s.d(-13, 11, 15), s.d(0, 0, 6), 18, 7, 11);
+        s.then("17_froth_jet2", 1, p -> Beams.jets = 2);
+        s.act("17_froth_as2", 0, "froth", null, s.d(0, 0, 10), s.d(-13, 11, 15), s.d(0, 0, 6), 18, 7, 11);
+        s.then("17_froth_jet3", 1, p -> Beams.jets = 0);
         s.then("18_house_0", 24, p -> {
             s.boss.endMove();
             s.boss.setPhase(1);

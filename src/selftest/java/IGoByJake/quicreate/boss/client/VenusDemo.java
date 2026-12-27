@@ -49,11 +49,13 @@ final class VenusDemo {
             s.bait.moveTo(s.d(0, 0, 5));
             up(s.boss);
         });
-        for (int i = 0; i < 26; i++) s.then("19_spray_" + i, 12, p -> {
+        for (int i = 0; i < 39; i++) s.then("19_spray_" + i, 12, p -> {
+            Beams.jets = SPRAYS++ / 13;
             if (s.boss.grip() == Toxolotl.CEILING && s.boss.move() == null) IGoByJake.quicreate.boss.Fight.start(s.boss, "spray");
             Demo.look(p, s.d(-10, 4, 12), s.d(0, 6, 2));
         });
         s.then("19_split_0", 20, p -> {
+            Beams.jets = 0;
             s.boss.endMove();
             s.boss.setPhase(1);
             Demo.look(p, s.boss.position().add(-6, 5, 7).multiply(1, 0, 1).add(0, s.d(0, 5, 0).y, 0), s.boss.position());
@@ -71,6 +73,7 @@ final class VenusDemo {
         for (int i = 1; i < 3; i++) s.then("22_death_" + i, 24, p -> { });
     }
 
+    private static int SPRAYS;
     private static Toxolotl flails;
     private static double most, sum;
     private static int seen;
