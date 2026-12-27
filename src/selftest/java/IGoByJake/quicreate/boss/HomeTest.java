@@ -328,7 +328,42 @@ public final class HomeTest {
         SelfTest.step("moon: it noses about", 420, () -> crab = rat == null ? null : rat.position(), () -> rat == null || rat.position().distanceTo(crab) > 3 && rat.state() == SculkRat.WATCHING);
         SelfTest.step("moon: startled, it dives and gets to the King", 700, () -> {
             if (rat != null) rat.hurt(rat.damageSources().generic(), 1);
-        }, () -> rat == null || rat.isRemoved() && Fight.get(RatKing.class, king, "hole") != null);
+        }, () -> {
+            if (rat == null) return true;
+            if (!rat.isRemoved()) RatKingTest.looks(rat);
+            if (!rat.isRemoved() || Fight.get(RatKing.class, king, "hole") == null) return false;
+            RatKingTest.looked("moon", 14);
+            return true;
+        });
+        SelfTest.step("moon: no rain down there, and the Moon's ores all the way down", 0, () -> {
+            if (king == null) return;
+            ServerLevel l = (ServerLevel) king.level();
+            var biomes = l.registryAccess().registryOrThrow(Registries.BIOME);
+            StringBuilder rain = new StringBuilder();
+            boolean dry = true;
+            for (String s : new String[]{"minecraft:deep_dark", "alexscaves:forlorn_hollows", "alexscaves:magnetic_caves", "alexscaves:toxic_caves", "ad_astra:venus_wastelands"}) {
+                var b = biomes.get(new ResourceLocation(s));
+                if (b == null) continue;
+                rain.append(s).append(b.hasPrecipitation() ? " rains; " : " dry; ");
+                if (b.hasPrecipitation() == (s.contains("deep_dark") || s.contains("forlorn") || s.contains("magnetic"))) dry = false;
+            }
+            SelfTest.check("moon: rain", dry, rain.toString());
+            Map<String, int[]> ores = new java.util.TreeMap<>();
+            int[] of = new int[2];
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            for (int x = -72; x < 72; x++) for (int z = -72; z < 72; z++) for (int y = -62; y < 60; y++) {
+                p.set(king.getBlockX() + x, y, king.getBlockZ() + z);
+                var s = l.getBlockState(p);
+                if (s.isAir()) continue;
+                int deep = l.getBiome(p).is(new ResourceLocation("minecraft:deep_dark")) ? 1 : 0;
+                of[deep]++;
+                String n = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(s.getBlock()).toString();
+                if (n.startsWith("ad_astra:") && n.endsWith("_ore")) ores.computeIfAbsent(n.substring(9), k -> new int[2])[deep]++;
+            }
+            StringBuilder all = new StringBuilder();
+            ores.forEach((k, v) -> all.append(String.format("%s %d in the deep dark, %d above; ", k, v[1], v[0])));
+            SelfTest.check("moon: ores", ores.size() >= 4 && ores.values().stream().allMatch(v -> v[1] > 40), all + String.format("of %d and %d blocks", of[1], of[0]));
+        }, () -> true);
         SelfTest.step("moon: later another one goes up", 220, () -> { }, () -> king == null || !king.level().getEntitiesOfClass(SculkRat.class, new AABB(FOUND.get("rat")).inflate(30)).isEmpty());
         SelfTest.step("(the warren left again)", 0, () -> {
             if (king != null) leave((ServerLevel) king.level(), king.blockPosition(), 6);
@@ -345,7 +380,7 @@ public final class HomeTest {
             strayed = Math.max(strayed, m.position().distanceTo(crab));
             return strayed > 4 && SelfTest.waited > 200;
         });
-        SelfTest.step("moon: and is eaten in the middle", 80, () -> {
+        SelfTest.step("moon: and is eaten", 80, () -> {
             if (shear != null) shear.rouse();
         }, () -> shear == null || shear.meals().isEmpty());
         SelfTest.step("(the crater left again)", 0, () -> {

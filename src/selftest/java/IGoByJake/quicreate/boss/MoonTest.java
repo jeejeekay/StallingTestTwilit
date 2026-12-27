@@ -42,6 +42,10 @@ public final class MoonTest {
         S.boss.hurt(SelfTest.level.damageSources().arrow(arrow, S.prey), 6);
     }
 
+    private static String left() {
+        return S.around(net.minecraft.world.entity.Entity.class).stream().filter(e -> e instanceof IGoByJake.quicreate.boss.entity.Field || e instanceof Ray || e instanceof Shot).map(e -> e.getClass().getSimpleName() + (e instanceof Shot s ? " " + s.kind() + " of " + s.owner() : "") + " " + e.tickCount + " ticks old").toList().toString();
+    }
+
     static void cratershear() {
         Cratershear.meal = "minecraft:ravager";                        // Cataclysm is not here; anything will do to be eaten
         S.builds();
@@ -109,6 +113,8 @@ public final class MoonTest {
             SelfTest.check("cratershear: its moon", low > 0.35 && low < 0.55 && high > 0.9, String.format("leaves at %.2f, is there after %d ticks at %.2f, and back in its jaws %d ticks later", low, S.count, high, (int) (SelfTest.waited - S.was)));
             S.boss.endMove();
             Fight.set(Cratershear.class, S.boss, "learned", false);
+            S.place(0, 0, 0);
+            S.make("orb");
             return true;
         });
         S.step("sent back, it goes off in its mouth, and down it comes", 240, () -> {
@@ -159,10 +165,10 @@ public final class MoonTest {
             low = 99;
         }, () -> {
             boolean gone = S.prey.getDeltaMovement().horizontalDistance() > 0.3;
-            if (!gone) return false;
             Vec3 m = S.d(-2.4, high + 0.9, 3.2), head = S.boss.body.now.head();
             for (Vec3 p : S.boss.body.now.spine) low = Math.min(low, p.distanceTo(m));
             for (int i = 0; i <= 8; i++) low = Math.min(low, head.lerp(S.boss.body.now.tips(), i / 8.0).distanceTo(m));
+            if (!gone) return false;
             S.prey.setNoGravity(false);
             SelfTest.check("cratershear: what throws one " + high + " blocks up is there", low < 3, String.format("the nearest of it %.1f blocks off", low));
             return !Fight.hurt(S.prey);
@@ -265,6 +271,8 @@ public final class MoonTest {
         });
         for (String how : new String[]{"snip", "gate", "erupt", "leap", "spray"}) S.step("up on the slope one is no safer: " + how, 120, () -> {
             S.around(Shot.class).forEach(net.minecraft.world.entity.Entity::discard);
+            for (Prop c : S.boss.crystals()) c.discard();
+            Fight.set(Cratershear.class, S.boss, "caged", S.boss.tickCount + 200);
             boolean near = how.equals("snip");
             S.place(0, near ? 7 : 2, 0);
             S.bait(S.boss.floor(S.d(0, 19)));
@@ -278,11 +286,13 @@ public final class MoonTest {
         }, () -> {
             if (S.boss.stageTicks() < 26 || S.during("leap", 0)) S.bait(S.boss.floor(S.d(at[0], at[1])));
             if (!S.during("leap", 1)) return S.during("leap", 2);
-            Vec3 to = S.boss.position().add(S.boss.spot());
-            int t = S.boss.stageTicks();
-            if (t == ShearBody.DIVES) low = S.boss.body.now.head().distanceTo(to);
-            if (t == ShearBody.RISES + ShearBody.lands(S.boss.spot())) high = S.boss.body.now.head().distanceTo(to);
-            if (high >= 0) SelfTest.check("cratershear: dives off its mark, " + (int) at[0] + " " + (int) at[1], low < 2.6 && high < 2.6, String.format("%.1f and %.1f blocks", low, high));
+            Vec3 to = S.boss.position().add(S.boss.spot()), now = S.boss.body.now.head(), before = S.boss.body.before.head();
+            if (before.y > to.y + 0.9 && now.y <= to.y + 0.9) {          // here it goes in
+                double off = before.lerp(now, (before.y - to.y - 0.9) / Math.max(0.01, before.y - now.y)).subtract(to).horizontalDistance();
+                if (S.boss.stageTicks() < ShearBody.GONE) low = off;
+                else high = off;
+            }
+            if (high >= 0) SelfTest.check("cratershear: dives off its mark, " + (int) at[0] + " " + (int) at[1], low >= 0 && low < 1.5 && high < 1.5, String.format("%.1f and %.1f blocks", low, high));
             return high >= 0;
         });
         String[] cut = {"snip", "gate", "erupt", "leap", "spray", "fling", "orb"};
@@ -307,7 +317,7 @@ public final class MoonTest {
             if (n[1] > when) {
                 int left = S.around(IGoByJake.quicreate.boss.entity.Field.class).size() + S.around(Ray.class).size() + S.around(Shot.class).size();
                 if (!S.boss.doing("daze") || left > 0 || S.boss.caging() || Fight.hurt(S.prey)) {
-                    SelfTest.check("cratershear: goes on while it lies there", false, cut[n[0] / 5] + " " + when + ", " + (n[1] - when) + " ticks into it: " + (S.boss.move() == null ? "" : S.boss.move().id) + ", " + left + " things, hurt " + Fight.hurt(S.prey));
+                    SelfTest.check("cratershear: goes on while it lies there", false, cut[n[0] / 5] + " " + when + ", " + (n[1] - when) + " ticks into it: " + (S.boss.move() == null ? "" : S.boss.move().id) + ", " + left + " things " + left() + ", hurt " + Fight.hurt(S.prey));
                     n[1] = 999;
                 }
             }
@@ -362,6 +372,8 @@ public final class MoonTest {
     }
 
     private static net.minecraft.world.entity.animal.Cat cat;
+    private static IGoByJake.quicreate.boss.moon.Mirage struck;
+    private static final java.util.Map<Integer, double[]> last = new java.util.HashMap<>();
 
     static void ray() {
         R.builds();
@@ -391,7 +403,56 @@ public final class MoonTest {
             if (R.during("ring", 1) && R.boss.stageTicks() == 12) R.boss.hurt(shot(), 4);
             return R.boss.doing("daze") && R.boss.images().isEmpty();
         });
-        R.step("left alone, they all come, one after another", 600, () -> {
+        R.step("they hang far apart, and hardly any of them is there but its stars", 160, () -> {
+            sky(R.d(0, 0), "ring");
+            low = 99;
+            high = 0;
+        }, () -> {
+            if (!R.during("ring", 1) || R.boss.stageTicks() < 6) return false;
+            List<Vec3> all = new java.util.ArrayList<>(R.boss.images().stream().map(IGoByJake.quicreate.boss.moon.Mirage::centre).toList());
+            all.add(R.boss.centre());
+            for (int i = 0; i < all.size(); i++) for (int k = 0; k < i; k++) low = Math.min(low, all.get(i).distanceTo(all.get(k)));
+            double near = all.stream().mapToDouble(v -> v.subtract(R.prey.position()).horizontalDistance()).min().orElse(0);
+            for (var m : R.boss.images()) if (m.act() == IGoByJake.quicreate.boss.moon.Mirage.HANGS) high = Math.max(high, m.solid(1));
+            SelfTest.check("crescent ray: how they hang", all.size() == 4 && low > 20 && near > 16 && high < 0.2, String.format("%d of them, the nearest two %.1f blocks from each other, %.1f from you; seen of them %.2f", all.size(), low, near, high));
+            return true;
+        });
+        R.step("a chakram breaks one of them as an arrow does", 60, () -> {
+            var it = R.boss.images().get(0);
+            struck = it;
+            var by = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft((net.minecraft.server.level.ServerLevel) SelfTest.level);
+            Vec3 way = R.d(0, 0).subtract(it.centre()).multiply(1, 0, 1).normalize(), from = it.centre().add(way.scale(7));
+            by.setHealth(20);
+            by.moveTo(from.x, from.y - by.getEyeHeight(), from.z, (float) Math.toDegrees(Math.atan2(way.x, -way.z)), 0);
+            by.setYHeadRot(by.getYRot());
+            R.count = R.boss.images().size();
+            IGoByJake.quicreate.boss.entity.Chakram.fly(by);
+        }, () -> struck.isRemoved() && R.boss.images().size() == R.count - 1 && R.boss.doing("ring"));
+        R.step("those that miss you are gone after it, and none stops half way", 700, () -> {
+            sky(R.d(0, 0), "ring");
+            R.count = 0;
+            last.clear();
+            low = 99;
+        }, () -> {
+            for (var m : R.around(IGoByJake.quicreate.boss.moon.Mirage.class)) {
+                boolean dives = m.act() == IGoByJake.quicreate.boss.moon.Mirage.DIVES;
+                double[] l = last.computeIfAbsent(m.getId(), k -> new double[]{m.getX(), m.getZ(), 0, 0});
+                l[2] = dives && Math.hypot(m.getX() - l[0], m.getZ() - l[1]) < 0.3 ? l[2] + 1 : 0;
+                l[0] = m.getX();
+                l[1] = m.getZ();
+                if (dives) {
+                    l[3] = 1;
+                    if (l[2] > 3) SelfTest.check("crescent ray: one stands still in its dive", false, m.position() + " for " + l[2] + " ticks");
+                    low = Math.min(low, m.getY() - R.centre.getY());
+                    if (m.position().distanceTo(R.prey.position()) < 6) R.bait(R.d(R.prey.getX() > R.d(0, 0).x + 4 ? 0 : 9, R.prey.getZ() - R.d(0, 0).z));       // out of its way
+                } else if (l[3] > 0 && m.act() == IGoByJake.quicreate.boss.moon.Mirage.HANGS) SelfTest.check("crescent ray: one is back that has missed", false, "" + m.position());
+            }
+            if (!R.during("ring", 2)) return false;
+            long missed = last.values().stream().filter(l -> l[3] > 0).count();
+            SelfTest.check("crescent ray: those that missed", missed >= 2 && low > 0 && R.around(IGoByJake.quicreate.boss.moon.Mirage.class).isEmpty(), missed + " dived and none was left, " + SelfTest.waited + " ticks in all, lowest " + String.format("%.1f", low));
+            return true;
+        });
+        R.step("left alone, they all come, one after another", 700, () -> {
             sky(R.d(0, 0), "ring");
             R.count = 0;
         }, () -> {

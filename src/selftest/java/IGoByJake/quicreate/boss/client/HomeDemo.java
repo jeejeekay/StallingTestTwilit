@@ -38,6 +38,19 @@ final class HomeDemo {
             if (FOUND.containsKey("isle_drift_isle")) lean(FOUND.get("isle_drift_isle"));
         });
         all.put("moon", () -> {
+            Demo.shot("home_rain", 200, p -> {
+                p.getServer().overworld().setWeatherParameters(0, 12000, true, true);
+                var l = p.getServer().getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, new net.minecraft.resources.ResourceLocation("ad_astra", "moon")));
+                BlockPos h = FOUND.get("hole");
+                p.setGameMode(GameType.SPECTATOR);
+                p.teleportTo(l, h.getX() + 0.5, h.getY() + 6, h.getZ() + 0.5, 0, -40);
+            });
+            Demo.shot("home_rain_end", 5, p -> net.minecraft.client.Minecraft.getInstance().execute(() -> {
+                var l = net.minecraft.client.Minecraft.getInstance().level;
+                var at = net.minecraft.client.Minecraft.getInstance().player.blockPosition();
+                Demo.note("RAIN at " + at + " in " + l.dimension().location() + ": level " + l.getRainLevel(1) + ", biome " + l.getBiome(at).unwrapKey().map(k -> k.location().toString()).orElse("?") + ", rains there " + l.getBiome(at).value().hasPrecipitation());
+                p.getServer().execute(() -> p.getServer().overworld().setWeatherParameters(6000, 0, false, false));
+            }));
             at("home_hole", "moon", "rat", new Vec3(12, 9, 12), new Vec3(-10, 0, -2), new Vec3(5, 2.5, 6), new Vec3(0, 0.5, 0), new Vec3(-15, 14, -2), new Vec3(-17, -20, -2));
             at("home_warren", "moon", "RatKing", new Vec3(0, 8, 19), new Vec3(0, 3, -4), new Vec3(0, 2, 41), new Vec3(0, 2, 20), new Vec3(3, 3, 44), new Vec3(0, 26, 45));
             at("home_crater", "moon", "Cratershear", new Vec3(30, 16, 26), new Vec3(0, 0, 0), new Vec3(-12, 4, 12), new Vec3(0, 1, 0), new Vec3(-3, 3, 11), new Vec3(0, 1, 0));

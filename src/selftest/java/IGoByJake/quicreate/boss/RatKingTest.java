@@ -38,6 +38,30 @@ public final class RatKingTest {
         k.hurt(SelfTest.level.damageSources().mobAttack(F.prey), 100);
     }
 
+    /** Of rats that have been running for a while: how many ticks, how far their bodies pointed from the way they went at most and in all, and the same as it was before they saw to that. */
+    private static final double[] LOOKS = new double[5];
+    private static final java.util.Map<Integer, Integer> RUNS = new java.util.HashMap<>();
+
+    static void looks(SculkRat r) {
+        double x = r.getX() - r.xo, z = r.getZ() - r.zo;
+        int n = x * x + z * z > 0.01 ? RUNS.merge(r.getId(), 1, Integer::sum) : 0;
+        if (n == 0) RUNS.remove(r.getId());
+        if (n < 9) return;
+        float way = (float) Math.toDegrees(Math.atan2(z, x)) - 90;
+        double now = Math.abs(net.minecraft.util.Mth.wrapDegrees(way - r.yBodyRot)), was = Math.abs(net.minecraft.util.Mth.wrapDegrees(way - r.getYRot()));
+        LOOKS[0]++;
+        LOOKS[1] = Math.max(LOOKS[1], now);
+        LOOKS[2] += now;
+        LOOKS[3] = Math.max(LOOKS[3], was);
+        LOOKS[4] += was;
+    }
+
+    static void looked(String who, double most) {
+        SelfTest.check(who + ": the small ones point where they run", LOOKS[0] > 20 && LOOKS[2] / LOOKS[0] < most, String.format("over %.0f ticks %.0f degrees off, at most %.0f; before %.0f and %.0f", LOOKS[0], LOOKS[2] / LOOKS[0], LOOKS[1], LOOKS[4] / LOOKS[0], LOOKS[3]));
+        java.util.Arrays.fill(LOOKS, 0);
+        RUNS.clear();
+    }
+
     static void steps() {
         F.builds();
         F.sleeps();
@@ -244,6 +268,26 @@ public final class RatKingTest {
             return F.count == 1 && F.boss.doing("dazed") && !Fight.hurt(F.prey);
         });
         F.step("(shield down)", 0, () -> F.prey.stopUsingItem(), () -> true);
+        SculkRat[] small = new SculkRat[3];
+        F.step("small ones on their own point where they run", 410, () -> {
+            F.boss.endMove();
+            for (int i = 0; i < 3; i++) {
+                small[i] = Bosses.SCULK_RAT.get().create(SelfTest.level);
+                small[i].moveTo(F.d(-4 + 4 * i, 14));
+                SelfTest.level.addFreshEntity(small[i]);
+            }
+        }, () -> {
+            F.boss.endMove();
+            F.bait(F.d(8 * Math.cos(SelfTest.waited * 0.02), 9 + 5 * Math.sin(SelfTest.waited * 0.031)));
+            for (SculkRat r : small) {
+                r.setTarget(F.prey);
+                looks(r);
+            }
+            if (SelfTest.waited < 400) return false;
+            for (SculkRat r : small) r.discard();
+            looked("rat king", 14);
+            return true;
+        });
         F.everyMove(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 4200);
         F.brokenOff(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 8400);
         F.dies(180, 4, 40, 900, null, () -> loose().isEmpty() && standing() == 6);

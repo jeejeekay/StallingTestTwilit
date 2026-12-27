@@ -173,7 +173,7 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
             if (e instanceof LivingEntity) who.add(t);
         }
         int ours = who.size();
-        for (String s : "cataclysm:scylla cataclysm:clawdian cataclysm:ignis cataclysm:ancient_remnant cataclysm:the_leviathan cataclysm:maledictus cataclysm:netherite_monstrosity cataclysm:ender_guardian cataclysm:the_harbinger cataclysm:amethyst_crab cataclysm:koboleton cataclysm:royal_draugr mowziesmobs:frostmaw mowziesmobs:ferrous_wroughtnaut mowziesmobs:umvuthi alexscaves:underzealot alexscaves:forsaken alexscaves:tremorzilla alexscaves:magnetron".split(" ")) {
+        for (String s : "minecraft:phantom cataclysm:scylla cataclysm:clawdian cataclysm:ignis cataclysm:ancient_remnant cataclysm:the_leviathan cataclysm:maledictus cataclysm:netherite_monstrosity cataclysm:ender_guardian cataclysm:the_harbinger cataclysm:amethyst_crab cataclysm:koboleton cataclysm:royal_draugr mowziesmobs:frostmaw mowziesmobs:ferrous_wroughtnaut mowziesmobs:umvuthi alexscaves:underzealot alexscaves:forsaken alexscaves:tremorzilla alexscaves:magnetron".split(" ")) {
             var t = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation(s));
             if (net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.containsKey(new net.minecraft.resources.ResourceLocation(s))) who.add(t);
         }
