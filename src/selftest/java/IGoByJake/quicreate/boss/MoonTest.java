@@ -295,6 +295,35 @@ public final class MoonTest {
             if (high >= 0) SelfTest.check("cratershear: dives off its mark, " + (int) at[0] + " " + (int) at[1], low >= 0 && low < 1.5 && high < 1.5, String.format("%.1f and %.1f blocks", low, high));
             return high >= 0;
         });
+        S.step("out on the slope while it lies there: nothing comes up under one", 130, () -> {
+            S.place(0, 0, 0);
+            S.bait(S.boss.floor(S.d(0, 18)));
+            S.make("daze");
+            low = 0;
+        }, () -> {
+            if (!S.boss.doing("daze")) return low == 0 && SelfTest.waited > 60;
+            S.boss.setHealth(S.boss.getMaxHealth());
+            S.bait(S.boss.floor(S.d(0, 18)));
+            if (!S.around(IGoByJake.quicreate.boss.entity.Field.class).isEmpty()) low++;
+            return false;
+        });
+        S.step("awake it still does not let one stay there, but never while it is on its way itself", 900, () -> {
+            S.place(0, 0, 0);
+            S.bait(S.boss.floor(S.d(0, 18)));
+            S.count = 0;
+            low = high = 0;
+        }, () -> {
+            var marks = (java.util.Map<?, ?>) Fight.get(IGoByJake.quicreate.boss.core.PhasedBoss.class, S.boss, "marks");
+            boolean marked = !marks.isEmpty();
+            if (marked && S.count == 0) low++;
+            if (marked && S.boss.move() != null && S.boss.stage() != IGoByJake.quicreate.boss.core.BossMove.Stage.RECOVER) high++;
+            S.count = marked ? 1 : 0;
+            S.prey.setHealth(S.prey.getMaxHealth());
+            if (S.prey.position().subtract(S.d(0, 0)).horizontalDistance() < 15 && S.prey.onGround() && !marked) S.bait(S.boss.floor(S.d(0, 18)));
+            if (SelfTest.waited < 890) return false;
+            SelfTest.check("cratershear: marks under those on the slope", low >= 2 && high == 0, (int) low + " of them, " + (int) high + " ticks of that in the middle of an attack");
+            return true;
+        });
         String[] cut = {"snip", "gate", "erupt", "leap", "spray", "fling", "orb"};
         int[] n = {0, 0};
         S.step("struck down in the middle of anything, nothing of that goes on", 5600, () -> n[0] = n[1] = 0, () -> {

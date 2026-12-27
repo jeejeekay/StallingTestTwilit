@@ -364,6 +364,46 @@ public final class HomeTest {
             ores.forEach((k, v) -> all.append(String.format("%s %d in the deep dark, %d above; ", k, v[1], v[0])));
             SelfTest.check("moon: ores", ores.size() >= 4 && ores.values().stream().allMatch(v -> v[1] > 40), all + String.format("of %d and %d blocks", of[1], of[0]));
         }, () -> true);
+        SelfTest.step("moon: platinum in its ancient cities", 0, () -> {
+            ServerLevel l = world(SelfTest.level.getServer(), "moon");
+            var deep = l.registryAccess().registryOrThrow(Registries.BIOME).get(new ResourceLocation("minecraft:deep_dark"));
+            var placed = l.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
+            StringBuilder of = new StringBuilder();
+            var steps = deep.getGenerationSettings().features();
+            for (int i = 0; i < steps.size(); i++) for (var f : steps.get(i)) {
+                String n = f.unwrapKey().map(k -> k.location().toString()).orElse("" + placed.getKey(f.value()));
+                if (n.contains("platinum") || n.contains("deep_moon")) of.append(n).append(" in step ").append(i).append("; ");
+            }
+            int cities = 0, much = 0;
+            Map<String, Integer> beside = new java.util.TreeMap<>();
+            BlockPos from = BlockPos.ZERO;
+            StringBuilder where = new StringBuilder();
+            for (int c = 0; c < 3; c++) {
+                var key = ResourceKey.create(Registries.STRUCTURE, new ResourceLocation("minecraft:ancient_city"));
+                var found = l.getChunkSource().getGenerator().findNearestMapStructure(l, HolderSet.direct(l.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(key)), new BlockPos(3000 * c, 0, -2000), 60, false);
+                if (found == null) continue;
+                BlockPos city = found.getFirst();
+                cities++;
+                fetch(l, city, 6);
+                int here = 0;
+                BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+                int low = 999, high = -999;
+                for (int x = -80; x < 96; x++) for (int z = -80; z < 96; z++) for (int y = -62; y < 60; y++) {
+                    p.set(city.getX() + x, y, city.getZ() + z);
+                    var s = l.getBlockState(p);
+                    String n = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(s.getBlock()).toString();
+                    if (!n.contains("platinum")) continue;
+                    here++;
+                    low = Math.min(low, y);
+                    high = Math.max(high, y);
+                    for (var d : net.minecraft.core.Direction.values()) beside.merge(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(l.getBlockState(p.relative(d)).getBlock()).toString(), 1, Integer::sum);
+                }
+                much += here;
+                where.append(city.toShortString()).append(": ").append(here).append(here > 0 ? " from " + low + " to " + high : "").append("; ");
+                leave(l, city, 6);
+            }
+            SelfTest.check("moon: platinum", much > 0, of + " " + cities + " cities, " + where + " beside it " + beside);
+        }, () -> true);
         SelfTest.step("moon: later another one goes up", 220, () -> { }, () -> king == null || !king.level().getEntitiesOfClass(SculkRat.class, new AABB(FOUND.get("rat")).inflate(30)).isEmpty());
         SelfTest.step("(the warren left again)", 0, () -> {
             if (king != null) leave((ServerLevel) king.level(), king.blockPosition(), 6);

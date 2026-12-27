@@ -143,7 +143,7 @@ final class TrinketDemo {
                 if (n == 1) client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
             });
         }
-        Demo.shot("95_end", 30, p -> {                              // the way one throws it at the ground before somebody
+        Demo.shot("95_end", 160, p -> {                              // the way one throws it at the ground before somebody
             client(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
             place(p, at(-2.5, 0, 0), -30, 38);
         });
