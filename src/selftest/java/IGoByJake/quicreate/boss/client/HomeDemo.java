@@ -72,6 +72,16 @@ final class HomeDemo {
             at("home_spire", "mercury", "spire", new Vec3(7, 4, 7), new Vec3(0, 1, 0), new Vec3(-12, 8, 6), new Vec3(0, 1, 0));
         });
         all.put("shore", () -> at("home_shore", "venus", "Dredge", new Vec3(0, 30, 60), new Vec3(0, 0, 30), new Vec3(48, 4, 0), new Vec3(70, 0, 20), new Vec3(-30, 6, 40), new Vec3(-60, 0, 60), new Vec3(0, 40, 1), new Vec3(0, 0, 0)));
+        all.put("veins", () -> {
+            Demo.shot("home_veins_light", 5, p -> p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 99999, 0, false, false)));
+            at("home_slope", "venus", "Dredge", new Vec3(150, 22, 0), new Vec3(95, 5, 0), new Vec3(0, 14, 152), new Vec3(0, 2, 95), new Vec3(-128, 6, 30), new Vec3(-95, 8, 0), new Vec3(-20, 14, -20), new Vec3(-70, 14, -20));
+            for (int i = 0; i < 4; i++) {
+                double a = 0.7 + i * Math.PI / 2;
+                if (!FOUND.containsKey("Dredge")) break;
+                Demo.shot("home_hall_go_" + i, 120, p -> stand(p, "venus", Vec3.atBottomCenterOf(FOUND.get("Dredge")), new Vec3(78 * Math.cos(a), -10, 78 * Math.sin(a)), new Vec3(0, -10, 0)));
+                Demo.shot("home_hall_" + i, 40, HomeDemo::hall);
+            }
+        });
         all.put("under", () -> {
             under("home_under_warren", "moon", "RatKing");
             under("home_under_boneyard", "mars", "FossilBoss");
@@ -103,6 +113,31 @@ final class HomeDemo {
             Vec3 from = looks[i], to = looks[i + 1];
             Demo.shot(name + "_" + i / 2, i == 0 ? 260 : 60, p -> stand(p, world, Vec3.atBottomCenterOf(FOUND.get(spot)), from, to));
         }
+    }
+
+    /** Into the hall nearby with the longest view, looking down it. */
+    private static void hall(net.minecraft.server.level.ServerPlayer p) {
+        ServerLevel l = p.serverLevel();
+        BlockPos o = p.blockPosition();
+        double best = 0;
+        Vec3 from = null, to = null;
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(-26, -8, -26), o.offset(26, 10, 26))) {
+            if (!l.getBlockState(q).isAir() || !l.getBlockState(q.below()).isSolid() || !l.getBlockState(q.above(2)).isAir() || l.canSeeSky(q)) continue;
+            Vec3 eye = Vec3.atBottomCenterOf(q).add(0, 1.6, 0);
+            for (int k = 0; k < 12; k++) {
+                Vec3 end = eye.add(30 * Math.cos(k * Math.PI / 6), -1, 30 * Math.sin(k * Math.PI / 6));
+                Vec3 hit = l.clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, p)).getLocation();
+                if (hit.distanceTo(eye) > best && hit.distanceTo(eye) < 28) {
+                    best = hit.distanceTo(eye);
+                    from = eye;
+                    to = hit;
+                }
+            }
+        }
+        org.slf4j.LoggerFactory.getLogger("quicreate").info("DEMO hall: {} from {} to {}", best, from, to);
+        if (from == null) return;
+        Vec3 d = to.subtract(from);
+        p.teleportTo(l, from.x, from.y - 1.62, from.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)) + 18, 4);
     }
 
     /** Its island as it lies in the sea, somebody on it as one plays, and it leans over: seen from the deck, with the eyes on it and off it. */
