@@ -309,7 +309,7 @@ public final class MoonTest {
         });
         S.step("awake it still does not let one stay there, but never while it is on its way itself", 900, () -> {
             S.place(0, 0, 0);
-            S.bait(S.boss.floor(S.d(0, 18)));
+            S.bait(S.boss.floor(S.d(0, 17.2)));
             S.count = 0;
             low = high = 0;
         }, () -> {
@@ -319,7 +319,7 @@ public final class MoonTest {
             if (marked && S.boss.move() != null && S.boss.stage() != IGoByJake.quicreate.boss.core.BossMove.Stage.RECOVER) high++;
             S.count = marked ? 1 : 0;
             S.prey.setHealth(S.prey.getMaxHealth());
-            if (S.prey.position().subtract(S.d(0, 0)).horizontalDistance() < 15 && S.prey.onGround() && !marked) S.bait(S.boss.floor(S.d(0, 18)));
+            if (S.prey.position().subtract(S.d(0, 0)).horizontalDistance() < 15 && S.prey.onGround() && !marked) S.bait(S.boss.floor(S.d(0, 17.2)));
             if (SelfTest.waited < 890) return false;
             SelfTest.check("cratershear: marks under those on the slope", low >= 2 && high == 0, (int) low + " of them, " + (int) high + " ticks of that in the middle of an attack");
             return true;

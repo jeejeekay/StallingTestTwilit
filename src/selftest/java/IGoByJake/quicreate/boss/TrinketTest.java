@@ -166,11 +166,11 @@ public final class TrinketTest {
             return who.tickCount == 400;
         });
         // ---- the plate
-        SelfTest.step("plate: a millibucket a tick where there is air, and it stops when full", 0, () -> {
+        SelfTest.step("plate: a millibucket every five ticks where there is air, and it stops when full", 0, () -> {
             ItemStack plate = new ItemStack(Fight.item("quicreate:oxsorption_plate"));
             breathes(plate, who, 100);
-            SelfTest.check("plate: a hundred ticks", in(plate) == 100, in(plate) + " mB");
-            breathes(plate, who, 1200);
+            SelfTest.check("plate: a hundred ticks", in(plate) == 20, in(plate) + " mB");
+            breathes(plate, who, 5200);
             SelfTest.check("plate: full", in(plate) == 1000, in(plate) + " mB");
             ServerLevel moon = HomeTest.world(level().getServer(), "moon");
             FakePlayer there = new FakePlayer(moon, new GameProfile(UUID.nameUUIDFromBytes("tester2".getBytes()), "tester2"));
@@ -204,7 +204,7 @@ public final class TrinketTest {
                 return;
             }
             ItemStack plate = new ItemStack(Fight.item("quicreate:oxsorption_plate"));
-            breathes(plate, who, 300);
+            breathes(plate, who, 1500);
             long holds = 1000;
             for (int i = 0; i < 4; i++) {
                 int times = 0;
@@ -218,7 +218,7 @@ public final class TrinketTest {
                 long cap = plate.getItem() instanceof IGoByJake.quicreate.boss.item.OxsorptionPlateItem p ? p.getFluidContainer(plate).getTankCapacity(0) : -1;
                 SelfTest.check("plate: with " + tanks[i] + " tanks", cap == all[i][1] && holds == cap && in(plate) == 300, times + " of them, holds " + cap + ", still " + in(plate) + " in it");
             }
-            breathes(plate, who, 11000);
+            breathes(plate, who, 50000);
             SelfTest.check("plate: and that much goes in", in(plate) == 10000, in(plate) + " mB");
         }, () -> true);
         // ---- the chakram
