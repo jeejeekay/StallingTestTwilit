@@ -339,6 +339,7 @@ public final class TrinketTest {
             return true;
         });
         SelfTest.step("edge: in a deployer", 400, () -> {
+            for (int x = -1; x <= 2; x++) for (int z = -1; z <= 1; z++) SelfTest.level.setChunkForced(new ChunkPos(AT).x + x, new ChunkPos(AT).z + z, true);
             for (int k = 0; k < 2; k++) {
                 BlockPos d = AT.offset(6 + 6 * k, 4, 0);
                 for (BlockPos p : BlockPos.betweenClosed(d.offset(-1, -2, -1), d.offset(1, 1, 1))) SelfTest.level.removeBlock(p, false);
