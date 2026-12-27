@@ -1,5 +1,6 @@
 package IGoByJake.quicreate.boss.client;
 
+import IGoByJake.quicreate.boss.Fight;
 import IGoByJake.quicreate.boss.HomeTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -63,7 +64,29 @@ final class HomeDemo {
         });
         all.put("venus", () -> {
             at("home_crust", "venus", "Dredge", new Vec3(46, 22, 30), new Vec3(0, 0, 0), new Vec3(-20, 60, -45), new Vec3(0, 0, 0), new Vec3(0, 6, 34), new Vec3(0, 0, 0));
-            at("home_breach", "venus", "breach", new Vec3(4, 5, 4), new Vec3(0, -4, 0), new Vec3(0, -2, 0), new Vec3(0.4, -20, 0));
+            if (FOUND.containsKey("breachlow")) {
+                Vec3 d = Vec3.atLowerCornerOf(FOUND.get("breachlow").subtract(FOUND.get("breach")));
+                at("home_breach", "venus", "breach", new Vec3(6, 7, 6), new Vec3(0, -2, 0), new Vec3(-d.x * 0.4, 4, -d.z * 0.4), d, d.scale(0.45), d.scale(1.6), d.scale(1.35), d.scale(0.5));
+                at("home_breachroom", "venus", "breachroom", new Vec3(6, 3, 6), new Vec3(0, 6, 0));
+            }
+            Demo.shot("home_end_00", 60, p -> {
+                BlockPos h = FOUND.get("Dredge");
+                p.setGameMode(GameType.SPECTATOR);
+                stand(p, "venus", Vec3.atBottomCenterOf(h), new Vec3(-15, 9, 17), new Vec3(0, 7, 0));
+                ending = IGoByJake.quicreate.boss.dredge.Dredge.lay(HomeTest.world(p.server, "venus"), h);
+            });
+            Demo.shot("home_end_01", 40, p -> {
+                Fight.set(IGoByJake.quicreate.boss.dredge.Dredge.class, ending, "heading", new Vec3(0, 1, 0));
+                ending.rouse();
+                Fight.set(IGoByJake.quicreate.boss.core.PhasedBoss.class, ending, "dying", true);
+                Fight.start(ending, "death");
+            });
+            for (int i = 2; i < 48; i++) {
+                int n = i;
+                Demo.shot(String.format("home_end_%02d", i), 4, p -> {
+                    if (n == 20) stand(p, "venus", Vec3.atBottomCenterOf(FOUND.get("Dredge")), new Vec3(-10, 5, 11), new Vec3(0, 4, 0));
+                });
+            }
             at("home_pit", "venus", "Toxolotl", new Vec3(-12, 6, 9), new Vec3(4, 2, -4), new Vec3(2, 3, 34), new Vec3(0, 2, 14));
             Demo.shot("home_young_wait", 700, p -> {
                 p.setGameMode(GameType.CREATIVE);
@@ -267,6 +290,8 @@ final class HomeDemo {
     }
 
     /** From wherever in the caves under it most of its underside can be seen. */
+    private static IGoByJake.quicreate.boss.dredge.Dredge ending;
+
     /** Beside whichever of the young is nearest. */
     private static void young(net.minecraft.server.level.ServerPlayer p) {
         p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.venus.Toxolotl.class, p.getBoundingBox().inflate(110), t -> t.loose()).stream().min(java.util.Comparator.comparingDouble(t -> t.distanceToSqr(p))).ifPresent(t -> {

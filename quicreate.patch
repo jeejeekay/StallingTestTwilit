@@ -1,76 +1,120 @@
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
+index 4c52ba9..150fe8e 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
+@@ -88,6 +88,11 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
+         if (e.beam() != Dredge.NO_BEAM) return e.beam() == Dredge.AIMING ? 0.45F : 0.8F + Mth.sin(age * 3) * 0.05F;
+         float p = e.stageProgress(partial);
+         if (e.doing("rise") && e.stage() == Stage.RECOVER) return p > 0.2F && p < 0.75F ? 1 + Mth.sin(age * 2.2F) * 0.08F : 0.2F;
++        if (e.doing("death") && e.stage() == Stage.RECOVER) {      // falls with it half shut, bites the ground, lies there, and opens wide to burn
++            float t = e.stageTicks() + partial;
++            return t < 16 ? Mth.lerp(t / 16, 0.9F, 0.35F) : t < 27 ? Mth.lerp((t - 16) / 11, 1.25F, 0.6F) : t < 41 ? Mth.lerp(Math.min(1, (t - 27) / 5), 0.6F, 0.2F)
++                    : t < 73 ? Math.min(1.2F, 0.2F + (t - 41) * 0.4F) + Mth.sin(age * 3) * 0.05F : Math.max(0.1F, 1.2F - (t - 73) * 0.18F);
++        }
+         if (e.doing("overheat") || e.doing("death")) return 0.9F + Mth.sin(age * 2.2F) * 0.1F;
+         if (e.doing("snap")) return e.stage() == Stage.WINDUP ? p * 1.1F : e.stage() == Stage.ACTIVE ? Math.max(0, 1.1F - p * 2.2F) : 0;
+         if (e.doing("thrash")) return 0.35F + Mth.sin(age * 0.8F) * 0.3F;
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
-index 6d81034..bdb17ad 100644
+index 6d81034..e2395da 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
-@@ -674,9 +674,7 @@ public class Dredge extends PhasedBoss {
-         startMove(moves.death);
-     }
- 
--    /** That was all of it. What it had in it lies here. */
--    void end(Vec3 leaves) {
--        setPos(leaves.x, leaves.y, leaves.z);
-+    void end() {
-         finish();
-     }
- 
+@@ -196,7 +196,7 @@ public class Dredge extends PhasedBoss {
+         cools(false);
+         if (!asleep() && !dying() && under() && !doing("breach") && tickCount % 2 == 0) wake(centre(), 1, tickCount % 4 == 0);          // you see where it is, always and only there
+         Vec3 want = lookAt != null ? lookAt.subtract(centre()) : heading;
+-        looking = turned(looking, want, 16);
++        looking = turned(looking, want, doing("death") ? 30 : 16);
+         setYRot((float) (Mth.atan2(-looking.x, looking.z) * Mth.RAD_TO_DEG));
+         setXRot((float) (-Math.asin(Mth.clamp(looking.y, -1, 1)) * Mth.RAD_TO_DEG));
+         yBodyRot = yHeadRot = getYRot();
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-index 1078b1f..8e0ae7f 100644
+index 1078b1f..89832a7 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-@@ -942,136 +942,55 @@ final class DredgeMoves {
-         }
+@@ -943,135 +943,187 @@ final class DredgeMoves {
      }
  
--    /**
+     /**
 -     * It comes up once more, turns over the room, and then its head falls out of the air over the middle of it and hangs there, slanting down, with
 -     * all the rest of it behind and above. One last light out of its mouth cuts the way into the factory below; and then it goes to pieces, from
 -     * the tail to the head. What it had in it lies on the floor before the way down.
--     */
-+    /** Hangs in the air and goes off piece by piece, tail to head. */
++     * Circles as ever and goes off piece by piece, from the tail to the head, while the circle winds in over the middle and up. Then there is
++     * only the head: it comes down mouth first, thirty degrees off straight, bounces once and sticks. Light leaks out round it, and it burns
++     * a way down into the factory from where it lies. Then that goes off too.
+      */
      private final class Death extends Move {
 -        private static final int ROUND = 46, FALLS = 16, HANGS = 14, BURNS = 40;
 -        private Vec3 at = Vec3.ZERO, from = Vec3.ZERO, bend = Vec3.ZERO, lies = Vec3.ZERO, cut = Vec3.ZERO, way = new Vec3(0, 0, 1);
--        @Nullable
--        private WayDown down;
++        private static final int PIECES = SerpentBody.SEGMENTS * 5 - 4, FALLS = 17, BOUNCES = 27, BURNS = 41, CUTS = 22, DARK = BURNS + CUTS + 10, ENDS = DARK + 10;
++        private Vec3 at = Vec3.ZERO, entry = Vec3.ZERO, way = new Vec3(0, 0, 1), from = Vec3.ZERO, speed = Vec3.ZERO, speedNow = Vec3.ZERO;
++        private double angle, wide, high, turns;
++        private int cut;
+         @Nullable
+         private WayDown down;
 -        private int state, clock, blown;
-+        private Vec3 at = Vec3.ZERO;
  
          Death() {
 -            super("death", 40, 400, 12);
-+            super("death", 40, SerpentBody.SEGMENTS * 5, 16);
++            super("death", 40, PIECES, ENDS + 2);
          }
  
          @Override
          public void start() {
              at = boss.inside(boss.position());
 -            state = clock = blown = 0;
--            down = WayDown.under(boss);
+             down = WayDown.under(boss);
 -            cut = down == null ? boss.middle() : down.cut();
 -            Vec3 in = boss.middle().subtract(cut).multiply(1, 0, 1);
 -            way = in.length() < 2.5 ? new Vec3(0, 0, 1) : in.normalize();                     // toward the middle: there it lies, and there what it leaves lies
 -            lies = boss.at(cut.add(way.scale(Mth.clamp(in.length(), 7, 11))), 5.4);
++            entry = down == null ? boss.middle() : down.entry();
++            way = down == null ? new Vec3(0, 0, 1) : down.way;
++            cut = 0;
              boss.roar();
          }
  
 -        /** In front of the way down. */
 -        private Vec3 leaves() {
 -            return boss.at(cut.add(way.scale(3.6)), 0.1);
-+        private void hang(int t) {
-+            boss.swim(boss.at(at, 9).add(Math.sin(t * 0.055) * 7, 0.6 * Math.sin(t * 0.1), Math.cos(t * 0.055) * 7), 0.38, 12, 0);
++        /** So high over where it goes in, on the line of its light. */
++        private Vec3 over(double up) {
++            return boss.at(entry, up).subtract(way.scale(WayDown.LEAN * up));
++        }
++
++        private Vec3 slanting(double k) {
++            return way.scale(Math.sin(Math.PI / 6 * k)).add(0, -Math.cos(Math.PI / 6 * k), 0);
          }
  
          @Override
          public void windup(int t) {
 -            boss.swim(boss.at(at.lerp(boss.middle(), t / 40.0), 9).add(Math.sin(t * 0.055) * 7, 0.6 * Math.sin(t * 0.1), Math.cos(t * 0.055) * 7), 0.42, 12, 0);
-+            hang(t);
++            boss.swim(boss.at(at.lerp(entry, ease(t / 40.0)), 9).add(Math.sin(t * 0.055) * 7, 0.6 * Math.sin(t * 0.1), Math.cos(t * 0.055) * 7), 0.42, 12, 0);
              if (t % 6 == 0) boss.streaks(boss.centre(), 10, 0.6, 1);
          }
  
 -        private void on(int to) {
 -            state = to;
 -            clock = 0;
--        }
--
++        private double radius(double u) {
++            return Mth.lerp(ease(u), Math.max(4, wide), 1.6);
++        }
++
++        /** From however it was flying into the spiral, which is as long as it has to be for its last turn to point the way the head falls. */
++        private void winds() {
++            from = boss.centre();
++            speed = boss.heading.scale(0.4);
++            Vec3 off = from.subtract(entry).multiply(1, 0, 1);
++            wide = off.length();
++            high = Mth.clamp(from.y - boss.floor(), 6, 11);
++            angle = Math.atan2(off.z, off.x);
++            int sense = boss.heading.z * Math.cos(angle) - boss.heading.x * Math.sin(angle) >= 0 ? 1 : -1;
++            double all = 0, last = sense > 0 ? Math.atan2(-way.x, way.z) : Math.atan2(way.x, -way.z);
++            for (int i = 0; i < PIECES; i++) all += Mth.lerp(i / (PIECES - 1.0), 0.385, 0.58) / radius(i / (PIECES - 1.0));
++            double wrong = angle + sense * all - last;
++            wrong -= Math.PI * 2 * Math.round(wrong / (Math.PI * 2));
++            turns = sense - wrong / all;
+         }
+ 
          @Override
          public void active(int t) {
 -            clock++;
@@ -96,7 +140,50 @@ index 1078b1f..8e0ae7f 100644
 -                    boss.say(SoundEvents.ANVIL_LAND, 3F, 0.4F);
 -                    boss.shake(true);
 -                    boss.mend();                                   // the floor is whole; what comes now stays
--                    if (down != null) down.walls();
++            if (t == 0) winds();
++            double u = Math.min(1, t / (PIECES - 1.0)), r = radius(u);
++            angle += Mth.lerp(u, 0.385, 0.58) * turns / r;
++            Vec3 to = boss.at(entry, Mth.lerp(ease(u), high, 14.2) + 0.6 * Math.sin(angle * 1.8) * (1 - u)).add(Math.cos(angle) * r, 0, Math.sin(angle) * r);
++            to = from.add(speed.scale(t + 1)).lerp(to, ease((t + 1) / 16.0));
++            goes(to, Mth.lerp(u, 14, 26));
++            if (t % 5 != 0) return;
++            Vec3 p = boss.body.at(Math.max(0, SerpentBody.SEGMENTS - 1 - t / 5));
++            boss.burst(ParticleTypes.EXPLOSION, p, 2, 0.4, 0);
++            boss.burst(ParticleTypes.LAVA, p, 10, 0.4, 0);
++            boss.streaks(p, 9, 0.8, 0.8);
++            boss.say(SoundEvents.GENERIC_EXPLODE, 1.5F, 1.2F - t * 0.006F);
++            boss.shake(false);
++        }
++
++        private void goes(Vec3 to, double turn) {
++            Vec3 v = to.subtract(boss.centre());
++            speedNow = v;
++            boss.heading = Dredge.turned(boss.heading, v, turn);
++            boss.glide(to);
++        }
++
++        @Override
++        public void recover(int t) {
++            Vec3 lies = over(1.75);
++            if (t == 0) {
++                from = boss.centre();
++                speed = speedNow;
++                boss.mend();                                       // the floor is whole; what comes now stays
++                boss.say(SoundEvents.ENDER_DRAGON_GROWL, 3.5F, 0.4F);
++            }
++            if (t < FALLS) {
++                double q = (t + 1.0) / FALLS;
++                boss.heading = Dredge.turned(boss.heading, slanting(1), 17);
++                boss.glide(from.add(speed.scale((t + 1) * (1 - q) * 0.96)).lerp(lies, q * q * q * (1.6 - 0.6 * q)));
++                if (t == FALLS - 1) lands();
++            } else if (t < BOUNCES) {
++                double q = (t - FALLS) / (double) (BOUNCES - FALLS);
++                boss.heading = Dredge.turned(boss.heading, slanting(Mth.lerp(q, 1.7, 1)), 10);
++                boss.glide(lies.add(way.scale(-0.25 * Math.sin(q * Math.PI))).add(0, 4.2 * q * (1 - q), 0));
++                if (t == BOUNCES - 1) {
++                    boss.say(SoundEvents.ANVIL_LAND, 1.5F, 0.6F);
++                    boss.burst(Dredge.stone(), boss.at(entry, 0.3), 40, 0.8, 0.2);
+                     if (down != null) down.walls();
 -                    on(2);
 -                    IGoByJake.quicreate.boss.entity.Ray.cast(boss, () -> state != 2 ? null : new Vec3[]{boss.orb(), down == null ? cut : down.cut()}, 1.1, HANGS, BURNS + 30, 0xFF3A14, 0).and(0xFFC24A).through();
 -                    IGoByJake.quicreate.boss.entity.Field.warn(boss, boss.at(cut, 0), 2.2, HANGS);
@@ -120,7 +207,7 @@ index 1078b1f..8e0ae7f 100644
 -                    if (goes) return;
 -                    boss.say(SoundEvents.WARDEN_DEATH, 4F, 0.5F);
 -                    on(3);
--                }
+                 }
 -                default -> {                                       // from the tail to the head
 -                    hangs();
 -                    if (clock % 2 != 0) return;
@@ -134,26 +221,33 @@ index 1078b1f..8e0ae7f 100644
 -                    boss.streaks(p, 9, 0.8, 0.8);
 -                    boss.say(SoundEvents.GENERIC_EXPLODE, 1.5F, 1.2F - blown * 0.03F);
 -                    boss.shake(false);
--                }
--            }
--        }
--
++            } else if (t < BURNS) {
++                boss.heading = Dredge.turned(boss.heading, slanting(1), 8);
++                boss.glide(lies.add(way.scale(0.03 * Math.sin(t * 4))).add(0, 0.02 * Math.sin(t * 5), 0));
++                if (t == BOUNCES + 4) boss.say(SoundEvents.BEACON_ACTIVATE, 4F, 0.6F);
++                if (t > BOUNCES + 5 && t % 2 == 0) leaks((t - BOUNCES - 5) / 2 + 1);
++                if (t == BURNS - 1) {
++                    from = lies;
++                    speed = Vec3.ZERO;
++                    IGoByJake.quicreate.boss.entity.Ray.cast(boss, () -> boss.stage() != Stage.RECOVER || boss.stageTicks() >= DARK ? null : new Vec3[]{boss.orb(), light()}, 1.1, 1, DARK, 0xFF3A14, 0).and(0xFFC24A).through();
+                 }
++            } else {
++                burns(t, t - BURNS, lies);
+             }
+         }
+ 
 -        /** Its head stays where it has fallen, and shakes a little. */
 -        private void hangs() {
 -            boss.lookAt = cut;
 -            boss.glide(lies.add(0.06 * Math.sin(clock * 1.7), 0.08 * Math.sin(clock * 0.9), 0.06 * Math.cos(clock * 1.3)));
-+            hang(t);
-+            if (t % 5 != 0) return;
-+            Vec3 p = boss.body.at(Math.max(0, SerpentBody.SEGMENTS - 1 - t / 5));
-+            boss.burst(ParticleTypes.EXPLOSION, p, 2, 0.4, 0);
-+            boss.burst(ParticleTypes.LAVA, p, 10, 0.4, 0);
-+            boss.streaks(p, 9, 0.8, 0.8);
-+            boss.say(SoundEvents.GENERIC_EXPLODE, 1.5F, 1.2F - t * 0.006F);
-+            boss.shake(false);
++        /** Where its light ends: on the lowest layer that is left, or on the floor of the room. */
++        private Vec3 light() {
++            double deep = down == null ? 1 : down.light();
++            return boss.at(entry, -deep).add(way.scale(WayDown.LEAN * deep));
          }
  
-         @Override
-         public void recover(int t) {
+-        @Override
+-        public void recover(int t) {
 -            hangs();
 -            if (t != 10) return;
 -            boss.lookAt = null;
@@ -163,39 +257,302 @@ index 1078b1f..8e0ae7f 100644
 -            boss.burst(new IGoByJake.quicreate.boss.entity.Mote(0xFF7A2A, 3F, 30, IGoByJake.quicreate.boss.entity.Mote.CRUMB), c, 90, 0.8, 0.5);
 -            boss.burst(Dredge.stone(), c, 90, 1, 0.4);
 -            boss.say(SoundEvents.GENERIC_EXPLODE, 5F, 0.5F);
--            boss.shake(true);
++        private void lands() {
++            Vec3 on = boss.at(entry, 0.3);
++            boss.say(SoundEvents.ANVIL_LAND, 4F, 0.4F);
++            boss.say(SoundEvents.GENERIC_EXPLODE, 3F, 0.7F);
+             boss.shake(true);
 -            boss.end(leaves());
-+            if (t == 0) boss.roar();
-+            boss.glide(boss.centre().add(0, -0.25, 0));
-+            if (t == 15) {
++            boss.burst(Dredge.stone(), on, 110, 1.4, 0.35);
++            for (LivingEntity e : boss.challengers()) if (e.position().distanceTo(on) < 4) boss.shove(e, 0.4);
++        }
++
++        /** Light out from under it, all round. */
++        private void leaks(int count) {
++            Vec3 on = boss.at(entry, 0.15);
++            boss.streaks(on, 3 + count, 0.7, 0.25);
++            boss.burst(new IGoByJake.quicreate.boss.entity.Mote(0xFFC24A, 2.2F, 9), on, 4 + count, 0.8, 0.12);
++        }
++
++        private void burns(int t, int c, Vec3 lies) {
++            if (c == 0) {
++                boss.say(SoundEvents.BEACON_DEACTIVATE, 5F, 0.5F);
++                boss.say(SoundEvents.BLAZE_SHOOT, 5F, 0.4F);
++                boss.shake(true);
++            }
++            if (t < DARK) {
++                Vec3 to = lies.add(way.scale(-0.45 * Math.exp(-c * 0.25) + 0.05 * Math.sin(t * 3))).add(0, 0.8 * Math.exp(-c * 0.22) + 0.06 * Math.sin(t * 2.1), 0);
++                speed = speed.add(to.subtract(boss.centre()).scale(0.3)).scale(0.55);          // it kicks, and holds
++                boss.glide(boss.centre().add(speed));
++                int want = down == null ? 0 : Mth.ceil(down.deep() * Math.min(1, (c + 1.0) / CUTS));
++                while (cut < want) {
++                    down.cuts();
++                    cut++;
++                }
++                if (c % 3 == 0 && c < CUTS) {
++                    boss.burst(Dredge.stone(), light().add(0, 0.5, 0), 24, 0.7, 0.3);
++                    boss.burst(ParticleTypes.LAVA, light().add(0, 0.5, 0), 5, 0.5, 0);
++                    boss.say(SoundEvents.LAVA_EXTINGUISH, 2F, 0.5F);
++                }
++                if (c % 4 == 0) leaks(3);
++                if (c % 8 == 0) boss.shake(false);
++            } else if (t == DARK) {
++                boss.say(SoundEvents.WARDEN_DEATH, 4F, 0.5F);
++            } else if (t == ENDS) {
 +                boss.streaks(boss.centre(), 60, 1.6, 0.8);
 +                boss.burst(ParticleTypes.EXPLOSION_EMITTER, boss.centre(), 1, 0, 0);
++                boss.burst(new IGoByJake.quicreate.boss.entity.Mote(0xFFB040, 4F, 18), boss.centre(), 90, 0.8, 0.5);
 +                boss.say(SoundEvents.GENERIC_EXPLODE, 4F, 0.5F);
-+                boss.mend();
-+                WayDown down = WayDown.under(boss);
-+                if (down != null) down.whole();
-+                boss.end();
++                boss.end(boss.at(entry.subtract(way.scale(3.6)), 0.1));                       // what it had in it lies behind it, not down the hole
 +            }
++        }
++
++        private static double ease(double t) {
++            t = Mth.clamp(t, 0, 1);
++            return t * t * (3 - 2 * t);
          }
      }
  }
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java b/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java
-index f4caa70..c03f431 100644
+index f4caa70..583a953 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java
-@@ -82,6 +82,12 @@ final class WayDown {
-         return true;
+@@ -12,112 +12,162 @@ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.phys.Vec3;
+ 
+ import javax.annotation.Nullable;
++import java.util.ArrayList;
++import java.util.Comparator;
++import java.util.List;
+ 
+ /**
+- * What the Dredge's end does to the factory under it: a hole through the crust, the lava and the roof, walled with basalt, with
+- * broken steps going round and down in it, and a heap of rubble in the room below. A second way in, for whoever has earned it.
+- * The last light out of its mouth cuts it, layer by layer.
++ * What the Dredge's end does to the factory under it: a hole through the crust, the lava and the roof, thirty degrees off straight like the
++ * light that cuts it, three blocks wide, walled with basalt, with steps one can also climb again, and a heap of rubble in the room below. A
++ * second way in, for whoever has earned it. Layer 0 is the crust.
+  */
+ final class WayDown {
+-    /** Round the middle cell of the shaft, one after the other. */
+-    private static final int[][] STEPS = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
+-    private static final int FAR = 20, THICK = 10;
++    /** How far it goes to the side for every block down. */
++    static final double LEAN = Math.tan(Math.PI / 6);
++    private static final int[][] ROUND = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
++    private static final int FAR = 12, LAVA = 14, THICK = 10, HIGH = 5, WAYS = 16;
++    private static final List<int[]> NEAR = new ArrayList<>();
++
++    static {
++        for (int x = -FAR; x <= FAR; x++) for (int z = -FAR; z <= FAR; z++) if (x * x + z * z <= FAR * FAR) NEAR.add(new int[]{x, z});
++        NEAR.sort(Comparator.comparingInt(p -> p[0] * p[0] + p[1] * p[1]));
++    }
+ 
+     private final ServerLevel level;
+-    private final BlockPos room;
+-    /** The top of it, how far the layers are done, and the floor of the room under it. */
+-    private final int top, floor;
+-    private int done;
++    /** The middle of it in the crust. */
++    private final BlockPos top;
++    /** Which way it leans. */
++    final Vec3 way;
++    /** How many layers there are; and the floor of the room under it. */
++    private final int layers, floor;
++    private final BlockPos[] steps;
++    private int done, tried;
+ 
+-    private WayDown(ServerLevel level, BlockPos home, BlockPos room) {
++    private WayDown(ServerLevel level, BlockPos top, Vec3 way, int layers) {
+         this.level = level;
+-        this.room = room;
+-        top = done = home.getY() - 1;
+-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+-        int y = room.getY();
+-        while (y > room.getY() - 24 && level.getBlockState(p.set(room.getX(), y - 1, room.getZ())).isAir()) y--;
++        this.top = top;
++        this.way = way;
++        this.layers = layers;
++        BlockPos.MutableBlockPos p = middle(top, way, layers).mutable();
++        int y = p.getY();
++        while (y > p.getY() - 24 && level.getBlockState(new BlockPos(p.getX(), y - 1, p.getZ())).isAir()) y--;
+         floor = y;
++        steps = new BlockPos[layers];
++        for (int up = 3; up >= 2; up--, tried = 0) if (step(1, up)) return;
++        for (int i = 1; i < layers; i++) steps[i] = middle(top, way, i).offset(ROUND[i % 8][0], 0, ROUND[i % 8][1]);
      }
  
-+    /** All of it at once. */
-+    void whole() {
-+        walls();
-+        while (cuts()) ;
+-    /** Where it can be, or null: there is no factory under this Dredge, or no room in it near enough. */
++    /** Where it can be, as near to the middle as there is one, or null: there is no factory under this Dredge, or no room in it near enough. */
+     @Nullable
+     static WayDown under(Dredge boss) {
+         if (!(boss.level() instanceof ServerLevel level) || VolcanoField.near(level, level, new ChunkPos(boss.blockPosition()), 0).isEmpty()) return null;
+-        BlockPos home = BlockPos.containing(boss.middle()), room = room(level, home);
+-        return room == null ? null : new WayDown(level, home, room);
++        BlockPos home = BlockPos.containing(boss.middle()).below();
++        int first = boss.getRandom().nextInt(WAYS);
++        for (int[] n : NEAR) for (int k = 0; k < WAYS; k++) {
++            double a = Math.PI * 2 * (first + k) / WAYS;
++            Vec3 way = new Vec3(Math.cos(a), 0, Math.sin(a));
++            BlockPos top = home.offset(n[0], 0, n[1]);
++            int layers = through(level, top, way);
++            if (layers > 0) return new WayDown(level, top, way, layers);
++        }
++        return null;
 +    }
 +
-     /** The highest free block of the nearest room under the lake one can fall into without being walled in. Null: there is none. */
-     @Nullable
-     private static BlockPos room(ServerLevel level, BlockPos home) {
++    private static BlockPos middle(BlockPos top, Vec3 way, int layer) {
++        double off = LEAN * (layer + 0.5);
++        return top.offset((int) Math.round(way.x * off), -layer, (int) Math.round(way.z * off));
+     }
+ 
+-    /** Where light falls that cuts it: the middle of the lowest layer that is done. */
+-    Vec3 cut() {
+-        return new Vec3(room.getX() + 0.5, done + 1, room.getZ() + 0.5);
++    /** Down through the lava and a roof to a room: how many layers that is, or 0 if there is none this way. */
++    private static int through(ServerLevel level, BlockPos top, Vec3 way) {
++        int i = 1;
++        while (i <= LAVA && !level.getFluidState(middle(top, way, i)).isEmpty()) i++;
++        if (i == 1 || i > LAVA) return 0;
++        for (int roof = i; i < roof + THICK; i++) {
++            BlockPos m = middle(top, way, i);
++            if (level.getBlockState(m).isAir()) {
++                if (i == roof) return 0;
++                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 0; y < HIGH; y++) if (!level.getBlockState(m.offset(x, -y, z)).isAir()) return 0;
++                return i;
++            }
++            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (level.getBlockState(m.offset(x, 0, z)).hasBlockEntity()) return 0;
++        }
++        return 0;
++    }
++
++    /** The middle of the hole in the floor. */
++    Vec3 entry() {
++        return Vec3.atBottomCenterOf(top).add(0, 1, 0);
+     }
+ 
+     /** How many layers there are. */
+     int deep() {
+-        return top - room.getY();
++        return layers;
+     }
+ 
+-    /** The rock closes round it first, so that no lava runs in. */
+-    void walls() {
+-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+-        for (int y = room.getY() + 1; y <= top; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+-            if (Math.max(Math.abs(x), Math.abs(z)) == 2 && !level.getFluidState(p.set(room.getX() + x, y, room.getZ() + z)).isEmpty()) level.setBlock(p, rock(x, y, z), 2 | 16);
+-        }
++    /** How deep under the floor the light that cuts it ends. */
++    double light() {
++        return done < layers ? done : top.getY() + 1 - floor;
+     }
+ 
+-    /** One layer more. False once it is through; then what has come down lies in a heap in the room below. */
+-    boolean cuts() {
+-        if (done <= room.getY()) return false;
+-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+-        int y = done--;
+-        int[] step = STEPS[(top - y) % STEPS.length];
+-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setBlock(p.set(room.getX() + x, y, room.getZ() + z), x == step[0] && z == step[1] && y < top ? rock(x, y, z) : Arena.air(), 2 | 16);
+-        if (done > room.getY()) return true;
+-        int high = Math.min(room.getY() - floor - 3, 8);
+-        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
+-            double heap = high - Math.hypot(x, z) * 1.25 + Arena.wave(x, 0, z, 2) * 0.8;
+-            for (int k = 0; k < heap; k++) if (level.getBlockState(p.set(room.getX() + x, floor + k, room.getZ() + z)).isAir()) level.setBlock(p, rock(x, k, z), 2 | 16);
++    private boolean open(BlockPos p, int layer) {
++        if (layer < 0) return true;
++        BlockPos m = middle(top, way, layer);
++        return Math.abs(p.getX() - m.getX()) <= 1 && Math.abs(p.getZ() - m.getZ()) <= 1;
++    }
++
++    /** One stone in every layer, each beside the last one, with room over it to stand and to jump: from this layer on down. */
++    private boolean step(int layer, int up) {
++        if (layer >= layers) return true;
++        if (tried++ > 40000) return false;
++        BlockPos m = middle(top, way, layer), last = steps[layer - 1];
++        for (int far = 1; far <= (layer == 1 ? 1 : 2); far++) for (int[] r : ROUND) {
++            BlockPos p = m.offset(r[0], 0, r[1]);
++            if (layer > 1) {
++                int x = Math.abs(p.getX() - last.getX()), z = Math.abs(p.getZ() - last.getZ());
++                if (Math.max(x, z) != 1 || x + z != far) continue;         // straight on if it can, or else across a corner
++            }
++            boolean free = true;
++            for (int k = 1; k <= up && free; k++) {
++                free = open(p, layer - k);
++                if (layer - k > 0) free &= steps[layer - k].getX() != p.getX() || steps[layer - k].getZ() != p.getZ();
++            }
++            if (!free) continue;
++            steps[layer] = p;
++            if (step(layer + 1, up)) return true;
+         }
+-        level.playSound(null, room.above(4), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4, 0.4F);
+-        return true;
++        return false;
+     }
+ 
+-    /** The highest free block of the nearest room under the lake one can fall into without being walled in. Null: there is none. */
+-    @Nullable
+-    private static BlockPos room(ServerLevel level, BlockPos home) {
+-        BlockPos best = null;
+-        double near = 1e9;
+-        for (int x = -FAR; x <= FAR; x++) for (int z = -FAR; z <= FAR; z++) {
+-            double d = x * x + z * z;
+-            if (d >= near || d > FAR * FAR) continue;
+-            int y = under(level, home.getX() + x, home.getY() - 2, home.getZ() + z);
+-            if (y == Integer.MIN_VALUE) continue;
+-            boolean all = true;
+-            for (int[] s : STEPS) all &= Math.abs(under(level, home.getX() + x + s[0], home.getY() - 2, home.getZ() + z + s[1]) - y) == 0;
+-            if (!all) continue;
+-            best = new BlockPos(home.getX() + x, y, home.getZ() + z);
+-            near = d;
++    /** The rock closes round it first, so that no lava runs in. */
++    void walls() {
++        for (int i = 0; i < layers; i++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
++            BlockPos p = middle(top, way, i).offset(x, 0, z);
++            if (Math.max(Math.abs(x), Math.abs(z)) == 2 && !level.getFluidState(p).isEmpty()) level.setBlock(p, rock(p), 2 | 16);
+         }
+-        return best;
+     }
+ 
+-    /** Down through the lava and a roof: the first of at least five free blocks, or MIN_VALUE. */
+-    private static int under(ServerLevel level, int x, int lava, int z) {
+-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, lava, z);
+-        while (p.getY() > lava - 14 && !level.getFluidState(p).isEmpty()) p.move(0, -1, 0);
+-        int roof = p.getY();
+-        if (roof == lava || !level.getFluidState(p).isEmpty()) return Integer.MIN_VALUE;
+-        while (p.getY() > roof - THICK && !level.getBlockState(p).isAir()) {
+-            if (level.getBlockState(p).hasBlockEntity()) return Integer.MIN_VALUE;
+-            p.move(0, -1, 0);
++    /** One layer more. Once it is through, what has come down lies in a heap in the room below. */
++    void cuts() {
++        if (done >= layers) return;
++        int i = done++;
++        BlockPos m = middle(top, way, i);
++        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
++            BlockPos p = m.offset(x, 0, z);
++            level.setBlock(p, i > 0 && p.equals(steps[i]) ? rock(p) : Arena.air(), 2 | 16);
++        }
++        if (done < layers) return;
++        BlockPos under = steps[layers - 1].atY(floor);
++        int high = Math.min(m.getY() - floor - 1, 8);
++        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
++            double heap = high - Math.max(0, Math.hypot(x, z) - 1) * 1.25 + Arena.wave(x, 0, z, 2) * 0.8;
++            for (int k = 0; k < heap; k++) if (level.getBlockState(under.offset(x, k, z)).isAir()) level.setBlock(under.offset(x, k, z), rock(under.offset(x, k, z)), 2 | 16);
+         }
+-        int first = p.getY();
+-        for (int i = 0; i < 5; i++, p.move(0, -1, 0)) if (!level.getBlockState(p).isAir()) return Integer.MIN_VALUE;
+-        return first;
++        level.playSound(null, m, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4, 0.4F);
+     }
+ 
+-    private static BlockState rock(int x, int y, int z) {
+-        int n = Arena.roll(x, y, z);
++    private static BlockState rock(BlockPos p) {
++        int n = Arena.roll(p.getX(), p.getY(), p.getZ());
+         return (n < 45 ? Blocks.BASALT : n < 75 ? Blocks.SMOOTH_BASALT : Blocks.BLACKSTONE).defaultBlockState();
+     }
+ }
 diff --git a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
 index 6f9b5cf..e47426b 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java

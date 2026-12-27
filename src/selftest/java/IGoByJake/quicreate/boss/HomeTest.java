@@ -465,6 +465,26 @@ public final class HomeTest {
     private static Dredge dredge;
     private static Vec3 lies;
     private static List<Vec3> left = List.of();
+    private static Vec3 was, went = Vec3.ZERO, looked = Vec3.ZERO;
+    private static final List<String> bumps = new ArrayList<>();
+
+    /** Everywhere one gets from here, up a block at a time and falling no further than that. */
+    private static Set<BlockPos> onFoot(ServerLevel l, BlockPos from, int fall, int least) {
+        ArrayDeque<BlockPos> next = new ArrayDeque<>(List.of(from));
+        Set<BlockPos> been = new HashSet<>(next);
+        while (!next.isEmpty() && been.size() < 40000) {
+            BlockPos p = next.poll();
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int up = 1; up >= -fall; up--) {
+                BlockPos q = p.offset(x, up, z);
+                if (q.getY() < least || been.contains(q) || !free(l, q) || !free(l, q.above()) || free(l, q.below())) continue;
+                if (x != 0 && z != 0 && !(free(l, p.offset(x, 1, 0)) || free(l, p.offset(0, 1, z)))) continue;
+                if (up > 0 && !free(l, p.above(2)) || up < 0 && !(free(l, p.offset(x, 0, z)) && free(l, p.offset(x, 1, z)))) continue;
+                been.add(q);
+                next.add(q);
+            }
+        }
+        return been;
+    }
 
     private static void venus() {
         lair("venus", "quicreate:glow_pit", Toxolotl.class, null);
@@ -500,11 +520,24 @@ public final class HomeTest {
             dredge.rouse();
             Fight.set(IGoByJake.quicreate.boss.core.PhasedBoss.class, dredge, "dying", true);
             Fight.start(dredge, "death");
-            lies = null;
+            lies = was = null;
+            went = Vec3.ZERO;
+            bumps.clear();
         }, () -> {
             if (dredge == null) return true;
             if (!dredge.isRemoved()) {
-                if (dredge.doing("death") && dredge.stage().ordinal() == 2 && dredge.stageTicks() < 9) lies = dredge.centre();
+                int n = dredge.stage().ordinal(), k = dredge.stageTicks();
+                Vec3 c = dredge.centre(), look = dredge.getLookAngle();
+                if (was != null) {
+                    Vec3 v = c.subtract(was);
+                    double jerk = v.subtract(went).length(), turn = Math.toDegrees(Math.acos(Math.min(1, look.dot(looked))));
+                    // it may stop dead where it hits the floor and where it falls back on it, and nowhere else
+                    if (dredge.doing("death") && n > 0 && (jerk > 0.55 || turn > 32) && !(n == 2 && (k >= 16 && k <= 19 || k >= 26 && k <= 29))) bumps.add(n + "/" + k + String.format(" %.2f %.0f", jerk, turn));
+                    went = v;
+                }
+                was = c;
+                looked = look;
+                if (n == 2 && k > 30 && k < 38) lies = c.subtract(dredge.middle()).add(look.scale(0));
                 return false;
             }
             ServerLevel l = (ServerLevel) dredge.level();
@@ -517,18 +550,25 @@ public final class HomeTest {
             if (dredge == null || SelfTest.waited < 20) return dredge == null;
             ServerLevel l = (ServerLevel) dredge.level();
             BlockPos h = BlockPos.containing(dredge.middle());
-            for (int x = -21; x <= 21; x++) for (int z = -21; z <= 21; z++) if (l.getBlockState(h.offset(x, -1, z)).isAir()) {
-                int d = 0;
-                while (d < 60 && free(l, h.offset(x, -1 - d, z))) d++;
-                if (d < 14) continue;
-                FOUND.put("breach", h.offset(x, 0, z));
-                Vec3 hole = Vec3.atBottomCenterOf(h.offset(x, 0, z));
-                double far = left.stream().mapToDouble(v -> v.subtract(hole).horizontalDistance()).max().orElse(-1), near = left.stream().mapToDouble(v -> v.subtract(hole).horizontalDistance()).min().orElse(-1);
-SelfTest.check("venus: how it ends", !left.isEmpty(), String.format("%d things lie %.1f to %.1f blocks from the hole", left.size(), near, far));
-                SelfTest.check("venus: the breach", true, "at " + x + " " + z + ", " + d + " deep, below it " + l.getBlockState(h.offset(x, -1 - d, z)));
-                return true;
-            }
-            return false;
+            List<BlockPos> top = new ArrayList<>();
+            for (int x = -21; x <= 21; x++) for (int z = -21; z <= 21; z++) if (l.getBlockState(h.offset(x, -1, z)).isAir()) top.add(h.offset(x, -1, z));
+            if (top.isEmpty()) return false;
+            Vec3 hole = Vec3.ZERO;
+            for (BlockPos p : top) hole = hole.add(Vec3.atBottomCenterOf(p).scale(1.0 / top.size()));
+            BlockPos in = BlockPos.containing(hole);
+            FOUND.put("breach", in.above());
+            Vec3 at = hole;
+            double far = left.stream().mapToDouble(v -> v.subtract(at).horizontalDistance()).max().orElse(-1), near = left.stream().mapToDouble(v -> v.subtract(at).horizontalDistance()).min().orElse(-1);
+            SelfTest.check("venus: how it ends", !left.isEmpty() && near > 1.8 && left.stream().allMatch(v -> v.y > h.getY() - 0.5), String.format("%d things lie %.1f to %.1f blocks from the hole", left.size(), near, far));
+            // on foot down it, a drop of three at most, and up again, a block at a time
+            Set<BlockPos> down = onFoot(l, h.offset(BlockPos.containing(hole.add(4, 0, 0)).getX() - h.getX(), 0, in.getZ() - h.getZ()), 3, h.getY() - 40);
+            BlockPos low = down.stream().min(java.util.Comparator.comparingInt(BlockPos::getY)).orElse(in);
+            boolean back = onFoot(l, low, 1, h.getY() - 40).stream().anyMatch(p -> p.getY() == h.getY());
+            down.stream().filter(p -> p.getY() == h.getY() - 9).findFirst().ifPresent(p -> FOUND.put("breachlow", p));
+            FOUND.put("breachroom", low);
+            SelfTest.check("venus: the breach", top.size() == 9 && low.getY() < h.getY() - 13 && back, top.size() + " blocks wide, " + String.format("%.1f from the middle", at.subtract(Vec3.atCenterOf(h)).horizontalDistance()) + ", down to " + low.offset(-h.getX(), -h.getY(), -h.getZ()).toShortString() + ", up again " + back);
+            SelfTest.check("venus: how its head falls", bumps.isEmpty(), "it lies at " + lies + "; jerks " + bumps);
+            return true;
         });
         SelfTest.step("(the volcano left again)", 0, () -> {
             if (factory != null) leave(world(SelfTest.level.getServer(), "venus"), factory, 9);
