@@ -611,6 +611,16 @@ public final class HomeTest {
                 fetch(l, q, 5);
                 double w = walk(l, new BlockPos(q.getX(), q.getY(), q.getZ()).south(18), 60000);
                 if (w > 45) leads++;
+                else for (var piece : l.getChunk(q).getAllStarts().entrySet().stream().filter(x -> x.getKey() == l.registryAccess().registryOrThrow(Registries.STRUCTURE).get(Bosses.id(a[1]))).flatMap(x -> x.getValue().getPieces().stream()).toList()) if (piece instanceof IGoByJake.quicreate.boss.world.WayPiece way) {
+                    net.minecraft.nbt.CompoundTag tag = way.createTag(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(l));
+                    BlockPos g = net.minecraft.nbt.NbtUtils.readBlockPos(tag.getCompound("Gate")), e = net.minecraft.nbt.NbtUtils.readBlockPos(tag.getCompound("End"));
+                    StringBuilder line = new StringBuilder();
+                    for (int i = 0; i <= 10; i++) {
+                        BlockPos m = g.offset((e.getX() - g.getX()) * i / 10, (e.getY() - g.getY()) * i / 10 + 2, (e.getZ() - g.getZ()) * i / 10);
+                        line.append(free(l, m) ? "." : name(l, m)).append(i < 10 ? " " : "");
+                    }
+                    on.append(String.format(" [gate %s end %s, from the end %.0f; along it %s]", g.subtract(q).toShortString(), e.subtract(q).toShortString(), walk(l, e, 60000), line));
+                }
                 on.append(" ").append((int) w);
                 leave(l, q, 5);
             }

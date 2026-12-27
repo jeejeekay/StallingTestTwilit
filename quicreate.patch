@@ -632,7 +632,7 @@ index 5d01729..9601e20 100644
      public boolean near(BlockPos p, int by) {
          return Math.hypot(p.getX() - centre.getX(), p.getZ() - centre.getZ()) < arena.out + by && p.getY() > centre.getY() + arena.deep - by && p.getY() < centre.getY() + arena.top + by;
 diff --git a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
-index ff69b68..867560e 100644
+index ff69b68..74f15dd 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
 @@ -27,7 +27,7 @@ import java.util.Optional;
@@ -717,7 +717,7 @@ index ff69b68..867560e 100644
 +        for (int far = 4; far <= FAR; far += 3) for (double off : new double[]{0, 0.25, -0.25, 0.5, -0.5}) {
 +            // every fourth column only, so that all it looks at is worked out once
 +            int x = gate.getX() + (int) Math.round(Math.sin(way + off) * far) & ~3, z = gate.getZ() + Math.max(3, (int) Math.round(Math.cos(way + off) * far)) + 3 & ~3;
-+            int y = floor(c, x, gate.getY(), z, Math.min(12, 3 + far / 2), seen);
++            int y = floor(c, x, gate.getY(), z, Math.min(12, 1 + far / 2), seen);
 +            if (y != Integer.MIN_VALUE && leads(c, new BlockPos(x, y, z), gate, seen, been)) return new BlockPos(x, y, z);
          }
          return null;
