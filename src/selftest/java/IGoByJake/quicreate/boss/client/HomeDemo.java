@@ -65,7 +65,13 @@ final class HomeDemo {
             at("home_crust", "venus", "Dredge", new Vec3(46, 22, 30), new Vec3(0, 0, 0), new Vec3(-20, 60, -45), new Vec3(0, 0, 0), new Vec3(0, 6, 34), new Vec3(0, 0, 0));
             at("home_breach", "venus", "breach", new Vec3(4, 5, 4), new Vec3(0, -4, 0), new Vec3(0, -2, 0), new Vec3(0.4, -20, 0));
             at("home_pit", "venus", "Toxolotl", new Vec3(-12, 6, 9), new Vec3(4, 2, -4), new Vec3(2, 3, 34), new Vec3(0, 2, 14));
-            for (int i = 0; i < 8; i++) Demo.shot("home_young_" + i, 80, p -> Demo.note("YOUNG " + p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.venus.Toxolotl.class, p.getBoundingBox().inflate(110), t -> t.loose()).stream().map(t -> t.blockPosition().toShortString()).toList() + " by " + p.blockPosition().toShortString()));
+            Demo.shot("home_young_wait", 700, p -> {
+                p.setGameMode(GameType.CREATIVE);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+            });
+            for (int i = 0; i < 4; i++) Demo.shot("home_young_" + i, 50, p -> young(p));
+            Demo.shot("home_young_end", 5, p -> Demo.note("YOUNG " + p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.venus.Toxolotl.class, p.getBoundingBox().inflate(110), t -> t.loose()).stream().map(t -> t.blockPosition().toShortString()).toList() + " by " + p.blockPosition().toShortString()));
         });
         all.put("mercury", () -> at("home_yard", "mercury", "Ram", new Vec3(-12, 6, 9), new Vec3(4, 2, -4), new Vec3(2, 3, 36), new Vec3(0, 2, 16)));
         all.put("spires", () -> at("home_streaks", "mercury", "streaks", new Vec3(5, 2, 5), new Vec3(0, 0, 0), new Vec3(-6, 2, 3), new Vec3(0, 0, 0)));
@@ -261,6 +267,15 @@ final class HomeDemo {
     }
 
     /** From wherever in the caves under it most of its underside can be seen. */
+    /** Beside whichever of the young is nearest. */
+    private static void young(net.minecraft.server.level.ServerPlayer p) {
+        p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.venus.Toxolotl.class, p.getBoundingBox().inflate(110), t -> t.loose()).stream().min(java.util.Comparator.comparingDouble(t -> t.distanceToSqr(p))).ifPresent(t -> {
+            Vec3 to = t.position().add(t.getForward().multiply(1, 0, 1).normalize().scale(5)).add(0, 2.5, 0), d = t.position().add(0, 0.6, 0).subtract(to.add(0, 1.62, 0));
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 9999, 0, false, false));
+            p.connection.teleport(to.x, to.y, to.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())));
+        });
+    }
+
     private static void under(String name, String world, String spot) {
         if (!FOUND.containsKey(spot)) return;
         Vec3[] seen = new Vec3[2];

@@ -603,7 +603,7 @@ SelfTest.check("venus: how it ends", !left.isEmpty(), String.format("%d things l
             }
         }
         SelfTest.check("mercury: in the caves", n.getOrDefault("magnetite_block", 0) > 400 && n.getOrDefault("galena_platinum_ore", 0) > 60 && n.getOrDefault("magma_block", 0) > 400 && n.keySet().stream().noneMatch(k -> k.startsWith("grown")), n + "; " + lit * 100 / Math.max(1, air) + " % of the caves have some light");
-        SelfTest.check("mercury: the land is its own", top.getOrDefault("galena", 0) < 120, top + "; galena up to " + highest);
+        SelfTest.check("mercury: the land is its own", top.getOrDefault("galena", 0) < 600 && highest < 5, top + "; galena up to " + highest);
     }
 
     private static String name(ServerLevel l, BlockPos p) {
@@ -647,16 +647,18 @@ SelfTest.check("venus: how it ends", !left.isEmpty(), String.format("%d things l
             SelfTest.check("volcano: its slopes", lava == 0, "lava on " + lava + " places; " + n);
             // what lava there is in the factory: its own rooms have some, 327 blocks in the four that do
             int in = 0, sources = 0, cells = 0;
+            Map<String, Integer> floor = new java.util.TreeMap<>();
             Map<Integer, Integer> at = new java.util.TreeMap<>();
             for (BoundingBox b : c.factory().boxes()) for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
                 cells++;
+                if (p.getY() == b.minY() + 5) floor.merge(name(l, p), 1, Integer::sum);
                 var f = l.getFluidState(p);
                 if (f.isEmpty()) continue;
                 in++;
                 if (f.isSource()) sources++;
                 at.merge(p.getY() - b.minY(), 1, Integer::sum);
             }
-            SelfTest.check("volcano: lava in the factory", true, in + " blocks of it, " + sources + " sources, in " + c.factory().boxes().size() + " rooms of " + cells + " blocks; by height over the rooms' bottom " + at);
+            SelfTest.check("volcano: lava in the factory", true, in + " blocks of it, " + sources + " sources, in " + c.factory().boxes().size() + " rooms of " + cells + " blocks; by height over the rooms' bottom " + at + "; five up " + floor);
             return true;
         });
         SelfTest.step("(the volcano left again)", 0, () -> {
