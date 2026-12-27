@@ -425,7 +425,7 @@ index b6198b0..e5d0c3f 100644
  
          @Override
 diff --git a/src/main/java/IGoByJake/quicreate/boss/mars/MoleBody.java b/src/main/java/IGoByJake/quicreate/boss/mars/MoleBody.java
-index 4dc3a19..56dd50b 100644
+index 4dc3a19..5403676 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/mars/MoleBody.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/mars/MoleBody.java
 @@ -21,8 +21,8 @@ public final class MoleBody {
@@ -439,14 +439,21 @@ index 4dc3a19..56dd50b 100644
      /** While they pray it sweeps everyone off this often, and so far into it. */
      static final int WARDS = 24, WARDED = 13, FIRST = 9;
  
-@@ -139,13 +139,15 @@ public final class MoleBody {
+@@ -122,6 +122,8 @@ public final class MoleBody {
+     public final Cues cues = new Cues();
+     public Frame before = new Frame(), now = new Frame();
+     private boolean started;
++    /** How far ahead of itself it sets its hands down, by how fast it has been going. */
++    private Vec3 ahead = Vec3.ZERO;
+     private double lowYaw, midYaw, rise, jaw, sniff, heap, nod, turn, tilt, lastYaw;
+     private double lean, leanV, sway, swayV, twist, twistV;
+     /** A hand in the ground: 0. On its way there: how far along. Held: -1. */
+@@ -139,17 +141,18 @@ public final class MoleBody {
      }
  
      private Vec3 home(Vec3 at, Vec3 left, Vec3 way, Vec3 going, int side, Gait.Ground ground) {
 -        Vec3 p = at.add(out(new Vec3(2.1, 0, 1.6).scale(SIZE), left, way, side)).add(going.scale(7));
-+        Vec3 on = going.scale(7);
-+        if (on.length() > 4) on = on.normalize().scale(4);
-+        Vec3 p = at.add(out(new Vec3(2.1, 0, 1.6).scale(SIZE), left, way, side)).add(on);
++        Vec3 p = at.add(out(new Vec3(2.1, 0, 1.6).scale(SIZE), left, way, side)).add(going);
          return new Vec3(p.x, ground.at(p.x, p.z, at.y), p.z);
      }
  
@@ -457,7 +464,44 @@ index 4dc3a19..56dd50b 100644
              started = true;
              last = at;
              lowYaw = midYaw = lastYaw = yaw;
-@@ -356,14 +358,48 @@ public final class MoleBody {
+             rise = cues.rise;
++            ahead = Vec3.ZERO;
+             for (int i = 0; i < 2; i++) {
+                 planted[i] = null;
+                 step[i] = 0;
+@@ -160,6 +163,7 @@ public final class MoleBody {
+         dug = 0;
+         Frame f = new Frame();
+         Vec3 going = at.subtract(last).multiply(1, 0, 1);
++        ahead = ahead.lerp(going.length() > 0.6 ? going.normalize().scale(4.2) : going.scale(7), 0.25);
+         double speed = going.length(), turned = Mth.wrapDegrees(yaw - lastYaw), snap = cues.snap;
+         lastYaw = yaw;
+         // the chest is where it is told to be; the rest comes after
+@@ -212,7 +216,7 @@ public final class MoleBody {
+         boolean under = rise < 0.3;
+         for (int i = 0; i < 2; i++) {
+             double s = i == 0 ? 1 : -1;
+-            Vec3 home = home(f.at, left, way, going, i, ground), was = now.hand[i];
++            Vec3 home = home(f.at, left, way, ahead, i, ground), was = now.hand[i];
+             boolean held = cues.held[i] || under;
+             // blades down and a little ahead, the palm toward its own chest: how it leans on them, and how it pulls
+             Vec3 aim = way.scale(0.42).add(left.scale(s * 0.3)).add(0, -0.86, 0).normalize(), back = way.scale(0.9).add(left.scale(s * 0.35)).add(0, 0.5, 0);
+@@ -244,11 +248,12 @@ public final class MoleBody {
+                 step[i] = Math.min(1, step[i] + 1 / Mth.clamp(9 - 14 * speed, 4, 9));
+                 planted[i] = home;
+                 double p = Gait.ease(step[i]), arc = Math.sin(Math.PI * p);
+-                f.hand[i] = from[i].lerp(home.add(wristUp), p).add(0, arc * 0.95 * SIZE, 0).add(left.scale(s * arc * 0.35 * SIZE));
++                Vec3 to = from[i].lerp(home.add(wristUp), p).add(0, arc * 0.95 * SIZE, 0).add(left.scale(s * arc * 0.35 * SIZE));
++                f.hand[i] = was == null ? to : moves(was, to, 1, 1 + speed);
+                 Vec3 a = aim.add(way.scale(arc * 1.1)).add(0, arc * 0.5, 0).normalize();       // the blades come up flat and go in point first
+                 f.point[i] = was == null ? a : Turning.toward(now.point[i], a, 0.5, 48, UP);
+                 f.back[i] = was == null ? Pieces.square(f.point[i], back) : Turning.turned(now.back[i], f.point[i], back, 0.5);
+-                if (step[i] >= 1) {
++                if (step[i] >= 1 && f.hand[i].distanceTo(to) < 0.2) {
+                     step[i] = 0;
+                     dug |= 1 << i;
+                 }
+@@ -356,14 +361,48 @@ public final class MoleBody {
          c.itch = 1;
      }
  
@@ -514,7 +558,7 @@ index 4dc3a19..56dd50b 100644
      }
  
      /**
-@@ -399,46 +435,71 @@ public final class MoleBody {
+@@ -399,46 +438,71 @@ public final class MoleBody {
                  c.jaw = stage == 0 ? 0 : k;
              }
              case "rake" -> {
@@ -620,7 +664,7 @@ index 4dc3a19..56dd50b 100644
              }
              case "grab" -> {
                  if (stage == 0) {                                   // wide open, one on either side of you
-@@ -461,21 +522,15 @@ public final class MoleBody {
+@@ -461,21 +525,15 @@ public final class MoleBody {
                      if (stage == 1 || p < 0.4) c.both(has ? v(Mth.lerp(flung, Mth.lerp(shut, 1.6, 0.62), 1.5), Mth.lerp(flung, 2.9, 3.6), Mth.lerp(flung, 1.95, 2.9)) : v(Mth.lerp(shut, 1.6, 0.25), 3.1, 1.6), has ? v(Mth.lerp(flung, -0.75, 0.1), Mth.lerp(flung, 0.35, 0.5), Mth.lerp(flung, 0.6, 1)) : v(-0.3, 0.9, 0.3), v(0.6, 0.6, -0.4));
                  }
              }
@@ -651,7 +695,7 @@ index 4dc3a19..56dd50b 100644
              }
              case "maelstrom" -> {                         // drawn up tall, one hand drawing a circle in the air and the other following it round
                  double w = t * 0.16 * (stage == 1 ? 1 : 0.5);
-@@ -485,7 +540,22 @@ public final class MoleBody {
+@@ -485,7 +543,22 @@ public final class MoleBody {
                  c.sniff = 1;
                  c.jaw = k * (0.6 + 0.3 * Math.sin(age * 0.4));
                  c.sway = 10 * Math.sin(w) * k;
@@ -675,7 +719,7 @@ index 4dc3a19..56dd50b 100644
              }
              case "stunned" -> {                                    // over on its hands, its head going round
                  double s = stage == 0 ? in : stage == 1 ? 1 : out;
-@@ -509,12 +579,10 @@ public final class MoleBody {
+@@ -509,12 +582,10 @@ public final class MoleBody {
                  Vec3 pray = v(0.42, 2.7, 1.75), wide = v(2.3, 4.0, 0.6);
                  double u = stage == 1 ? t % WARDS : stage == 0 ? t + WARDED - FIRST : 0, q = stage == 1 && t > n - 10 ? Gait.ease((t - n + 10) / 8) : 0;      // thrown up when it is answered
                  if (u > 5 && u < 21 && q <= 0) {                   // nobody comes near while they pray: it sweeps them off, both hands
@@ -728,7 +772,7 @@ index 1a3a6c5..a30b40b 100644
  
      /** 0 to 99, always the same for the same place. */
 diff --git a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
-index 74f15dd..4081fd3 100644
+index 74f15dd..6cd6b29 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
 @@ -10,6 +10,8 @@ import net.minecraft.core.registries.Registries;
@@ -767,7 +811,7 @@ index 74f15dd..4081fd3 100644
          BlockPos centre = new BlockPos(x, y, z), gate = centre.south(arena.out);
          if (sinkhole) {
              BlockPos end = gate.south(16);
-@@ -177,15 +180,20 @@ public class ArenaStructure extends Structure {
+@@ -177,15 +180,23 @@ public class ArenaStructure extends Structure {
  
      /** Where one can stand in this column, five free blocks high, at most so far above or below this; MIN_VALUE if nowhere. */
      private static int floor(GenerationContext c, int x, int near, int z, int off, java.util.Map<Long, NoiseColumn> seen) {
@@ -785,13 +829,16 @@ index 74f15dd..4081fd3 100644
 +    /** Working out a whole column of the land takes long, and hardly any of it is ever asked for: so it is done 32 blocks at a time. */
 +    private static boolean air(GenerationContext c, int x, int y, int z, java.util.Map<Long, NoiseColumn> seen) {
 +        int part = Math.floorDiv(y, 32);
-+        return seen.computeIfAbsent(BlockPos.asLong(x, part, z), k -> c.chunkGenerator().getBaseColumn(x, z, LevelHeightAccessor.create(part * 32, 32), c.randomState())).getBlock(y).isAir();
++        return seen.computeIfAbsent(BlockPos.asLong(x, part, z), k -> {
++            NoiseColumn column = c.chunkGenerator().getBaseColumn(x, z, LevelHeightAccessor.create(part * 32, 32), c.randomState());
++            return column == null ? new NoiseColumn(part * 32, new net.minecraft.world.level.block.state.BlockState[0]) : column;       // over or under all land there is nothing, not even a column
++        }).getBlock(y).isAir();
 +    }
 +
      @Nullable
      private GenerationStub ground(GenerationContext c, int x, int z) {
          int[] lie = lie(c, x, z);
-@@ -217,7 +225,7 @@ public class ArenaStructure extends Structure {
+@@ -217,7 +228,7 @@ public class ArenaStructure extends Structure {
      }
  
      private int height(GenerationContext c, int x, int z) {

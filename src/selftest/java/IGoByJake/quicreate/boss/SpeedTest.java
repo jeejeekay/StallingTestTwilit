@@ -34,7 +34,7 @@ final class SpeedTest {
                         var all = gen.getBaseColumn(x, z, l, rs);
                         for (int part = -2; part < 4; part++) {
                             var some = gen.getBaseColumn(x, z, net.minecraft.world.level.LevelHeightAccessor.create(part * 32, 32), rs);
-                            for (int y = part * 32; y < part * 32 + 32; y++) if (some.getBlock(y).isAir() != all.getBlock(y).isAir()) other++;
+                            for (int y = part * 32; y < part * 32 + 32; y++) if ((some == null || some.getBlock(y).isAir()) != all.getBlock(y).isAir()) other++;
                         }
                     }
                     for (int y = 208; y <= 320; y += 8) if (rs.router().finalDensity().compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, y, z)) > 0) over++;
