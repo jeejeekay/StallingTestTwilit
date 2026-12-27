@@ -20,7 +20,8 @@ public final class VenusTest {
     }
 
     private static Critter young;
-    private static double far;
+    private static double far, round;
+    private static Vec3 tip;
     private static int right, wrong;
 
     private static Toxolotl mate() {
@@ -60,13 +61,15 @@ public final class VenusTest {
             H.boss.endMove();
             H.place(0, 0, 0);
             H.bait(H.d(3.4, 1));
+            H.prey.removeAllEffects();
+            H.prey.setHealth(H.prey.getMaxHealth());
             H.make("tail");
             H.count = 0;
         }, () -> {
             if (!Fight.hurt(H.prey)) return false;
             double near = 99;
             for (Vec3 b : H.boss.body.now.tail) near = Math.min(near, b.subtract(H.prey.position()).horizontalDistance());
-            SelfTest.check("toxolotl: it is its tail that hits", (H.during("tail", 1) || H.during("flail", 1)) && near < 1.9, String.format("%.1f blocks from it", near));
+            SelfTest.check("toxolotl: it is its tail that hits", (H.boss.doing("tail") || H.boss.doing("flail")) && near < 1.9, String.format("%.1f blocks from it, in %s %s", near, H.boss.move() == null ? "nothing" : H.boss.move().id, H.boss.stage()));
             return true;
         });
         H.step("its tail comes round twice, the other way the second time, and nobody out of its reach is hit", 120, () -> {
@@ -76,7 +79,9 @@ public final class VenusTest {
             H.prey.setHealth(H.prey.getMaxHealth());
             H.make("tail");
             H.count = 0;
-            far = 0;
+            far = round = 0;
+            tip = null;
+            H.prey.removeAllEffects();
             H.was = 0;
         }, () -> {
             H.bait(H.boss.position().add(0, 0, 7.4));
@@ -86,9 +91,14 @@ public final class VenusTest {
             }
             if (H.during("flail", 1) && H.boss.stageTicks() == 3) H.count += H.boss.side() == -H.was ? 10 : 100;
             Vec3[] b = H.boss.body.now.tail;
-            if (H.during("tail", 1) || H.during("flail", 1)) far = Math.max(far, b[b.length - 1].subtract(H.boss.position()).horizontalDistance());
+            if (H.during("tail", 1) || H.during("flail", 1)) {
+                Vec3 now = b[b.length - 1].subtract(H.boss.position());
+                far = Math.max(far, now.horizontalDistance());
+                if (tip != null && H.boss.stageTicks() > 1) round += Math.abs(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(now.z, now.x) - Math.atan2(tip.z, tip.x))));
+                tip = now;
+            }
             if (H.boss.doing("tail") || H.boss.doing("flail")) return false;
-            SelfTest.check("toxolotl: its flail", H.count == 11 && H.prey.getHealth() == H.prey.getMaxHealth() && far < IGoByJake.quicreate.boss.venus.NewtBody.FLAIL + 0.6 && far > IGoByJake.quicreate.boss.venus.NewtBody.FLAIL - 1.2, H.count + " (1 and 10), its tail reaches " + String.format("%.1f", far) + " blocks");
+            SelfTest.check("toxolotl: its flail", H.count == 11 && round > 620 && H.prey.getHealth() == H.prey.getMaxHealth() && far < IGoByJake.quicreate.boss.venus.NewtBody.FLAIL + 0.6 && far > IGoByJake.quicreate.boss.venus.NewtBody.FLAIL - 1.2, H.count + " (1 and 10), its tail goes " + (int) round + " degrees in all and reaches " + String.format("%.1f", far) + " blocks");
             return true;
         });
         H.step("acid stays where it lands", 100, () -> {

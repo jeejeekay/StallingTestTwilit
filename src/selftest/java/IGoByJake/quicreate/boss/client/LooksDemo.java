@@ -28,6 +28,7 @@ final class LooksDemo {
         Demo.shot("50_wall", 60, p -> {
             p.setGameMode(GameType.SPECTATOR);
             p.serverLevel().setDayTime(6000);
+            p.serverLevel().setWeatherParameters(60000, 0, false, false);
             for (int x = -12; x <= 12; x++) for (int y = -1; y <= 9; y++) for (int z = -7; z <= 12; z++) p.serverLevel().setBlockAndUpdate(AT.offset(x, y, z), (y == -1 ? Blocks.GRAY_CONCRETE : z == -7 ? Blocks.LIGHT_GRAY_CONCRETE : Blocks.AIR).defaultBlockState());
             who = new Dummy(p.level());
             who.setNoAi(true);
@@ -47,13 +48,13 @@ final class LooksDemo {
             int how = k;
             Demo.shot("54_beam_" + k, 34, p -> {
                 Beams.jets = Math.min(2, how);
-                Ray r = Ray.cast(who, () -> new Vec3[]{at(-7, 3.4, 0), at(6, 1.2, 0)}, how == 3 ? 0.9 : 1.6, 8, 60, how == 3 ? 0xFF3A14 : 0x46B4E8, 0).through();
+                Ray r = Ray.cast(who, () -> new Vec3[]{at(-7, 3.4, 0), at(6, 1.2, 0)}, how == 3 ? 0.9 : 1.6, 8, 900, how == 3 ? 0xFF3A14 : 0x46B4E8, 0).through();
                 if (how == 3) r.and(0xFFC24A);
                 else r.wet();
                 Demo.look(p, at(0, 3, how == 3 ? 5 : 8), at(0, 2.3, 0));
             });
             Demo.shot("54_beam_" + k + "_b", 5, p -> { });
-            Demo.shot("54_beam_" + k + "_c", 40, p -> { });
+            Demo.shot("54_beam_" + k + "_c", 20, p -> p.serverLevel().getEntitiesOfClass(Ray.class, who.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard));
         }
         Demo.shot("55_end", 5, p -> {
             Beams.jets = 0;

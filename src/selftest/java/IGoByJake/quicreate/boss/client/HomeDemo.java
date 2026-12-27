@@ -67,7 +67,10 @@ final class HomeDemo {
             at("home_pit", "venus", "Toxolotl", new Vec3(-12, 6, 9), new Vec3(4, 2, -4), new Vec3(2, 3, 34), new Vec3(0, 2, 14));
         });
         all.put("mercury", () -> at("home_yard", "mercury", "Ram", new Vec3(-12, 6, 9), new Vec3(4, 2, -4), new Vec3(2, 3, 36), new Vec3(0, 2, 16)));
-        all.put("spires", () -> at("home_spire", "mercury", "spire", new Vec3(7, 4, 7), new Vec3(0, 1, 0), new Vec3(-12, 8, 6), new Vec3(0, 1, 0)));
+        all.put("spires", () -> {
+            Demo.shot("home_spire_light", 5, p -> p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 99999, 0, false, false)));
+            at("home_spire", "mercury", "spire", new Vec3(7, 4, 7), new Vec3(0, 1, 0), new Vec3(-12, 8, 6), new Vec3(0, 1, 0));
+        });
         all.put("shore", () -> at("home_shore", "venus", "Dredge", new Vec3(0, 30, 60), new Vec3(0, 0, 30), new Vec3(48, 4, 0), new Vec3(70, 0, 20), new Vec3(-30, 6, 40), new Vec3(-60, 0, 60), new Vec3(0, 40, 1), new Vec3(0, 0, 0)));
         all.put("under", () -> {
             under("home_under_warren", "moon", "RatKing");

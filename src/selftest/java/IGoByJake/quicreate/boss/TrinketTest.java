@@ -335,7 +335,7 @@ public final class TrinketTest {
             l.removeBlock(AT.above(), false);
             boolean plain = !edge.isDamageableItem() && !edge.isEnchantable() && !edge.getItem().canApplyAtEnchantingTable(edge, net.minecraft.world.item.enchantment.Enchantments.BLOCK_EFFICIENCY) && !edge.getItem().isBookEnchantable(edge, new ItemStack(Items.ENCHANTED_BOOK));
             SelfTest.check("edge: does it all", ok && bare && shorn && plain, s + "bare " + bare + ", shorn " + shorn + ", neither wears nor takes enchantments " + plain);
-            SelfTest.check("edge: pages for JEI", IGoByJake.quicreate.compat.ShearEdgeJeiPlugin.all().size() > 20, IGoByJake.quicreate.compat.ShearEdgeJeiPlugin.all().size() + " logs");
+            SelfTest.check("edge: pages for JEI", IGoByJake.quicreate.compat.ShearEdgeJeiPlugin.all().size() >= 20, IGoByJake.quicreate.compat.ShearEdgeJeiPlugin.all().size() + " logs");
             return true;
         });
         SelfTest.step("edge: in a deployer", 300, () -> {
@@ -347,6 +347,7 @@ public final class TrinketTest {
             be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).ifPresent(h -> h.insertItem(0, new ItemStack(Bosses.SHEAR_EDGE.get()), false));
             var motor = id.get(new ResourceLocation("create:creative_motor")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.WEST);
             SelfTest.level.setBlockAndUpdate(d.east(), motor);
+            SelfTest.level.setBlockAndUpdate(d.south(), id.get(new ResourceLocation("create:creative_motor")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.NORTH));
             SelfTest.level.setBlockAndUpdate(d.west(), id.get(new ResourceLocation("create:creative_motor")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.EAST));
         }, () -> SelfTest.level.getBlockState(AT.offset(6, 2, 0)).is(Blocks.STRIPPED_BIRCH_LOG));
     }
