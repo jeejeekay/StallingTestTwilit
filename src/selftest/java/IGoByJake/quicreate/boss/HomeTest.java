@@ -465,7 +465,7 @@ public final class HomeTest {
     private static Dredge dredge;
     private static Vec3 lies;
     private static List<Vec3> left = List.of();
-    private static Vec3 was, went = Vec3.ZERO, looked = Vec3.ZERO;
+    private static Vec3 before, went = Vec3.ZERO, looked = Vec3.ZERO;
     private static final List<String> bumps = new ArrayList<>();
 
     /** Everywhere one gets from here, up a block at a time and falling no further than that. */
@@ -520,7 +520,7 @@ public final class HomeTest {
             dredge.rouse();
             Fight.set(IGoByJake.quicreate.boss.core.PhasedBoss.class, dredge, "dying", true);
             Fight.start(dredge, "death");
-            lies = was = null;
+            lies = before = null;
             went = Vec3.ZERO;
             bumps.clear();
         }, () -> {
@@ -528,14 +528,14 @@ public final class HomeTest {
             if (!dredge.isRemoved()) {
                 int n = dredge.stage().ordinal(), k = dredge.stageTicks();
                 Vec3 c = dredge.centre(), look = dredge.getLookAngle();
-                if (was != null) {
-                    Vec3 v = c.subtract(was);
+                if (before != null) {
+                    Vec3 v = c.subtract(before);
                     double jerk = v.subtract(went).length(), turn = Math.toDegrees(Math.acos(Math.min(1, look.dot(looked))));
                     // it may stop dead where it hits the floor and where it falls back on it, and nowhere else
                     if (dredge.doing("death") && n > 0 && (jerk > 0.55 || turn > 32) && !(n == 2 && (k >= 16 && k <= 19 || k >= 26 && k <= 29))) bumps.add(n + "/" + k + String.format(" %.2f %.0f", jerk, turn));
                     went = v;
                 }
-                was = c;
+                before = c;
                 looked = look;
                 if (n == 2 && k > 30 && k < 38) lies = c.subtract(dredge.middle()).add(look.scale(0));
                 return false;
