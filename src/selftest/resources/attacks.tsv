@@ -132,17 +132,17 @@ dredge	state	Takes off	launch
 dredge	state	Goes under	burrow,sink
 dredge	state	Stunned	thrash
 dredge	state	Dies	death
-moonshear	MS1	Moon orb	orb
-moonshear	MS2	Parry	watch,bat
-moonshear	MS3	Fling	fling	through
-moonshear	MS5	Double dive	leap
-moonshear	MS6	Snip	snip	breaks
-moonshear	MS7	Gate	gate
-moonshear	MS8	Sand strike	erupt
-moonshear	MS9	Shotgun spray	spray
-moonshear	state	Wakes	wake
-moonshear	state	Stunned	daze
-moonshear	state	Dies	death
+cratershear	MS1	Moon orb	orb
+cratershear	MS2	Parry	watch,bat
+cratershear	MS3	Fling	fling	through
+cratershear	MS5	Double dive	leap
+cratershear	MS6	Snip	snip	breaks
+cratershear	MS7	Gate	gate
+cratershear	MS8	Sand strike	erupt
+cratershear	MS9	Shotgun spray	spray
+cratershear	state	Wakes	wake
+cratershear	state	Stunned	daze
+cratershear	state	Dies	death
 crescent ray	CR1	Reflections	ring
 crescent ray	CR3	Swoop	swoop
 crescent ray	CR5	Out of the dark	hunt

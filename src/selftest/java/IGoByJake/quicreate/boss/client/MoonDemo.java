@@ -1,8 +1,10 @@
 package IGoByJake.quicreate.boss.client;
 
+import IGoByJake.quicreate.boss.Fight;
 import IGoByJake.quicreate.boss.MoonTest;
+import IGoByJake.quicreate.boss.moon.ShearBody;
 import IGoByJake.quicreate.boss.moon.CrescentRay;
-import IGoByJake.quicreate.boss.moon.Moonshear;
+import IGoByJake.quicreate.boss.moon.Cratershear;
 import net.minecraft.world.phys.Vec3;
 
 /** Build-only: the boss of the Moon's craters, for the camera. */
@@ -10,9 +12,12 @@ final class MoonDemo {
     private MoonDemo() {
     }
 
-    static void moonshear() {
-        Moonshear.meal = "minecraft:ravager";
-        Stage<Moonshear> s = new Stage<>("shear", MoonTest.S);
+    static void cratershear() {
+        Cratershear.meal = "minecraft:ravager";
+        Stage<Cratershear> s = new Stage<>("shear", MoonTest.S);
+        s.before = b -> b.meals().get(0).setPos(s.d(7, 0, -3));
+        s.wakesFrom = s.d(-4, 5, 11);
+        s.wakesTo = s.d(3.5, 1.2, -1.5);
         s.open(s.d(0, 16, 26), s.d(-9, 3, 12), s.d(-5, 3.4, 6), 26);
         Vec3 mid = s.d(0, 2.6, 2), far = s.d(0, 0, 10);
         s.act("10_calm", 0, "", b -> { }, far, s.d(-7, 4, 9), mid, 14, 3, 1);
@@ -22,8 +27,43 @@ final class MoonDemo {
         s.act("13_gate", 0, "gate", b -> { }, s.d(0, 0, 12), s.d(-10, 7, 13), s.d(0, 1, 6), 4, 4, 11);
         s.act("14_fling", 0, "fling", b -> { }, s.d(2, 0, 3), s.d(-13, 9, 14), s.d(0, 1, 5), 3, 3, 9);
         for (int i = 0; i < 24; i++) s.then("14_cage_" + i, 3, p -> { });
+        for (int k = 0; k < 3; k++) {                              // the whip, three ways, with everything it can meet drawn in
+            int how = k;
+            s.act("30_whip" + k, 0, "fling", b -> {
+                ShearBody.whip = how;
+                Fight.set(Cratershear.class, b, "caged", b.tickCount);        // without its crystals
+                b.level().getEntitiesOfClass(IGoByJake.quicreate.boss.Dummy.class, b.getBoundingBox().inflate(40), e -> e != s.bait).forEach(net.minecraft.world.entity.Entity::discard);
+                double[][] at = {{3.4, 0, 2.2}, {-2.6, 3.4, 3}, {1.2, 6.8, 3.8}};
+                for (double[] a : at) {
+                    IGoByJake.quicreate.boss.Dummy d = new IGoByJake.quicreate.boss.Dummy(b.level());
+                    d.setNoGravity(true);
+                    d.moveTo(s.d(a[0], a[1], a[2]));
+                    b.level().addFreshEntity(d);
+                }
+                boxes(b);
+            }, s.d(0, 0, 4), s.d(-15, 5.5, 9), s.d(0, 3.9, 0), 1, 1, k == 1 ? 34 : 27);
+        }
+        s.then("30_whip_end", 2, p -> {
+            ShearBody.whip = 0;
+            boxes(null);
+            p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.Dummy.class, s.boss.getBoundingBox().inflate(40), e -> e != s.bait).forEach(net.minecraft.world.entity.Entity::discard);
+        });
         s.act("15_erupt", 0, "erupt", b -> { }, s.d(4, 0, 8), s.d(-6, 5, 14), s.d(3, 1, 7), 12, 6, 9);
         s.act("16_leap", 0, "leap", b -> { }, s.d(0, 0, 13), s.d(-19, 6, 8), s.d(0, 3, 8), 3, 3, 28);
+        for (Object[] c : new Object[][]{{"smooth", false, 0, 0}, {"held up, as it was", false, 700, 0}, {"held up, now", true, 700, 0}, {"slow, as it was", false, 0, 80}, {"slow, now", true, 0, 80}, {"smooth, now", true, 0, 0}}) s.act("31_time_" + ((String) c[0]).replaceAll("[^a-z]+", "_"), 0, "leap", b -> {
+            told();
+            held = b;
+            what = (String) c[0];
+            Fight.set(IGoByJake.quicreate.boss.core.PhasedBoss.class, null, "keepsTime", c[1]);
+            Demo.held = (int) c[2];
+            Demo.slow = (int) c[3];
+        }, s.d(3, 0, 12), s.d(-19, 9, 8), s.d(0, 3, 6), 130, 1, 1);
+        s.then("31_time_end", 2, p -> {
+            told();
+            what = null;
+            Demo.held = Demo.slow = 0;
+            Fight.set(IGoByJake.quicreate.boss.core.PhasedBoss.class, null, "keepsTime", true);
+        });
         s.act("17_spray", 0, "spray", b -> { }, s.d(0, 0, 12), s.d(-15, 6, 10), s.d(0, 3, 6), 12, 6, 12);
         s.act("17_slope", 0, "snip", b -> b.setPos(b.position().add(0, 0, 7)), b19(s), s.d(-9, 6, 12), s.d(0, 3, 15), 9, 4, 5);
         s.act("17_lights", 0, "gate", b -> { }, s.d(0, 0, 12), s.d(-6, 4.4, 5), s.d(0, 3, 0), 4, 2, 9);
@@ -31,7 +71,70 @@ final class MoonDemo {
         s.act("19_death", 0, "death", b -> { }, far, s.d(-11, 6, 11), s.d(0, 2.4, 2), 16, 14, 8);
     }
 
-    private static Vec3 b19(Stage<Moonshear> s) {
+    // ---- where a player sees it dive, against where it does
+
+    private static String what;
+    private static Vec3 one, two, last;
+    private static final java.util.List<String> dives = new java.util.ArrayList<>();
+
+    private static void told() {
+        if (what != null) Demo.note("TIME " + what + ": " + (dives.isEmpty() ? "never seen to dive" : String.join("; ", dives)));
+        dives.clear();
+        one = two = last = null;
+    }
+
+    /** Every tick of the client. The server's own one runs in the same game, so that the two can be held against each other. */
+    static void watches() {
+        if (what == null || net.minecraft.client.Minecraft.getInstance().level == null) return;
+        Cratershear real = (Cratershear) held;
+        if (real != null && real.doing("leap")) {
+            if (real.stage().ordinal() == 0 && real.stageTicks() > 10) one = real.position().add(real.spot());
+            if (real.stage().ordinal() == 1 && real.stageTicks() > 26) two = real.position().add(real.spot());
+        }
+        for (var e : net.minecraft.client.Minecraft.getInstance().level.entitiesForRendering()) if (e instanceof Cratershear seen && seen.body.ready() && seen.doing("leap") && seen.stage().ordinal() == 1) {
+            Vec3 h = seen.body.now.head();
+            double floor = seen.middle().y;
+            if (last != null && last.y > floor + 0.9 && h.y <= floor + 0.9) {
+                Vec3 to = dives.isEmpty() ? one : two;
+                dives.add(to == null ? "dives before there is a mark" : String.format("dives %.1f blocks from the mark", h.subtract(to).horizontalDistance()));
+            }
+            last = h;
+        }
+    }
+
+    static Object held;
+
+    // ---- hitboxes
+
+    private static Cratershear boxed;
+
+    static void boxes(Cratershear of) {
+        boxed = of;
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        mc.execute(() -> mc.getEntityRenderDispatcher().setRenderHitBoxes(of != null));
+    }
+
+    /** All it can meet, as a cage of lines: as far out and as high as it reaches now (white), and as high as it did (red). */
+    static void draws(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+        if (boxed == null || event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var lines = mc.renderBuffers().bufferSource();
+        var out = lines.getBuffer(net.minecraft.client.renderer.RenderType.lines());
+        Vec3 c = event.getCamera().getPosition(), m = boxed.position().subtract(c);
+        var pose = event.getPoseStack().last();
+        double r = Cratershear.SWEEPS;
+        double[][] rings = {{0.05, 1, 1, 1}, {Cratershear.OVER, 1, 1, 1}, {3.7, 1, 0.25, 0.2}};
+        for (double[] g : rings) for (int i = 0; i < 48; i++) line(out, pose, m.add(Math.cos(i * Math.PI / 24) * r, g[0], Math.sin(i * Math.PI / 24) * r), m.add(Math.cos((i + 1) * Math.PI / 24) * r, g[0], Math.sin((i + 1) * Math.PI / 24) * r), g);
+        for (int i = 0; i < 8; i++) line(out, pose, m.add(Math.cos(i * Math.PI / 4) * r, 0.05, Math.sin(i * Math.PI / 4) * r), m.add(Math.cos(i * Math.PI / 4) * r, Cratershear.OVER, Math.sin(i * Math.PI / 4) * r), rings[0]);
+        lines.endBatch(net.minecraft.client.renderer.RenderType.lines());
+    }
+
+    private static void line(com.mojang.blaze3d.vertex.VertexConsumer out, com.mojang.blaze3d.vertex.PoseStack.Pose pose, Vec3 a, Vec3 b, double[] colour) {
+        Vec3 n = b.subtract(a).normalize();
+        for (Vec3 p : new Vec3[]{a, b}) out.vertex(pose.pose(), (float) p.x, (float) p.y, (float) p.z).color((float) colour[1], (float) colour[2], (float) colour[3], 0.9F).normal(pose.normal(), (float) n.x, (float) n.y, (float) n.z).endVertex();
+    }
+
+    private static Vec3 b19(Stage<Cratershear> s) {
         return s.d(0, 3, 19);
     }
 

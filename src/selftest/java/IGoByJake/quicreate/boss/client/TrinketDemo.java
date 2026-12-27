@@ -143,6 +143,16 @@ final class TrinketDemo {
                 if (n == 1) client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
             });
         }
+        Demo.shot("95_end", 30, p -> {                              // the way one throws it at the ground before somebody
+            client(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
+            place(p, at(-2.5, 0, 0), -30, 38);
+        });
+        for (int i = 0; i < 16; i++) {
+            int n = i;
+            Demo.shot(String.format("95_ground_%02d", i), 1, p -> {
+                if (n == 0) p.getMainHandItem().use(p.serverLevel(), p, InteractionHand.MAIN_HAND);
+            });
+        }
         Demo.shot("96_end", 20, p -> client(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON)));
     }
 }

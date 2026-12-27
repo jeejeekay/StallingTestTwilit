@@ -40,7 +40,7 @@ final class HomeDemo {
         all.put("moon", () -> {
             at("home_hole", "moon", "rat", new Vec3(12, 9, 12), new Vec3(-10, 0, -2), new Vec3(5, 2.5, 6), new Vec3(0, 0.5, 0), new Vec3(-15, 14, -2), new Vec3(-17, -20, -2));
             at("home_warren", "moon", "RatKing", new Vec3(0, 8, 19), new Vec3(0, 3, -4), new Vec3(0, 2, 41), new Vec3(0, 2, 20), new Vec3(3, 3, 44), new Vec3(0, 26, 45));
-            at("home_crater", "moon", "Moonshear", new Vec3(30, 16, 26), new Vec3(0, 0, 0), new Vec3(-12, 4, 12), new Vec3(0, 1, 0), new Vec3(-3, 3, 11), new Vec3(0, 1, 0));
+            at("home_crater", "moon", "Cratershear", new Vec3(30, 16, 26), new Vec3(0, 0, 0), new Vec3(-12, 4, 12), new Vec3(0, 1, 0), new Vec3(-3, 3, 11), new Vec3(0, 1, 0));
             for (int i = 0; i < 4; i++) Demo.shot("home_crab_" + i, 60, p -> { });
         });
         all.put("mars", () -> {

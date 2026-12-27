@@ -46,7 +46,7 @@ public final class SelfTest {
     private static final Joints COIL = new Joints();
 
     /** How hard it pulls where each of them lives, against the Overworld's 1: their fights are played under that. */
-    private static final java.util.Map<String, Double> PULLS = java.util.Map.of("moonshear", 1.622 / 9.807, "ray", 1.622 / 9.807, "rat", 1.622 / 9.807, "fossil", 3.72076 / 9.807, "mole", 3.72076 / 9.807, "rams", 3.7 / 9.807, "toxolotl", 8.87 / 9.807, "dredge", 8.87 / 9.807);
+    private static final java.util.Map<String, Double> PULLS = java.util.Map.of("cratershear", 1.622 / 9.807, "ray", 1.622 / 9.807, "rat", 1.622 / 9.807, "fossil", 3.72076 / 9.807, "mole", 3.72076 / 9.807, "rams", 3.7 / 9.807, "toxolotl", 8.87 / 9.807, "dredge", 8.87 / 9.807);
     static double pull = 1;
     /** What has hurt the stand-in, how much, when and where. */
     private static final List<String> HURT = new ArrayList<>();
@@ -79,7 +79,7 @@ public final class SelfTest {
                 String only = System.getProperty("quicreate.selftest");
                 java.util.Map<String, Runnable> all = new java.util.LinkedHashMap<>();
                 all.put("dredge", SelfTest::dredge);
-                all.put("moonshear", MoonTest::moonshear);
+                all.put("cratershear", MoonTest::cratershear);
                 all.put("ray", MoonTest::ray);
                 all.put("rat", RatKingTest::steps);
                 all.put("fossil", FossilTest::steps);

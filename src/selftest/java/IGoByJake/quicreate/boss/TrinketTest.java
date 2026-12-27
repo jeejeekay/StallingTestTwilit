@@ -120,7 +120,7 @@ public final class TrinketTest {
                 }
                 SelfTest.check("recipe: " + s, ok, of.toString());
             }
-            for (String s : new String[]{"crescent_ray", "dire_mole", "moonshear", "toxolotl", "ferrox_azur", "dredge", "captive_fossil", "wreckhermit", "driftback"}) {
+            for (String s : new String[]{"crescent_ray", "dire_mole", "cratershear", "toxolotl", "ferrox_azur", "dredge", "captive_fossil", "wreckhermit", "driftback"}) {
                 var table = level().getServer().getLootData().getLootTable(new ResourceLocation("quicreate", "entities/" + s));
                 Husk any = EntityType.HUSK.create(level());
                 var all = table.getRandomItems(new LootParams.Builder(level()).withParameter(LootContextParams.THIS_ENTITY, any).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).withParameter(LootContextParams.DAMAGE_SOURCE, level().damageSources().generic()).create(LootContextParamSets.ENTITY));

@@ -1,6 +1,6 @@
 # The workshop of Quicreate's bosses: takes Quicreate from its own repository (branch "bosses", or [from <branch>]), builds it with the
 # real mods and plays it with them, on a server and on a client. Only when asked: [build] in the commit message.
-# [only moonshear] tests and photographs just that (several with _ between them), [nopics] leaves the pictures out,
+# [only cratershear] tests and photographs just that (several with _ between them), [nopics] leaves the pictures out,
 # [compile] only builds. Results and pictures go to the branch "ci-out/<this branch>".
 name: build
 on:

@@ -27,6 +27,9 @@ public class Stage<T extends PhasedBoss> {
     public Dummy bait;
     /** Leaves what stands in the room standing between acts. */
     public boolean keeps;
+    /** How it wakes: what is done before it does, and from where that is seen. */
+    public Consumer<T> before;
+    public Vec3 wakesFrom, wakesTo;
 
     public Stage(String tag, Fight<T> fight) {
         this.tag = tag;
@@ -59,8 +62,10 @@ public class Stage<T extends PhasedBoss> {
             bait.moveTo(d(0, 0, 8));
             p.level().addFreshEntity(bait);
             boss.setTarget(bait);
+            if (before != null) before.accept(boss);
             if (boss instanceof LairBoss b) b.rouse();
-            Demo.look(p, asleep.add(asleep.subtract(d(0, 0, 0)).normalize().scale(2)).add(0, 1, 0), d(0, 1.6, 0.5));
+            if (wakesFrom != null) Demo.look(p, wakesFrom, wakesTo);
+            else Demo.look(p, asleep.add(asleep.subtract(d(0, 0, 0)).normalize().scale(2)).add(0, 1, 0), d(0, 1.6, 0.5));
         });
         for (int i = 1; i <= wakes; i++) Demo.shot(tag + "_03_wakes_" + (wakes > 9 ? String.format("%02d", i) : i), wakes > 9 ? 6 : 16, p -> { });
     }

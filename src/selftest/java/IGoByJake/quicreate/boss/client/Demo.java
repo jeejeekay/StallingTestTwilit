@@ -53,12 +53,13 @@ public final class Demo {
                 return;
             }
             if (mc.screen != null && !(mc.screen instanceof TrinketDemo.Tips)) mc.setScreen(null);
+            MoonDemo.watches();
             if (at < 0) {
                 if (++ticks < 100) return;
                 String only = System.getProperty("quicreate.demo");
                 java.util.Map<String, Runnable> all = new java.util.LinkedHashMap<>();
                 all.put("dredge", Demo::dredge);
-                all.put("moonshear", MoonDemo::moonshear);
+                all.put("cratershear", MoonDemo::cratershear);
                 all.put("ray", MoonDemo::ray);
                 all.put("rat", RatKingDemo::script);
                 all.put("fossil", FossilDemo::script);
@@ -96,6 +97,24 @@ public final class Demo {
             }
             mc.stop();
         }
+    }
+
+    /** The server is held up once, for so many milliseconds, as it comes to the middle of a leap; or a little in every tick. */
+    static volatile int held, slow;
+
+    @SubscribeEvent
+    public static void serves(TickEvent.ServerTickEvent event) throws InterruptedException {
+        if (event.phase != TickEvent.Phase.START || System.getProperty("quicreate.demo") == null) return;
+        if (slow > 0) Thread.sleep(slow);
+        if (held > 0 && MoonDemo.held instanceof IGoByJake.quicreate.boss.moon.Cratershear b && b.doing("leap") && b.stage().ordinal() == 1 && b.stageTicks() == 18) {
+            Thread.sleep(held);
+            held = 0;
+        }
+    }
+
+    @SubscribeEvent
+    public static void draws(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+        MoonDemo.draws(event);
     }
 
     private static double yaw, pitch, roll, shook, tipped;

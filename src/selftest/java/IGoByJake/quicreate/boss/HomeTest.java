@@ -9,7 +9,7 @@ import IGoByJake.quicreate.boss.earth.Wreckhermit;
 import IGoByJake.quicreate.boss.fossil.FossilBoss;
 import IGoByJake.quicreate.boss.mars.DireMole;
 import IGoByJake.quicreate.boss.mercury.Ram;
-import IGoByJake.quicreate.boss.moon.Moonshear;
+import IGoByJake.quicreate.boss.moon.Cratershear;
 import IGoByJake.quicreate.boss.rat.RatKing;
 import IGoByJake.quicreate.boss.rat.SculkRat;
 import IGoByJake.quicreate.boss.venus.Toxolotl;
@@ -306,7 +306,7 @@ public final class HomeTest {
 
     private static RatKing king;
     private static SculkRat rat;
-    private static Moonshear shear;
+    private static Cratershear shear;
     private static Vec3 crab;
     private static double strayed;
 
@@ -333,7 +333,7 @@ public final class HomeTest {
         SelfTest.step("(the warren left again)", 0, () -> {
             if (king != null) leave((ServerLevel) king.level(), king.blockPosition(), 6);
         }, () -> true);
-        lair("moon", "quicreate:still_crater", Moonshear.class, s -> shear = s);
+        lair("moon", "quicreate:still_crater", Cratershear.class, s -> shear = s);
         SelfTest.step("moon: its crab goes about", 500, () -> {
             if (shear == null) return;
             fetch((ServerLevel) shear.level(), shear.blockPosition(), 3);
