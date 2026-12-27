@@ -6,8 +6,10 @@ import IGoByJake.quicreate.boss.mercury.LodeYard;
 import IGoByJake.quicreate.boss.mercury.Ram;
 import IGoByJake.quicreate.boss.world.Arenas;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.Set;
 
 /** Build-only: the bosses of Mercury. */
@@ -212,7 +214,10 @@ public final class MercuryTest {
             arrow.setDeltaMovement(0, -1.5, 0);
             SelfTest.level.addFreshEntity(arrow);
         }, () -> R.boss.doing("clash") && twin().doing("clash"));
-        R.step("left to itself it runs its course, and they go their own ways", 700, () -> {
+        R.step("left to itself it runs its course, fast, and off its own colour it is back at once", 700, () -> {
+            fast = 0;
+            rests = 99;
+            still = 0;
             R.boss.endMove();
             twin().endMove();
             R.place(4, 9, 0);
@@ -222,7 +227,18 @@ public final class MercuryTest {
             R.count = 0;
         }, () -> {
             R.prey.setHealth(R.prey.getMaxHealth());
-            if (R.during("janus", 1)) R.count++;
+            if (R.during("janus", 1)) {
+                R.count++;
+                R.bait(R.d(7 * Math.sin(SelfTest.waited * 0.05), 11));
+                double v = Math.hypot(R.boss.getX() - R.boss.xo, R.boss.getZ() - R.boss.zo);
+                fast = Math.max(fast, v);
+                if (v < 1.2) still++;
+                else {
+                    if (still > 0 && R.count > 40) rests = Math.min(rests, still);
+                    still = 0;
+                }
+            }
+            if (R.count > 100 && !R.boss.doing("janus")) SelfTest.check0("rams: how fast it is", fast > 1.9 && rests <= 8, String.format("%.1f blocks a tick, and at the quickest %d ticks between two runs", fast, rests));
             return R.count > 100 && !R.boss.doing("janus") && !twin().doing("janus") && !R.boss.open();
         });
         R.everyMove(Set.of("wake", "death", "janus", "whirl", "arc", "pincer"), R.d(3, 7), 4600);
@@ -233,4 +249,51 @@ public final class MercuryTest {
         R.footing(8, 30);
     }
 
+
+    private static double fast;
+    private static int rests, still;
+
+    /** Its yard: pillars and no blocks of ingots; and whatever has grown into it from outside is gone when it has looked round. */
+    static void yard() {
+        BlockPos at = R.centre;
+        SelfTest.step("yard: built", 60, () -> R.arena.build(SelfTest.level, at), () -> SelfTest.waited > 10);
+        SelfTest.step("yard: what it is made of", 0, () -> { }, () -> {
+            java.util.Map<String, Integer> n = new java.util.TreeMap<>();
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-22, -3, -22), at.offset(22, 12, 22))) {
+                String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(SelfTest.level.getBlockState(p).getBlock()).getPath();
+                if (id.contains("neodymium")) n.merge(id, 1, Integer::sum);
+            }
+            SelfTest.check("yard: magnets", n.keySet().equals(java.util.Set.of("azure_neodymium_pillar", "scarlet_neodymium_pillar")), n.toString());
+            return true;
+        });
+        SelfTest.step("yard: tidied", 100, () -> {
+            for (BlockPos p : List.of(at.offset(8, 0, 3), at.offset(8, 1, 3), at.offset(-9, 4, 2))) SelfTest.level.setBlock(p, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("alexscaves:azure_neodymium_pillar")).defaultBlockState(), 2);
+            SelfTest.level.setBlock(at.offset(18, 1, 0), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("alexscaves:block_of_azure_neodymium")).defaultBlockState(), 2);
+            for (Ram r : SelfTest.level.getEntitiesOfClass(Ram.class, new net.minecraft.world.phys.AABB(at).inflate(30))) Fight.set(Ram.class, r, "tidied", false);
+        }, () -> !R.arena.at(8, 0, 3).equals(SelfTest.level.getBlockState(at.offset(8, 0, 3))) ? false : SelfTest.level.getBlockState(at.offset(-9, 4, 2)).equals(R.arena.at(-9, 4, 2)) && SelfTest.level.getBlockState(at.offset(18, 1, 0)).equals(R.arena.at(18, 1, 0)));
+        SelfTest.step("yard: no storm over its back while somebody stands on it, or has just hit it", 0, () -> { }, () -> {
+            var all = SelfTest.level.getEntitiesOfClass(Ram.class, new net.minecraft.world.phys.AABB(at).inflate(30));
+            Ram blue = all.stream().filter(r -> !r.red()).findFirst().orElse(null);
+            if (blue == null) return false;
+            Dummy d = new Dummy(SelfTest.level);
+            d.moveTo(blue.position().add(9, 0, 0));
+            SelfTest.level.addFreshEntity(d);
+            blue.setTarget(d);
+            try {
+                var m = Ram.class.getDeclaredMethod("bothered");
+                m.setAccessible(true);
+                boolean off = (boolean) m.invoke(blue);
+                d.moveTo(blue.position().add(0, 2.4, 0));
+                boolean on = (boolean) m.invoke(blue);
+                d.moveTo(blue.position().add(9, 0, 0));
+                Fight.set(Ram.class, blue, "struck", blue.tickCount - 10);
+                boolean hit = (boolean) m.invoke(blue);
+                d.discard();
+                SelfTest.check("yard: bothered", !off && on && hit, off + " " + on + " " + hit);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            return true;
+        });
+    }
 }

@@ -54,6 +54,7 @@ public final class Demo {
             }
             if (mc.screen != null && !(mc.screen instanceof TrinketDemo.Tips)) mc.setScreen(null);
             MoonDemo.watches();
+            VenusDemo.watches();
             if (at < 0) {
                 if (++ticks < 100) return;
                 String only = System.getProperty("quicreate.demo");
@@ -70,6 +71,7 @@ public final class Demo {
                 all.put("wreckhermit", EarthDemo::wreckhermit);
                 all.put("under", Demo::under);
                 all.put("trinkets", TrinketDemo::script);
+                all.put("looks", LooksDemo::script);
                 if (System.getProperty("quicreate.world", "demo").equals("homes")) all = HomeDemo.all();
                 for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) e.getValue().run();
                 at = 0;
@@ -270,7 +272,8 @@ public final class Demo {
         shot("48_constrict_2", 90, p -> look(p, s(-8, 15, 14), s(-7, 0, -4)));
         shot("49_death", 80, p -> {
             coil.startMove(coilMove("death"));
-            look(p, s(-8, 6, 14), s(-5, 8, -2));
+            look(p, s(-17, 10, 21), s(0, 5, 2));
         });
+        for (int i = 1; i < 46; i++) shot(String.format("49_death_%02d", i), 6, p -> { });
     }
 }

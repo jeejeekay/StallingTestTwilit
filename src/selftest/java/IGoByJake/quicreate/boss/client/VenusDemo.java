@@ -18,8 +18,16 @@ final class VenusDemo {
         s.act("16_near", 0, "pulse", VenusDemo::down, s.d(0, 0, 9), s.d(-2.6, 1.8, 6.4), s.d(0, 1.4, 0.4), 16, 6, 6);
         s.act("11_spit", 0, "spit", VenusDemo::down, s.d(0, 0, 9), s.d(-7, 3, 8), s.d(0, 1, 3), 18, 9, 4);
         s.act("12_snap", 0, "snap", VenusDemo::down, s.d(0, 0, 6), s.d(-7, 3, 6), s.d(0, 1, 2), 12, 5, 6);
-        s.act("12_tongue", 0, "tongue", VenusDemo::down, s.d(0, 0, 7), s.d(-7, 3, 6), s.d(0, 1, 3), 19, 3, 4);
-        s.act("13_tail", 0, "tail", VenusDemo::down, s.d(3, 0, -2), s.d(-5, 6, 5), s.d(0, 0.8, -1), 14, 4, 4);
+        s.act("13_tail", 0, "tail", b -> {
+            down(b);
+            flails = b;
+            most = sum = 0;
+            seen = 0;
+        }, s.d(3, 0, 2), s.d(-6, 8.5, 6), s.d(0, 0.3, 0), 10, 3, 28);
+        s.then("13_tail_end", 2, p -> {
+            flails = null;
+            Demo.note(String.format("OFF tail: most %.0f degrees, %.0f on average over %d ticks between where its tail is seen and where it is", most, sum / Math.max(1, seen), seen));
+        });
         s.act("14_slip", 0, "slip", VenusDemo::back, s.d(0, 0, 2), s.d(-11, 6, 3), s.d(0, 0.5, 2), 18, 4, 18);
         s.act("14_slip_front", 0, "slip", VenusDemo::back, s.d(0, 0, 4), s.d(-3, 2.6, 9), s.d(0, 0.5, 0), 20, 3, 9);
         s.act("16_pulse", 0, "pulse", VenusDemo::down, s.d(0, 0, 9), s.d(-8, 6, 11), s.d(0, 1, 0), 26, 8, 3);
@@ -63,7 +71,24 @@ final class VenusDemo {
         for (int i = 1; i < 3; i++) s.then("22_death_" + i, 24, p -> { });
     }
 
-    /** Down with it, wherever it was. */
+    private static Toxolotl flails;
+    private static double most, sum;
+    private static int seen;
+
+    /** Every tick of the client: how far its tail, as one sees it, is from the one that hits. */
+    static void watches() {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (flails == null || level == null || !(flails.doing("tail") || flails.doing("flail")) || flails.stage().ordinal() != 1) return;
+        for (var e : level.entitiesForRendering()) if (e instanceof Toxolotl t && t.getId() == flails.getId() && t.body.ready()) {
+            Vec3[] a = t.body.now.tail, b = flails.body.now.tail;
+            Vec3 x = a[a.length - 1].subtract(t.position()), y = b[b.length - 1].subtract(flails.position());
+            double off = Math.abs(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(x.z, x.x) - Math.atan2(y.z, y.x))));
+            most = Math.max(most, off);
+            sum += off;
+            seen++;
+        }
+    }
+
     /** Down on the floor, with its back to the wall and the whole pit in front of it. */
     private static void back(Toxolotl h) {
         down(h);

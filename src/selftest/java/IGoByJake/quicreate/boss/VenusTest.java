@@ -20,6 +20,8 @@ public final class VenusTest {
     }
 
     private static Critter young;
+    private static double far;
+    private static int right, wrong;
 
     private static Toxolotl mate() {
         return (Toxolotl) H.boss.other();
@@ -54,17 +56,41 @@ public final class VenusTest {
         });
         H.step("and lands on its feet where it fell", 5, () -> { }, () -> Math.abs(H.boss.getY() - H.centre.getY()) < 1 && !H.boss.noPhysics && H.boss.distanceTo(H.prey) < 5);
         H.step("everything of its own is radioactive", 0, () -> { }, () -> H.prey.hasEffect(IGoByJake.quicreate.boss.entity.Pack.effect("alexscaves:irradiated", net.minecraft.world.effect.MobEffects.WITHER)));
-        H.step("the tongue comes straight at you", 80, () -> {
-            H.place(0, 0, 0);
-            H.bait(H.d(0, 6));
-            H.make("tongue");
-        }, () -> H.during("tongue", 1) && Fight.hurt(H.prey));
         H.step("its tail goes right round, and there is no standing beside it", 60, () -> {
             H.boss.endMove();
             H.place(0, 0, 0);
             H.bait(H.d(3.4, 1));
             H.make("tail");
-        }, () -> H.during("tail", 1) && Fight.hurt(H.prey));
+            H.count = 0;
+        }, () -> {
+            if (!Fight.hurt(H.prey)) return false;
+            double near = 99;
+            for (Vec3 b : H.boss.body.now.tail) near = Math.min(near, b.subtract(H.prey.position()).horizontalDistance());
+            SelfTest.check("toxolotl: it is its tail that hits", (H.during("tail", 1) || H.during("flail", 1)) && near < 1.9, String.format("%.1f blocks from it", near));
+            return true;
+        });
+        H.step("its tail comes round twice, the other way the second time, and nobody out of its reach is hit", 120, () -> {
+            H.boss.endMove();
+            H.place(0, 0, 0);
+            H.bait(H.d(0, 9.5));
+            H.prey.setHealth(H.prey.getMaxHealth());
+            H.make("tail");
+            H.count = 0;
+            far = 0;
+            H.was = 0;
+        }, () -> {
+            H.bait(H.boss.position().add(0, 0, 7.4));
+            if (H.during("tail", 1) && H.boss.stageTicks() == 3) {
+                H.count++;
+                H.was = H.boss.side();
+            }
+            if (H.during("flail", 1) && H.boss.stageTicks() == 3) H.count += H.boss.side() == -H.was ? 10 : 100;
+            Vec3[] b = H.boss.body.now.tail;
+            if (H.during("tail", 1) || H.during("flail", 1)) far = Math.max(far, b[b.length - 1].subtract(H.boss.position()).horizontalDistance());
+            if (H.boss.doing("tail") || H.boss.doing("flail")) return false;
+            SelfTest.check("toxolotl: its flail", H.count == 11 && H.prey.getHealth() == H.prey.getMaxHealth() && far < IGoByJake.quicreate.boss.venus.NewtBody.FLAIL + 0.6 && far > IGoByJake.quicreate.boss.venus.NewtBody.FLAIL - 1.2, H.count + " (1 and 10), its tail reaches " + String.format("%.1f", far) + " blocks");
+            return true;
+        });
         H.step("acid stays where it lands", 100, () -> {
             H.place(0, 0, 0);
             H.bait(H.d(0, 9));
@@ -113,6 +139,19 @@ public final class VenusTest {
             H.bait(H.d(0, 6));
             return !H.around(Critter.class).isEmpty();
         });
+        H.step("which look where they go", 260, () -> right = wrong = 0, () -> {
+            H.bait(H.d(6 * Math.sin(SelfTest.waited * 0.06), 6 * Math.cos(SelfTest.waited * 0.06)));
+            for (Critter c : H.around(Critter.class)) {
+                double x = c.getX() - c.xo, z = c.getZ() - c.zo;
+                if (Math.hypot(x, z) < 0.05 || c.tickCount < 20) continue;
+                double off = Math.abs(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(z, x)) - 90 - c.yBodyRot));
+                if (off < 40) right++;
+                else wrong++;
+            }
+            if (SelfTest.waited < 240) return false;
+            SelfTest.check("toxolotl: its young look where they go", right > 40 && wrong < right * 0.12, right + " ticks they did, " + wrong + " they were more than 40 degrees off");
+            return true;
+        });
         H.step("and they bite", 420, () -> {
             H.boss.endMove();
             H.prey.setHealth(H.prey.getMaxHealth());
@@ -126,6 +165,7 @@ public final class VenusTest {
         H.step("struck, however lightly, one bounces away and goes off", 60, () -> {
             H.around(Critter.class).stream().skip(1).forEach(net.minecraft.world.entity.Entity::discard);
             young = H.around(Critter.class).get(0);
+            right = wrong = 0;
             young.hurt(SelfTest.level.damageSources().mobAttack(H.prey), 1);
             H.count = young.isAlive() ? 1 : 0;
         }, () -> H.count == 1 && young.isRemoved() && H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL));

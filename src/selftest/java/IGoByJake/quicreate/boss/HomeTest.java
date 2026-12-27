@@ -24,6 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -47,7 +48,8 @@ public final class HomeTest {
         all.put("moon", HomeTest::moon);
         all.put("mars", HomeTest::mars);
         all.put("venus", HomeTest::venus);
-        all.put("mercury", () -> lair("mercury", "quicreate:lode_yard", Ram.class, null));
+        all.put("mercury", () -> lair("mercury", "quicreate:lode_yard", Ram.class, HomeTest::spires));
+        all.put("often", HomeTest::often);
         all.put("sinkholes", HomeTest::sinkholes);
         all.put("throws", ThrowTest::steps);
         return all;
@@ -459,6 +461,8 @@ public final class HomeTest {
 
     private static BlockPos factory;
     private static Dredge dredge;
+    private static Vec3 lies;
+    private static List<Vec3> left = List.of();
 
     private static void venus() {
         lair("venus", "quicreate:glow_pit", Toxolotl.class, null);
@@ -488,16 +492,26 @@ public final class HomeTest {
             SelfTest.check("venus: crust", crust == all && lava == all && deep >= 6, h + ": " + crust + " of " + all + ", lava under " + lava + ", at least " + deep + " deep");
             return true;
         });
-        SelfTest.step("venus: after its end there is a way down", 30, () -> {
+        SelfTest.step("venus: it dies over the middle of its floor, and its last light cuts a way down", 620, () -> {
             if (dredge == null) return;
-            try {
-                var m = Class.forName("IGoByJake.quicreate.boss.dredge.WayDown").getDeclaredMethod("tear", Dredge.class);
-                m.setAccessible(true);
-                m.invoke(null, dredge);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
-            }
+            Fight.set(IGoByJake.quicreate.boss.dredge.Dredge.class, dredge, "heading", new Vec3(0, 1, 0));
+            dredge.rouse();
+            Fight.set(IGoByJake.quicreate.boss.core.PhasedBoss.class, dredge, "dying", true);
+            Fight.start(dredge, "death");
+            lies = null;
         }, () -> {
+            if (dredge == null) return true;
+            if (!dredge.isRemoved()) {
+                if (dredge.stage().ordinal() == 1 && dredge.stageTicks() > 150) lies = dredge.centre();
+                return false;
+            }
+            ServerLevel l = (ServerLevel) dredge.level();
+            BlockPos h = BlockPos.containing(dredge.middle());
+            List<net.minecraft.world.entity.item.ItemEntity> all = l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(h).inflate(60));
+            left = all.stream().map(net.minecraft.world.entity.Entity::position).toList();
+            return true;
+        });
+        SelfTest.step("venus: and there it is", 30, () -> { }, () -> {
             if (dredge == null || SelfTest.waited < 20) return dredge == null;
             ServerLevel l = (ServerLevel) dredge.level();
             BlockPos h = BlockPos.containing(dredge.middle());
@@ -506,6 +520,9 @@ public final class HomeTest {
                 while (d < 60 && free(l, h.offset(x, -1 - d, z))) d++;
                 if (d < 14) continue;
                 FOUND.put("breach", h.offset(x, 0, z));
+                Vec3 hole = Vec3.atBottomCenterOf(h.offset(x, 0, z));
+                double far = left.stream().mapToDouble(v -> v.subtract(hole).horizontalDistance()).max().orElse(-1), near = left.stream().mapToDouble(v -> v.subtract(hole).horizontalDistance()).min().orElse(-1);
+                SelfTest.check("venus: how it ends", lies != null && lies.y - h.getY() > 3.5 && lies.y - h.getY() < 5 && lies.subtract(dredge.middle()).horizontalDistance() < 14 && near > 1.8 && far < 7.5 && left.stream().allMatch(v -> Math.abs(v.y - h.getY()) < 1.5), String.format("its head %s from the middle; %d things lie %.1f to %.1f blocks from the hole", lies == null ? "?" : lies.subtract(dredge.middle()).toString(), left.size(), near, far));
                 SelfTest.check("venus: the breach", true, "at " + x + " " + z + ", " + d + " deep, below it " + l.getBlockState(h.offset(x, -1 - d, z)));
                 return true;
             }
@@ -514,6 +531,57 @@ public final class HomeTest {
         SelfTest.step("(the volcano left again)", 0, () -> {
             if (factory != null) leave(world(SelfTest.level.getServer(), "venus"), factory, 9);
         }, () -> true);
+    }
+
+    // ------------------------------------------------------------------ how often, and how high
+
+    private static void often() {
+        for (String[] a : new String[][]{{"mars", "sunken_shrine"}, {"venus", "glow_pit"}, {"mercury", "lode_yard"}}) SelfTest.step(a[0] + ": how often there is a " + a[1], 0, () -> {
+            ServerLevel l = world(SelfTest.level.getServer(), a[0]);
+            var key = l.registryAccess().registryOrThrow(Registries.STRUCTURE).get(Bosses.id(a[1]));
+            List<BlockPos> all = new ArrayList<>();
+            long t = System.currentTimeMillis();
+            int R = 45;
+            for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
+                var start = l.getChunk(x, z, net.minecraft.world.level.chunk.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(key);
+                if (start == null || !start.isValid()) continue;
+                BoundingBox b = start.getPieces().get(0).getBoundingBox();
+                all.add(new BlockPos(b.getCenter().getX(), b.minY() + 48, b.getCenter().getZ()));
+            }
+            t = System.currentTimeMillis() - t;
+            double sum = 0, most = 0;
+            for (BlockPos p : all) {
+                double near = 1e9;
+                for (BlockPos q : all) if (p != q) near = Math.min(near, Math.hypot(p.getX() - q.getX(), p.getZ() - q.getZ()));
+                sum += near;
+            }
+            for (int i = 0; i < 400; i++) {                         // from anywhere in there: how far to the next?
+                double x = (SelfTest.level.random.nextDouble() - 0.5) * R * 24, z = (SelfTest.level.random.nextDouble() - 0.5) * R * 24;
+                most += all.stream().mapToDouble(p -> Math.hypot(p.getX() - x, p.getZ() - z)).min().orElse(9999) / 400;
+            }
+            SelfTest.check(a[0] + ": " + a[1], all.size() > 12 && most < 260, String.format("%d in %d by %d blocks; %.0f blocks from one to the next, from anywhere %.0f to the nearest; heights %s; %d ms", all.size(), R * 32 + 16, R * 32 + 16, sum / Math.max(1, all.size()), most, all.stream().map(p -> p.getY()).sorted().toList(), t));
+        }, () -> true);
+    }
+
+    /** The magnets that grow in the caves of Mercury: there are three kinds, and none of them has grown into the yard. */
+    private static void spires(Ram ram) {
+        ServerLevel l = (ServerLevel) ram.level();
+        BlockPos h = BlockPos.containing(ram.middle());
+        Map<String, Integer> n = new java.util.TreeMap<>();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        BlockPos spire = null;
+        for (int x = -80; x <= 80; x++) for (int z = -80; z <= 80; z++) for (int y = l.getMinBuildHeight(); y < 24; y++) {
+            var s = l.getBlockState(p.set(h.getX() + x, y, h.getZ() + z));
+            String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+            if (!id.contains("neodymium") && !id.equals("magnetite_block")) continue;
+            boolean in = Math.hypot(x, z) < 16.5 && y >= h.getY() && y < h.getY() + 8;
+            if (in && Math.max(Math.abs(x), Math.abs(z)) > 2) n.merge("grown into the yard", 1, Integer::sum);
+            if (Math.hypot(x, z) < 26) continue;
+            n.merge(id, 1, Integer::sum);
+            if (id.equals("magnetite_block") && Math.hypot(x, z) > 30 && l.getBlockState(p.set(h.getX() + x, y + 1, h.getZ() + z)).is(s.getBlock()) && l.getBlockState(p.set(h.getX() + x, y + 2, h.getZ() + z)).is(s.getBlock()) && l.getBlockState(p.set(h.getX() + x, y + 4, h.getZ() + z)).isAir()) spire = new BlockPos(h.getX() + x, y, h.getZ() + z);
+        }
+        if (spire != null) FOUND.put("spire", spire);
+        SelfTest.check("mercury: magnets", n.getOrDefault("magnetite_block", 0) > 60 && !n.containsKey("grown into the yard"), n + ", a spire at " + spire);
     }
 
     // ------------------------------------------------------------------ holes

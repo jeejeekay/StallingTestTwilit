@@ -27,43 +27,8 @@ final class MoonDemo {
         s.act("13_gate", 0, "gate", b -> { }, s.d(0, 0, 12), s.d(-10, 7, 13), s.d(0, 1, 6), 4, 4, 11);
         s.act("14_fling", 0, "fling", b -> { }, s.d(2, 0, 3), s.d(-13, 9, 14), s.d(0, 1, 5), 3, 3, 9);
         for (int i = 0; i < 24; i++) s.then("14_cage_" + i, 3, p -> { });
-        for (int k = 0; k < 3; k++) {                              // the whip, three ways, with everything it can meet drawn in
-            int how = k;
-            s.act("30_whip" + k, 0, "fling", b -> {
-                ShearBody.whip = how;
-                Fight.set(Cratershear.class, b, "caged", b.tickCount);        // without its crystals
-                b.level().getEntitiesOfClass(IGoByJake.quicreate.boss.Dummy.class, b.getBoundingBox().inflate(40), e -> e != s.bait).forEach(net.minecraft.world.entity.Entity::discard);
-                double[][] at = {{3.4, 0, 2.2}, {-2.6, 3.4, 3}, {1.2, 6.8, 3.8}};
-                for (double[] a : at) {
-                    IGoByJake.quicreate.boss.Dummy d = new IGoByJake.quicreate.boss.Dummy(b.level());
-                    d.setNoGravity(true);
-                    d.moveTo(s.d(a[0], a[1], a[2]));
-                    b.level().addFreshEntity(d);
-                }
-                boxes(b);
-            }, s.d(0, 0, 4), s.d(-15, 5.5, 9), s.d(0, 3.9, 0), 1, 1, k == 1 ? 34 : 27);
-        }
-        s.then("30_whip_end", 2, p -> {
-            ShearBody.whip = 0;
-            boxes(null);
-            p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.Dummy.class, s.boss.getBoundingBox().inflate(40), e -> e != s.bait).forEach(net.minecraft.world.entity.Entity::discard);
-        });
         s.act("15_erupt", 0, "erupt", b -> { }, s.d(4, 0, 8), s.d(-6, 5, 14), s.d(3, 1, 7), 12, 6, 9);
         s.act("16_leap", 0, "leap", b -> { }, s.d(0, 0, 13), s.d(-19, 6, 8), s.d(0, 3, 8), 3, 3, 28);
-        for (Object[] c : new Object[][]{{"smooth", false, 0, 0}, {"held up, as it was", false, 700, 0}, {"held up, now", true, 700, 0}, {"slow, as it was", false, 0, 80}, {"slow, now", true, 0, 80}, {"smooth, now", true, 0, 0}}) s.act("31_time_" + ((String) c[0]).replaceAll("[^a-z]+", "_"), 0, "leap", b -> {
-            told();
-            held = b;
-            what = (String) c[0];
-            Fight.set(IGoByJake.quicreate.boss.core.PhasedBoss.class, null, "keepsTime", c[1]);
-            Demo.held = (int) c[2];
-            Demo.slow = (int) c[3];
-        }, s.d(3, 0, 12), s.d(-19, 9, 8), s.d(0, 3, 6), 130, 1, 1);
-        s.then("31_time_end", 2, p -> {
-            told();
-            what = null;
-            Demo.held = Demo.slow = 0;
-            Fight.set(IGoByJake.quicreate.boss.core.PhasedBoss.class, null, "keepsTime", true);
-        });
         for (int k = 0; k < 2; k++) {                              // left to itself for a minute each, against somebody who runs and hops about it: is what is seen where it is?
             int slow = k * 70;
             s.act("32_free" + k, 1, "", b -> {
@@ -100,6 +65,7 @@ final class MoonDemo {
     /** Every tick of the client. The server's own one runs in the same game, so that the two can be held against each other. */
     static void watches() {
         if (free > 0) compares();
+        if (real != null) flock();
         if (what == null || net.minecraft.client.Minecraft.getInstance().level == null) return;
         Cratershear real = (Cratershear) held;
         if (real != null && real.doing("leap")) {
@@ -156,6 +122,19 @@ final class MoonDemo {
         v[2]++;
     }
 
+    private static IGoByJake.quicreate.boss.moon.CrescentRay real;
+
+    /** The ray and its reflections, each against its own self on the server: all of them have to come equally late, or one can tell which it is. */
+    private static void flock() {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null || real.isRemoved()) return;
+        String when = real.stage() + " " + real.stageTicks();
+        for (var e : level.entitiesForRendering()) {
+            if (e instanceof IGoByJake.quicreate.boss.moon.CrescentRay r && r.getId() == real.getId()) off("the ray itself", r.position().distanceTo(real.position()), when);
+            else if (e instanceof IGoByJake.quicreate.boss.moon.Mirage m && m.tickCount > 3) for (var o : real.images()) if (o.getId() == m.getId()) off("a reflection", m.position().distanceTo(o.position()), when);
+        }
+    }
+
     /** The worm of the client against the one of the server, and against the little moon between its jaws. */
     private static void compares() {
         var level = net.minecraft.client.Minecraft.getInstance().level;
@@ -170,16 +149,11 @@ final class MoonDemo {
             free++;
             String when = (seen.move() == null ? "-" : seen.move().id) + " " + seen.stage() + " " + seen.stageTicks() + ", there " + (real.move() == null ? "-" : real.move().id) + " " + real.stage() + " " + real.stageTicks() + ", " + free;
             if (free < 10) return;
-            if (seen.doing("orb") && seen.stage().ordinal() == 0 && lines < 90) {
-                lines++;
-                Demo.note(String.format("ROW %d %s | hole %.1f way %.0f/%.0f high %.2f/%.2f | head seen %s there %s | %s || %s", free, when, seen.position().distanceTo(real.position()), seen.getYRot(), real.getYRot(), tell(seen, "HIGH"), tell(real, "HIGH"),
-                        say(seen.body.now.head().subtract(seen.position())), say(real.body.now.head().subtract(real.position())), inside(seen.body), inside(real.body)));
-            }
             off("hole", seen.position().distanceTo(real.position()), when);
             off("head in " + (real.move() == null ? "nothing" : real.move().id), seen.body.now.head().distanceTo(real.body.now.head()), when);
             off("way it faces", Math.abs(net.minecraft.util.Mth.wrapDegrees(seen.getYRot() - real.getYRot())), when);
             for (var o : level.entitiesForRendering()) if (o instanceof IGoByJake.quicreate.boss.entity.Shot s && s.kind() == IGoByJake.quicreate.boss.entity.Shot.Kind.MOON && seen.doing("orb") && seen.stage().ordinal() == 0 && seen.stageTicks() > 8)
-                off("moon and jaws", s.middle().distanceTo(seen.side() > 0 ? seen.body.now.tips() : seen.body.now.mouth().lerp(seen.body.now.tips(), 0.4)), when);
+                off("moon and jaws", s.middle().distanceTo(seen.cradle()), when);
         }
     }
 
@@ -236,9 +210,16 @@ final class MoonDemo {
         s.open(s.d(0, 17, 28), s.d(-9, 3, 14), s.d(-5, 3.4, 6), 6);
         s.act("10_side", 0, "", up(), s.d(0, 0, 8), s.d(-6, 9, 9), s.d(0, 8.4, 0), 9, 6, 7);
         s.act("10_below", 0, "", up(), s.d(0, 0, 8), s.d(-3, 0.4, 5), s.d(0, 8.4, 0), 14, 5, 2);
-        s.act("11_ring", 0, "ring", up(), s.d(0, 0, 0), s.d(0, 11, 20), s.d(0, 5, 0), 10, 10, 15);
-        s.act("11_wide", 0, "ring", up(), s.d(0, 0, 0), s.d(-24, 26, 30), s.d(0, 4, 0), 80, 5, 16);
-        s.act("11_eyes", 0, "ring", up(), s.d(0, 0, -3), s.d(0, 1.62, 0), s.d(0, 7, 19), 90, 4, 22);
+        s.act("11_ring", 0, "ring", b -> {
+            up().accept(b);
+            real = b;
+            OFF.clear();
+        }, s.d(0, 0, 0), s.d(-15, 10, 27), s.d(0, 7, 0), 12, 3, 28);
+        s.then("11_ring_end", 2, p -> {
+            real = null;
+            OFF.forEach((n, v) -> Demo.note(String.format("OFF ring %s: most %.2f (%s), %.2f on average over %.0f ticks", n, v[0], WHEN.get(n), v[1] / v[2], v[2])));
+        });
+        s.act("11_under", 2, "ring", up(), s.d(0, 0, 0), s.d(0, 1.62, 0), s.d(0, 8, -9), 24, 3, 20);
         s.act("11_ringin", 1, "ring", up(), s.d(0, 0, 0), s.d(-1, 2.4, 2), s.d(4, 5, -8), 30, 12, 9);
         s.act("12_swoop", 0, "swoop", up(), s.d(0, 0, 7), s.d(-11, 4, 9), s.d(0, 2.4, 4), 12, 5, 8);
         s.act("12_three", 2, "swoop", up(), s.d(0, 0, 4), s.d(-13, 11, 13), s.d(0, 2, 4), 12, 5, 8);

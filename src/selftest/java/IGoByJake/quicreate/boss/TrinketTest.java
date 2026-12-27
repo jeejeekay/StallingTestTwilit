@@ -305,4 +305,49 @@ public final class TrinketTest {
             level().addFreshEntity(diver);
         }, () -> diver.onGround() && diver.getHealth() < diver.getMaxHealth());
     }
+
+    /** The Shear Edge is an axe, and a pair of shears; also in the hand of a machine. */
+    static void edge() {
+        SelfTest.step("edge: an axe", 0, () -> { }, () -> {
+            ServerLevel l = SelfTest.level;
+            FakePlayer p = net.minecraftforge.common.util.FakePlayerFactory.get(l, new GameProfile(UUID.randomUUID(), "edge"));
+            ItemStack edge = new ItemStack(Bosses.SHEAR_EDGE.get());
+            p.setItemInHand(InteractionHand.MAIN_HAND, edge);
+            p.moveTo(AT.getX() + 0.5, AT.getY() + 2, AT.getZ() + 0.5);
+            p.setOnGround(false);
+            StringBuilder s = new StringBuilder();
+            boolean ok = true;
+            for (var b : List.of(Blocks.OAK_LOG, Blocks.STRIPPED_SPRUCE_WOOD, Blocks.WARPED_STEM)) {
+                float q = b.defaultBlockState().getDestroyProgress(p, l, AT);
+                ok &= q >= 1;
+                s.append(String.format("%.0f ", q));
+            }
+            l.setBlockAndUpdate(AT.above(), Blocks.OAK_LOG.defaultBlockState());
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(AT.above()), net.minecraft.core.Direction.UP, AT.above(), false);
+            edge.useOn(new net.minecraft.world.item.context.UseOnContext(p, InteractionHand.MAIN_HAND, hit));
+            boolean bare = l.getBlockState(AT.above()).is(Blocks.STRIPPED_OAK_LOG);
+            var sheep = EntityType.SHEEP.create(l);
+            sheep.moveTo(p.position());
+            l.addFreshEntity(sheep);
+            edge.interactLivingEntity(p, sheep, InteractionHand.MAIN_HAND);
+            boolean shorn = sheep.isSheared();
+            sheep.discard();
+            l.removeBlock(AT.above(), false);
+            boolean plain = !edge.isDamageableItem() && !edge.isEnchantable() && !edge.getItem().canApplyAtEnchantingTable(edge, net.minecraft.world.item.enchantment.Enchantments.BLOCK_EFFICIENCY) && !edge.getItem().isBookEnchantable(edge, new ItemStack(Items.ENCHANTED_BOOK));
+            SelfTest.check("edge: does it all", ok && bare && shorn && plain, s + "bare " + bare + ", shorn " + shorn + ", neither wears nor takes enchantments " + plain);
+            SelfTest.check("edge: pages for JEI", IGoByJake.quicreate.compat.ShearEdgeJeiPlugin.all().size() > 20, IGoByJake.quicreate.compat.ShearEdgeJeiPlugin.all().size() + " logs");
+            return true;
+        });
+        SelfTest.step("edge: in a deployer", 300, () -> {
+            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+            BlockPos d = AT.offset(6, 4, 0);
+            SelfTest.level.setBlockAndUpdate(d.below(2), Blocks.BIRCH_LOG.defaultBlockState());
+            SelfTest.level.setBlockAndUpdate(d, id.get(new ResourceLocation("create:deployer")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.DOWN));
+            var be = SelfTest.level.getBlockEntity(d);
+            be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).ifPresent(h -> h.insertItem(0, new ItemStack(Bosses.SHEAR_EDGE.get()), false));
+            var motor = id.get(new ResourceLocation("create:creative_motor")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.WEST);
+            SelfTest.level.setBlockAndUpdate(d.east(), motor);
+            SelfTest.level.setBlockAndUpdate(d.west(), id.get(new ResourceLocation("create:creative_motor")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.EAST));
+        }, () -> SelfTest.level.getBlockState(AT.offset(6, 2, 0)).is(Blocks.STRIPPED_BIRCH_LOG));
+    }
 }

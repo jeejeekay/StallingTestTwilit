@@ -90,6 +90,8 @@ public final class SelfTest {
                 all.put("wreckhermit", EarthTest::wreckhermit);
                 all.put("pipes", PipeTest::steps);
                 all.put("trinkets", TrinketTest::steps);
+                all.put("yard", MercuryTest::yard);
+                all.put("edge", TrinketTest::edge);
                 still();
                 java.util.Map<String, Runnable> homes = HomeTest.all();
                 boolean planets = server.getWorldData().overworldData().getLevelName().equals("homes");             // the other world: the sea and the planets, as the pack makes them
@@ -478,7 +480,7 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
             if (!coil.dying() && !coil.under()) strikeCoil(40);
             return coil.dying() && coil.doing("death");
         });
-        step("dredge: goes to pieces, drops what it had in it, and the crust is whole", 220, () -> { }, () -> coil.isRemoved() && holes() == 0
+        step("dredge: its head falls in the middle, and then it goes to pieces, drops what it had in it, and the crust is whole", 520, () -> { }, () -> coil.isRemoved() && holes() == 0
                 && !level.getEntitiesOfClass(ItemEntity.class, new AABB(SHELF).inflate(40), e -> e.getItem().is(Fight.item("cataclysm:witherite_ingot")) && e.getItem().getCount() == 3).isEmpty());
         step("dredge: moves seen", 0, () -> { }, () -> {
             check("list of its moves", true, String.join(" ", MOVES));
