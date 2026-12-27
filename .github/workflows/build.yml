@@ -1,4 +1,4 @@
-# The workshop of Quicreate's bosses: takes Quicreate from its own repository (branch "bosses", or [from <branch>]), builds it with the
+# The workshop of Quicreate's bosses: takes Quicreate from its own repository (branch "main", or [from <branch>]), builds it with the
 # real mods and plays it with them, on a server and on a client. Only when asked: [build] in the commit message.
 # [only cratershear] tests and photographs just that (several with _ between them), [nopics] leaves the pictures out,
 # [compile] only builds. Results and pictures go to the branch "ci-out/<this branch>".
@@ -23,7 +23,7 @@ jobs:
       - name: Which Quicreate
         run: echo "FROM=$(printf '%s' "$MESSAGE" | grep -oE '\[from [A-Za-z0-9_./-]+\]' | head -1 | tr -d '[]' | cut -d' ' -f2)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
-        with: { repository: jeejeekay/quicreate, ref: "${{ env.FROM || 'bosses' }}", path: quicreate }
+        with: { repository: jeejeekay/quicreate, ref: "${{ env.FROM || 'main' }}", path: quicreate }
       - name: Results folder
         run: |
           mkdir -p "$RUNNER_TEMP/out"
