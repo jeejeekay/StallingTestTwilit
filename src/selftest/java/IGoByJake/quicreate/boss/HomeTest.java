@@ -502,7 +502,7 @@ public final class HomeTest {
         }, () -> {
             if (dredge == null) return true;
             if (!dredge.isRemoved()) {
-                if (dredge.doing("death") && dredge.stage().ordinal() == 2) lies = dredge.centre();
+                if (dredge.doing("death") && dredge.stage().ordinal() == 2 && dredge.stageTicks() < 9) lies = dredge.centre();
                 return false;
             }
             ServerLevel l = (ServerLevel) dredge.level();

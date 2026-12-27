@@ -338,17 +338,32 @@ public final class TrinketTest {
             SelfTest.check("edge: pages for JEI", IGoByJake.quicreate.compat.ShearEdgeJeiPlugin.all().size() >= 20, IGoByJake.quicreate.compat.ShearEdgeJeiPlugin.all().size() + " logs");
             return true;
         });
-        SelfTest.step("edge: in a deployer", 300, () -> {
-            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
-            BlockPos d = AT.offset(6, 4, 0);
-            SelfTest.level.setBlockAndUpdate(d.below(2), Blocks.BIRCH_LOG.defaultBlockState());
-            SelfTest.level.setBlockAndUpdate(d, id.get(new ResourceLocation("create:deployer")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.DOWN));
-            var motor = id.get(new ResourceLocation("create:creative_motor")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.WEST);
-            SelfTest.level.setBlockAndUpdate(d.east(), motor);
-            SelfTest.level.setBlockAndUpdate(d.south(), id.get(new ResourceLocation("create:creative_motor")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.NORTH));
+        SelfTest.step("edge: in a deployer", 400, () -> {
+            for (int k = 0; k < 2; k++) {
+                BlockPos d = AT.offset(6 + 6 * k, 4, 0);
+                for (BlockPos p : BlockPos.betweenClosed(d.offset(-1, -2, -1), d.offset(1, 1, 1))) SelfTest.level.removeBlock(p, false);
+                SelfTest.level.setBlockAndUpdate(d.below(2), Blocks.BIRCH_LOG.defaultBlockState());
+                SelfTest.level.setBlockAndUpdate(d, block("deployer").setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.DOWN));
+                SelfTest.level.setBlockAndUpdate(d.east(), block("creative_motor").setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.WEST));
+                SelfTest.level.setBlockAndUpdate(d.south(), block("creative_motor").setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.NORTH));
+            }
         }, () -> {
-            if (SelfTest.waited == 20) SelfTest.level.getBlockEntity(AT.offset(6, 4, 0)).getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).ifPresent(h -> h.insertItem(0, new ItemStack(Bosses.SHEAR_EDGE.get()), false));
-            return SelfTest.level.getBlockState(AT.offset(6, 2, 0)).is(Blocks.STRIPPED_BIRCH_LOG);
+            boolean both = true;
+            StringBuilder s = new StringBuilder();
+            for (int k = 0; k < 2; k++) {
+                BlockPos d = AT.offset(6 + 6 * k, 4, 0);
+                var be = SelfTest.level.getBlockEntity(d);
+                if (SelfTest.waited == 20 && be != null) be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).ifPresent(h -> h.insertItem(0, new ItemStack(d.getX() == AT.getX() + 6 ? Bosses.SHEAR_EDGE.get() : Items.IRON_AXE), false));
+                boolean bare = SelfTest.level.getBlockState(d.below(2)).is(Blocks.STRIPPED_BIRCH_LOG);
+                both &= bare;
+                s.append(bare).append(' ').append(SelfTest.level.getBlockState(d)).append(' ').append(be == null ? "nothing" : be.saveWithoutMetadata()).append("; ");
+            }
+            if (SelfTest.waited == 30 || SelfTest.waited == 390 || both) System.out.println("[selftest] deployers (the edge, an iron axe) after " + SelfTest.waited + ": " + s);
+            return both;
         });
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState block(String id) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new ResourceLocation("create", id)).defaultBlockState();
     }
 }
