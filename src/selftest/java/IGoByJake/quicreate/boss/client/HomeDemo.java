@@ -65,11 +65,12 @@ final class HomeDemo {
             at("home_crust", "venus", "Dredge", new Vec3(46, 22, 30), new Vec3(0, 0, 0), new Vec3(-20, 60, -45), new Vec3(0, 0, 0), new Vec3(0, 6, 34), new Vec3(0, 0, 0));
             at("home_breach", "venus", "breach", new Vec3(4, 5, 4), new Vec3(0, -4, 0), new Vec3(0, -2, 0), new Vec3(0.4, -20, 0));
             at("home_pit", "venus", "Toxolotl", new Vec3(-12, 6, 9), new Vec3(4, 2, -4), new Vec3(2, 3, 34), new Vec3(0, 2, 14));
+            for (int i = 0; i < 8; i++) Demo.shot("home_young_" + i, 80, p -> Demo.note("YOUNG " + p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.venus.Toxolotl.class, p.getBoundingBox().inflate(110), t -> t.loose()).stream().map(t -> t.blockPosition().toShortString()).toList() + " by " + p.blockPosition().toShortString()));
         });
         all.put("mercury", () -> at("home_yard", "mercury", "Ram", new Vec3(-12, 6, 9), new Vec3(4, 2, -4), new Vec3(2, 3, 36), new Vec3(0, 2, 16)));
-        all.put("spires", () -> {
-            Demo.shot("home_spire_light", 5, p -> p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 99999, 0, false, false)));
-            at("home_spire", "mercury", "spire", new Vec3(7, 4, 7), new Vec3(0, 1, 0), new Vec3(-12, 8, 6), new Vec3(0, 1, 0));
+        all.put("spires", () -> at("home_streaks", "mercury", "streaks", new Vec3(5, 2, 5), new Vec3(0, 0, 0), new Vec3(-6, 2, 3), new Vec3(0, 0, 0)));
+        all.put("volcano", () -> {
+            for (int i = 1; i <= 12; i++) if (FOUND.containsKey("wayin" + i)) at("home_wayin_" + i, "venus", "wayin" + i, new Vec3(9, 9, 9), new Vec3(-2, -1, -2), new Vec3(-9, 9, -9), new Vec3(2, -1, 2));
         });
         all.put("shore", () -> at("home_shore", "venus", "Dredge", new Vec3(0, 30, 60), new Vec3(0, 0, 30), new Vec3(48, 4, 0), new Vec3(70, 0, 20), new Vec3(-30, 6, 40), new Vec3(-60, 0, 60), new Vec3(0, 40, 1), new Vec3(0, 0, 0)));
         all.put("veins", () -> {

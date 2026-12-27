@@ -42,6 +42,7 @@ jobs:
         run: bash .github/scripts/pack.sh
       - name: Build (compile + jar)
         run: |
+          if [ -s quicreate.patch ]; then git -C quicreate apply --whitespace=nowarn ../quicreate.patch; fi          # what is being worked on, before it goes to Quicreate's main
           cp -r src/selftest quicreate/src/selftest
           if [ -d probe ]; then cp -r probe/. quicreate/; fi          # looking for a fault: files that stand in for Quicreate's own, here only
           cp .github/scripts/withtests.gradle quicreate/withtests.gradle; echo "apply from: 'withtests.gradle'" >> quicreate/build.gradle
