@@ -67,7 +67,7 @@ final class HomeDemo {
             if (FOUND.containsKey("breachlow")) {
                 Vec3 d = Vec3.atLowerCornerOf(FOUND.get("breachlow").subtract(FOUND.get("breach")));
                 at("home_breach", "venus", "breach", new Vec3(6, 7, 6), new Vec3(0, -2, 0), new Vec3(-d.x * 0.4, 4, -d.z * 0.4), d, d.scale(0.45), d.scale(1.6), d.scale(1.35), d.scale(0.5));
-                at("home_breachroom", "venus", "breachroom", new Vec3(6, 3, 6), new Vec3(0, 6, 0));
+                at("home_breachroom", "venus", "breachroom", new Vec3(6, 3, 6), new Vec3(0, 6, 0), new Vec3(-7, 8, 5), new Vec3(0, 7, 0), new Vec3(5, 12, -6), new Vec3(0, 6, 0));
             }
             Demo.shot("home_end_00", 60, p -> {
                 BlockPos h = FOUND.get("Dredge");

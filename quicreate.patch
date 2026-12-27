@@ -365,10 +365,10 @@ index 1078b1f..3338a13 100644
      }
  }
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java b/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java
-index f4caa70..a720a71 100644
+index f4caa70..071a2b1 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java
-@@ -12,112 +12,180 @@ import net.minecraft.world.level.block.state.BlockState;
+@@ -12,112 +12,198 @@ import net.minecraft.world.level.block.state.BlockState;
  import net.minecraft.world.phys.Vec3;
  
  import javax.annotation.Nullable;
@@ -381,7 +381,8 @@ index f4caa70..a720a71 100644
 - * broken steps going round and down in it, and a heap of rubble in the room below. A second way in, for whoever has earned it.
 - * The last light out of its mouth cuts it, layer by layer.
 + * What the Dredge's end does to the factory under it: a hole through the crust, the lava and the roof, thirty degrees off straight like the
-+ * light that cuts it, three blocks wide, walled with basalt, with steps in it that one can also climb, and a heap of rubble in the room below. A
++ * light that cuts it, three blocks wide, walled with basalt, with steps one can also climb. In the room below they go on
++ * round a post of what ran down and set, to a heap of rubble. A
 + * second way in, for whoever has earned it. Layer 0 is the crust.
   */
  final class WayDown {
@@ -426,7 +427,7 @@ index f4caa70..a720a71 100644
 +        this.layers = layers;
 +        BlockPos.MutableBlockPos p = middle(top, way, layers).mutable();
 +        int y = p.getY();
-+        while (y > p.getY() - 24 && level.getBlockState(new BlockPos(p.getX(), y - 1, p.getZ())).isAir()) y--;
++        while (y > p.getY() - 40 && level.getBlockState(new BlockPos(p.getX(), y - 1, p.getZ())).isAir()) y--;
          floor = y;
 +        steps = new BlockPos[layers];
 +        for (int up = 3; up >= 2; up--, tried = 0) if (step(1, up)) return;
@@ -451,8 +452,11 @@ index f4caa70..a720a71 100644
 +            if (layers > 0 && roomy(level, middle(top, way, layers), closets)) return new WayDown(level, top, way, layers);
 +        }
 +        return null;
-+    }
-+
+     }
+ 
+-    /** Where light falls that cuts it: the middle of the lowest layer that is done. */
+-    Vec3 cut() {
+-        return new Vec3(room.getX() + 0.5, done + 1, room.getZ() + 0.5);
 +    private static BlockPos middle(BlockPos top, Vec3 way, int layer) {
 +        double off = LEAN * (layer + 0.5);
 +        return top.offset((int) Math.round(way.x * off), -layer, (int) Math.round(way.z * off));
@@ -490,11 +494,8 @@ index f4caa70..a720a71 100644
 +        if (been.size() >= ROOM) return true;
 +        closets.addAll(been);
 +        return false;
-     }
- 
--    /** Where light falls that cuts it: the middle of the lowest layer that is done. */
--    Vec3 cut() {
--        return new Vec3(room.getX() + 0.5, done + 1, room.getZ() + 0.5);
++    }
++
 +    /** The middle of the hole in the floor. */
 +    Vec3 entry() {
 +        return Vec3.atBottomCenterOf(top).add(0, 1, 0);
@@ -515,12 +516,6 @@ index f4caa70..a720a71 100644
 +    /** How deep under the floor the light that cuts it ends. */
 +    double light() {
 +        return done < layers ? done : top.getY() + 1 - floor;
-+    }
-+
-+    private boolean open(BlockPos p, int layer) {
-+        if (layer < 0) return true;
-+        BlockPos m = middle(top, way, layer);
-+        return Math.abs(p.getX() - m.getX()) <= 1 && Math.abs(p.getZ() - m.getZ()) <= 1;
      }
  
 -    /** One layer more. False once it is through; then what has come down lies in a heap in the room below. */
@@ -535,6 +530,12 @@ index f4caa70..a720a71 100644
 -        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
 -            double heap = high - Math.hypot(x, z) * 1.25 + Arena.wave(x, 0, z, 2) * 0.8;
 -            for (int k = 0; k < heap; k++) if (level.getBlockState(p.set(room.getX() + x, floor + k, room.getZ() + z)).isAir()) level.setBlock(p, rock(x, k, z), 2 | 16);
++    private boolean open(BlockPos p, int layer) {
++        if (layer < 0) return true;
++        BlockPos m = middle(top, way, layer);
++        return Math.abs(p.getX() - m.getX()) <= 1 && Math.abs(p.getZ() - m.getZ()) <= 1;
++    }
++
 +    /** One stone in every layer, each beside the last one, with room over it to stand and to jump: from this layer on down. */
 +    private boolean step(int layer, int up) {
 +        if (layer >= layers) return true;
@@ -593,7 +594,7 @@ index f4caa70..a720a71 100644
 -        while (p.getY() > roof - THICK && !level.getBlockState(p).isAir()) {
 -            if (level.getBlockState(p).hasBlockEntity()) return Integer.MIN_VALUE;
 -            p.move(0, -1, 0);
-+    /** One layer more. Once it is through, what has come down lies in a heap in the room below. */
++    /** One layer more. Once it is through, what ran down stands in the room below. */
 +    void cuts() {
 +        if (done >= layers) return;
 +        int i = done++;
@@ -601,18 +602,35 @@ index f4caa70..a720a71 100644
 +        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
 +            BlockPos p = m.offset(x, 0, z);
 +            level.setBlock(p, i > 0 && p.equals(steps[i]) ? rock(p) : Arena.air(), 2 | 16);
-+        }
-+        if (done < layers) return;
-+        BlockPos under = steps[layers - 1].atY(floor);
-+        int high = Math.min(m.getY() - floor - 1, 11);
-+        for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) {
-+            double heap = high - Math.max(0, Math.hypot(x, z) - 1) * 1.25 + Arena.wave(x, 0, z, 2) * 0.8;
-+            for (int k = 0; k < heap; k++) if (level.getBlockState(under.offset(x, k, z)).isAir()) level.setBlock(under.offset(x, k, z), rock(under.offset(x, k, z)), 2 | 16);
          }
 -        int first = p.getY();
 -        for (int i = 0; i < 5; i++, p.move(0, -1, 0)) if (!level.getBlockState(p).isAir()) return Integer.MIN_VALUE;
 -        return first;
++        if (done < layers) return;
++        BlockPos under = middle(top, way, layers), last = steps[layers - 1];
++        // what ran down has set: a post from under the hole to the floor, with the steps going on round it
++        int at = -1;
++        for (int hard = 1; hard >= 0 && at < 0; hard--) for (int k = 0; k < ROUND.length && at < 0; k++) {
++            BlockPos p = under.offset(ROUND[k][0], 0, ROUND[k][1]);
++            if (Math.max(Math.abs(p.getX() - last.getX()), Math.abs(p.getZ() - last.getZ())) != 1) continue;
++            boolean free = true;
++            for (int up = 1; up <= 3 && hard > 0; up++) free &= open(p, layers - up) && (steps[layers - up].getX() != p.getX() || steps[layers - up].getZ() != p.getZ());
++            if (free) at = k;
++        }
++        for (int down = 0; under.getY() - down >= floor; down++) {
++            put(under.below(down + 1));
++            put(under.offset(ROUND[(Math.max(0, at) + down) % 8][0], -down, ROUND[(Math.max(0, at) + down) % 8][1]));
++        }
++        int high = Math.min(under.getY() - floor - 4, 4);
++        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
++            double heap = high - Math.max(0, Math.hypot(x, z) - 1.5) * 0.9 + Arena.wave(x, 0, z, 2) * 0.8;
++            for (int k = 0; k < heap; k++) put(under.offset(x, 0, z).atY(floor + k));
++        }
 +        level.playSound(null, m, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4, 0.4F);
++    }
++
++    private void put(BlockPos p) {
++        if (p.getY() >= floor && level.getBlockState(p).isAir()) level.setBlock(p, rock(p), 2 | 16);
      }
  
 -    private static BlockState rock(int x, int y, int z) {
