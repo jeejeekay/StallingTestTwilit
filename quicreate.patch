@@ -1,23 +1,44 @@
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
-index 4c52ba9..150fe8e 100644
+index 4c52ba9..2355f79 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
-@@ -88,6 +88,11 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
+@@ -70,8 +70,10 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
+         for (int i = 0; i < 3; i++) petals[i].xRot = petals[i].getInitialPose().xRot - jaw * 1.15F;
+         for (int i = 0; i < 2; i++) fins[i].zRot = fins[i].getInitialPose().zRot + (i == 0 ? 1 : -1) * (jaw * 0.25F + Mth.sin(age * 0.2F) * 0.06F);
+         head.getChild("head").zRot = drilling(e) ? age * 0.9F : e.doing("constrict") && e.stage() != Stage.RECOVER ? age * 0.65F : 0;
++        float pitch = Mth.lerp(partial, e.xRotO, e.getXRot());
++        if (e.doing("death") && e.stage() == Stage.RECOVER && e.stageTicks() < Dredge.FALLS) pitch = -Dredge.flip(e.stageTicks() + partial);       // right over itself: no pitch of an entity's can say that
+         piece(e, head, HEAD, HEAD_GLOW, pose, buffers, centre.subtract(origin), centre,
+-                Mth.rotLerp(partial, e.yRotO, e.getYRot()), Mth.lerp(partial, e.xRotO, e.getXRot()) * Mth.DEG_TO_RAD, 1.3F, overlay, 0.8F + 0.2F * Mth.sin(age * 0.5F));
++                Mth.rotLerp(partial, e.yRotO, e.getYRot()), pitch * Mth.DEG_TO_RAD, 1.3F, overlay, 0.8F + 0.2F * Mth.sin(age * 0.5F));
+     }
+ 
+     /** The petals close to a point and spin when it is going through something. */
+@@ -88,6 +90,11 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
          if (e.beam() != Dredge.NO_BEAM) return e.beam() == Dredge.AIMING ? 0.45F : 0.8F + Mth.sin(age * 3) * 0.05F;
          float p = e.stageProgress(partial);
          if (e.doing("rise") && e.stage() == Stage.RECOVER) return p > 0.2F && p < 0.75F ? 1 + Mth.sin(age * 2.2F) * 0.08F : 0.2F;
 +        if (e.doing("death") && e.stage() == Stage.RECOVER) {      // falls with it half shut, bites the ground, lies there, and opens wide to burn
-+            float t = e.stageTicks() + partial;
-+            return t < 16 ? Mth.lerp(t / 16, 0.9F, 0.35F) : t < 27 ? Mth.lerp((t - 16) / 11, 1.25F, 0.6F) : t < 41 ? Mth.lerp(Math.min(1, (t - 27) / 5), 0.6F, 0.2F)
-+                    : t < 73 ? Math.min(1.2F, 0.2F + (t - 41) * 0.4F) + Mth.sin(age * 3) * 0.05F : Math.max(0.1F, 1.2F - (t - 73) * 0.18F);
++            float t = e.stageTicks() + partial - Dredge.FALLS;
++            return t < 0 ? Mth.lerp(1 + t / Dredge.FALLS, 0.9F, 0.35F) : t < 10 ? Mth.lerp(t / 10, 1.25F, 0.6F) : t < 24 ? Mth.lerp(Math.min(1, (t - 10) / 5), 0.6F, 0.2F)
++                    : t < 56 ? Math.min(1.2F, 0.2F + (t - 24) * 0.4F) + Mth.sin(age * 3) * 0.05F : Math.max(0.1F, 1.2F - (t - 56) * 0.18F);
 +        }
          if (e.doing("overheat") || e.doing("death")) return 0.9F + Mth.sin(age * 2.2F) * 0.1F;
          if (e.doing("snap")) return e.stage() == Stage.WINDUP ? p * 1.1F : e.stage() == Stage.ACTIVE ? Math.max(0, 1.1F - p * 2.2F) : 0;
          if (e.doing("thrash")) return 0.35F + Mth.sin(age * 0.8F) * 0.3F;
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
-index 6d81034..e2395da 100644
+index 6d81034..8cd9a64 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
+@@ -68,7 +68,7 @@ public class Dredge extends PhasedBoss {
+     Vec3 heading = new Vec3(0, 1, 0);
+     /** Where it is going to come down or up. */
+     public Vec3 spot = Vec3.ZERO;
+-    private Vec3 looking = new Vec3(0, 0, 1);
++    Vec3 looking = new Vec3(0, 0, 1);
+     @Nullable
+     Vec3 lookAt;
+     private double pace;
 @@ -196,7 +196,7 @@ public class Dredge extends PhasedBoss {
          cools(false);
          if (!asleep() && !dying() && under() && !doing("breach") && tickCount % 2 == 0) wake(centre(), 1, tickCount % 4 == 0);          // you see where it is, always and only there
@@ -27,11 +48,27 @@ index 6d81034..e2395da 100644
          setYRot((float) (Mth.atan2(-looking.x, looking.z) * Mth.RAD_TO_DEG));
          setXRot((float) (-Math.asin(Mth.clamp(looking.y, -1, 1)) * Mth.RAD_TO_DEG));
          yBodyRot = yHeadRot = getYRot();
+@@ -288,6 +288,15 @@ public class Dredge extends PhasedBoss {
+         return home != null ? floor() : getY();
+     }
+ 
++    /** How long its head is in the air at the very end, on its own. */
++    public static final int FALLS = 36;
++
++    /** How far its head has gone over backwards by then, in degrees: from straight ahead, mouth first up, to thirty off straight down. */
++    public static float flip(float ticks) {
++        float u = Mth.clamp(ticks / FALLS, 0, 1);
++        return 300 * (0.5F * u + 0.5F * u * u * (3 - 2 * u));
++    }
++
+     /** Below the crust, where nothing reaches it. */
+     public boolean under() {
+         return centre().y < floor() - 0.8;
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-index 1078b1f..89832a7 100644
+index 1078b1f..3338a13 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-@@ -943,135 +943,187 @@ final class DredgeMoves {
+@@ -943,135 +943,192 @@ final class DredgeMoves {
      }
  
      /**
@@ -39,13 +76,15 @@ index 1078b1f..89832a7 100644
 -     * all the rest of it behind and above. One last light out of its mouth cuts the way into the factory below; and then it goes to pieces, from
 -     * the tail to the head. What it had in it lies on the floor before the way down.
 +     * Circles as ever and goes off piece by piece, from the tail to the head, while the circle winds in over the middle and up. Then there is
-+     * only the head: it comes down mouth first, thirty degrees off straight, bounces once and sticks. Light leaks out round it, and it burns
++     * only the head: the last blast throws it up a little, it goes slowly over backwards, once, and comes down mouth first, thirty degrees off
++     * straight. It bounces once and sticks. Light leaks out round it, and it burns
 +     * a way down into the factory from where it lies. Then that goes off too.
       */
      private final class Death extends Move {
 -        private static final int ROUND = 46, FALLS = 16, HANGS = 14, BURNS = 40;
 -        private Vec3 at = Vec3.ZERO, from = Vec3.ZERO, bend = Vec3.ZERO, lies = Vec3.ZERO, cut = Vec3.ZERO, way = new Vec3(0, 0, 1);
-+        private static final int PIECES = SerpentBody.SEGMENTS * 5 - 4, FALLS = 17, BOUNCES = 27, BURNS = 41, CUTS = 22, DARK = BURNS + CUTS + 10, ENDS = DARK + 10;
++        private static final int PIECES = SerpentBody.SEGMENTS * 5 - 4, FALLS = Dredge.FALLS, BOUNCES = FALLS + 10, BURNS = BOUNCES + 14, CUTS = 22, DARK = BURNS + CUTS + 10, ENDS = DARK + 10;
++        private static final double TOSS = 1.9;
 +        private Vec3 at = Vec3.ZERO, entry = Vec3.ZERO, way = new Vec3(0, 0, 1), from = Vec3.ZERO, speed = Vec3.ZERO, speedNow = Vec3.ZERO;
 +        private double angle, wide, high, turns;
 +        private int cut;
@@ -168,13 +207,16 @@ index 1078b1f..89832a7 100644
 +            if (t == 0) {
 +                from = boss.centre();
 +                speed = speedNow;
++                boss.looking = slanting(1);                        // so it ends; how it turns until then is for drawing (Dredge.flip)
 +                boss.mend();                                       // the floor is whole; what comes now stays
 +                boss.say(SoundEvents.ENDER_DRAGON_GROWL, 3.5F, 0.4F);
 +            }
 +            if (t < FALLS) {
-+                double q = (t + 1.0) / FALLS;
-+                boss.heading = Dredge.turned(boss.heading, slanting(1), 17);
-+                boss.glide(from.add(speed.scale((t + 1) * (1 - q) * 0.96)).lerp(lies, q * q * q * (1.6 - 0.6 * q)));
++                // thrown: as high as TOSS over where it was, and down from there under one and the same pull
++                double n = t + 1, q = n / FALLS, drop = Math.max(0, from.y - lies.y), s = (Math.sqrt(2 * TOSS) + Math.sqrt(2 * TOSS + 2 * drop)) / FALLS;
++                Vec3 to = from.scale(2 * q * q * q - 3 * q * q + 1).add(speed.scale(FALLS * (q * q * q - 2 * q * q + q))).add(lies.scale(3 * q * q - 2 * q * q * q));
++                boss.heading = slanting(1);
++                boss.glide(new Vec3(to.x, t == FALLS - 1 ? lies.y : from.y + s * Math.sqrt(2 * TOSS) * n - s * s * n * n / 2, to.z));
 +                if (t == FALLS - 1) lands();
 +            } else if (t < BOUNCES) {
 +                double q = (t - FALLS) / (double) (BOUNCES - FALLS);
@@ -294,7 +336,7 @@ index 1078b1f..89832a7 100644
 +                    boss.burst(ParticleTypes.LAVA, light().add(0, 0.5, 0), 5, 0.5, 0);
 +                    boss.say(SoundEvents.LAVA_EXTINGUISH, 2F, 0.5F);
 +                }
-+                if (c % 4 == 0) leaks(3);
++                if (c % 2 == 0) leaks(7);
 +                if (c % 8 == 0) boss.shake(false);
 +            } else if (t == DARK) {
 +                boss.say(SoundEvents.WARDEN_DEATH, 4F, 0.5F);

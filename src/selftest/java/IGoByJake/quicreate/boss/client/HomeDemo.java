@@ -81,7 +81,7 @@ final class HomeDemo {
                 Fight.set(IGoByJake.quicreate.boss.core.PhasedBoss.class, ending, "dying", true);
                 Fight.start(ending, "death");
             });
-            for (int i = 2; i < 48; i++) {
+            for (int i = 2; i < 62; i++) {
                 int n = i;
                 Demo.shot(String.format("home_end_%02d", i), 4, p -> {
                     if (n == 20) stand(p, "venus", Vec3.atBottomCenterOf(FOUND.get("Dredge")), new Vec3(-10, 5, 11), new Vec3(0, 4, 0));
