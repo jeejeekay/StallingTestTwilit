@@ -128,8 +128,16 @@ final class HomeDemo {
         all.put("wave", () -> {
             wave("mars", "mars", "FossilBoss", new Vec3(40.5, -999, 34.5), 14);
             wave("cave", "moon", "RatKing", new Vec3(0.5, 0, 16.5), 6);
+            for (int i = 0; i < 2; i++) if (FOUND.containsKey("roots" + i)) wave("roots" + i, "venus", "Toxolotl", Vec3.atLowerCornerOf(FOUND.get("roots" + i).subtract(FOUND.get("Toxolotl"))).add(0.5, 0, 0.5), 6);
             FOUND.keySet().stream().filter(k -> k.startsWith("isle_") && !k.contains("wreck") && !k.contains("drift")).findFirst().ifPresent(k -> wave("night", "overworld", k, new Vec3(0.5, -999, 0.5), -14));
         });
+        all.put("roots", () -> {
+            for (int i = 0; i < 5; i++) if (FOUND.containsKey("roots" + i)) {
+                BlockPos from = FOUND.get("roots" + i), to = FOUND.get("rootsto" + i);
+                at("home_roots_" + i, "venus", "roots" + i, new Vec3(0, 1.6, 0), Vec3.atLowerCornerOf(to.subtract(from)));
+            }
+        });
+        all.put("sand", HomeDemo::sand);
         all.put("sinkholes", () -> {
             for (String w : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) at("home_sinkhole_" + w, w, "sinkhole_" + w, new Vec3(17, 15, 17), new Vec3(0, -6, 0), new Vec3(1, 12, 1), new Vec3(0, -30, 0));
         });
@@ -198,6 +206,37 @@ final class HomeDemo {
                 }
             });
         }
+    }
+
+    private static IGoByJake.quicreate.caves.SandstormEntity storm;
+
+    /** The sandstorm in each of the ways it could look: from outside, and from in it. */
+    private static void sand() {
+        for (int look = 0; look < 6; look++) for (int in = 0; in < 3; in++) {
+            int l = look, n = in;
+            Demo.shot("home_sand_" + look + "_" + in, look + in == 0 ? 300 : in == 0 ? 110 : 60, p -> {
+                ServerLevel mars = HomeTest.world(p.server, "mars");
+                mars.setDayTime(6000);
+                p.setGameMode(GameType.SPECTATOR);
+                int x = 40, z = 40;
+                mars.getChunk(x >> 4, z >> 4);
+                double y = mars.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                Vec3 mid = new Vec3(x + 0.5, y, z + 0.5);
+                stand(p, "mars", mid, n == 0 ? new Vec3(24, 5, 12) : n == 1 ? new Vec3(9, 1.8, 3) : new Vec3(2, 1.8, 5), n == 0 ? new Vec3(0, 5, 0) : n == 1 ? new Vec3(-6, 1.5, -3) : new Vec3(6, 0.5, -8));
+                TrinketDemo.client(() -> {
+                    IGoByJake.quicreate.caves.SandstormEntity.look = l;
+                    var lvl = net.minecraft.client.Minecraft.getInstance().level;
+                    if (storm == null || storm.level() != lvl || storm.isRemoved()) {
+                        storm = IGoByJake.quicreate.caves.CaveContent.SANDSTORM.get().create(lvl);
+                        storm.setId(7777777);
+                        storm.setPos(mid.x, mid.y + 1.5, mid.z);
+                        storm.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Float>) Fight.get(IGoByJake.quicreate.caves.SandstormEntity.class, null, "FADE"), 1F);
+                        lvl.putNonPlayerEntity(7777777, storm);
+                    }
+                });
+            });
+        }
+        Demo.shot("home_sand_end", 5, p -> TrinketDemo.client(() -> storm.discard()));
     }
 
     /** On the ground over a home: without the nose, then sneaking with it. */
@@ -269,6 +308,17 @@ final class HomeDemo {
             Vec3 d = Vec3.atCenterOf(c).subtract(at);
             p.teleportTo(l, at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), down);
             TrinketDemo.wear(p, "head", IGoByJake.quicreate.boss.Bosses.STAR_NOSE.get());
+            var kinds = new net.minecraft.world.entity.EntityType<?>[]{net.minecraft.world.entity.EntityType.ZOMBIE, net.minecraft.world.entity.EntityType.COW, net.minecraft.world.entity.EntityType.VILLAGER, net.minecraft.world.entity.EntityType.ENDERMAN, net.minecraft.world.entity.EntityType.SPIDER};
+            for (int k = 0; k < kinds.length; k++) {                                  // creatures in the rock ahead
+                var m = (net.minecraft.world.entity.Mob) kinds[k].create(l);
+                Vec3 to = at.add(d.multiply(1, 0, 1).normalize().yRot((k - 2) * 0.33F).scale(9 + k * 3)).add(0, k % 2 * 3 - 2, 0);
+                m.moveTo(to.x, to.y, to.z, k * 70, 0);
+                m.setNoAi(true);
+                m.setNoGravity(true);
+                m.setInvulnerable(true);
+                m.setPersistenceRequired();
+                l.addFreshEntity(m);
+            }
             TrinketDemo.client(() -> EarthVision.spends = 400_000_000L);              // no graphics card here: the lists take longer
         });
         for (int i = 0; i < 12; i++) {

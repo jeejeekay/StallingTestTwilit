@@ -21,9 +21,8 @@ final class BestiaryDemo {
         s.act("13_rake", 0, "rake", at.apply(near), near, s.d(-6, 5, 7), s.d(0, 1.5, 2), 10, 5, 5);
         s.act("14_slam", 0, "slam", at.apply(near), near, s.d(-7, 4, 6), s.d(0, 2.2, 2), 14, 7, 5);
         s.act("15_toss", 0, "toss", at.apply(s.d(0, 0, 3.4)), s.d(0, 0, 3.4), s.d(-7, 4, 6), s.d(0, 2.2, 2), 12, 5, 5);
-        s.act("17_clap", 0, "clap", at.apply(near), s.d(0, 3, 3.5), s.d(-8, 5, 7), s.d(0, 3.4, 2), 10, 5, 4);
         s.act("17_cuff", 0, "cuff", at.apply(near), near, s.d(-7, 5, 7), s.d(0, 2, 1), 5, 3, 3);
-        s.act("18_bore", 0, "bore", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-10, 5, 10), s.d(0, 1.5, 5), 12, 9, 10);
+        s.act("18_bore", 0, "bore", b -> { b.endMove(); at.apply(far).accept(b); }, far, s.d(-6, 4, 8), s.d(0, 2, 2), 12, 4, 14);
         s.act("18_grab", 0, "grab", b -> {
             b.endMove();
             at.apply(near).accept(b);

@@ -130,23 +130,6 @@ public final class MarsTest {
             if (M.boss.caught() < 0) SelfTest.shield(M.prey, M.boss.position());
             return M.boss.caught() == M.prey.getId() && !M.prey.isUsingItem();
         });
-        M.step("claps whoever hangs in the air down again", 60, () -> {
-            fresh(M.d(0, 3.5));
-            M.bait(M.d(0, 3.5).add(0, 3.6, 0));
-            M.boss.feels(M.d(0, 3.5), M.prey);
-            M.make("clap");
-        }, () -> {
-            if (!Fight.hurt(M.prey)) M.bait(M.d(0, 3.5).add(0, 3.6, 0));
-            return Fight.hurt(M.prey) && M.prey.getDeltaMovement().y < -0.8;
-        });
-        M.step("but not whoever stands on the floor", 60, () -> {
-            fresh(M.d(0, 3.5));
-            M.make("clap");
-        }, () -> {
-            if (M.boss.doing("clap") && Fight.hurt(M.prey) && M.count != -7) SelfTest.check("dire mole: hurt on the floor", false, M.boss.stage() + " " + M.boss.stageTicks() + " " + M.prey.getHealth() + " " + M.prey.getLastDamageSource());
-            if (Fight.hurt(M.prey)) M.count = -7;
-            return M.during("clap", 2) && !Fight.hurt(M.prey);
-        });
         M.step("throws off whoever crowds it, and it does not hurt", 40, () -> {
             fresh(M.d(0, 4));
             M.make("cuff");

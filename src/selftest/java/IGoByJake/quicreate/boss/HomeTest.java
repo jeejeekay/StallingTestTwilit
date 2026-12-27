@@ -53,6 +53,9 @@ public final class HomeTest {
         all.put("volcano", HomeTest::volcano);
         all.put("lava", HomeTest::lava);
         all.put("sinkholes", HomeTest::sinkholes);
+        all.put("speed", SpeedTest::steps);
+        all.put("roots", () -> lair("venus", "quicreate:glow_pit", Toxolotl.class, HomeTest::roots));
+        all.put("water", WaterTest::steps);
         all.put("throws", ThrowTest::steps);
         return all;
     }
@@ -152,6 +155,60 @@ public final class HomeTest {
     }
 
     // ------------------------------------------------------------------ the Overworld
+
+    /** Uranium that has grown out of the pit into the caves outside. */
+    private static void roots(Toxolotl boss) {
+        ServerLevel l = (ServerLevel) boss.level();
+        BlockPos c = BlockPos.containing(boss.middle());
+        var ore = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new ResourceLocation("alexscaves:radrock_uranium_ore"));
+        int n = 0, open = 0;
+        List<BlockPos> all = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-70, -30, -20), c.offset(70, 34, 90))) {
+            if (Math.hypot(p.getX() - c.getX(), p.getZ() - c.getZ()) < 23 || !l.getBlockState(p).is(ore)) continue;
+            n++;
+            all.add(p.immutable());
+        }
+        SelfTest.check("roots: out of the pit", n > 150, n + " ore outside of " + c);
+        // three places from which most of them can be seen
+        List<BlockPos> stands = new ArrayList<>();
+        java.util.Random r = new java.util.Random(4);
+        for (int t = 0; t < 4000 && !all.isEmpty(); t++) {
+            BlockPos a = all.get(r.nextInt(all.size())), p = a.offset(r.nextInt(25) - 12, r.nextInt(13) - 6, r.nextInt(25) - 12);
+            if (l.getBlockState(p).isAir() && l.getBlockState(p.above()).isAir() && Math.hypot(p.getX() - c.getX(), p.getZ() - c.getZ()) > 24) stands.add(p);
+        }
+        java.util.Map<BlockPos, Integer> sees = new java.util.HashMap<>();
+        java.util.Map<BlockPos, Vec3> to = new java.util.HashMap<>();
+        for (BlockPos p : stands.subList(0, Math.min(500, stands.size()))) {
+            Vec3 eye = Vec3.atBottomCenterOf(p).add(0, 1.6, 0);
+            List<Vec3> seen = new ArrayList<>();
+            for (BlockPos a : all) {
+                Vec3 d = Vec3.atCenterOf(a).subtract(eye);
+                if (d.length() > 26 || d.length() < 4) continue;
+                var hit = l.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(d), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, boss));
+                if (hit.getBlockPos().distSqr(a) < 2) seen.add(d.normalize());
+            }
+            int best = 0;
+            for (int k = 0; k < 16; k++) {
+                Vec3 way = Vec3.directionFromRotation(k % 2 * 12, k * 22.5F);
+                int in = (int) seen.stream().filter(d -> d.dot(way) > 0.72).count();
+                if (in > best) {
+                    best = in;
+                    to.put(p, way);
+                }
+            }
+            sees.put(p, best);
+        }
+        List<BlockPos> order = new ArrayList<>(sees.keySet());
+        order.sort(java.util.Comparator.comparingInt(p -> -sees.get(p)));
+        List<BlockPos> took = new ArrayList<>();
+        for (BlockPos p : order) {
+            if (took.size() >= 5) break;
+            if (!to.containsKey(p) || took.stream().anyMatch(q -> q.distSqr(p) < 80)) continue;
+            FOUND.put("roots" + took.size(), p);
+            FOUND.put("rootsto" + took.size(), BlockPos.containing(Vec3.atCenterOf(p).add(to.get(p).scale(12))));
+            took.add(p);
+        }
+    }
 
     private static BlockPos home, was;
     /** Where all of the hermits and turtles are that stay in one place. */
