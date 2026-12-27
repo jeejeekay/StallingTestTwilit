@@ -44,7 +44,7 @@ public final class RatKingTest {
 
     static void looks(SculkRat r) {
         double x = r.getX() - r.xo, z = r.getZ() - r.zo;
-        int n = x * x + z * z > 0.01 ? RUNS.merge(r.getId(), 1, Integer::sum) : 0;
+        int n = x * x + z * z > 0.01 && r.onGround() ? RUNS.merge(r.getId(), 1, Integer::sum) : 0;
         if (n == 0) RUNS.remove(r.getId());
         if (n < 9) return;
         float way = (float) Math.toDegrees(Math.atan2(z, x)) - 90;
