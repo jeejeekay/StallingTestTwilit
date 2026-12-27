@@ -217,7 +217,9 @@ final class HomeDemo {
             Demo.shot("home_sand_" + look + "_" + in, look + in == 0 ? 300 : in == 0 ? 110 : 60, p -> {
                 ServerLevel mars = HomeTest.world(p.server, "mars");
                 mars.setDayTime(6000);
-                p.setGameMode(GameType.SPECTATOR);
+                p.setGameMode(GameType.CREATIVE);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
                 int x = 40, z = 40;
                 mars.getChunk(x >> 4, z >> 4);
                 double y = mars.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);

@@ -1,8 +1,8 @@
 diff --git a/src/main/java/IGoByJake/quicreate/ConfigManager.java b/src/main/java/IGoByJake/quicreate/ConfigManager.java
-index e03f6e4..782662f 100644
+index e03f6e4..93112bc 100644
 --- a/src/main/java/IGoByJake/quicreate/ConfigManager.java
 +++ b/src/main/java/IGoByJake/quicreate/ConfigManager.java
-@@ -1,15 +1,28 @@
+@@ -1,15 +1,35 @@
  package IGoByJake.quicreate;
  
  import net.minecraftforge.common.ForgeConfigSpec;
@@ -11,10 +11,11 @@ index e03f6e4..782662f 100644
 +import net.minecraftforge.fml.config.ModConfig;
  
 -public class ConfigManager{
-+/** Settings. Those of the player's own side are in config/quicreate-client.toml, and are read again as soon as that file is saved. */
++/** Settings: config/quicreate-client.toml for what the player sees, config/quicreate-common.toml for the world. Both are read again as soon as they are saved. */
 +public final class ConfigManager {
 +    public static final ForgeConfigSpec.IntValue NOSE_RANGE, NOSE_MOBS, NOSE_LINES;
-+    private static final ForgeConfigSpec CLIENT;
++    public static final ForgeConfigSpec.BooleanValue WATER_BOILS, PLANET_HEAT, VOID_TANKS_FILL;
++    private static final ForgeConfigSpec CLIENT, COMMON;
  
 -  private static ForgeConfigSpec CONFIG;
 -  public static BooleanValue TESTING;
@@ -28,6 +29,11 @@ index e03f6e4..782662f 100644
 +        NOSE_LINES = b.comment("How far the edges of blocks in front of you are drawn, in blocks. 0 = not at all.").defineInRange("outlines", 32, 0, 96);
 +        b.pop();
 +        CLIENT = b.build();
++        b = new ForgeConfigSpec.Builder();
++        WATER_BOILS = b.comment("Water put down on Venus and Mercury boils away at once, unless a temperature regulator keeps the place cool.").define("water_boils_on_hot_planets", true);
++        PLANET_HEAT = b.comment("Create's steam engines on Venus and Mercury are always at full heat, without burners.").define("hot_planets_heat_boilers", true);
++        VOID_TANKS_FILL = b.comment("Void Tanks go on filling at their last rate while the place they are pumped into is not loaded.").define("void_tanks_fill_unloaded", true);
++        COMMON = b.build();
 +    }
  
 -  public ConfigManager() {
@@ -37,18 +43,20 @@ index e03f6e4..782662f 100644
 +
 +    static void register() {
 +        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, CLIENT);
++        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, COMMON);
 +    }
  }
 diff --git a/src/main/java/IGoByJake/quicreate/Quicreate.java b/src/main/java/IGoByJake/quicreate/Quicreate.java
-index 3d3d242..e0999c0 100644
+index 3d3d242..6a06f88 100644
 --- a/src/main/java/IGoByJake/quicreate/Quicreate.java
 +++ b/src/main/java/IGoByJake/quicreate/Quicreate.java
-@@ -59,7 +59,7 @@ public class Quicreate {
+@@ -59,7 +59,8 @@ public class Quicreate {
      // The obsidian rod and its bobber moved to Ore Fish Farm, which later dropped its Lava Rod for the Obsidian Sinker
      // tackle: old rods in worlds just disappear.
      MinecraftForge.EVENT_BUS.addListener(Quicreate::remapMoved);
 -    new ConfigManager();
 +    ConfigManager.register();
++    if (ModList.get().isLoaded("createutilities")) MinecraftForge.EVENT_BUS.addListener(IGoByJake.quicreate.planet.VoidFlow::tick);
      modEventBus.addListener(this::addCreative);
      FMLJavaModLoadingContext.get().getModEventBus().addListener(this::setup);
      FMLJavaModLoadingContext.get().getModEventBus().addListener(this::setupClient);
@@ -417,7 +425,7 @@ index b6198b0..e5d0c3f 100644
  
          @Override
 diff --git a/src/main/java/IGoByJake/quicreate/boss/mars/MoleBody.java b/src/main/java/IGoByJake/quicreate/boss/mars/MoleBody.java
-index 4dc3a19..8a4c2b7 100644
+index 4dc3a19..56dd50b 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/mars/MoleBody.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/mars/MoleBody.java
 @@ -21,8 +21,8 @@ public final class MoleBody {
@@ -431,7 +439,25 @@ index 4dc3a19..8a4c2b7 100644
      /** While they pray it sweeps everyone off this often, and so far into it. */
      static final int WARDS = 24, WARDED = 13, FIRST = 9;
  
-@@ -356,14 +356,48 @@ public final class MoleBody {
+@@ -139,13 +139,15 @@ public final class MoleBody {
+     }
+ 
+     private Vec3 home(Vec3 at, Vec3 left, Vec3 way, Vec3 going, int side, Gait.Ground ground) {
+-        Vec3 p = at.add(out(new Vec3(2.1, 0, 1.6).scale(SIZE), left, way, side)).add(going.scale(7));
++        Vec3 on = going.scale(7);
++        if (on.length() > 4) on = on.normalize().scale(4);
++        Vec3 p = at.add(out(new Vec3(2.1, 0, 1.6).scale(SIZE), left, way, side)).add(on);
+         return new Vec3(p.x, ground.at(p.x, p.z, at.y), p.z);
+     }
+ 
+     public void tick(Vec3 at, double yaw, double look, Gait.Ground ground) {
+         Vec3 last = now.at;
+-        if (!started || last.distanceTo(at) > 6) {                 // put there, not dug there
++        if (!started || last.distanceTo(at) > 3) {                 // put there, not dug there
+             started = true;
+             last = at;
+             lowYaw = midYaw = lastYaw = yaw;
+@@ -356,14 +358,48 @@ public final class MoleBody {
          c.itch = 1;
      }
  
@@ -488,7 +514,7 @@ index 4dc3a19..8a4c2b7 100644
      }
  
      /**
-@@ -399,46 +433,71 @@ public final class MoleBody {
+@@ -399,46 +435,71 @@ public final class MoleBody {
                  c.jaw = stage == 0 ? 0 : k;
              }
              case "rake" -> {
@@ -594,7 +620,7 @@ index 4dc3a19..8a4c2b7 100644
              }
              case "grab" -> {
                  if (stage == 0) {                                   // wide open, one on either side of you
-@@ -461,21 +520,15 @@ public final class MoleBody {
+@@ -461,21 +522,15 @@ public final class MoleBody {
                      if (stage == 1 || p < 0.4) c.both(has ? v(Mth.lerp(flung, Mth.lerp(shut, 1.6, 0.62), 1.5), Mth.lerp(flung, 2.9, 3.6), Mth.lerp(flung, 1.95, 2.9)) : v(Mth.lerp(shut, 1.6, 0.25), 3.1, 1.6), has ? v(Mth.lerp(flung, -0.75, 0.1), Mth.lerp(flung, 0.35, 0.5), Mth.lerp(flung, 0.6, 1)) : v(-0.3, 0.9, 0.3), v(0.6, 0.6, -0.4));
                  }
              }
@@ -625,7 +651,7 @@ index 4dc3a19..8a4c2b7 100644
              }
              case "maelstrom" -> {                         // drawn up tall, one hand drawing a circle in the air and the other following it round
                  double w = t * 0.16 * (stage == 1 ? 1 : 0.5);
-@@ -485,7 +538,22 @@ public final class MoleBody {
+@@ -485,7 +540,22 @@ public final class MoleBody {
                  c.sniff = 1;
                  c.jaw = k * (0.6 + 0.3 * Math.sin(age * 0.4));
                  c.sway = 10 * Math.sin(w) * k;
@@ -649,7 +675,7 @@ index 4dc3a19..8a4c2b7 100644
              }
              case "stunned" -> {                                    // over on its hands, its head going round
                  double s = stage == 0 ? in : stage == 1 ? 1 : out;
-@@ -509,12 +577,10 @@ public final class MoleBody {
+@@ -509,12 +579,10 @@ public final class MoleBody {
                  Vec3 pray = v(0.42, 2.7, 1.75), wide = v(2.3, 4.0, 0.6);
                  double u = stage == 1 ? t % WARDS : stage == 0 ? t + WARDED - FIRST : 0, q = stage == 1 && t > n - 10 ? Gait.ease((t - n + 10) / 8) : 0;      // thrown up when it is answered
                  if (u > 5 && u < 21 && q <= 0) {                   // nobody comes near while they pray: it sweeps them off, both hands
@@ -701,9 +727,82 @@ index 1a3a6c5..a30b40b 100644
      // ------------------------------------------------------------------ helpers for the plans
  
      /** 0 to 99, always the same for the same place. */
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
+index 74f15dd..4081fd3 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
+@@ -10,6 +10,8 @@ import net.minecraft.core.registries.Registries;
+ import net.minecraft.resources.ResourceKey;
+ import net.minecraft.util.StringRepresentable;
+ import net.minecraft.world.level.ChunkPos;
++import net.minecraft.world.level.LevelHeightAccessor;
++import IGoByJake.quicreate.worldgen.Land;
+ import net.minecraft.world.level.NoiseColumn;
+ import net.minecraft.world.level.biome.Biome;
+ import net.minecraft.world.level.levelgen.Heightmap;
+@@ -83,13 +85,14 @@ public class ArenaStructure extends Structure {
+         if (Isles.out(c.chunkPos()) < beyond) return Optional.empty();
+         int first = to > at ? at + c.random().nextInt(to - at + 1) : at;
+         java.util.Map<Long, NoiseColumn> seen = new java.util.HashMap<>();          // the same caves lie round every place and height it tries
++        java.util.Map<Long, Integer> tops = new java.util.HashMap<>();              // and the same ground over every height
+         for (int[] t : TRIES) {
+             int x = c.chunkPos().getMiddleBlockX() + t[0], z = c.chunkPos().getMiddleBlockZ() + t[1];
+             for (int k = 0; k < (to > at ? HEIGHTS : 1); k++) {
+                 int y = at + Math.floorMod(first - at + k * (to - at) / HEIGHTS, to - at + 1);        // from the height it was given on, and round again from the bottom
+                 if (where == Where.BELOW && !fits(c, x, y, z)) continue;   // the cheapest question first
+                 GenerationStub s = switch (where) {
+-                    case BELOW -> below(c, x, y, z, seen);
++                    case BELOW -> below(c, x, y, z, seen, tops);
+                     case GROUND -> ground(c, x, z);
+                     case SEA -> sea(c, x, z);
+                 };
+@@ -115,8 +118,8 @@ public class ArenaStructure extends Structure {
+     }
+ 
+     @Nullable
+-    private GenerationStub below(GenerationContext c, int x, int y, int z, java.util.Map<Long, NoiseColumn> seen) {
+-        if (y + arena.deep <= c.heightAccessor().getMinBuildHeight() + 4 || y + arena.top + 5 > lie(c, x, z)[0]) return null;
++    private GenerationStub below(GenerationContext c, int x, int y, int z, java.util.Map<Long, NoiseColumn> seen, java.util.Map<Long, Integer> tops) {
++        if (y + arena.deep <= c.heightAccessor().getMinBuildHeight() + 4 || y + arena.top + 5 > tops.computeIfAbsent(ChunkPos.asLong(x, z), k -> lie(c, x, z)[0])) return null;
+         BlockPos centre = new BlockPos(x, y, z), gate = centre.south(arena.out);
+         if (sinkhole) {
+             BlockPos end = gate.south(16);
+@@ -177,15 +180,20 @@ public class ArenaStructure extends Structure {
+ 
+     /** Where one can stand in this column, five free blocks high, at most so far above or below this; MIN_VALUE if nowhere. */
+     private static int floor(GenerationContext c, int x, int near, int z, int off, java.util.Map<Long, NoiseColumn> seen) {
+-        NoiseColumn column = seen.computeIfAbsent(ChunkPos.asLong(x, z), k -> c.chunkGenerator().getBaseColumn(x, z, c.heightAccessor(), c.randomState()));
+         for (int up = 0; Math.abs(up) <= off; up = up <= 0 ? 1 - up : -up) {
+-            boolean open = !column.getBlock(near + up - 1).isAir();
+-            for (int k = 0; k < 5 && open; k++) open = column.getBlock(near + up + k).isAir();
++            boolean open = !air(c, x, near + up - 1, z, seen);
++            for (int k = 0; k < 5 && open; k++) open = air(c, x, near + up + k, z, seen);
+             if (open) return near + up;
+         }
+         return Integer.MIN_VALUE;
+     }
+ 
++    /** Working out a whole column of the land takes long, and hardly any of it is ever asked for: so it is done 32 blocks at a time. */
++    private static boolean air(GenerationContext c, int x, int y, int z, java.util.Map<Long, NoiseColumn> seen) {
++        int part = Math.floorDiv(y, 32);
++        return seen.computeIfAbsent(BlockPos.asLong(x, part, z), k -> c.chunkGenerator().getBaseColumn(x, z, LevelHeightAccessor.create(part * 32, 32), c.randomState())).getBlock(y).isAir();
++    }
++
+     @Nullable
+     private GenerationStub ground(GenerationContext c, int x, int z) {
+         int[] lie = lie(c, x, z);
+@@ -217,7 +225,7 @@ public class ArenaStructure extends Structure {
+     }
+ 
+     private int height(GenerationContext c, int x, int z) {
+-        return c.chunkGenerator().getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, c.heightAccessor(), c.randomState());
++        return Land.top(c.chunkGenerator(), x, z, c.heightAccessor(), c.randomState());
+     }
+ 
+     @Override
 diff --git a/src/main/java/IGoByJake/quicreate/boss/world/Roots.java b/src/main/java/IGoByJake/quicreate/boss/world/Roots.java
 new file mode 100644
-index 0000000..405c35c
+index 0000000..b6b9f08
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/boss/world/Roots.java
 @@ -0,0 +1,80 @@
@@ -728,7 +827,7 @@ index 0000000..405c35c
 +final class Roots {
 +    /** How far they get from the mouth, and how far back into the way. */
 +    static final int FAR = 23, IN = 10;
-+    private static final int TRUNKS = 5;
++    private static final int TRUNKS = 4;
 +    /** Where they fork, over how many blocks the two part, and how far (in turns round the mouth). */
 +    private static final double[] FORKS = {2.5, 8, 14.5}, PART = {6, 7, 8}, WIDE = {0.052, 0.034, 0.021};
 +
@@ -751,7 +850,7 @@ index 0000000..405c35c
 +
 +    private static double branch(long salt, double far, double turn, double wide, double at, int id, int level) {
 +        double sway = (0.030 * Math.sin(far * 0.55 + id * 2.7) + 0.016 * Math.sin(far * 1.3 + id * 5.1)) / (1 + wide * 0.12);
-+        if (level < FORKS.length && far > FORKS[level]) {
++        if (level < FORKS.length && far > FORKS[level] && (level < 2 || chance(salt, id, 5) < 0.6)) {
 +            double part = WIDE[level] * Mth.clamp((far - FORKS[level]) / PART[level], 0, 1) * (0.7 + 0.6 * chance(salt, id, 2)), best = 9;
 +            for (int s = -1; s <= 1; s += 2) best = Math.min(best, branch(salt, far, turn, wide, at + s * part * (s > 0 ? 1 : 0.8), id * 2 + (s + 1) / 2 + 11, level + 1));
 +            return best;
@@ -760,7 +859,7 @@ index 0000000..405c35c
 +        if (far > ends) return 9;
 +        double d = turn - at - sway;
 +        d -= Math.round(d);
-+        return Math.abs(d) * Math.PI * 2 * wide - Math.max(0.55, 1.15 - far * 0.045);
++        return Math.abs(d) * Math.PI * 2 * wide - Math.max(0.5, 0.95 - far * 0.03);
 +    }
 +
 +    static void grow(WorldGenLevel level, BlockPos from, BlockPos mouth, BoundingBox box, BlockState ore, Predicate<BlockPos> may) {
@@ -819,6 +918,28 @@ index 52316c9..947afbf 100644
          if (sky == 0) return;
          var wall = arena.bed(0, arena.deep, 0);
          SinkholeFeature.dig(level, hole(end), HOLE, wall == null ? Blocks.STONE.defaultBlockState() : wall, sky, end.getY(), box);
+diff --git a/src/main/java/IGoByJake/quicreate/mixin/HotLavaMixin.java b/src/main/java/IGoByJake/quicreate/mixin/HotLavaMixin.java
+index 825a89c..9a09099 100644
+--- a/src/main/java/IGoByJake/quicreate/mixin/HotLavaMixin.java
++++ b/src/main/java/IGoByJake/quicreate/mixin/HotLavaMixin.java
+@@ -1,6 +1,5 @@
+ package IGoByJake.quicreate.mixin;
+ 
+-import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.LevelReader;
+ import net.minecraft.world.level.material.LavaFluid;
+@@ -20,9 +19,7 @@ public abstract class HotLavaMixin {
+ 
+     @Unique
+     private static boolean quicreate$hot(LevelReader level) {
+-        if (!(level instanceof Level l)) return false;
+-        ResourceLocation id = l.dimension().location();
+-        return id.getNamespace().equals("ad_astra") && (id.getPath().equals("venus") || id.getPath().equals("mercury"));
++        return level instanceof Level l && IGoByJake.quicreate.planet.HotWorlds.is(l);
+     }
+ 
+     @Inject(method = "m_6718_(Lnet/minecraft/world/level/LevelReader;)I", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
 diff --git a/src/main/java/IGoByJake/quicreate/mixin/NoseColourMixin.java b/src/main/java/IGoByJake/quicreate/mixin/NoseColourMixin.java
 new file mode 100644
 index 0000000..4a22e28
@@ -894,6 +1015,347 @@ index 0000000..959983e
 +        if (EarthVision.near(at)) cir.setReturnValue(true);
 +    }
 +}
+diff --git a/src/main/java/IGoByJake/quicreate/mixin/PlanetBoilerMixin.java b/src/main/java/IGoByJake/quicreate/mixin/PlanetBoilerMixin.java
+new file mode 100644
+index 0000000..214a372
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/mixin/PlanetBoilerMixin.java
+@@ -0,0 +1,22 @@
++package IGoByJake.quicreate.mixin;
++
++import IGoByJake.quicreate.planet.HotWorlds;
++import com.simibubi.create.content.fluids.tank.BoilerData;
++import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** On Venus and Mercury every boiler is as hot as one can get, with nothing burning under it. Its size and its water still count. */
++@Mixin(value = BoilerData.class, remap = false)
++public abstract class PlanetBoilerMixin {
++    @Inject(method = "updateTemperature", at = @At("RETURN"), cancellable = true, remap = false, require = 0)
++    private void quicreate$planet(FluidTankBlockEntity tank, CallbackInfoReturnable<Boolean> cir) {
++        if (!HotWorlds.heatsBoilers(tank.getLevel())) return;
++        BoilerData boiler = (BoilerData) (Object) this;
++        boiler.activeHeat = 18;
++        boiler.passiveHeat = false;
++        cir.setReturnValue(true);
++    }
++}
+diff --git a/src/main/java/IGoByJake/quicreate/mixin/VoidTankFlowMixin.java b/src/main/java/IGoByJake/quicreate/mixin/VoidTankFlowMixin.java
+new file mode 100644
+index 0000000..92b5517
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/mixin/VoidTankFlowMixin.java
+@@ -0,0 +1,28 @@
++package IGoByJake.quicreate.mixin;
++
++import IGoByJake.quicreate.planet.VoidFlow;
++import me.duquee.createutilities.blocks.voidtypes.VoidLinkBehaviour;
++import me.duquee.createutilities.blocks.voidtypes.tank.VoidTankTileEntity;
++import net.minecraft.core.Direction;
++import net.minecraftforge.common.capabilities.Capability;
++import net.minecraftforge.common.capabilities.ForgeCapabilities;
++import net.minecraftforge.common.util.LazyOptional;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Shadow;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Whatever is pumped into a Void Tank goes past a meter, so that it can go on once that place is no longer loaded (planet/VoidFlow). */
++@Mixin(value = VoidTankTileEntity.class, remap = false)
++public abstract class VoidTankFlowMixin {
++    @Shadow(remap = false)
++    VoidLinkBehaviour link;
++
++    @Inject(method = "getCapability", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
++    private <T> void quicreate$metered(Capability<T> what, Direction side, CallbackInfoReturnable<LazyOptional<T>> cir) {
++        if (what != ForgeCapabilities.FLUID_HANDLER) return;
++        VoidTankTileEntity tank = (VoidTankTileEntity) (Object) this;
++        if (tank.getLevel() instanceof net.minecraft.server.level.ServerLevel level) cir.setReturnValue(LazyOptional.of(() -> VoidFlow.metered(level, tank, link::getNetworkKey)).cast());
++    }
++}
+diff --git a/src/main/java/IGoByJake/quicreate/mixin/WaterBoilsMixin.java b/src/main/java/IGoByJake/quicreate/mixin/WaterBoilsMixin.java
+new file mode 100644
+index 0000000..b38a3a1
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/mixin/WaterBoilsMixin.java
+@@ -0,0 +1,25 @@
++package IGoByJake.quicreate.mixin;
++
++import IGoByJake.quicreate.planet.HotWorlds;
++import net.minecraft.core.BlockPos;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.material.FlowingFluid;
++import net.minecraft.world.level.material.FluidState;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
++
++/**
++ * Water on Venus and Mercury boils away the first time it moves, whoever put it there: a bucket, a pipe, a hose. Water in tanks, pipes
++ * and machines is no block and stays. Targets the production (SRG) name of tick.
++ */
++@Mixin(FlowingFluid.class)
++public abstract class WaterBoilsMixin {
++    @Inject(method = "m_6292_(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)V", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
++    private void quicreate$boils(Level level, BlockPos at, FluidState fluid, CallbackInfo ci) {
++        if (!HotWorlds.boils(level, at, fluid)) return;
++        HotWorlds.boil(level, at);
++        ci.cancel();
++    }
++}
+diff --git a/src/main/java/IGoByJake/quicreate/planet/HotWorlds.java b/src/main/java/IGoByJake/quicreate/planet/HotWorlds.java
+new file mode 100644
+index 0000000..82e030f
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/planet/HotWorlds.java
+@@ -0,0 +1,48 @@
++package IGoByJake.quicreate.planet;
++
++import IGoByJake.quicreate.ConfigManager;
++import earth.terrarium.adastra.api.systems.TemperatureApi;
++import net.minecraft.core.BlockPos;
++import net.minecraft.core.particles.ParticleTypes;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.sounds.SoundEvents;
++import net.minecraft.sounds.SoundSource;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.block.Block;
++import net.minecraft.world.level.block.Blocks;
++import net.minecraft.world.level.block.state.BlockState;
++import net.minecraft.world.level.block.state.properties.BlockStateProperties;
++import net.minecraft.world.level.material.FluidState;
++import net.minecraft.world.level.material.Fluids;
++
++/** Venus and Mercury: water boils away, and boilers need no fire. */
++public final class HotWorlds {
++    private HotWorlds() {
++    }
++
++    public static boolean is(Level level) {
++        ResourceLocation id = level.dimension().location();
++        return id.getNamespace().equals("ad_astra") && (id.getPath().equals("venus") || id.getPath().equals("mercury"));
++    }
++
++    /** Is this water that cannot last here? Where a temperature regulator keeps the air cool it can. */
++    public static boolean boils(Level level, BlockPos at, FluidState fluid) {
++        return !level.isClientSide && (fluid.is(Fluids.WATER) || fluid.is(Fluids.FLOWING_WATER)) && is(level) && ConfigManager.WATER_BOILS.get() && TemperatureApi.API.isHot(level, at);
++    }
++
++    /** Gone, with a hiss, as in the Nether. What stood in it stays. */
++    public static void boil(Level level, BlockPos at) {
++        BlockState s = level.getBlockState(at);
++        if (s.is(Blocks.WATER)) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
++        else if (s.hasProperty(BlockStateProperties.WATERLOGGED)) level.setBlock(at, s.setValue(BlockStateProperties.WATERLOGGED, false), Block.UPDATE_ALL);
++        else return;                                                   // seagrass and the like: Ad Astra sees to those
++        if (!s.getFluidState().isSource()) return;
++        level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F + (level.random.nextFloat() - level.random.nextFloat()) * 0.8F);
++        if (level instanceof ServerLevel l) l.sendParticles(ParticleTypes.CLOUD, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 8, 0.35, 0.35, 0.35, 0.02);
++    }
++
++    public static boolean heatsBoilers(Level level) {
++        return level != null && is(level) && ConfigManager.PLANET_HEAT.get();
++    }
++}
+diff --git a/src/main/java/IGoByJake/quicreate/planet/VoidFlow.java b/src/main/java/IGoByJake/quicreate/planet/VoidFlow.java
+new file mode 100644
+index 0000000..06c493a
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/planet/VoidFlow.java
+@@ -0,0 +1,188 @@
++package IGoByJake.quicreate.planet;
++
++import IGoByJake.quicreate.ConfigManager;
++import me.duquee.createutilities.CreateUtilities;
++import me.duquee.createutilities.blocks.voidtypes.motor.VoidMotorNetworkHandler.NetworkKey;
++import me.duquee.createutilities.blocks.voidtypes.tank.VoidTank;
++import me.duquee.createutilities.blocks.voidtypes.tank.VoidTankTileEntity;
++import net.minecraft.core.BlockPos;
++import net.minecraft.core.GlobalPos;
++import net.minecraft.core.registries.Registries;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.nbt.ListTag;
++import net.minecraft.nbt.Tag;
++import net.minecraft.resources.ResourceKey;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.server.MinecraftServer;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.world.level.ChunkPos;
++import net.minecraft.world.level.saveddata.SavedData;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.fluids.FluidStack;
++import net.minecraftforge.fluids.capability.IFluidHandler;
++import org.jetbrains.annotations.NotNull;
++
++import java.util.HashMap;
++import java.util.Iterator;
++import java.util.Map;
++import java.util.function.Supplier;
++
++/**
++ * A Void Tank that something is pumped into goes on filling after its place has been unloaded, at the rate it last had. Only liquids, and only
++ * what goes in: what is drawn out somewhere that is not loaded is not drawn. Remembered for each tank block that is pumped into:
++ * its network, what came, and how much a tick. Measured only while there was room for it, so that a full tank does not count as a pump that stands still.
++ */
++public final class VoidFlow extends SavedData {
++    private static final String NAME = "quicreate_void_flow";
++    /** Over how many ticks a rate is taken. */
++    private static final int LONG = 40;
++
++    private final Map<GlobalPos, Meter> meters = new HashMap<>();
++
++    private static final class Meter {
++        NetworkKey key;
++        FluidStack what = FluidStack.EMPTY;
++        /** mB a tick. */
++        float rate;
++        // of the ticks being measured
++        int now, ticks, sum;
++        boolean full;
++        float rest;
++    }
++
++    private static VoidFlow of(MinecraftServer server) {
++        return server.overworld().getDataStorage().computeIfAbsent(VoidFlow::load, VoidFlow::new, NAME);
++    }
++
++    // ------------------------------------------------------------------ while the place is loaded
++
++    /** The tank as whatever is next to this block sees it. */
++    public static IFluidHandler metered(ServerLevel level, VoidTankTileEntity block, Supplier<NetworkKey> key) {
++        IFluidHandler tank = block.getFluidStorage();
++        GlobalPos at = GlobalPos.of(level.dimension(), block.getBlockPos().immutable());
++        return new IFluidHandler() {
++            @Override
++            public int getTanks() {
++                return tank.getTanks();
++            }
++
++            @Override
++            public @NotNull FluidStack getFluidInTank(int i) {
++                return tank.getFluidInTank(i);
++            }
++
++            @Override
++            public int getTankCapacity(int i) {
++                return tank.getTankCapacity(i);
++            }
++
++            @Override
++            public boolean isFluidValid(int i, @NotNull FluidStack f) {
++                return tank.isFluidValid(i, f);
++            }
++
++            @Override
++            public int fill(FluidStack f, FluidAction action) {
++                int in = tank.fill(f, action);
++                if (!f.isEmpty() && !block.isRemoved()) of(level.getServer()).came(at, key.get(), f, action.execute() ? in : 0, in < f.getAmount());
++                return in;
++            }
++
++            @Override
++            public @NotNull FluidStack drain(FluidStack f, FluidAction action) {
++                return tank.drain(f, action);
++            }
++
++            @Override
++            public @NotNull FluidStack drain(int most, FluidAction action) {
++                return tank.drain(most, action);
++            }
++        };
++    }
++
++    private void came(GlobalPos at, NetworkKey key, FluidStack what, int much, boolean full) {
++        Meter m = meters.computeIfAbsent(at, k -> new Meter());
++        if (!key.equals(m.key) || !m.what.isFluidEqual(what)) {
++            m.key = key;
++            m.what = new FluidStack(what, 1);
++            m.rate = m.ticks = m.sum = m.now = 0;
++        }
++        m.now += much;
++        m.full |= full;
++    }
++
++    // ------------------------------------------------------------------ every tick
++
++    public static void tick(TickEvent.ServerTickEvent e) {
++        if (e.phase == TickEvent.Phase.END) of(e.getServer()).run(e.getServer());
++    }
++
++    private void run(MinecraftServer server) {
++        if (meters.isEmpty()) return;
++        boolean second = server.getTickCount() % 20 == 0, on = ConfigManager.VOID_TANKS_FILL.get();
++        for (Iterator<Map.Entry<GlobalPos, Meter>> all = meters.entrySet().iterator(); all.hasNext(); ) {
++            var e = all.next();
++            Meter m = e.getValue();
++            BlockPos at = e.getKey().pos();
++            ServerLevel level = server.getLevel(e.getKey().dimension());
++            if (level == null) continue;
++            if (level.shouldTickBlocksAt(ChunkPos.asLong(at))) {             // it runs by itself: see how fast
++                if (!m.full) {
++                    m.sum += m.now;
++                    if (++m.ticks >= LONG) {
++                        float rate = m.sum / (float) m.ticks;
++                        if (rate != m.rate) setDirty();
++                        m.rate = rate;
++                        m.ticks = m.sum = 0;
++                    }
++                }
++                m.now = 0;
++                m.full = false;
++                if (second && level.isLoaded(at) && (!(level.getBlockEntity(at) instanceof VoidTankTileEntity) || m.rate == 0 && m.ticks == 0)) {    // broken, or nothing comes any more
++                    all.remove();
++                    setDirty();
++                }
++            } else if (second && on && m.rate > 0) {
++                VoidTank tank = CreateUtilities.VOID_TANKS_DATA.computeStorageIfAbsent(m.key);
++                m.rest = Math.min(m.rest + m.rate * 20, 64000);
++                int much = (int) m.rest;
++                m.rest -= much;
++                if (much > 0 && tank.getSpace() > 0) tank.fill(new FluidStack(m.what, much), IFluidHandler.FluidAction.EXECUTE);
++                m.now = m.ticks = m.sum = 0;
++                m.full = false;
++            }
++        }
++    }
++
++    // ------------------------------------------------------------------ kept with the world
++
++    private static VoidFlow load(CompoundTag tag) {
++        VoidFlow f = new VoidFlow();
++        for (Tag t : tag.getList("Tanks", Tag.TAG_COMPOUND)) {
++            CompoundTag c = (CompoundTag) t;
++            Meter m = new Meter();
++            m.key = NetworkKey.deserialize(c.getCompound("Network"));
++            m.what = FluidStack.loadFluidStackFromNBT(c.getCompound("Fluid"));
++            m.rate = c.getFloat("Rate");
++            if (!m.what.isEmpty()) f.meters.put(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(c.getString("World"))), BlockPos.of(c.getLong("At"))), m);
++        }
++        return f;
++    }
++
++    @Override
++    public @NotNull CompoundTag save(@NotNull CompoundTag tag) {
++        ListTag list = new ListTag();
++        meters.forEach((at, m) -> {
++            if (m.rate <= 0) return;
++            CompoundTag c = new CompoundTag();
++            c.putString("World", at.dimension().location().toString());
++            c.putLong("At", at.pos().asLong());
++            c.put("Network", m.key.serialize());
++            c.put("Fluid", m.what.writeToNBT(new CompoundTag()));
++            c.putFloat("Rate", m.rate);
++            list.add(c);
++        });
++        tag.put("Tanks", list);
++        return tag;
++    }
++}
 diff --git a/src/main/java/IGoByJake/quicreate/teleport/TeleporterScreen.java b/src/main/java/IGoByJake/quicreate/teleport/TeleporterScreen.java
 index 491fc3a..ec1ca03 100644
 --- a/src/main/java/IGoByJake/quicreate/teleport/TeleporterScreen.java
@@ -959,6 +1421,64 @@ index 491fc3a..ec1ca03 100644
          }
          super.render(g, mouseX, mouseY, partialTick);
          if (data.destinations().size() > ROWS) {
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/Land.java b/src/main/java/IGoByJake/quicreate/worldgen/Land.java
+new file mode 100644
+index 0000000..44b34cb
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/worldgen/Land.java
+@@ -0,0 +1,39 @@
++package IGoByJake.quicreate.worldgen;
++
++import net.minecraft.world.level.ChunkPos;
++import net.minecraft.world.level.LevelHeightAccessor;
++import net.minecraft.world.level.chunk.ChunkGenerator;
++import net.minecraft.world.level.levelgen.Heightmap;
++import net.minecraft.world.level.levelgen.RandomState;
++
++import java.util.Map;
++import java.util.WeakHashMap;
++import java.util.concurrent.ConcurrentHashMap;
++
++/**
++ * How high the land is before anything has been put on it. Asking for that is slow, because the game works out the whole column of the world
++ * for it, up to the sky: here only the part any land reaches into is looked at, and what has been asked once is remembered.
++ */
++public final class Land {
++    /** No planet's land is higher, nor its surface lower. */
++    public static final int LOW = -32, HIGH = 208;
++    private static final int MOST = 60000;
++    private static final Map<RandomState, Map<Long, Integer>> KNOWN = java.util.Collections.synchronizedMap(new WeakHashMap<>());
++
++    private Land() {
++    }
++
++    /** The first free block over the land here. */
++    public static int top(ChunkGenerator generator, int x, int z, LevelHeightAccessor world, RandomState random) {
++        Map<Long, Integer> known = KNOWN.computeIfAbsent(random, k -> new ConcurrentHashMap<>());
++        long at = ChunkPos.asLong(x, z);
++        Integer h = known.get(at);
++        if (h != null) return h;
++        int low = Math.max(LOW, world.getMinBuildHeight()), high = Math.min(HIGH, world.getMaxBuildHeight());
++        h = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, LevelHeightAccessor.create(low, high - low), random);
++        if (h <= low) h = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, world, random);
++        if (known.size() > MOST) known.clear();
++        known.put(at, h);
++        return h;
++    }
++}
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/ShapeStructure.java b/src/main/java/IGoByJake/quicreate/worldgen/ShapeStructure.java
+index bbfd726..04c9270 100644
+--- a/src/main/java/IGoByJake/quicreate/worldgen/ShapeStructure.java
++++ b/src/main/java/IGoByJake/quicreate/worldgen/ShapeStructure.java
+@@ -66,7 +66,7 @@ public class ShapeStructure extends Structure {
+     static ShapedFeature.Ground ground(ChunkGenerator generator, LevelHeightAccessor heights, RandomState randomState, BlockPos origin) {
+         java.util.Map<Long, Integer> samples = new java.util.HashMap<>();
+         java.util.function.BiFunction<Integer, Integer, Integer> sample = (wx, wz) -> samples.computeIfAbsent(((long) wx << 32) ^ (wz & 0xFFFFFFFFL),
+-                key -> generator.getBaseHeight(wx, wz, Heightmap.Types.WORLD_SURFACE_WG, heights, randomState));
++                key -> Land.top(generator, wx, wz, heights, randomState));
+         return (dx, dz) -> {
+             int wx = origin.getX() + dx, wz = origin.getZ() + dz;
+             int gx = Math.floorDiv(wx, GROUND_STEP) * GROUND_STEP, gz = Math.floorDiv(wz, GROUND_STEP) * GROUND_STEP;
 diff --git a/src/main/resources/assets/quicreate/shaders/core/earth_veil.fsh b/src/main/resources/assets/quicreate/shaders/core/earth_veil.fsh
 index f1f9dda..083723d 100644
 --- a/src/main/resources/assets/quicreate/shaders/core/earth_veil.fsh
@@ -6732,11 +7252,45 @@ z+jkMaezbEZ)ob$BR$Ac!m}Uk5K=qbi&F9_z6OZ|&K|m>;3h0`Y2UE@-0HAt#Q{Ot#
 zVY{7WI?wEXjt2-|KIMApI`0$c-UpR%3IM2Ha|$4J>g5jqQg6_Y;rBl|t2qwX)J<ih
 j;!lDc36X$E7pBQQKc#j)Q*)d700000NkvXXu0mjfOi10e
 
+diff --git a/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json b/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json
+index 8a0ac95..eed7d69 100644
+--- a/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json
++++ b/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json
+@@ -12,7 +12,7 @@
+   },
+   "noise": {
+     "min_y": -64,
+-    "height": 384,
++    "height": 272,
+     "size_horizontal": 1,
+     "size_vertical": 2
+   },
+diff --git a/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json b/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json
+index 3ad02ab..dd28a18 100644
+--- a/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json
++++ b/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json
+@@ -12,7 +12,7 @@
+   },
+   "noise": {
+     "min_y": -64,
+-    "height": 384,
++    "height": 272,
+     "size_horizontal": 1,
+     "size_vertical": 2
+   },
 diff --git a/src/main/resources/quicreate.mixins.json b/src/main/resources/quicreate.mixins.json
-index 4ae4096..9f39ecd 100644
+index 4ae4096..789cf8f 100644
 --- a/src/main/resources/quicreate.mixins.json
 +++ b/src/main/resources/quicreate.mixins.json
-@@ -14,7 +14,10 @@
+@@ -9,12 +9,18 @@
+     "HotLavaMixin",
+     "LanderSoftLandingMixin",
+     "MachineDrainMixin",
++    "PlanetBoilerMixin",
+     "SkyblockIslesMixin",
++    "VoidTankFlowMixin",
++    "WaterBoilsMixin",
+     "WorldEdgeMixin"
    ],
    "client": [
      "GuideLockedLabelMixin",

@@ -17,6 +17,32 @@ final class SpeedTest {
     private static final int R = 5;
 
     static void steps() {
+        SelfTest.step("speed: the quick ways find the same land", 0, () -> { }, () -> {
+            for (String w : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) {
+                ServerLevel l = HomeTest.world(SelfTest.level.getServer(), w);
+                var gen = l.getChunkSource().getGenerator();
+                var rs = l.getChunkSource().randomState();
+                var r = new java.util.Random(7);
+                int wrong = 0, other = 0, top = -999, low = 999, over = 0;
+                for (int i = 0; i < 700; i++) {
+                    int x = r.nextInt(12000) - 6000, z = r.nextInt(12000) - 6000;
+                    int h = gen.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, l, rs);
+                    if (IGoByJake.quicreate.worldgen.Land.top(gen, x, z, l, rs) != h) wrong++;
+                    top = Math.max(top, h);
+                    low = Math.min(low, h);
+                    if (i < 150) {
+                        var all = gen.getBaseColumn(x, z, l, rs);
+                        for (int part = -2; part < 4; part++) {
+                            var some = gen.getBaseColumn(x, z, net.minecraft.world.level.LevelHeightAccessor.create(part * 32, 32), rs);
+                            for (int y = part * 32; y < part * 32 + 32; y++) if (some.getBlock(y).isAir() != all.getBlock(y).isAir()) other++;
+                        }
+                    }
+                    for (int y = 208; y <= 320; y += 8) if (rs.router().finalDensity().compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, y, z)) > 0) over++;
+                }
+                SelfTest.check("speed: same land on " + w, wrong == 0 && other == 0 && (over == 0 || w.equals("glacio")), wrong + " heights and " + other + " blocks differ; land from " + low + " to " + top + ", " + over + " places over 208");
+            }
+            return true;
+        });
         for (String w : new String[]{"minecraft:overworld", "minecraft:the_nether", "ad_astra:moon", "ad_astra:mars", "ad_astra:venus", "ad_astra:mercury", "ad_astra:glacio"}) for (int part = 0; part < 2; part++) {
             int n = part;
             SelfTest.step("speed: " + w + " " + part, 0, () -> { }, () -> {
