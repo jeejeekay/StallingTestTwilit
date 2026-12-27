@@ -1,7 +1,16 @@
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
-index 4c52ba9..2355f79 100644
+index 4c52ba9..498d07b 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
+@@ -49,7 +49,7 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
+ 
+     @Override
+     public void render(Dredge e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+-        if (!e.body.ready()) return;
++        if (!e.body.ready() || e.getHealth() <= 0) return;              // gone: or all of it would be there again for a blink, red
+         Vec3 origin = e.getPosition(partial), centre = origin.add(0, 1, 0);
+         int overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(e.hurtTime > 0));
+         int shown = SerpentBody.SEGMENTS;                               // dying: it goes off from the tail
 @@ -70,8 +70,10 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
          for (int i = 0; i < 3; i++) petals[i].xRot = petals[i].getInitialPose().xRot - jaw * 1.15F;
          for (int i = 0; i < 2; i++) fins[i].zRot = fins[i].getInitialPose().zRot + (i == 0 ? 1 : -1) * (jaw * 0.25F + Mth.sin(age * 0.2F) * 0.06F);
@@ -356,10 +365,10 @@ index 1078b1f..3338a13 100644
      }
  }
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java b/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java
-index f4caa70..583a953 100644
+index f4caa70..2b1141b 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/WayDown.java
-@@ -12,112 +12,162 @@ import net.minecraft.world.level.block.state.BlockState;
+@@ -12,112 +12,180 @@ import net.minecraft.world.level.block.state.BlockState;
  import net.minecraft.world.phys.Vec3;
  
  import javax.annotation.Nullable;
@@ -372,7 +381,7 @@ index f4caa70..583a953 100644
 - * broken steps going round and down in it, and a heap of rubble in the room below. A second way in, for whoever has earned it.
 - * The last light out of its mouth cuts it, layer by layer.
 + * What the Dredge's end does to the factory under it: a hole through the crust, the lava and the roof, thirty degrees off straight like the
-+ * light that cuts it, three blocks wide, walled with basalt, with steps one can also climb again, and a heap of rubble in the room below. A
++ * light that cuts it, three blocks wide, walled with basalt, with steps in it that one can also climb, and a heap of rubble in the room below. A
 + * second way in, for whoever has earned it. Layer 0 is the crust.
   */
  final class WayDown {
@@ -382,7 +391,7 @@ index f4caa70..583a953 100644
 +    /** How far it goes to the side for every block down. */
 +    static final double LEAN = Math.tan(Math.PI / 6);
 +    private static final int[][] ROUND = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
-+    private static final int FAR = 12, LAVA = 14, THICK = 10, HIGH = 5, WAYS = 16;
++    private static final int FAR = 12, LAVA = 14, THICK = 10, HIGH = 5, WAYS = 16, ROOM = 1500;
 +    private static final List<int[]> NEAR = new ArrayList<>();
 +
 +    static {
@@ -433,12 +442,13 @@ index f4caa70..583a953 100644
 -        return room == null ? null : new WayDown(level, home, room);
 +        BlockPos home = BlockPos.containing(boss.middle()).below();
 +        int first = boss.getRandom().nextInt(WAYS);
++        java.util.Set<BlockPos> closets = new java.util.HashSet<>();
 +        for (int[] n : NEAR) for (int k = 0; k < WAYS; k++) {
 +            double a = Math.PI * 2 * (first + k) / WAYS;
 +            Vec3 way = new Vec3(Math.cos(a), 0, Math.sin(a));
 +            BlockPos top = home.offset(n[0], 0, n[1]);
 +            int layers = through(level, top, way);
-+            if (layers > 0) return new WayDown(level, top, way, layers);
++            if (layers > 0 && roomy(level, middle(top, way, layers), closets)) return new WayDown(level, top, way, layers);
 +        }
 +        return null;
 +    }
@@ -446,11 +456,8 @@ index f4caa70..583a953 100644
 +    private static BlockPos middle(BlockPos top, Vec3 way, int layer) {
 +        double off = LEAN * (layer + 0.5);
 +        return top.offset((int) Math.round(way.x * off), -layer, (int) Math.round(way.z * off));
-     }
- 
--    /** Where light falls that cuts it: the middle of the lowest layer that is done. */
--    Vec3 cut() {
--        return new Vec3(room.getX() + 0.5, done + 1, room.getZ() + 0.5);
++    }
++
 +    /** Down through the lava and a roof to a room: how many layers that is, or 0 if there is none this way. */
 +    private static int through(ServerLevel level, BlockPos top, Vec3 way) {
 +        int i = 1;
@@ -468,6 +475,26 @@ index f4caa70..583a953 100644
 +        return 0;
 +    }
 +
++    /** Is this a room, or only a hollow between two roofs? */
++    private static boolean roomy(ServerLevel level, BlockPos from, java.util.Set<BlockPos> closets) {
++        if (closets.contains(from)) return false;
++        java.util.Set<BlockPos> been = new java.util.HashSet<>(List.of(from));
++        java.util.ArrayDeque<BlockPos> next = new java.util.ArrayDeque<>(been);
++        while (!next.isEmpty() && been.size() < ROOM) {
++            BlockPos p = next.poll();
++            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
++                BlockPos q = p.relative(d);
++                if (level.getBlockState(q).isAir() && been.add(q)) next.add(q);
++            }
++        }
++        if (been.size() >= ROOM) return true;
++        closets.addAll(been);
++        return false;
+     }
+ 
+-    /** Where light falls that cuts it: the middle of the lowest layer that is done. */
+-    Vec3 cut() {
+-        return new Vec3(room.getX() + 0.5, done + 1, room.getZ() + 0.5);
 +    /** The middle of the hole in the floor. */
 +    Vec3 entry() {
 +        return Vec3.atBottomCenterOf(top).add(0, 1, 0);

@@ -84,7 +84,7 @@ final class HomeDemo {
             for (int i = 2; i < 62; i++) {
                 int n = i;
                 Demo.shot(String.format("home_end_%02d", i), 4, p -> {
-                    if (n == 20) stand(p, "venus", Vec3.atBottomCenterOf(FOUND.get("Dredge")), new Vec3(-10, 5, 11), new Vec3(0, 4, 0));
+                    if (n == 16) stand(p, "venus", Vec3.atBottomCenterOf(FOUND.get("Dredge")), new Vec3(-12, 11, 14), new Vec3(0, 8.5, 0));
                 });
             }
             at("home_pit", "venus", "Toxolotl", new Vec3(-12, 6, 9), new Vec3(4, 2, -4), new Vec3(2, 3, 34), new Vec3(0, 2, 14));

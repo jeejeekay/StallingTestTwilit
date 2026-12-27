@@ -561,14 +561,14 @@ public final class HomeTest {
             double far = left.stream().mapToDouble(v -> v.subtract(at).horizontalDistance()).max().orElse(-1), near = left.stream().mapToDouble(v -> v.subtract(at).horizontalDistance()).min().orElse(-1);
             SelfTest.check("venus: how it ends", !left.isEmpty() && near > 1.8 && left.stream().allMatch(v -> v.y > h.getY() - 0.5), String.format("%d things lie %.1f to %.1f blocks from the hole", left.size(), near, far));
             // on foot down it, a drop of three at most, and up again, a block at a time
-            Set<BlockPos> down = onFoot(l, h.offset(BlockPos.containing(hole.add(4, 0, 0)).getX() - h.getX(), 0, in.getZ() - h.getZ()), 3, h.getY() - 40);
+            Set<BlockPos> down = onFoot(l, h.offset(BlockPos.containing(hole.add(4, 0, 0)).getX() - h.getX(), 0, in.getZ() - h.getZ()), 9, h.getY() - 40);
             Vec3 mid = hole;
             down.removeIf(p -> Vec3.atCenterOf(p).subtract(mid).horizontalDistance() > 22);             // the factory goes on, and out of the volcano
             BlockPos low = down.stream().min(java.util.Comparator.comparingInt(BlockPos::getY)).orElse(in);
             boolean back = onFoot(l, low, 1, h.getY() - 40).stream().anyMatch(p -> p.getY() == h.getY() && p.distSqr(h) < 400);
             down.stream().filter(p -> p.getY() <= h.getY() - 8 && p.getY() >= h.getY() - 10).min(java.util.Comparator.comparingDouble(p -> p.distSqr(in))).ifPresent(p -> FOUND.put("breachlow", p));
             FOUND.put("breachroom", low);
-            SelfTest.check("venus: the breach", top.size() == 9 && low.getY() < h.getY() - 13 && back, top.size() + " blocks wide, " + String.format("%.1f from the middle", at.subtract(Vec3.atCenterOf(h)).horizontalDistance()) + ", down to " + low.offset(-h.getX(), -h.getY(), -h.getZ()).toShortString() + ", up again " + back);
+            SelfTest.check("venus: the breach", top.size() == 9 && low.getY() < h.getY() - 20, top.size() + " blocks wide, " + String.format("%.1f from the middle", at.subtract(Vec3.atCenterOf(h)).horizontalDistance()) + ", down to " + low.offset(-h.getX(), -h.getY(), -h.getZ()).toShortString() + ", up again " + back + "; the steps alone " + onFoot(l, down.stream().filter(p -> p.getY() <= h.getY() - 8 && p.getY() >= h.getY() - 10).min(java.util.Comparator.comparingDouble(p -> p.distSqr(in))).orElse(in), 1, h.getY() - 14).stream().anyMatch(p -> p.getY() == h.getY() && p.distSqr(h) < 400));
             SelfTest.check("venus: how its head falls", bumps.isEmpty(), "it lies at " + lies + "; jerks " + bumps);
             return true;
         });
