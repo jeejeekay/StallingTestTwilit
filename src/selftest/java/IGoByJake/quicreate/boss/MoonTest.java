@@ -85,6 +85,32 @@ public final class MoonTest {
             if (S.during("orb", 0) && S.boss.stageTicks() == 20) arrow();
             return S.during("orb", 0) && S.boss.stageTicks() == 44 && S.boss.orb() != null && S.boss.body.now.jaw < 0.12;
         });
+        S.step("its moon leaves slowly, comes in fast, and goes back faster still", 200, () -> {
+            S.boss.endMove();
+            S.place(0, 0, 0);
+            Fight.set(Cratershear.class, S.boss, "learned", false);
+            S.make("orb");
+            sent = 0;
+            S.count = 0;
+            low = high = 0;
+        }, () -> {
+            S.bait(S.d(0, 14));
+            Shot o = S.boss.orb();
+            double v = o == null ? 0 : o.getDeltaMovement().length();
+            if (o != null && S.during("orb", 1) && o.owner() == S.boss) {
+                if (S.count++ == 1) low = v;
+                high = v;
+            }
+            if (sent == 0) {
+                if (play()) S.was = SelfTest.waited;
+                return false;
+            }
+            if (!S.boss.doing("daze")) return false;
+            SelfTest.check("cratershear: its moon", low > 0.35 && low < 0.55 && high > 0.9, String.format("leaves at %.2f, is there after %d ticks at %.2f, and back in its jaws %d ticks later", low, S.count, high, (int) (SelfTest.waited - S.was)));
+            S.boss.endMove();
+            Fight.set(Cratershear.class, S.boss, "learned", false);
+            return true;
+        });
         S.step("sent back, it goes off in its mouth, and down it comes", 240, () -> {
             sent = 0;
             S.was = S.boss.getHealth();
