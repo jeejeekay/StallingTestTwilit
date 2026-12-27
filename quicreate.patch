@@ -259,8 +259,23 @@ index 6b29b1f..1a3a6c5 100644
                  level.setBlock(p, y >= floor ? air() : firm(level, p, litter), Block.UPDATE_CLIENTS);
              }
          }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/ArenaPiece.java b/src/main/java/IGoByJake/quicreate/boss/world/ArenaPiece.java
+index 5d01729..9601e20 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/ArenaPiece.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/ArenaPiece.java
+@@ -29,6 +29,10 @@ public class ArenaPiece extends LairPiece {
+         centre = NbtUtils.readBlockPos(tag.getCompound("Centre"));
+     }
+ 
++    boolean at(BlockPos middle) {
++        return centre.equals(middle);
++    }
++
+     /** Is this in it, or no further off than that? */
+     public boolean near(BlockPos p, int by) {
+         return Math.hypot(p.getX() - centre.getX(), p.getZ() - centre.getZ()) < arena.out + by && p.getY() > centre.getY() + arena.deep - by && p.getY() < centre.getY() + arena.top + by;
 diff --git a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
-index ff69b68..2a7f9bf 100644
+index ff69b68..867560e 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
 @@ -27,7 +27,7 @@ import java.util.Optional;
@@ -285,7 +300,18 @@ index ff69b68..2a7f9bf 100644
  
      private final Arena arena;
      private final Where where;
-@@ -118,29 +118,62 @@ public class ArenaStructure extends Structure {
+@@ -82,9 +82,9 @@ public class ArenaStructure extends Structure {
+         if (beside.isPresent() && c.biomeSource().possibleBiomes().stream().noneMatch(b -> b.is(beside.get()))) return Optional.empty();
+         if (Isles.out(c.chunkPos()) < beyond) return Optional.empty();
+         int first = to > at ? at + c.random().nextInt(to - at + 1) : at;
++        java.util.Map<Long, NoiseColumn> seen = new java.util.HashMap<>();          // the same caves lie round every place and height it tries
+         for (int[] t : TRIES) {
+             int x = c.chunkPos().getMiddleBlockX() + t[0], z = c.chunkPos().getMiddleBlockZ() + t[1];
+-            java.util.Map<Long, NoiseColumn> seen = new java.util.HashMap<>();      // the same caves lie round it at every height
+             for (int k = 0; k < (to > at ? HEIGHTS : 1); k++) {
+                 int y = at + Math.floorMod(first - at + k * (to - at) / HEIGHTS, to - at + 1);        // from the height it was given on, and round again from the bottom
+                 if (where == Where.BELOW && !fits(c, x, y, z)) continue;   // the cheapest question first
+@@ -118,29 +118,63 @@ public class ArenaStructure extends Structure {
      private GenerationStub below(GenerationContext c, int x, int y, int z, java.util.Map<Long, NoiseColumn> seen) {
          if (y + arena.deep <= c.heightAccessor().getMinBuildHeight() + 4 || y + arena.top + 5 > lie(c, x, z)[0]) return null;
          BlockPos centre = new BlockPos(x, y, z), gate = centre.south(arena.out);
@@ -332,7 +358,8 @@ index ff69b68..2a7f9bf 100644
 +    private static BlockPos cave(GenerationContext c, BlockPos gate, double way, java.util.Map<Long, NoiseColumn> seen) {
 +        java.util.Set<Long> been = new java.util.HashSet<>();        // what has turned out to lead nowhere, once is enough
 +        for (int far = 4; far <= FAR; far += 3) for (double off : new double[]{0, 0.25, -0.25, 0.5, -0.5}) {
-+            int x = gate.getX() + (int) Math.round(Math.sin(way + off) * far), z = gate.getZ() + Math.max(3, (int) Math.round(Math.cos(way + off) * far));
++            // every fourth column only, so that all it looks at is worked out once
++            int x = gate.getX() + (int) Math.round(Math.sin(way + off) * far) & ~3, z = gate.getZ() + Math.max(3, (int) Math.round(Math.cos(way + off) * far)) + 3 & ~3;
 +            int y = floor(c, x, gate.getY(), z, Math.min(12, 3 + far / 2), seen);
 +            if (y != Integer.MIN_VALUE && leads(c, new BlockPos(x, y, z), gate, seen, been)) return new BlockPos(x, y, z);
          }
@@ -362,15 +389,16 @@ index ff69b68..2a7f9bf 100644
      private static int floor(GenerationContext c, int x, int near, int z, int off, java.util.Map<Long, NoiseColumn> seen) {
          NoiseColumn column = seen.computeIfAbsent(ChunkPos.asLong(x, z), k -> c.chunkGenerator().getBaseColumn(x, z, c.heightAccessor(), c.randomState()));
 diff --git a/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java b/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
-index ecc5763..ded30bf 100644
+index ecc5763..52316c9 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
-@@ -60,7 +60,8 @@ public class WayPiece extends LairPiece {
+@@ -60,7 +60,9 @@ public class WayPiece extends LairPiece {
  
      @Override
      public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pos) {
 -        arena.digs(level, gate, end, box);
-+        var others = IGoByJake.quicreate.worldgen.OutsideArenaFilter.arenas(level, chunk);
++        // not into another arena; its own has its gate there
++        var others = IGoByJake.quicreate.worldgen.OutsideArenaFilter.arenas(level, chunk).stream().filter(a -> !a.at(gate.north(arena.out))).toList();
 +        arena.digs(level, gate, end, box, p -> others.stream().noneMatch(a -> a.near(p, 1)));
          if (sky == 0) return;
          var wall = arena.bed(0, arena.deep, 0);
@@ -1318,7 +1346,7 @@ index 0000000..301817e
 +}
 diff --git a/src/main/resources/data/quicreate/worldgen/placed_feature/magnetite_blob.json b/src/main/resources/data/quicreate/worldgen/placed_feature/magnetite_blob.json
 new file mode 100644
-index 0000000..a318024
+index 0000000..c464adb
 --- /dev/null
 +++ b/src/main/resources/data/quicreate/worldgen/placed_feature/magnetite_blob.json
 @@ -0,0 +1,27 @@
@@ -1327,7 +1355,7 @@ index 0000000..a318024
 +  "placement": [
 +    {
 +      "type": "minecraft:count",
-+      "count": 4
++      "count": 2
 +    },
 +    {
 +      "type": "minecraft:in_square"
