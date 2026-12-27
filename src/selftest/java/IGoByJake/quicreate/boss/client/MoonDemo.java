@@ -119,7 +119,30 @@ final class MoonDemo {
 
     static Object held;
 
-    private static int free;
+    private static int free, lines;
+
+    private static String say(Vec3 v) {
+        return v == null ? "-" : String.format("%.1f %.1f %.1f", v.x, v.y, v.z);
+    }
+
+    private static Object field(Object of, String name) {
+        try {
+            var f = of.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(of);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static float tell(Cratershear of, String name) {
+        return of.getEntityData().get((net.minecraft.network.syncher.EntityDataAccessor<Float>) field(of, name));
+    }
+
+    private static String inside(IGoByJake.quicreate.boss.moon.ShearBody b) {
+        return "want " + say((Vec3) field(b, "want")) + " at " + say((Vec3) field(b, "headAt")) + " v " + say((Vec3) field(b, "headV")) + String.format(" falling %.2f limp %.3f fell %s", (double) field(b, "falling"), b.now.limp, field(b, "fell") != null);
+    }
     private static final java.util.Map<String, double[]> OFF = new java.util.TreeMap<>();
     private static final java.util.Map<String, String> WHEN = new java.util.HashMap<>();
 
@@ -147,6 +170,11 @@ final class MoonDemo {
             free++;
             String when = (seen.move() == null ? "-" : seen.move().id) + " " + seen.stage() + " " + seen.stageTicks() + ", there " + (real.move() == null ? "-" : real.move().id) + " " + real.stage() + " " + real.stageTicks() + ", " + free;
             if (free < 10) return;
+            if (seen.doing("orb") && seen.stage().ordinal() == 0 && lines < 90) {
+                lines++;
+                Demo.note(String.format("ROW %d %s | hole %.1f way %.0f/%.0f high %.2f/%.2f | head seen %s there %s | %s || %s", free, when, seen.position().distanceTo(real.position()), seen.getYRot(), real.getYRot(), tell(seen, "HIGH"), tell(real, "HIGH"),
+                        say(seen.body.now.head().subtract(seen.position())), say(real.body.now.head().subtract(real.position())), inside(seen.body), inside(real.body)));
+            }
             off("hole", seen.position().distanceTo(real.position()), when);
             off("head in " + (real.move() == null ? "nothing" : real.move().id), seen.body.now.head().distanceTo(real.body.now.head()), when);
             off("way it faces", Math.abs(net.minecraft.util.Mth.wrapDegrees(seen.getYRot() - real.getYRot())), when);
