@@ -36,15 +36,22 @@ final class BestiaryDemo {
                 at.apply(near).accept(b);
                 s.bait.setInvulnerable(false);
                 s.bait.setHealth(s.bait.getMaxHealth());
+                s.bait.setInvisible(from.equals("own"));
             }, s.d(0, 0, 4), s.d(-6, 4, 7), s.d(0, 2.6, 1.5), 22, 4, 1);
             for (int i = 0; i < 9; i++) s.then("18_eaten_" + from + "_" + i, 4, p -> {
                 Vec3 e = s.bait.getEyePosition(), n = s.boss.body.now.nose();
                 if (from.equals("own")) Demo.look(p, e, n);
-                else if (from.equals("roof")) Demo.look(p, s.d(0.1, 13.4, 0.1), s.bait.position().add(0, 1, 0));
+                else if (from.equals("roof")) {
+                    Vec3 way = s.bait.position().subtract(s.boss.position()).multiply(1, 0, 1).normalize();
+                    Demo.look(p, s.bait.position().add(0, 1.2, 0).add(way.scale(5.2)).add(way.z * 2, 2.3, -way.x * 2), s.bait.position().add(0, 0.6, 0).lerp(s.boss.position(), 0.18));
+                }
                 else Demo.look(p, e.add(e.subtract(n).multiply(1, 0, 1).normalize().scale(5.5)).add(1.5, 0.8, 0), e);
             });
         }
-        s.then("18_eaten_z", 2, p -> s.bait.setInvulnerable(true));
+        s.then("18_eaten_z", 2, p -> {
+            s.bait.setInvulnerable(true);
+            s.bait.setInvisible(false);
+        });
         java.util.function.Consumer<DireMole> eyed = b -> { b.endMove(); IGoByJake.quicreate.boss.Fight.set(DireMole.class, b, "marked", s.bait); b.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Boolean>) IGoByJake.quicreate.boss.Fight.get(DireMole.class, null, "SEES"), true); };
         java.util.function.Consumer<DireMole> dark = b -> { eyed.accept(b); b.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Boolean>) IGoByJake.quicreate.boss.Fight.get(DireMole.class, null, "CLOUD"), true); };
         s.act("19_eye", 0, "", dark, mid8, s.d(-8, 1.7, 14), s.d(0, 6.5, 0), 40, 12, 4);

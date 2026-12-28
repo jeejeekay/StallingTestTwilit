@@ -119,11 +119,12 @@ public final class MarsTest {
             if (t < 9 || t > 45) return false;
             var parts = M.boss.getParts();
             var box = M.prey.getBoundingBox();
-            Vec3 eye = M.prey.getEyePosition(), roof = M.d(0, 0, 0).add(0, 13.4, 0);
+            Vec3 eye = M.prey.getEyePosition(), way = M.prey.position().subtract(M.boss.position()).multiply(1, 0, 1).normalize(), roof = M.prey.position().add(0, 1.2, 0).add(way.scale(5.2)).add(way.z * 2, 2.3, -way.x * 2);
             double reach = 99;
             boolean mouth = false, seen = true;
             for (int i = 0; i < 6; i++) {
                 var b = parts[i].getBoundingBox();
+                if ((i == 3 || i == 4) && b.clip(roof, eye.add(0, 0.2, 0)).isPresent()) seen = false;
                 double dx = Math.max(0, Math.max(b.minX - eye.x, eye.x - b.maxX)), dy = Math.max(0, Math.max(b.minY - eye.y, eye.y - b.maxY)), dz = Math.max(0, Math.max(b.minZ - eye.z, eye.z - b.maxZ));
                 reach = Math.min(reach, Math.sqrt(dx * dx + dy * dy + dz * dz));
                 if ((i == 0 || i == 5) && b.intersects(box)) mouth = true;
@@ -142,9 +143,9 @@ public final class MarsTest {
             return false;
         });
         M.step("eaten: measured", 1, () -> { }, () -> {
-            String all = String.format("%.0f ticks: its hitbox in reach %.0f, seen from the roof %.0f; at the bite %.0f of %.0f ticks its mouth touches them; at least %.2f blocks up, eyes at least %.2f from its nose, at most %.2f from the middle of its hands", eaten[0], eaten[1], eaten[2], eaten[5], eaten[3], eaten[4], eaten[6], eaten[7]);
+            String all = String.format("%.0f ticks: its hitbox in reach %.0f, seen by the eye that comes down %.0f; at the bite %.0f of %.0f ticks its mouth touches them; at least %.2f blocks up, eyes at least %.2f from its nose, at most %.2f from the middle of its hands", eaten[0], eaten[1], eaten[2], eaten[5], eaten[3], eaten[4], eaten[6], eaten[7]);
             SelfTest.check("dire mole: eaten: one can always hit back", eaten[1] == eaten[0], all);
-            SelfTest.check("dire mole: eaten: seen from the roof", eaten[2] >= eaten[0] * 0.8, all);
+            SelfTest.check("dire mole: eaten: the eye that comes down sees them", eaten[2] >= eaten[0] * 0.8, all);
             SelfTest.check("dire mole: eaten: its mouth reaches them at every bite", eaten[5] >= eaten[3] * 0.65 && eaten[3] > 0, all);
             return true;
         });
@@ -219,11 +220,14 @@ public final class MarsTest {
             if (M.boss.move() != null) M.boss.endMove();
             return SelfTest.waited > 100 && M.boss.sees() && M.boss.body.now.sniff > 0.6 && M.boss.prey().distanceTo(M.prey.position()) < 0.5;
         });
-        M.step("a blow anywhere else leaves it open", 0, () -> {
+        M.step("a blow anywhere else leaves it open", 20, () -> {
             M.prey.setShiftKeyDown(false);
             M.place(0, 0, 0);
             M.bait(M.round(180, 4));
         }, () -> {
+            if (M.boss.move() != null) M.boss.endMove();
+            M.bait(M.round(180, 4));
+            if (SelfTest.waited < 8) return false;                     // until its body is where it has been put
             M.blow(12);
             return M.boss.sees();
         });
