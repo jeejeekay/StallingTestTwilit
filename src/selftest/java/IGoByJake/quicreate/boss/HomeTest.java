@@ -488,7 +488,7 @@ public final class HomeTest {
             if (king != null) fetch((ServerLevel) king.level(), king.blockPosition(), 6);
         }, () -> {
             if (king == null) return true;
-            List<SculkRat> all = king.level().getEntitiesOfClass(SculkRat.class, new AABB(king.blockPosition()).inflate(90));
+            List<SculkRat> all = king.level().getEntitiesOfClass(SculkRat.class, new AABB(king.blockPosition()).inflate(90), r -> Fight.get(SculkRat.class, r, "hole") instanceof BlockPos h && h.distSqr(king.blockPosition()) < 60 * 60);       // the next warren has one too
             if (all.isEmpty()) return false;
             rat = all.get(0);
             BlockPos hole = (BlockPos) Fight.get(SculkRat.class, rat, "hole");
