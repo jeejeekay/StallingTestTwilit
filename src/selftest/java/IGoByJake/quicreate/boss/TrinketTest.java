@@ -106,7 +106,7 @@ public final class TrinketTest {
         }, () -> SelfTest.waited > 20);
         SelfTest.step("trinkets: recipes and drops", 0, () -> {
             SelfTest.check("no Ad Astra pipe, duct or pump can be made", (makes(Fight.item("ad_astra:desh_fluid_pipe")) + makes(Fight.item("ad_astra:ostrum_fluid_pipe")) + makes(Fight.item("ad_astra:fluid_pipe_duct")) + makes(Fight.item("ad_astra:water_pump"))).isEmpty(), "");
-            for (String s : new String[]{"ad_astra:desh_engine", "ad_astra:ostrum_engine", "ad_astra:etrionic_blast_furnace", "quicreate:moon_chakram"}) {
+            for (String s : new String[]{"ad_astra:desh_engine", "ad_astra:ostrum_engine", "ad_astra:etrionic_blast_furnace", "quicreate:moon_chakram", "quicreate:echo_bow", "cataclysm:ancient_metal_nugget"}) {
                 Item i = Fight.item(s);
                 boolean ok = false;
                 StringBuilder of = new StringBuilder();
@@ -120,7 +120,7 @@ public final class TrinketTest {
                 }
                 SelfTest.check("recipe: " + s, ok, of.toString());
             }
-            for (String s : new String[]{"crescent_ray", "dire_mole", "cratershear", "toxolotl", "ferrox_azur", "dredge", "captive_fossil", "wreckhermit", "driftback"}) {
+            for (String s : new String[]{"crescent_ray", "dire_mole", "cratershear", "toxolotl", "ferrox_azur", "dredge", "captive_fossil", "wreckhermit", "driftback", "rat_king"}) {
                 var table = level().getServer().getLootData().getLootTable(new ResourceLocation("quicreate", "entities/" + s));
                 Husk any = EntityType.HUSK.create(level());
                 var all = table.getRandomItems(new LootParams.Builder(level()).withParameter(LootContextParams.THIS_ENTITY, any).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).withParameter(LootContextParams.DAMAGE_SOURCE, level().damageSources().generic()).create(LootContextParamSets.ENTITY));
@@ -180,6 +180,31 @@ public final class TrinketTest {
             SelfTest.check("plate: nothing on the Moon", in(other) == 0, in(other) + " mB");
             SelfTest.check("plate: the Air Shells people already have", !net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(new ResourceLocation("quicreate", "air_shell")), "");
         }, () -> true);
+        Husk[] stood = new Husk[2];
+        net.minecraft.world.entity.projectile.Arrow[] shot = new net.minecraft.world.entity.projectile.Arrow[1];
+        SelfTest.step("echo bow: the arrow hurts, then the scream, and that pushes nobody", 60, () -> {
+            for (int i = 0; i < 2; i++) {
+                stood[i] = EntityType.HUSK.create(level());
+                stood[i].setNoAi(true);
+                stood[i].getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+                stood[i].setHealth(100);
+                stood[i].moveTo(AT.getX() + 0.5 + i * 2, AT.getY(), AT.getZ() + 5.5);
+                level().addFreshEntity(stood[i]);
+            }
+            stood[1].invulnerableTime = 20;                         // hurt by something else only just now
+            shot[0] = new net.minecraft.world.entity.projectile.Arrow(level(), who);
+            ((net.minecraft.world.item.BowItem) Bosses.ECHO_BOW.get()).customArrow(shot[0]);
+            shot[0].setPos(AT.getX() + 0.5, AT.getY() + 1.2, AT.getZ() - 3);
+            shot[0].shoot(0, 0, 1, 3, 0);
+            level().addFreshEntity(shot[0]);
+        }, () -> {
+            if (SelfTest.waited < 12) return false;
+            SelfTest.check("echo bow: harm", true, "struck " + (100 - stood[0].getHealth()) + ", beside it " + (100 - stood[1].getHealth()) + ", that one moved " + stood[1].position().distanceTo(new Vec3(AT.getX() + 2.5, AT.getY(), AT.getZ() + 5.5)));
+            boolean ok = 100 - stood[0].getHealth() > 11 && Math.abs(100 - stood[1].getHealth() - 8) < 0.1 && Math.abs(stood[1].getX() - AT.getX() - 2.5) < 0.01;
+            stood[0].discard();
+            stood[1].discard();
+            return ok;
+        });
         SelfTest.step("plate: nothing under water", 60, () -> {
             for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 0; y < 5; y++) level().setBlock(AT.offset(20 + x, y, z), (x == 0 && z == 0 ? Blocks.WATER : Blocks.GLASS).defaultBlockState(), 3);
             level().setBlock(AT.offset(20, -1, 0), Blocks.STONE.defaultBlockState(), 3);

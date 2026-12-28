@@ -153,6 +153,38 @@ final class TrinketDemo {
                 if (n == 0) p.getMainHandItem().use(p.serverLevel(), p, InteractionHand.MAIN_HAND);
             });
         }
+        Demo.shot("97_bow_0", 40, p -> {
+            place(p, at(0, 0, 0), 0, 2);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Bosses.ECHO_BOW.get()));
+            p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(net.minecraft.world.item.Items.ARROW, 64));
+            p.getInventory().setItem(4, new ItemStack(Bosses.CURVED_TOOTH.get()));
+            husk = EntityType.HUSK.create(p.serverLevel());
+            husk.setNoAi(true);
+            husk.moveTo(at(0, 0, 24));
+            p.serverLevel().addFreshEntity(husk);
+        });
+        Demo.shot("97_bow_1", 24, p -> client(() -> Minecraft.getInstance().gameMode.useItem(Minecraft.getInstance().player, InteractionHand.MAIN_HAND)));
+        for (int i = 0; i < 14; i++) {
+            int n = i;
+            Demo.shot(String.format("97_flies_%02d", i), 1, p -> {
+                if (n == 0) p.getMainHandItem().releaseUsing(p.serverLevel(), p, 72000 - 25);
+            });
+        }
+        Demo.shot("98_side", 40, p -> {
+            place(p, at(-14, 1, 12), -90, 4);
+            husk.setHealth(20);
+        });
+        for (int i = 0; i < 12; i++) {
+            int n = i;
+            Demo.shot(String.format("98_side_%02d", i), 1, p -> {
+                if (n > 0) return;
+                var a = new net.minecraft.world.entity.projectile.Arrow(p.serverLevel(), p);
+                ((net.minecraft.world.item.BowItem) Bosses.ECHO_BOW.get()).customArrow(a);
+                a.setPos(at(0, 1.4, 0));
+                a.shoot(0, 0.03, 1, 3, 0);
+                p.serverLevel().addFreshEntity(a);
+            });
+        }
         Demo.shot("96_end", 20, p -> client(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON)));
     }
 }
