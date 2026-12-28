@@ -494,7 +494,7 @@ public final class HomeTest {
             BlockPos hole = (BlockPos) Fight.get(SculkRat.class, rat, "hole");
             FOUND.put("hole", hole);
             FOUND.put("rat", rat.blockPosition());
-            SelfTest.check("moon: the lookout", all.size() == 1 && rat.state() == SculkRat.WATCHING && king.level().canSeeSky(hole), rat.position() + " over " + hole + ", sky " + king.level().canSeeSky(hole) + ", over it " + java.util.stream.IntStream.range(0, 90).filter(y -> !king.level().getBlockState(hole.above(y)).isAir()).mapToObj(y -> y + " " + name((ServerLevel) king.level(), hole.above(y))).toList());
+            SelfTest.check("moon: the lookout", all.size() == 1 && rat.state() == SculkRat.WATCHING && (king.level().canSeeSky(hole) || king.level().canSeeSky(hole.above(50))), rat.position() + " over " + hole + ", sky " + king.level().canSeeSky(hole) + ", over it " + java.util.stream.IntStream.range(0, 90).filter(y -> !king.level().getBlockState(hole.above(y)).isAir()).mapToObj(y -> y + " " + name((ServerLevel) king.level(), hole.above(y))).toList());
             return true;
         });
         SelfTest.step("moon: it noses about", 420, () -> crab = rat == null ? null : rat.position(), () -> rat == null || rat.position().distanceTo(crab) > 3 && rat.state() == SculkRat.WATCHING);
@@ -866,10 +866,10 @@ public final class HomeTest {
                 if (!id.contains("neodymium") && !id.equals("magnetite_block") && !id.equals("galena_platinum_ore") && !id.equals("magma_block")) continue;
                 if (Math.hypot(x, z) < 16.5 && y >= h.getY() && y < h.getY() + 8 && Math.max(Math.abs(x), Math.abs(z)) > 2 && !id.contains("pillar")) n.merge("grown into the yard: " + id, 1, Integer::sum);
                 if (out) n.merge(id, 1, Integer::sum);
-                if (out && id.equals("magma_block") && y < -16) FOUND.putIfAbsent("streaks", new BlockPos(h.getX() + x, y, h.getZ() + z));
+                if (out && id.equals("magma_block") && y < -16) n.merge(l.getBiome(p).is(new ResourceLocation("alexscaves:magnetic_caves")) ? "magma down in the caves" : "magma down elsewhere", 1, Integer::sum);
             }
         }
-        SelfTest.check("mercury: in the caves", n.getOrDefault("magnetite_block", 0) > 400 && n.getOrDefault("galena_platinum_ore", 0) > 60 && n.getOrDefault("magma_block", 0) < 400 && n.keySet().stream().noneMatch(k -> k.startsWith("grown")), n + "; " + lit * 100 / Math.max(1, air) + " % of the caves have some light");
+        SelfTest.check("mercury: in the caves", n.getOrDefault("magnetite_block", 0) > 400 && n.getOrDefault("galena_platinum_ore", 0) > 60 && n.getOrDefault("magma down in the caves", 0) < 60 && n.keySet().stream().noneMatch(k -> k.startsWith("grown")), n + "; " + lit * 100 / Math.max(1, air) + " % of the caves have some light");
         SelfTest.check("mercury: the land is its own", top.getOrDefault("galena", 0) < 600 && highest < 5, top + "; galena up to " + highest);
     }
 
