@@ -1,3 +1,381 @@
+diff --git a/src/main/java/IGoByJake/quicreate/boss/body/Gait.java b/src/main/java/IGoByJake/quicreate/boss/body/Gait.java
+index 2f3bfd1..68b2dcb 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/body/Gait.java
++++ b/src/main/java/IGoByJake/quicreate/boss/body/Gait.java
+@@ -75,6 +75,11 @@ public final class Gait {
+         public final double[] paw = new double[2];
+         /** Where a raised front paw is held, from the middle of the shoulders: out to its own side, up, forward. Null = tucked up in front of it. */
+         public final Vec3[] reach = new Vec3[2];
++        /** The same measured from the ground's level, however far it is tipped back. Which way the elbow of a front leg goes, which way a raised hand points and which way its palm faces (out to its own side, up, forward); null = back, along the forearm, and down. */
++        public boolean level;
++        public final Vec3[] elbow = new Vec3[2], point = new Vec3[2], palm = new Vec3[2];
++        /** How far out to the sides its feet stand, 1 = as always. Low down there is no room for its legs under it. */
++        public double wide;
+         /** Curled up on the ground, 0 to 1. */
+         public double curl;
+         /** Tipped nose up (+) or nose down (-) about its middle, in degrees; how much more its back is arched up (+) or hollowed (-), in blocks. For jumps. */
+@@ -98,7 +103,9 @@ public final class Gait {
+             heels = Double.NaN;
+             air = false;
+             paw[0] = paw[1] = 0;
+-            reach[0] = reach[1] = null;
++            reach[0] = reach[1] = elbow[0] = elbow[1] = point[0] = point[1] = palm[0] = palm[1] = null;
++            level = false;
++            wide = 1;
+         }
+     }
+ 
+@@ -129,7 +136,7 @@ public final class Gait {
+     private static final double[][] CLOCK = {{0.75, 0.25, 0, 0.5}, {0.5, 0, 0, 0.5}, {0.6, 0.45, 0.1, 1.0}};
+     private static final double[] STAYS = {0.66, 0.52, 0.36};
+     /** Which of them it is at, 0 to 2; how much it is going at all; how far its feet are drawn in under it. */
+-    private double gear, moving, huddle;
++    private double gear, moving, huddle, wide = 1;
+ 
+     /** Every joint at one moment. */
+     public static final class Frame {
+@@ -139,6 +146,9 @@ public final class Gait {
+         /** Which way the front of each bone of each leg looks (upper, lower, hock, leg by leg), and the back of each of the tail. See {@link Turning#turned}. */
+         private final Vec3[] front = new Vec3[LEGS * 3], tailUp;
+         public double jaw;
++        /** How far each front paw is raised; which way its hand points, and the back of it. On the ground too, so that neither ever jumps. */
++        public final double[] raised = new double[2];
++        public final Vec3[] point = new Vec3[2], backs = new Vec3[2];
+ 
+         public Vec3 front(int leg, int bone) {
+             Vec3 v = front[leg * 3 + bone];
+@@ -179,6 +189,11 @@ public final class Gait {
+             headWay = way(a.headWay, b.headWay, t);
+             headUp = way(a.headUp, b.headUp, t);
+             jaw = Mth.lerp(t, a.jaw, b.jaw);
++            for (int i = 0; i < 2; i++) {
++                raised[i] = Mth.lerp(t, a.raised[i], b.raised[i]);
++                point[i] = a.point[i] == null || b.point[i] == null ? b.point[i] : way(a.point[i], b.point[i], t);
++                backs[i] = a.backs[i] == null || b.backs[i] == null ? b.backs[i] : way(a.backs[i], b.backs[i], t);
++            }
+             Vec3[][] x = {top, bend, ankle, foot, tail}, p = {a.top, a.bend, a.ankle, a.foot, a.tail}, q = {b.top, b.bend, b.ankle, b.foot, b.tail};
+             for (int i = 0; i < x.length; i++) for (int j = 0; j < x[i].length; j++) x[i][j] = p[i][j] == null || q[i][j] == null ? q[i][j] : p[i][j].lerp(q[i][j], t);
+             for (int i = 0; i < front.length; i++) front[i] = a.front[i] == null || b.front[i] == null ? b.front[i] : way(a.front[i], b.front[i], t);
+@@ -207,6 +222,7 @@ public final class Gait {
+     private double yaw, turning, foreY, foreV, hindY, hindV, lean, leanV, bound, gallop, jaw, tilt, floorFore, floorHind, rear, roll, swing, pitch, arch;
+     private final Vec3[] tail, held = new Vec3[2];
+     private final double[] pawed = new double[2];
++    private final Vec3[] bent = new Vec3[2];
+ 
+     public Gait(Build build) {
+         this.build = build;
+@@ -311,9 +327,10 @@ public final class Gait {
+         hipSpot = new Vec3(chest.x - tow.x * build.spine, at.y, chest.z - tow.z * build.spine);
+         double hipYaw = yaw + behind, speed = flat(going);
+         huddle = Mth.lerp(0.25, huddle, cues.huddle);
++        wide = Mth.lerp(0.35, wide, cues.wide);
+         for (Leg leg : legs) {
+             double y = leg.front ? yaw : hipYaw;
+-            Vec3 h = (leg.front ? chest : hipSpot).add(left(y).scale(leg.side * Mth.lerp(cues.curl, build.feet, build.feet * 1.5))).add(forward(y).scale((leg.front ? 0.12 : -0.08) + cues.curl * (leg.front ? 0.5 : 0.7)));
++            Vec3 h = (leg.front ? chest : hipSpot).add(left(y).scale(leg.side * Mth.lerp(cues.curl, build.feet, build.feet * 1.5) * wide)).add(forward(y).scale((leg.front ? 0.12 : -0.08) + cues.curl * (leg.front ? 0.5 : 0.7)));
+             if (huddle > 0.01) {
+                 Vec3 m = chest.lerp(hipSpot, 0.5).add(forward(y).scale(leg.front ? 0.55 : -0.55)).add(left(y).scale(leg.side * build.feet * 0.6));
+                 h = h.lerp(m, huddle);
+@@ -632,7 +649,7 @@ public final class Gait {
+                 pawed[i] = Mth.lerp(Math.min(0.85, 0.42 * cues.snap), pawed[i], cues.paw[i]);
+                 Vec3 to = cues.reach[i] == null ? new Vec3(build.joint * 1.1, -0.35 * build.step(), build.arm * 1.28) : cues.reach[i];
+                 held[i] = held[i] == null || pawed[i] < 0.05 ? to : held[i].lerp(to, Math.min(0.9, 0.4 * cues.snap));
+-                if (pawed[i] > 0.02) foot = foot.lerp(b.chest.add(l.scale(leg.side * held[i].x)).add(b.foreWay.scale(held[i].z)).add(0, held[i].y, 0), pawed[i]);
++                if (pawed[i] > 0.02) foot = foot.lerp(b.chest.add(l.scale(leg.side * held[i].x)).add((cues.level ? forward(yaw) : b.foreWay).scale(held[i].z)).add(0, held[i].y, 0), pawed[i]);
+             }
+             Vec3 top, ankle, toward;
+             double one, two;
+@@ -640,6 +657,13 @@ public final class Gait {
+                 top = b.chest.add(l.scale(leg.side * build.joint)).add(b.foreUp.scale(-0.12)).add(b.foreWay.scale(0.12));
+                 ankle = foot.add(b.foreWay.scale(-0.1)).add(0, build.wrist, 0);
+                 toward = b.foreWay.scale(-1);
++                Vec3 ahead = forward(yaw), aside = left(yaw).scale(leg.side);
++                if (cues.elbow[i] != null || bent[i] != null) {
++                    Vec3 e = cues.elbow[i] == null ? toward : aside.scale(cues.elbow[i].x).add(0, cues.elbow[i].y, 0).add(ahead.scale(cues.elbow[i].z)).normalize();
++                    bent[i] = bent[i] == null ? toward.lerp(e, 0.4) : bent[i].lerp(e, 0.4);
++                    toward = bent[i];
++                    if (cues.elbow[i] == null && bent[i].distanceTo(e) < 0.05) bent[i] = null;
++                }
+                 one = build.arm;
+                 two = build.forearm;
+             } else {
+@@ -660,6 +684,17 @@ public final class Gait {
+             b.ankle[i] = ankle;
+             b.foot[i] = foot;
+             b.bend[i] = joint(top, ankle, one, two, toward);
++            if (leg.front) {
++                Vec3 ahead = forward(yaw), aside = left(yaw).scale(leg.side), up = new Vec3(0, 1, 0);
++                Vec3 to = cues.point[i] == null ? ankle.subtract(b.bend[i]).normalize() : aside.scale(cues.point[i].x).add(0, cues.point[i].y, 0).add(ahead.scale(cues.point[i].z)).normalize();
++                Vec3 back = cues.palm[i] == null ? up.subtract(ahead.scale(0.4)) : aside.scale(-cues.palm[i].x).add(0, -cues.palm[i].y, 0).add(ahead.scale(-cues.palm[i].z));
++                double k = ease(pawed[i] * 1.5);
++                to = ahead.lerp(to, k).normalize();
++                back = up.lerp(back.normalize(), k);
++                b.raised[i] = pawed[i];
++                b.point[i] = b.point[i] == null ? to : Turning.toward(b.point[i], to, 0.6, 42, up);
++                b.backs[i] = b.backs[i] == null ? Pieces.square(b.point[i], back) : Turning.turned(b.backs[i], b.point[i], back, 0.6);
++            }
+             Vec3 faces = leg.front ? b.foreWay : b.hindWay;
+             fronts(b.front, i * 3, b.bend[i].subtract(top), faces);
+             fronts(b.front, i * 3 + 1, ankle.subtract(b.bend[i]), faces);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/model/RatKingGeometry.java b/src/main/java/IGoByJake/quicreate/boss/client/model/RatKingGeometry.java
+index b540e6b..c2aac4f 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/model/RatKingGeometry.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/model/RatKingGeometry.java
+@@ -11,164 +11,158 @@ public final class RatKingGeometry {
+         MeshDefinition mesh = new MeshDefinition();
+         PartDefinition root = mesh.getRoot();
+         PartDefinition p_chest = root.addOrReplaceChild("chest", CubeListBuilder.create()
+-                .texOffs(0, 44).addBox(-11.0F, -8.0F, -13.0F, 22.0F, 17.0F, 25.0F)
+-                .texOffs(102, 86).addBox(-8.0F, 8.0F, -10.0F, 16.0F, 5.0F, 20.0F)
+-                .texOffs(96, 196).addBox(-4.0F, -1.0F, -15.0F, 8.0F, 7.0F, 4.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+-        p_chest.addOrReplaceChild("ch_round", CubeListBuilder.create()
+-                .texOffs(94, 44).addBox(-10.0F, -10.0F, -11.0F, 20.0F, 20.0F, 21.0F), PartPose.offsetAndRotation(0.0F, 1.0F, -1.0F, 0.0F, 0.0F, 0.7854F));
++                .texOffs(100, 0).addBox(-11.0F, -8.0F, -13.0F, 22.0F, 17.0F, 25.0F)
++                .texOffs(122, 44).addBox(-7.0F, 8.0F, -11.0F, 14.0F, 3.0F, 22.0F)
++                .texOffs(96, 153).addBox(-4.0F, -1.0F, -15.0F, 8.0F, 7.0F, 4.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         p_chest.addOrReplaceChild("ch_moss", CubeListBuilder.create()
+-                .texOffs(74, 115).addBox(-6.0F, -2.0F, -10.0F, 12.0F, 4.0F, 20.0F), PartPose.offset(0.0F, -8.0F, 0.0F));
++                .texOffs(0, 73).addBox(-6.0F, -2.0F, -10.0F, 12.0F, 4.0F, 20.0F), PartPose.offset(0.0F, -8.0F, 0.0F));
+         p_chest.addOrReplaceChild("ch_spine0", CubeListBuilder.create()
+-                .texOffs(238, 115).addBox(-1.5F, -8.0F, -1.5F, 3.0F, 9.0F, 3.0F), PartPose.offsetAndRotation(0.0F, -9.0F, -7.0F, -0.4887F, 0.0F, 0.0F));
++                .texOffs(220, 137).addBox(-1.5F, -8.0F, -1.5F, 3.0F, 9.0F, 3.0F), PartPose.offsetAndRotation(0.0F, -9.0F, -7.0F, -0.4887F, 0.0F, 0.0F));
+         p_chest.addOrReplaceChild("ch_spine1", CubeListBuilder.create()
+-                .texOffs(226, 179).addBox(-1.5F, -7.0F, -1.5F, 3.0F, 9.0F, 3.0F), PartPose.offsetAndRotation(0.0F, -9.0F, 1.0F, -0.4887F, 0.0F, 0.0F));
++                .texOffs(232, 137).addBox(-1.5F, -7.0F, -1.5F, 3.0F, 9.0F, 3.0F), PartPose.offsetAndRotation(0.0F, -9.0F, 1.0F, -0.4887F, 0.0F, 0.0F));
+         p_chest.addOrReplaceChild("ch_spine2", CubeListBuilder.create()
+-                .texOffs(238, 179).addBox(-1.5F, -6.0F, -1.5F, 3.0F, 9.0F, 3.0F), PartPose.offsetAndRotation(0.0F, -9.0F, 9.0F, -0.4887F, 0.0F, 0.0F));
++                .texOffs(244, 137).addBox(-1.5F, -6.0F, -1.5F, 3.0F, 9.0F, 3.0F), PartPose.offsetAndRotation(0.0F, -9.0F, 9.0F, -0.4887F, 0.0F, 0.0F));
+         PartDefinition p_vertebra = root.addOrReplaceChild("vertebra", CubeListBuilder.create()
+-                .texOffs(176, 44).addBox(-12.0F, -7.0F, -5.0F, 24.0F, 18.0F, 11.0F)
+-                .texOffs(166, 161).addBox(-9.0F, 10.0F, -5.0F, 18.0F, 6.0F, 11.0F, new CubeDeformation(0.06F))
+-                .texOffs(140, 196).addBox(-4.0F, -9.0F, -3.0F, 8.0F, 3.0F, 6.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+-        p_vertebra.addOrReplaceChild("vt_round", CubeListBuilder.create()
+-                .texOffs(186, 0).addBox(-11.0F, -11.0F, -4.6F, 22.0F, 22.0F, 10.0F), PartPose.offsetAndRotation(0.0F, 2.0F, 0.0F, 0.0F, 0.0F, 0.7854F));
++                .texOffs(0, 44).addBox(-12.0F, -7.0F, -5.0F, 24.0F, 18.0F, 11.0F)
++                .texOffs(168, 119).addBox(-7.0F, 10.0F, -6.5F, 14.0F, 2.0F, 14.0F)
++                .texOffs(140, 153).addBox(-4.0F, -9.0F, -3.0F, 8.0F, 3.0F, 6.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         p_vertebra.addOrReplaceChild("vt_spine", CubeListBuilder.create()
+-                .texOffs(248, 86).addBox(-1.0F, -6.0F, -1.0F, 2.0F, 7.0F, 2.0F), PartPose.offsetAndRotation(0.0F, -8.0F, 0.0F, -0.4189F, 0.0F, 0.0F));
++                .texOffs(248, 44).addBox(-1.0F, -6.0F, -1.0F, 2.0F, 7.0F, 2.0F), PartPose.offsetAndRotation(0.0F, -8.0F, 0.0F, -0.4189F, 0.0F, 0.0F));
+         PartDefinition p_hips = root.addOrReplaceChild("hips", CubeListBuilder.create()
+                 .texOffs(0, 0).addBox(-13.0F, -9.0F, -11.0F, 26.0F, 20.0F, 24.0F)
+-                .texOffs(0, 115).addBox(-9.0F, 9.0F, -10.0F, 18.0F, 5.0F, 19.0F)
+-                .texOffs(178, 139).addBox(-6.0F, -12.0F, -8.0F, 12.0F, 4.0F, 15.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+-        p_hips.addOrReplaceChild("hp_round", CubeListBuilder.create()
+-                .texOffs(100, 0).addBox(-11.5F, -11.5F, -9.0F, 23.0F, 23.0F, 20.0F, new CubeDeformation(0.06F)), PartPose.offsetAndRotation(0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 0.7854F));
++                .texOffs(108, 73).addBox(-7.0F, 10.0F, -10.0F, 14.0F, 2.0F, 21.0F)
++                .texOffs(178, 97).addBox(-6.0F, -12.0F, -8.0F, 12.0F, 4.0F, 15.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         p_hips.addOrReplaceChild("hp_bloom_l", CubeListBuilder.create()
+-                .texOffs(40, 196).addBox(-3.0F, -2.0F, -4.0F, 6.0F, 3.0F, 8.0F)
+-                .texOffs(214, 208).addBox(-2.0F, -3.0F, -2.0F, 4.0F, 2.0F, 4.0F), PartPose.offsetAndRotation(11.0F, -8.0F, 3.0F, 0.0F, 0.0F, 0.6632F));
++                .texOffs(40, 153).addBox(-3.0F, -2.0F, -4.0F, 6.0F, 3.0F, 8.0F)
++                .texOffs(228, 165).addBox(-2.0F, -3.0F, -2.0F, 4.0F, 2.0F, 4.0F), PartPose.offsetAndRotation(11.0F, -8.0F, 3.0F, 0.0F, 0.0F, 0.6632F));
+         p_hips.addOrReplaceChild("hp_bloom_r", CubeListBuilder.create()
+-                .texOffs(68, 196).addBox(-3.0F, -2.0F, -4.0F, 6.0F, 3.0F, 8.0F)
+-                .texOffs(230, 208).addBox(-2.0F, -3.0F, -2.0F, 4.0F, 2.0F, 4.0F), PartPose.offsetAndRotation(-11.0F, -8.0F, 3.0F, 0.0F, 0.0F, -0.6632F));
++                .texOffs(68, 153).addBox(-3.0F, -2.0F, -4.0F, 6.0F, 3.0F, 8.0F)
++                .texOffs(0, 172).addBox(-2.0F, -3.0F, -2.0F, 4.0F, 2.0F, 4.0F), PartPose.offsetAndRotation(-11.0F, -8.0F, 3.0F, 0.0F, 0.0F, -0.6632F));
+         root.addOrReplaceChild("neck", CubeListBuilder.create()
+-                .texOffs(50, 86).addBox(-5.5F, -5.5F, -13.0F, 11.0F, 11.0F, 15.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(70, 44).addBox(-5.5F, -5.5F, -13.0F, 11.0F, 11.0F, 15.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         PartDefinition p_ruff = root.addOrReplaceChild("ruff", CubeListBuilder.create(), PartPose.offset(0.0F, 0.0F, 0.0F));
+         p_ruff.addOrReplaceChild("rf", CubeListBuilder.create()
+-                .texOffs(0, 139).addBox(-7.0F, -7.0F, -7.0F, 14.0F, 14.0F, 8.0F), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.7854F));
++                .texOffs(0, 97).addBox(-7.0F, -7.0F, -7.0F, 14.0F, 14.0F, 8.0F), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.7854F));
+         p_ruff.addOrReplaceChild("rf_b", CubeListBuilder.create()
+-                .texOffs(94, 139).addBox(-7.5F, -7.5F, -5.0F, 15.0F, 15.0F, 6.0F, new CubeDeformation(0.06F)), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(94, 97).addBox(-7.5F, -7.5F, -5.0F, 15.0F, 15.0F, 6.0F, new CubeDeformation(0.06F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+         PartDefinition p_head = root.addOrReplaceChild("head", CubeListBuilder.create()
+-                .texOffs(174, 86).addBox(-7.0F, -7.0F, -10.0F, 14.0F, 12.0F, 13.0F)
+-                .texOffs(0, 161).addBox(-9.0F, -2.0F, -9.0F, 18.0F, 8.0F, 10.0F)
+-                .texOffs(56, 161).addBox(-5.0F, -4.0F, -19.0F, 10.0F, 8.0F, 10.0F)
+-                .texOffs(146, 179).addBox(-5.0F, -8.5F, -8.0F, 10.0F, 2.0F, 10.0F)
+-                .texOffs(0, 215).addBox(4.0F, -4.0F, -11.0F, 4.0F, 3.0F, 3.0F, new CubeDeformation(0.06F))
+-                .texOffs(246, 208).addBox(5.0F, -3.4F, -11.6F, 3.0F, 2.0F, 2.0F)
+-                .texOffs(14, 215).addBox(-7.6F, -4.0F, -11.0F, 4.0F, 3.0F, 3.0F, new CubeDeformation(0.06F))
+-                .texOffs(40, 215).addBox(-7.9F, -3.4F, -11.6F, 3.0F, 2.0F, 2.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(194, 44).addBox(-7.0F, -7.0F, -10.0F, 14.0F, 12.0F, 13.0F)
++                .texOffs(0, 119).addBox(-9.0F, -2.0F, -9.0F, 18.0F, 8.0F, 10.0F)
++                .texOffs(56, 119).addBox(-5.0F, -4.0F, -19.0F, 10.0F, 8.0F, 10.0F)
++                .texOffs(112, 137).addBox(-5.0F, -8.5F, -8.0F, 10.0F, 2.0F, 10.0F)
++                .texOffs(16, 172).addBox(4.0F, -4.0F, -11.0F, 4.0F, 3.0F, 3.0F, new CubeDeformation(0.06F))
++                .texOffs(44, 172).addBox(5.0F, -3.4F, -11.6F, 3.0F, 2.0F, 2.0F)
++                .texOffs(30, 172).addBox(-7.6F, -4.0F, -11.0F, 4.0F, 3.0F, 3.0F, new CubeDeformation(0.06F))
++                .texOffs(54, 172).addBox(-7.9F, -3.4F, -11.6F, 3.0F, 2.0F, 2.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         PartDefinition p_hd_snout = p_head.addOrReplaceChild("hd_snout", CubeListBuilder.create()
+-                .texOffs(34, 179).addBox(-4.5F, -3.5F, -4.5F, 9.0F, 7.0F, 9.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -19.0F, 0.0F, 0.7854F, 0.0F));
++                .texOffs(0, 137).addBox(-4.5F, -3.5F, -4.5F, 9.0F, 7.0F, 9.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -19.0F, 0.0F, 0.7854F, 0.0F));
+         p_hd_snout.addOrReplaceChild("hd_nose", CubeListBuilder.create()
+-                .texOffs(226, 196).addBox(-1.5F, -1.5F, -1.5F, 4.0F, 4.0F, 4.0F), PartPose.offset(-4.5F, -1.0F, -4.5F));
++                .texOffs(234, 153).addBox(-1.5F, -1.5F, -1.5F, 4.0F, 4.0F, 4.0F), PartPose.offset(-4.5F, -1.0F, -4.5F));
+         p_head.addOrReplaceChild("hd_ear_l", CubeListBuilder.create()
+-                .texOffs(186, 179).addBox(-4.0F, -9.0F, -1.0F, 8.0F, 10.0F, 2.0F)
+-                .texOffs(190, 196).addBox(-3.0F, -8.0F, -1.5F, 6.0F, 8.0F, 1.0F), PartPose.offsetAndRotation(6.0F, -6.0F, 0.0F, -0.2443F, -0.4189F, 0.5934F));
++                .texOffs(236, 119).addBox(-4.0F, -9.0F, -1.0F, 8.0F, 10.0F, 2.0F)
++                .texOffs(190, 153).addBox(-3.0F, -8.0F, -1.5F, 6.0F, 8.0F, 1.0F), PartPose.offsetAndRotation(6.0F, -6.0F, 0.0F, -0.2443F, -0.4189F, 0.5934F));
+         p_head.addOrReplaceChild("hd_whisk_l0", CubeListBuilder.create()
+-                .texOffs(114, 215).addBox(0.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(3.5F, 1.0F, -20.0F, 0.0F, 0.2793F, -0.2094F));
++                .texOffs(128, 172).addBox(0.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(3.5F, 1.0F, -20.0F, 0.0F, 0.2793F, -0.2094F));
+         p_head.addOrReplaceChild("hd_whisk_l1", CubeListBuilder.create()
+-                .texOffs(138, 215).addBox(0.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(3.5F, 1.8F, -20.0F, 0.0F, 0.5236F, 0.0F));
++                .texOffs(152, 172).addBox(0.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(3.5F, 1.8F, -20.0F, 0.0F, 0.5236F, 0.0F));
+         p_head.addOrReplaceChild("hd_whisk_l2", CubeListBuilder.create()
+-                .texOffs(162, 215).addBox(0.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(3.5F, 2.6F, -20.0F, 0.0F, 0.7679F, 0.2094F));
++                .texOffs(176, 172).addBox(0.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(3.5F, 2.6F, -20.0F, 0.0F, 0.7679F, 0.2094F));
+         p_head.addOrReplaceChild("hd_ear_r", CubeListBuilder.create()
+-                .texOffs(206, 179).addBox(-4.0F, -9.0F, -1.0F, 8.0F, 10.0F, 2.0F)
+-                .texOffs(204, 196).addBox(-3.0F, -8.0F, -1.5F, 6.0F, 8.0F, 1.0F), PartPose.offsetAndRotation(-6.0F, -6.0F, 0.0F, -0.2443F, 0.4189F, -0.5934F));
++                .texOffs(200, 137).addBox(-4.0F, -9.0F, -1.0F, 8.0F, 10.0F, 2.0F)
++                .texOffs(204, 153).addBox(-3.0F, -8.0F, -1.5F, 6.0F, 8.0F, 1.0F), PartPose.offsetAndRotation(-6.0F, -6.0F, 0.0F, -0.2443F, 0.4189F, -0.5934F));
+         p_head.addOrReplaceChild("hd_whisk_r0", CubeListBuilder.create()
+-                .texOffs(186, 215).addBox(-11.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(-3.5F, 1.0F, -20.0F, 0.0F, -0.2793F, 0.2094F));
++                .texOffs(200, 172).addBox(-11.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(-3.5F, 1.0F, -20.0F, 0.0F, -0.2793F, 0.2094F));
+         p_head.addOrReplaceChild("hd_whisk_r1", CubeListBuilder.create()
+-                .texOffs(210, 215).addBox(-11.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(-3.5F, 1.8F, -20.0F, 0.0F, -0.5236F, 0.0F));
++                .texOffs(224, 172).addBox(-11.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(-3.5F, 1.8F, -20.0F, 0.0F, -0.5236F, 0.0F));
+         p_head.addOrReplaceChild("hd_whisk_r2", CubeListBuilder.create()
+-                .texOffs(0, 221).addBox(-11.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(-3.5F, 2.6F, -20.0F, 0.0F, -0.7679F, -0.2094F));
++                .texOffs(0, 178).addBox(-11.0F, 0.0F, 0.0F, 11.0F, 1.0F, 1.0F), PartPose.offsetAndRotation(-3.5F, 2.6F, -20.0F, 0.0F, -0.7679F, -0.2094F));
+         root.addOrReplaceChild("jaw", CubeListBuilder.create()
+-                .texOffs(44, 139).addBox(-3.5F, -1.0F, -17.0F, 7.0F, 3.0F, 18.0F)
+-                .texOffs(248, 161).addBox(-3.0F, -6.0F, -18.4F, 2.0F, 7.0F, 2.0F)
+-                .texOffs(218, 196).addBox(0.4F, -6.0F, -18.4F, 2.0F, 7.0F, 2.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(44, 97).addBox(-3.5F, -1.0F, -17.0F, 7.0F, 3.0F, 18.0F)
++                .texOffs(218, 153).addBox(-3.0F, -6.0F, -18.4F, 2.0F, 7.0F, 2.0F)
++                .texOffs(226, 153).addBox(0.4F, -6.0F, -18.4F, 2.0F, 7.0F, 2.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         PartDefinition p_incisor = root.addOrReplaceChild("incisor", CubeListBuilder.create()
+-                .texOffs(96, 161).addBox(-2.3F, -1.7F, -14.0F, 4.0F, 3.0F, 15.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(96, 119).addBox(-2.3F, -1.7F, -14.0F, 4.0F, 3.0F, 15.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         p_incisor.addOrReplaceChild("in_edge", CubeListBuilder.create()
+-                .texOffs(28, 215).addBox(-1.6F, -1.2F, -1.6F, 3.0F, 2.0F, 3.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -14.0F, 0.0F, 0.7854F, 0.0F));
++                .texOffs(244, 165).addBox(-1.6F, -1.2F, -1.6F, 3.0F, 2.0F, 3.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -14.0F, 0.0F, 0.7854F, 0.0F));
+         PartDefinition p_crown = root.addOrReplaceChild("crown", CubeListBuilder.create()
+-                .texOffs(106, 179).addBox(-5.0F, -2.0F, -5.0F, 10.0F, 3.0F, 10.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(72, 137).addBox(-5.0F, -2.0F, -5.0F, 10.0F, 3.0F, 10.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         PartDefinition p_cr_0 = p_crown.addOrReplaceChild("cr_0", CubeListBuilder.create(), PartPose.offset(0.0F, 0.0F, 0.0F));
+         p_cr_0.addOrReplaceChild("cr_rib0", CubeListBuilder.create()
+-                .texOffs(0, 196).addBox(-1.5F, -9.0F, -1.0F, 3.0F, 10.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
++                .texOffs(0, 153).addBox(-1.5F, -9.0F, -1.0F, 3.0F, 10.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
+         PartDefinition p_cr_1 = p_crown.addOrReplaceChild("cr_1", CubeListBuilder.create(), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.8976F, 0.0F));
+         p_cr_1.addOrReplaceChild("cr_rib1", CubeListBuilder.create()
+-                .texOffs(246, 44).addBox(-1.5F, -12.0F, -1.0F, 3.0F, 13.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
++                .texOffs(244, 0).addBox(-1.5F, -12.0F, -1.0F, 3.0F, 13.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
+         PartDefinition p_cr_2 = p_crown.addOrReplaceChild("cr_2", CubeListBuilder.create(), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 1.795F, 0.0F));
+         p_cr_2.addOrReplaceChild("cr_rib2", CubeListBuilder.create()
+-                .texOffs(10, 196).addBox(-1.5F, -9.0F, -1.0F, 3.0F, 10.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
++                .texOffs(10, 153).addBox(-1.5F, -9.0F, -1.0F, 3.0F, 10.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
+         PartDefinition p_cr_3 = p_crown.addOrReplaceChild("cr_3", CubeListBuilder.create(), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 2.693F, 0.0F));
+         p_cr_3.addOrReplaceChild("cr_rib3", CubeListBuilder.create()
+-                .texOffs(228, 86).addBox(-1.5F, -12.0F, -1.0F, 3.0F, 13.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
++                .texOffs(232, 97).addBox(-1.5F, -12.0F, -1.0F, 3.0F, 13.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
+         PartDefinition p_cr_4 = p_crown.addOrReplaceChild("cr_4", CubeListBuilder.create(), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 3.59F, 0.0F));
+         p_cr_4.addOrReplaceChild("cr_rib4", CubeListBuilder.create()
+-                .texOffs(20, 196).addBox(-1.5F, -9.0F, -1.0F, 3.0F, 10.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
++                .texOffs(20, 153).addBox(-1.5F, -9.0F, -1.0F, 3.0F, 10.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
+         PartDefinition p_cr_5 = p_crown.addOrReplaceChild("cr_5", CubeListBuilder.create(), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 4.488F, 0.0F));
+         p_cr_5.addOrReplaceChild("cr_rib5", CubeListBuilder.create()
+-                .texOffs(238, 86).addBox(-1.5F, -12.0F, -1.0F, 3.0F, 13.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
++                .texOffs(242, 97).addBox(-1.5F, -12.0F, -1.0F, 3.0F, 13.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
+         PartDefinition p_cr_6 = p_crown.addOrReplaceChild("cr_6", CubeListBuilder.create(), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 5.386F, 0.0F));
+         p_cr_6.addOrReplaceChild("cr_rib6", CubeListBuilder.create()
+-                .texOffs(30, 196).addBox(-1.5F, -9.0F, -1.0F, 3.0F, 10.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
++                .texOffs(30, 153).addBox(-1.5F, -9.0F, -1.0F, 3.0F, 10.0F, 2.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -6.0F, 0.3142F, 0.0F, 0.0F));
+         p_crown.addOrReplaceChild("cr_shard", CubeListBuilder.create()
+-                .texOffs(226, 115).addBox(-1.5F, -5.0F, -1.5F, 3.0F, 10.0F, 3.0F), PartPose.offsetAndRotation(0.0F, -8.0F, 0.0F, 0.0F, 0.7854F, 0.3491F));
++                .texOffs(224, 119).addBox(-1.5F, -5.0F, -1.5F, 3.0F, 10.0F, 3.0F), PartPose.offsetAndRotation(0.0F, -8.0F, 0.0F, 0.0F, 0.7854F, 0.3491F));
+         root.addOrReplaceChild("humerus", CubeListBuilder.create()
+-                .texOffs(138, 115).addBox(-3.0F, -4.0F, -15.0F, 6.0F, 8.0F, 16.0F)
+-                .texOffs(134, 161).addBox(-4.0F, -5.0F, -5.0F, 8.0F, 10.0F, 8.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(64, 73).addBox(-3.0F, -4.0F, -15.0F, 6.0F, 8.0F, 16.0F)
++                .texOffs(222, 73).addBox(-4.0F, -5.0F, -5.0F, 8.0F, 10.0F, 8.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         root.addOrReplaceChild("ulna", CubeListBuilder.create()
+-                .texOffs(136, 139).addBox(-2.5F, -2.5F, -15.0F, 5.0F, 5.0F, 16.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(136, 97).addBox(-2.5F, -2.5F, -15.0F, 5.0F, 5.0F, 16.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         root.addOrReplaceChild("thigh", CubeListBuilder.create()
+-                .texOffs(0, 86).addBox(-4.0F, -6.0F, -16.0F, 8.0F, 12.0F, 17.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(194, 0).addBox(-4.0F, -6.0F, -16.0F, 8.0F, 12.0F, 17.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         root.addOrReplaceChild("shin", CubeListBuilder.create()
+-                .texOffs(182, 115).addBox(-2.5F, -3.0F, -16.0F, 5.0F, 6.0F, 17.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(178, 73).addBox(-2.5F, -3.0F, -16.0F, 5.0F, 6.0F, 17.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         root.addOrReplaceChild("hock", CubeListBuilder.create()
+-                .texOffs(0, 179).addBox(-2.0F, -2.0F, -11.0F, 4.0F, 4.0F, 13.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(134, 119).addBox(-2.0F, -2.0F, -11.0F, 4.0F, 4.0F, 13.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         PartDefinition p_hand = root.addOrReplaceChild("hand", CubeListBuilder.create()
+-                .texOffs(168, 196).addBox(-2.5F, -3.0F, -3.0F, 5.0F, 3.0F, 6.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(168, 153).addBox(-2.5F, -3.0F, -3.0F, 5.0F, 3.0F, 6.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         p_hand.addOrReplaceChild("hand_toe0", CubeListBuilder.create()
+-                .texOffs(118, 208).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
+-                .texOffs(242, 196).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
+-                .texOffs(50, 215).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-2.55F, -1.0F, -3.0F, 0.0F, 0.3403F, 0.0F));
++                .texOffs(132, 165).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
++                .texOffs(20, 165).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
++                .texOffs(64, 172).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-2.55F, -1.0F, -3.0F, 0.0F, 0.3403F, 0.0F));
+         p_hand.addOrReplaceChild("hand_toe1", CubeListBuilder.create()
+-                .texOffs(130, 208).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
+-                .texOffs(20, 208).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
+-                .texOffs(58, 215).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-0.85F, -1.0F, -3.0F, 0.0F, 0.1134F, 0.0F));
++                .texOffs(144, 165).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
++                .texOffs(34, 165).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
++                .texOffs(72, 172).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-0.85F, -1.0F, -3.0F, 0.0F, 0.1134F, 0.0F));
+         p_hand.addOrReplaceChild("hand_toe2", CubeListBuilder.create()
+-                .texOffs(142, 208).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
+-                .texOffs(34, 208).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
+-                .texOffs(66, 215).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(0.85F, -1.0F, -3.0F, 0.0F, -0.1134F, 0.0F));
++                .texOffs(156, 165).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
++                .texOffs(48, 165).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
++                .texOffs(80, 172).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(0.85F, -1.0F, -3.0F, 0.0F, -0.1134F, 0.0F));
+         p_hand.addOrReplaceChild("hand_toe3", CubeListBuilder.create()
+-                .texOffs(154, 208).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
+-                .texOffs(48, 208).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
+-                .texOffs(74, 215).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(2.55F, -1.0F, -3.0F, 0.0F, -0.3403F, 0.0F));
++                .texOffs(168, 165).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F)
++                .texOffs(62, 165).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
++                .texOffs(88, 172).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(2.55F, -1.0F, -3.0F, 0.0F, -0.3403F, 0.0F));
+         PartDefinition p_foot = root.addOrReplaceChild("foot", CubeListBuilder.create()
+-                .texOffs(70, 179).addBox(-3.0F, -3.0F, -6.0F, 6.0F, 3.0F, 12.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(36, 137).addBox(-3.0F, -3.0F, -6.0F, 6.0F, 3.0F, 12.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         p_foot.addOrReplaceChild("foot_toe0", CubeListBuilder.create()
+-                .texOffs(166, 208).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
+-                .texOffs(62, 208).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
+-                .texOffs(82, 215).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-2.55F, -1.0F, -6.0F, 0.0F, 0.3403F, 0.0F));
++                .texOffs(180, 165).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
++                .texOffs(76, 165).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
++                .texOffs(96, 172).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-2.55F, -1.0F, -6.0F, 0.0F, 0.3403F, 0.0F));
+         p_foot.addOrReplaceChild("foot_toe1", CubeListBuilder.create()
+-                .texOffs(178, 208).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
+-                .texOffs(76, 208).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
+-                .texOffs(90, 215).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-0.85F, -1.0F, -6.0F, 0.0F, 0.1134F, 0.0F));
++                .texOffs(192, 165).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
++                .texOffs(90, 165).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
++                .texOffs(104, 172).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-0.85F, -1.0F, -6.0F, 0.0F, 0.1134F, 0.0F));
+         p_foot.addOrReplaceChild("foot_toe2", CubeListBuilder.create()
+-                .texOffs(190, 208).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
+-                .texOffs(90, 208).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
+-                .texOffs(98, 215).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(0.85F, -1.0F, -6.0F, 0.0F, -0.1134F, 0.0F));
++                .texOffs(204, 165).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
++                .texOffs(104, 165).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
++                .texOffs(112, 172).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(0.85F, -1.0F, -6.0F, 0.0F, -0.1134F, 0.0F));
+         p_foot.addOrReplaceChild("foot_toe3", CubeListBuilder.create()
+-                .texOffs(202, 208).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
+-                .texOffs(104, 208).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
+-                .texOffs(106, 215).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(2.55F, -1.0F, -6.0F, 0.0F, -0.3403F, 0.0F));
++                .texOffs(216, 165).addBox(-0.7F, -1.0F, -5.0F, 1.0F, 2.0F, 5.0F, new CubeDeformation(0.06F))
++                .texOffs(118, 165).addBox(-1.0F, -1.4F, -9.0F, 2.0F, 2.0F, 5.0F)
++                .texOffs(120, 172).addBox(-0.6F, -0.6F, -11.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(2.55F, -1.0F, -6.0F, 0.0F, -0.3403F, 0.0F));
+         root.addOrReplaceChild("tailbone", CubeListBuilder.create()
+-                .texOffs(232, 139).addBox(-2.0F, -2.0F, -7.0F, 4.0F, 4.0F, 8.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(152, 137).addBox(-2.0F, -2.0F, -7.0F, 4.0F, 4.0F, 8.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         root.addOrReplaceChild("tailmoss", CubeListBuilder.create()
+-                .texOffs(224, 161).addBox(-2.0F, -2.0F, -7.0F, 4.0F, 4.0F, 8.0F)
+-                .texOffs(0, 208).addBox(-2.5F, -3.0F, -6.0F, 5.0F, 2.0F, 5.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(176, 137).addBox(-2.0F, -2.0F, -7.0F, 4.0F, 4.0F, 8.0F)
++                .texOffs(0, 165).addBox(-2.5F, -3.0F, -6.0F, 5.0F, 2.0F, 5.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         root.addOrReplaceChild("tailtip", CubeListBuilder.create()
+-                .texOffs(120, 196).addBox(-1.0F, -1.0F, -7.0F, 2.0F, 2.0F, 8.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
++                .texOffs(120, 153).addBox(-1.0F, -1.0F, -7.0F, 2.0F, 2.0F, 8.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+         return LayerDefinition.create(mesh, 256, 256);
+     }
+ }
 diff --git a/src/main/java/IGoByJake/quicreate/boss/item/ShearEdgeItem.java b/src/main/java/IGoByJake/quicreate/boss/item/ShearEdgeItem.java
 index 41f473a..9d54dea 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/item/ShearEdgeItem.java
@@ -34,6 +412,317 @@ index 78b575a..e1f2893 100644
      @Override
      public PhasedBoss lay(ServerLevelAccessor level, BlockPos centre) {
          Cratershear boss = Quarry.lay(Bosses.CRATERSHEAR.get(), level, centre);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/RatBones.java b/src/main/java/IGoByJake/quicreate/boss/rat/RatBones.java
+index 69171a2..97a7d80 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/rat/RatBones.java
++++ b/src/main/java/IGoByJake/quicreate/boss/rat/RatBones.java
+@@ -47,7 +47,13 @@ public final class RatBones {
+             if (!front) Pieces.bone("hock", f.ankle[i], f.foot[i].add(0, 0.1, 0), f.front(i, 2), 0.72, 1, glow, out);
+             double lift = Mth.clamp((f.foot[i].y - Math.min(f.foot[i ^ 1].y, f.foot[(i + 2) % 4].y)) * 1.2, 0, 0.8);
+             Vec3 toe = flat.scale(Math.cos(lift)).add(0, -Math.sin(lift), 0);
+-            out.piece(front ? "hand" : "foot", f.foot[i], toe, Pieces.square(toe, new Vec3(0, 1, 0)), 1, 1, glow);
++            Vec3 back = new Vec3(0, 1, 0);
++            if (front && f.point[i] != null && f.raised[i] > 0.02) {   // a raised hand is turned the way the move wants it; on the ground it lies flat
++                double k = Gait.ease(f.raised[i] * 3);
++                toe = toe.lerp(f.point[i], k).normalize();
++                back = back.lerp(f.backs[i], k);
++            }
++            out.piece(front ? "hand" : "foot", f.foot[i], toe, Pieces.square(toe, back), 1, 1, glow);
+         }
+         int n = f.tail.length - 1;
+         for (int i = 0; i < n; i++) {
+diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java b/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java
+index b26eb88..be3919a 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java
++++ b/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java
+@@ -245,7 +245,7 @@ final class RatMoves {
+     /** Both hands, one way and then the other. */
+     private final class Rake extends Move {
+         Rake() {
+-            super("rake", 44, 24, 14);
++            super("rake", 44, RatPoses.RAKE, 14);
+         }
+ 
+         /** Runs up to them first; the cut starts once they are in reach, or not at all. */
+@@ -519,6 +519,11 @@ final class RatMoves {
+             hit.clear();
+         }
+ 
++        /** Somewhere halfway between where he is going and where you are. */
++        private Vec3 half(Vec3 way) {
++            return boss.position().add(way.multiply(1, 0, 1).normalize().add(prey().subtract(boss.position()).multiply(1, 0, 1).normalize()).scale(5));
++        }
++
+         /** The two corners: so far on the way to you, and off to the side. */
+         private void lays() {
+             Vec3 d = prey().subtract(boss.position()).multiply(1, 0, 1), f = d.lengthSqr() < 1 ? boss.forward() : d.normalize(), l = new Vec3(f.z, 0, -f.x);
+@@ -535,8 +540,8 @@ final class RatMoves {
+ 
+         @Override
+         public void windup(int t) {
+-            if (t < 9) boss.turnTo(prey(), 12);
+-            else boss.turnTo(boss.position().add(at[1].subtract(at[0]).multiply(1, 0, 1).normalize().scale(5)).add(prey().subtract(boss.position()).multiply(1, 0, 1).normalize().scale(3)), 14);
++            if (t < 7) boss.turnTo(prey(), 12);
++            else boss.turnTo(half(at[1].subtract(at[0])), 9);
+             boss.lookAt = prey();
+             if (t == 1) boss.say(SoundEvents.WARDEN_TENDRIL_CLICKS, 3F, 1.5F);
+             if (t != 5) return;
+@@ -554,10 +559,9 @@ final class RatMoves {
+             }
+             int k = t < RatPoses.ZIG[2] ? 0 : t < RatPoses.ZIG[4] ? 1 : 2, begins = RatPoses.ZIG[k * 2], ends = RatPoses.ZIG[k * 2 + 1];
+             if (k == 2) boss.turnTo(at[3], 24);
+-            else {                                                 // he goes where he looks, and he is round for the next one before his feet are down; only his eyes stay on you
+-                boolean next = t > begins + 3;
+-                Vec3 way = next ? k == 0 ? at[2].subtract(at[1]) : prey().subtract(at[2]) : at[k + 1].subtract(at[k]), eyes = prey().subtract(boss.position());
+-                boss.turnTo(boss.position().add(way.multiply(1, 0, 1).normalize().scale(5)).add(eyes.multiply(1, 0, 1).normalize().scale(1.6)), 26);
++            else {                                                 // his nose goes half the way he does, and is round for the next one before he jumps
++                boolean next = t > begins + 4;
++                boss.turnTo(!next && k == 0 ? half(at[1].subtract(at[0])) : !next || k == 0 ? half(at[2].subtract(at[1])) : prey(), 13);
+                 boss.lookAt = prey();
+             }
+             if (t == RatPoses.ZIG[3]) {                            // both feet down, and there you are
+@@ -574,7 +578,7 @@ final class RatMoves {
+                 return;
+             }
+             double q = (t + 1.0 - begins) / (ends - begins);
+-            Vec3 next = at[k].lerp(at[k + 1], q).add(0, Math.sin(q * Math.PI) * (k == 2 ? 1.5 : 1.15), 0), going = next.subtract(boss.position());
++            Vec3 next = at[k].lerp(at[k + 1], q).add(0, Math.sin(q * Math.PI) * (k == 2 ? 1.5 : 1), 0), going = next.subtract(boss.position());
+             boss.setDeltaMovement(going);
+             if (t % 2 == 0) boss.echo(boss.gait.now.back, 3, 0.2, 0.2);
+             if (k < 2) {
+diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/RatPoses.java b/src/main/java/IGoByJake/quicreate/boss/rat/RatPoses.java
+index cce0f11..586dc27 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/rat/RatPoses.java
++++ b/src/main/java/IGoByJake/quicreate/boss/rat/RatPoses.java
+@@ -8,9 +8,9 @@ import net.minecraft.world.phys.Vec3;
+ /** Turns the move under way into what the {@link Gait} should do with the body. The same on both sides. */
+ public final class RatPoses {
+     /** Ticks into a rake at which each cut lands. */
+-    public static final int CUT_ONE = 5, CUT_TWO = 15;
+-    /** The zigzag: when each of its three jumps begins and ends. On his feet between them, a blink the first time, a moment the second. */
+-    public static final int[] ZIG = {0, 7, 9, 16, 23, 32};
++    public static final int CUT_ONE = 5, CUT_TWO = 16, RAKE = 27;
++    /** The zigzag: when each of its three jumps begins and ends. On his feet between them, for as long as one needs to see it. */
++    public static final int[] ZIG = {0, 8, 12, 20, 27, 36};
+     /** When his teeth come down. */
+     public static final int CHOMP = 5;
+     /** His three leaps, how long he is in the air for each, and one bound of the last. */
+@@ -92,24 +92,7 @@ public final class RatPoses {
+                     c.snap = 1.7;
+                 }
+             }
+-            case "rake" -> {                                       // with his hands: one hooks across from out wide, and then the other from the other side
+-                int hand = stage == 0 || t < CUT_ONE + 4 ? 0 : 1;
+-                double q = stage == 0 ? 0 : hand == 0 ? Gait.ease((t - 1) / (CUT_ONE + 1.0)) : Gait.ease((t - CUT_TWO + 4) / 6), up = stage == 0 ? Gait.ease(t / 12) : in, way = hand == 0 ? 1 : -1;
+-                c.rear = 0.42 * up * (stage == 1 ? 1 - 0.35 * q : 1);
+-                c.hind = 1 - 0.16 * up;
+-                c.paw[hand] = up;
+-                c.reach[hand] = new Vec3(Mth.lerp(q, 1.75, -0.75), Mth.lerp(q, 0.75, -1.05) + 0.35 * Math.sin(Math.PI * q), Mth.lerp(q, 0.35, 1.0) + 1.15 * Math.sin(Math.PI * q));
+-                c.paw[1 - hand] = 0.75 * up;
+-                c.reach[1 - hand] = hand == 0 ? new Vec3(0.7, -0.35, 0.8) : new Vec3(0.2, -0.9, 0.7);
+-                c.roll = way * (stage == 1 ? 16 - 34 * q : 16 * up);
+-                c.swing = -way * (stage == 1 ? 20 - 44 * q : 20 * up);
+-                c.glance = way * 12 * (1 - q) * up;                // his eyes stay on you
+-                c.head = new Vec3(0, 0.3, 0.75);
+-                c.nod = -8;
+-                c.jaw = 0.3 * in;
+-                c.lash = way * (6 * q - 3) * up;
+-                c.snap = stage == 1 ? 2.3 : 1.3;
+-            }
++            case "rake" -> rake(c, stage, t, in);
+             case "chomp" -> {                                      // right up on his hind feet, everything open, and then all of him behind two teeth
+                 if (stage == 0) {
+                     double up = Gait.ease(t / 9), draws = Gait.ease((t - n + 5) / 5);
+@@ -273,83 +256,126 @@ public final class RatPoses {
+         }
+     }
+ 
++    /** Where something is at t, given where it is at a few moments. */
++    private static Vec3 way(double t, double[] when, Vec3... at) {
++        if (t <= when[0]) return at[0];
++        for (int i = 1; i < at.length; i++) if (t < when[i]) return at[i - 1].lerp(at[i], (t - when[i - 1]) / (when[i] - when[i - 1]));
++        return at[at.length - 1];
++    }
++
++    private static Vec3 v(double x, double y, double z) {
++        return new Vec3(x, y, z);
++    }
++
++    /** One stroke of a hand, in ticks from the moment it lands: at rest, drawn back out wide, coming round, there, through, and at rest again. */
++    private static final double[] STROKE = {-7, -3, -1, 0.5, 2.5, 7};
++
++    /** Up on his hind legs, and a wide hook from outside, one hand and then the other: palm first, claws bent after it. */
++    private static void rake(Gait.Cues c, int stage, double t, double in) {
++        double up = stage == 0 ? Gait.ease((t - 2) / 10) : in, draws = Gait.ease((t - 7) / 6);
++        c.level = true;
++        for (int h = 0; h < 2; h++) {
++            double s = stage == 1 ? t - (h == 0 ? CUT_ONE : CUT_TWO) : stage == 2 ? 20 : h == 0 ? -7 + 4 * draws : -20;
++            c.paw[h] = up;
++            c.reach[h] = way(s, STROKE, v(1.0, -0.55, 0.75), v(1.7, 0.35, 0.05), v(1.7, -0.25, 0.95), v(0.75, -0.85, 1.6), v(0.12, -1.05, 1.5), v(1.0, -0.55, 0.75));
++            c.elbow[h] = v(0.9, stage == 1 && s > -8 && s < 1 ? 0.5 : -0.5, -0.5);
++            c.point[h] = way(s, STROKE, v(0.1, -0.5, 1), v(0.55, 0.45, 0.8), v(0.35, 0.1, 1), v(-0.45, -0.1, 0.9), v(-0.9, -0.3, 0.45), v(0.1, -0.5, 1));
++            c.palm[h] = way(s, STROKE, v(-0.1, -1, -0.4), v(-0.75, -0.35, 0.6), v(-1, -0.2, 0.3), v(-0.95, -0.25, -0.4), v(-0.45, -0.5, -0.8), v(-0.1, -1, -0.4));
++        }
++        // his weight goes with the hand that strikes: 1 = over his left, -1 = over the other
++        double first = stage == 0 ? draws : stage == 1 ? 1 - 2 * Gait.ease((t - CUT_ONE + 3) / 5) : -1, second = stage == 1 ? Gait.ease((t - CUT_TWO + 3) / 5) : stage == 2 ? 1 : 0;
++        double w = (first + 1.7 * second) * up, dip = stage == 1 ? Math.max(bump(t, CUT_ONE), bump(t, CUT_TWO)) : 0;
++        c.rear = (0.62 - 0.1 * dip) * up;
++        c.hind = 1 - 0.1 * up;
++        c.head = v(0, 0.6 * up, Mth.lerp(up, 0.95, 0.5));
++        c.nod = -14 * up;
++        c.roll = -8 * w;
++        c.swing = 10 * w;
++        c.jaw = (0.15 + 0.6 * dip) * up;
++        c.lash = -w * 4;
++        c.snap = stage == 1 ? 2 : 1.4;
++    }
++
++    /** 0, up to 1 at this moment, and back. */
++    private static double bump(double t, double at) {
++        return Math.pow(Math.max(0, 1 - Math.abs(t - at) / 4), 0.7);
++    }
++
+     /**
+-     * One side, the other side, you. Wound up like a spring first, hips down and swinging, looking the wrong way on purpose. The two jumps to
+-     * the side are flat and quick: he goes shoulder first, laid right over into them, and his hind end comes round behind and passes him. On his
+-     * feet for a blink; then for a moment low and still, eyes on you; and the third is all of him, stretched out, teeth and hands first.
++     * One side, the other side, you: three long bounds, his nose half the way he goes. Between them he is down on all four for a moment, low and
++     * with his elbows out, and one sees where he is and that there is another to come; the last is on you, both hands first.
+      */
+     private static void zigzag(Gait.Cues c, int stage, double t, double p, double in, int side) {
+-        if (stage == 0) {
+-            double low = Gait.ease(t / 7), winds = Math.sin(t * 1.35);
+-            c.fore = 1 - 0.46 * low;
+-            c.hind = 1 - 0.3 * low + 0.08 * Math.abs(winds) * low;
+-            c.head = new Vec3(-side * 0.3 * low, -0.4 * low, 1.0);
+-            c.glance = -side * 30 * low * (1 - Gait.ease((p - 0.7) / 0.2));       // that way? no
+-            c.swing = (side * 24 + 14 * winds) * low;
+-            c.roll = side * 11 * low;
+-            c.lash = (side * 5 + 3 * winds) * low;
+-            c.jaw = 0.2 * low;
+-            c.snap = 1.7;
++        double low = stage == 0 ? Gait.ease(t / 8) : stage == 2 ? 1 - Gait.ease((p - 0.3) / 0.7) : 1;
++        c.swivel = stage == 1 ? 0.8 : 0.5;
++        c.level = true;
++        c.wide = 1 + 0.75 * low;
++        c.elbow[0] = c.elbow[1] = v(1.3 * low, 0.35 * low, -0.7);     // low as he goes, there is no room for his elbows under him
++        if (stage == 0) {                                          // down, weight over to the far side, tail going
++            double off = Gait.ease((t - 11) / 3);
++            c.fore = 1 - 0.25 * low;
++            c.hind = 1 - 0.36 * low;
++            c.head = v(0, -0.2 * low, 1.0);
++            c.nod = 4 * low;
++            c.roll = side * 10 * low;
++            c.swing = side * 6 * Math.sin(t * 1.3) * low * (1 - off);
++            c.lash = 2.5 * Math.sin(t * 1.3) * low;
++            c.jaw = 0.15 * low;
++            c.snap = 1.6;
+             return;
+         }
+-        if (stage == 2) {                                          // on his hands, and all the rest of him comes round past them
+-            double skid = 1 - Gait.ease(p);
+-            c.fore = 1 - 0.58 * skid;
+-            c.hind = 1 + 0.1 * Math.sin(Math.PI * Math.min(1, p * 2));
+-            c.pitch = -26 * Math.sin(Math.PI * Math.min(1, p * 2.6));
+-            c.arch = 0.45 * Math.sin(Math.PI * Math.min(1, p * 2.6));
+-            c.swing = side * 58 * Math.sin(Math.min(1, p * 1.9) * Math.PI);
+-            c.roll = -side * 14 * Math.sin(Math.min(1, p * 1.9) * Math.PI);
+-            c.glance = -side * 34 * skid;
+-            c.head = new Vec3(0, -0.45 * skid, 1.1);
+-            c.nod = -14 * skid;
+-            c.jaw = 0.8 * skid;
+-            c.lash = -side * 7 * skid;
+-            c.snap = 1.9;
++        if (stage == 2) {                                          // down on his hands, and then the rest of him
++            double skid = 1 - Gait.ease((p - 0.25) / 0.75), after = Math.sin(Math.PI * Math.min(1, p * 2.4));
++            c.fore = 1 - 0.34 * skid;
++            c.hind = 1 - 0.25 * skid;
++            c.pitch = -13 * after;
++            c.arch = 0.22 * after;
++            c.head = v(0, -0.1 * skid, 1.05);
++            c.nod = -8 * skid;
++            c.jaw = 0.5 * skid;
++            c.snap = 1.8;
+             return;
+         }
+         int k = t < ZIG[2] ? 0 : t < ZIG[4] ? 1 : 2;
+         double q = (t - ZIG[k * 2]) / (ZIG[k * 2 + 1] - ZIG[k * 2]), way = k == 0 ? side : -side;      // + = to his left
+-        if (k < 2 && q > 1) {                                      // down, and wound up for the next one
+-            double w = k == 0 ? 1 : Gait.ease((t - ZIG[3]) / 3), still = k == 0 ? 0 : 1;
+-            c.fore = 1 - 0.5 * w;
+-            c.hind = 1 - (0.2 + 0.16 * still) * w;
+-            c.arch = 0.35 * w;
+-            c.pitch = still * 18 * Gait.ease((t - ZIG[4] + 3) / 3);     // up comes his chest
+-            c.roll = way * 15 * (1 - still);
+-            c.swing = way * 26 * (1 - 0.7 * still);
+-            c.head = new Vec3(0, -0.45, 1.05 - 0.25 * still);
+-            c.glance = -way * 16 * (1 - still);
+-            c.nod = -6;
+-            c.jaw = 0.25 + 0.75 * still * w;
+-            c.lash = way * 7;
+-            c.snap = 2.6;
++        c.snap = 2.2;
++        if (k < 2 && q > 1) {
++            double s = (t - ZIG[k * 2 + 1]) / (ZIG[k * 2 + 2] - ZIG[k * 2 + 1]), sinks = Math.sin(Math.PI * Mth.clamp(s, 0, 1));
++            c.fore = 0.82 - 0.12 * sinks;
++            c.hind = 0.78 - 0.14 * sinks;
++            c.arch = 0.1 * sinks;
++            c.roll = -way * 12 * (1 - Gait.ease(s * 1.4)) + (k == 0 ? way * 10 * Gait.ease(s * 1.4 - 0.4) : 0);
++            c.head = v(0, -0.15, 1.0);
++            c.jaw = 0.2 + (k == 1 ? 0.5 * Gait.ease(s) : 0);
++            c.lash = way * 3;
+             return;
+         }
+         c.air = true;
+         if (k < 2) {
+-            jumps(c, q, 26);
+-            c.roll = -way * 30 * Math.sin(Math.PI * Math.min(1, q * 1.15));
+-            c.swing = -way * 34 * Gait.ease((q - 0.35) / 0.65);        // turns in the air: his hind end is thrown out for the next one
+-            c.head = new Vec3(way * 0.42 * (1 - q), 0.12, 1.12);
+-            c.lash = -way * 9 * Math.cos(Math.PI * q);
+-            c.paw[way > 0 ? 0 : 1] = 0.9 * Math.sin(Math.PI * q);
+-            c.reach[way > 0 ? 0 : 1] = new Vec3(1.35, 0.05, 0.75);
+-            c.jaw = 0.45;
+-        } else {
+-            double up = Math.sin(Math.PI * Math.min(1, q * 1.5)), dives = Gait.ease((q - 0.45) / 0.5);
+-            jumps(c, q, 42);
+-            c.stretch = Math.max(c.stretch, 1);
+-            c.roll = side * 26 * Math.sin(q * Math.PI * 2);
+-            c.swing = -side * 14 * Math.sin(q * Math.PI * 2);
+-            c.head = new Vec3(0, Mth.lerp(dives, 0.5, -0.1), 1.25);
+-            c.nod = Mth.lerp(dives, 26, -30);
+-            c.jaw = 1.25;
+-            c.paw[0] = c.paw[1] = 1;
+-            for (int h = 0; h < 2; h++) c.reach[h] = new Vec3(Mth.lerp(dives, 1.45, 0.5), Mth.lerp(dives, 0.85, -0.5), Mth.lerp(dives, 0.5, 1.7));      // arms flung wide, and together on you
+-            c.lash = 8 * up;
++            double hang = Math.sin(Math.PI * q);
++            jumps(c, q, 18);
++            c.arch = 0.3 * hang;
++            c.roll = -way * 16 * hang;
++            c.head = v(0, 0.1 + 0.15 * hang, 1.05);
++            c.jaw = 0.25;
++            c.lash = -way * 4 * hang;
++            return;
++        }
++        double up = 1 - Gait.ease(q / 0.45), down = Gait.ease((q - 0.5) / 0.35);
++        for (int h = 0; h < 2; h++) {
++            c.paw[h] = Gait.ease(q / 0.25) * (1 - Gait.ease((q - 0.93) / 0.1));
++            c.elbow[h] = v(0.9, -0.1, -0.4);
++            c.reach[h] = v(0.8, -0.4, 1.0).lerp(v(1.15, 0.0, 1.35), Gait.ease(q / 0.5)).lerp(v(0.7, -0.75, 1.55), down);
++            c.point[h] = v(0.15, 0.25, 1).lerp(v(0, -0.35, 1), down);
++            c.palm[h] = v(0, -1, 0.25).lerp(v(0, -1, -0.35), down);
+         }
+-        c.snap = 2.8;
++        c.heels = 1.3 * up + 0.5 - 1.1 * down;
++        c.pitch = 24 * up - 20 * down;
++        c.arch = -0.1 * up + 0.2 * down;
++        c.head = v(0, Mth.lerp(down, 0.45, 0.15), Mth.lerp(down, 1.0, 1.05));
++        c.nod = Mth.lerp(down, 12, -16);
++        c.jaw = Mth.lerp(down, 0.5, 1);
++        c.lash = 2 * Math.sin(q * 6);
+     }
+ 
+     /**
 diff --git a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
 index bbca1ec..c8ce6a2 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
@@ -148,6 +837,80 @@ index bbca1ec..c8ce6a2 100644
          java.util.List<BlockPos> ends = new java.util.ArrayList<>();
          for (double way : WAYS) {
              BlockPos end = cave(gate, way, seen);
+diff --git a/src/main/java/IGoByJake/quicreate/caves/CaveContent.java b/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
+index 750a36b..d373735 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
++++ b/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
+@@ -80,6 +80,8 @@ public final class CaveContent {
+     /** The sandstorm's body: big slow sand-coloured puffs (drawn with vanilla's campfire smoke sprites). */
+     public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SAND_PUFF = PARTICLES.register("sand_puff",
+             () -> new net.minecraft.core.particles.SimpleParticleType(true));
++    public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SAND_BILLOW = PARTICLES.register("sand_billow",
++            () -> new net.minecraft.core.particles.SimpleParticleType(true));
+     /** The sandstorm's grit: small flecks filling out its body, seen from afar. */
+     public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SAND_GRIT = PARTICLES.register("sand_grit",
+             () -> new net.minecraft.core.particles.SimpleParticleType(true));
+diff --git a/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java b/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java
+index 9a92d2b..3c1d0c8 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java
++++ b/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java
+@@ -496,13 +496,19 @@ public class SandstormEntity extends Entity {
+         double ground = getY() - 2;
+         // The body: puffs packed toward the middle so its shape reads clearly, thinning out to the edge,
+         // plus small flecks of grit through all of it.
+-        for (int i = 0; i < 26; i++) {
++        // Its middle is a dark column that stands higher than the walls and widens upward: that is what one sees coming.
++        for (int i = 0; i < 10; i++) {
++            if (random.nextFloat() > fade) continue;
++            double up = Math.pow(random.nextDouble(), 1.3), a = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble()) * (9 + 17 * up);
++            whirl(CaveContent.SAND_BILLOW.get(), getX() + Math.cos(a) * r, ground + 1 + up * height() * 2.4, getZ() + Math.sin(a) * r, 0.5);
++        }
++        for (int i = 0; i < 34; i++) {
+             if (random.nextFloat() > fade) continue;
+             double[] p = pointIn(0.75 * Math.pow(random.nextDouble(), 1.6), -0.05);  // puffs stay in the core
+             if (p[1] < ground) continue;
+             puff(p[0], p[1], p[2], 0.35);
+         }
+-        for (int i = 0; i < 75; i++) {
++        for (int i = 0; i < 95; i++) {
+             if (random.nextFloat() > fade) continue;
+             double[] p = pointIn(Math.pow(random.nextDouble(), 1.1), -0.05);         // grit fills the whole cloud
+             if (p[1] < ground) continue;
+@@ -514,13 +520,15 @@ public class SandstormEntity extends Entity {
+         double nx = (px - getX()) / radius(), ny = (py - getY()) / height(), nz = (pz - getZ()) / radius();
+         double inside = Math.sqrt(nx * nx + ny * ny + nz * nz);
+         if (inside > 1.3) return;
+-        for (int i = 0; i < 24; i++) {
++        // The closer to the middle, the more of them, the closer round one, and the more of them large.
++        double core = Mth.clamp(1 - inside / 0.42, 0, 1), wide = Mth.lerp(core, 48, 22);
++        for (int i = 0, n = (int) (24 + 76 * core); i < n; i++) {
+             if (random.nextFloat() > fade) continue;
+-            double x = px + (random.nextDouble() - 0.5) * 48, y = py + (random.nextDouble() - 0.3) * 16, z = pz + (random.nextDouble() - 0.5) * 48;
++            double x = px + (random.nextDouble() - 0.5) * wide, y = py + (random.nextDouble() - 0.3) * wide / 3, z = pz + (random.nextDouble() - 0.5) * wide;
+             double ex = (x - getX()) / radius(), ey = (y - getY()) / height(), ez = (z - getZ()) / radius();
+             if (ex * ex + ey * ey + ez * ez > 1 || y < ground) continue;
+             int kind = i % 6;
+-            if (kind == 0) {
++            if (kind == 0 || kind < 5 && random.nextFloat() < core * 0.6) {
+                 puff(x, y, z, 0.4);
+             } else if (kind == 5) {
+                 level().addParticle(new BlockParticleOption(ParticleTypes.FALLING_DUST, marsSand), x, y, z, 0, 0, 0);
+@@ -556,10 +564,14 @@ public class SandstormEntity extends Entity {
+     }
+ 
+     private void puff(double x, double y, double z, double speed) {
++        whirl(CaveContent.SAND_PUFF.get(), x, y, z, speed);
++    }
++
++    private void whirl(net.minecraft.core.particles.SimpleParticleType kind, double x, double y, double z, double speed) {
+         double dx = x - getX(), dz = z - getZ(), d = Math.sqrt(dx * dx + dz * dz) + 1e-3;
+         // Mostly sideways round the middle, with a little outward push so the edge billows.
+         double s = speed * (0.6 + 0.8 * random.nextDouble());
+-        level().addParticle(CaveContent.SAND_PUFF.get(), x, y, z, (-dz / d + dx / d * 0.25) * s, 0.005, (dx / d + dz / d * 0.25) * s);
++        level().addParticle(kind, x, y, z, (-dz / d + dx / d * 0.25) * s, 0.005, (dx / d + dz / d * 0.25) * s);
+     }
+ 
+     // ---- making and clearing storms ------------------------------------------------------------------------
 diff --git a/src/main/java/IGoByJake/quicreate/caves/VolcanoHillFeature.java b/src/main/java/IGoByJake/quicreate/caves/VolcanoHillFeature.java
 index 1b5cd72..5d0c83e 100644
 --- a/src/main/java/IGoByJake/quicreate/caves/VolcanoHillFeature.java
@@ -164,6 +927,161 @@ index 1b5cd72..5d0c83e 100644
          SimplexNoise noise = new SimplexNoise(rnd);
          BlockState stone = block("ad_astra", "venus_stone");
          BlockState spire = block("ad_astra", "infernal_spire_block");
+diff --git a/src/main/java/IGoByJake/quicreate/client/CaveClient.java b/src/main/java/IGoByJake/quicreate/client/CaveClient.java
+index d714810..97373bb 100644
+--- a/src/main/java/IGoByJake/quicreate/client/CaveClient.java
++++ b/src/main/java/IGoByJake/quicreate/client/CaveClient.java
+@@ -46,6 +46,7 @@ public final class CaveClient {
+ 
+     private static void particles(net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
+         event.registerSpriteSet(CaveContent.SAND_PUFF.get(), sprites -> new SandParticle.Provider(sprites, SandParticle.Kind.PUFF));
++        event.registerSpriteSet(CaveContent.SAND_BILLOW.get(), sprites -> new SandParticle.Provider(sprites, SandParticle.Kind.BILLOW));
+         event.registerSpriteSet(CaveContent.SAND_GRIT.get(), sprites -> new SandParticle.Provider(sprites, SandParticle.Kind.GRIT));
+         event.registerSpriteSet(CaveContent.SAND_GUST.get(), sprites -> new SandParticle.Provider(sprites, SandParticle.Kind.GUST));
+         event.registerSpriteSet(CaveContent.SAND_CORE_FLAME.get(), net.minecraft.client.particle.FlameParticle.Provider::new);
+diff --git a/src/main/java/IGoByJake/quicreate/client/SandParticle.java b/src/main/java/IGoByJake/quicreate/client/SandParticle.java
+index f43b9f0..04d2d95 100644
+--- a/src/main/java/IGoByJake/quicreate/client/SandParticle.java
++++ b/src/main/java/IGoByJake/quicreate/client/SandParticle.java
+@@ -21,8 +21,8 @@ public class SandParticle extends TextureSheetParticle {
+     /** Ad Astra's Mars sand, from its lighter to darker grains. */
+     private static final float[][] SHADES = {{0.84F, 0.60F, 0.40F}, {0.80F, 0.56F, 0.37F}, {0.76F, 0.51F, 0.32F}, {0.72F, 0.45F, 0.31F}};
+ 
+-    /** Kinds: a big billow, a small fleck of grit (seen from afar), or a quick wind streak (close by). */
+-    public enum Kind { PUFF, GRIT, GUST }
++    /** Kinds: a puff, a small fleck of grit (seen from afar), a quick wind streak (close by), or one of the huge dark billows its middle is made of. */
++    public enum Kind { PUFF, GRIT, GUST, BILLOW }
+ 
+     private final Kind kind;
+     private final float peakAlpha;
+@@ -38,6 +38,7 @@ public class SandParticle extends TextureSheetParticle {
+         this.gravity = 0;
+         float[] c = SHADES[random.nextInt(SHADES.length)];
+         float v = 0.94F + random.nextFloat() * 0.08F;
++        if (kind == Kind.BILLOW) v *= 0.5F + random.nextFloat() * 0.25F;
+         setColor(c[0] * v, c[1] * v, c[2] * v);
+         switch (kind) {
+             case GUST -> {
+@@ -50,6 +51,12 @@ public class SandParticle extends TextureSheetParticle {
+                 quadSize = 0.4F + random.nextFloat() * 0.6F;
+                 peakAlpha = 0.9F;
+             }
++            case BILLOW -> {
++                lifetime = 34 + random.nextInt(20);
++                quadSize = 3 + random.nextFloat() * 2.5F;
++                peakAlpha = 0.85F;
++                roll = oRoll = random.nextFloat() * Mth.TWO_PI;
++            }
+             default -> {
+                 lifetime = 22 + random.nextInt(22);
+                 // Small to mid-sized, weighted toward the small end (1 to 2.5).
+@@ -69,7 +76,7 @@ public class SandParticle extends TextureSheetParticle {
+         float life = (float) age / lifetime;
+         // Snappy fades: in over the first 6% of its life, out over the last fifth.
+         alpha = peakAlpha * Math.min(1, Math.min(life * 16, (1 - life) * 5));
+-        if (kind == Kind.PUFF) {
++        if (kind == Kind.PUFF || kind == Kind.BILLOW) {
+             oRoll = roll;
+             roll += 0.004F;
+             quadSize *= 1.004F;
+@@ -77,15 +84,18 @@ public class SandParticle extends TextureSheetParticle {
+     }
+ 
+     /**
+-     * As large as it looks good from where one stands: billows far off, much smaller ones close by. A billow never gets smaller than a
+-     * quarter of a block and never thins out, so one that blows into a face does fill the view; the grit stays fine sand between them.
++     * As large as it looks good from where one stands: large far off, much smaller close by, but never under a quarter of a block. The closer
++     * one is to the middle of the storm, the less of that: there they are huge again and shut out everything. None ever covers more of the
++     * view than about half, however close it comes, so that a hundred of them can be drawn.
+      */
+     @Override
+     public float getQuadSize(float partial) {
+         if (kind == Kind.GUST) return quadSize;
+         net.minecraft.world.phys.Vec3 eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+         double far = Math.sqrt(eye.distanceToSqr(Mth.lerp(partial, xo, x), Mth.lerp(partial, yo, y), Mth.lerp(partial, zo, z)));
+-        return Math.max(kind == Kind.PUFF ? 0.125F : 0.05F, quadSize * (float) Math.min(1, far / 26));      // half of what it measures across
++        float small = (float) Math.min(1, far / 22), close = SandstormFog.close();
++        if (kind == Kind.GRIT) return Math.max(0.05F, quadSize * small);
++        return Math.max(0.125F, Math.min(quadSize * Mth.lerp(Math.min(1, close * 1.6F), small, 1), (float) far * 0.5F));      // half of what it measures across
+     }
+ 
+     @Override
+diff --git a/src/main/java/IGoByJake/quicreate/client/SandstormFog.java b/src/main/java/IGoByJake/quicreate/client/SandstormFog.java
+index b7e8878..a0c4a1c 100644
+--- a/src/main/java/IGoByJake/quicreate/client/SandstormFog.java
++++ b/src/main/java/IGoByJake/quicreate/client/SandstormFog.java
+@@ -19,25 +19,47 @@ public final class SandstormFog {
+     private SandstormFog() {
+     }
+ 
+-    /** How deep the camera is in the nearest cloud: 0 = outside, 1 = at its middle. */
+-    private static float depth(net.minecraft.client.Camera cam) {
++    /** How far one sees (blocks) this far from the middle of a storm (1 = the edge of the cloud). It begins outside the cloud, and the last stretch goes fast. */
++    private static final float[][] SIGHT = {{0, 1.8F}, {0.07F, 2.6F}, {0.14F, 5}, {0.24F, 10}, {0.4F, 19}, {0.62F, 36}, {1, 90}, {1.3F, 220}};
++    /** Within this of the middle the big sand is as large as it can be. */
++    private static final float CORE = 0.36F;
++    private static float close;
++
++    /** How close to the middle of a storm the camera was when it last looked: 0 = not at all, 1 = there. */
++    public static float close() {
++        return close;
++    }
++
++    /** How far the camera is from the middle of the nearest storm, 1 = the edge of its cloud; a fading storm is farther off. */
++    private static float out(net.minecraft.client.Camera cam) {
+         var level = cam.getEntity().level();
+         var pos = cam.getPosition();
+-        float best = 0;
+-        for (SandstormEntity e : level.getEntitiesOfClass(SandstormEntity.class, new net.minecraft.world.phys.AABB(pos, pos).inflate(200))) {
++        float best = 9;
++        for (SandstormEntity e : level.getEntitiesOfClass(SandstormEntity.class, new net.minecraft.world.phys.AABB(pos, pos).inflate(260))) {
++            if (e.fade() <= 0) continue;
+             float rad = e.radius();
+-            double dx = (pos.x - e.getX()) / rad, dy = (pos.y - e.getY()) / e.height(), dz = (pos.z - e.getZ()) / rad;
+-            best = Math.max(best, (float) (1 - Math.sqrt(dx * dx + dy * dy + dz * dz)) * e.fade());   // fading storms thin out
++            double dx = (pos.x - e.getX()) / rad, dy = Math.max(0, Math.abs(pos.y - e.getY()) - 6) / e.height(), dz = (pos.z - e.getZ()) / rad;
++            best = Math.min(best, (float) Math.sqrt(dx * dx + dy * dy + dz * dz) + (1 - e.fade()) * 1.3F);
++        }
++        return best;
++    }
++
++    private static float sight(float out) {
++        for (int i = 1; i < SIGHT.length; i++) {
++            if (out < SIGHT[i][0]) {
++                float t = (out - SIGHT[i - 1][0]) / (SIGHT[i][0] - SIGHT[i - 1][0]);
++                return (float) Math.exp(Mth.lerp(t, Math.log(SIGHT[i - 1][1]), Math.log(SIGHT[i][1])));
++            }
+         }
+-        return Mth.clamp(best, 0, 1);
++        return Float.MAX_VALUE;
+     }
+ 
+     @SubscribeEvent(priority = EventPriority.LOW)
+     public static void onFog(ViewportEvent.RenderFog event) {
+-        float k = depth(event.getCamera());
+-        if (k <= 0) return;
+-        // A gradient: hazy at the edge, closing in steadily to arm's length at the middle.
+-        float far = Mth.lerp((float) Math.pow(k, 0.6), event.getFarPlaneDistance(), 3.0F);
++        float out = out(event.getCamera());
++        close = Mth.clamp(1 - out / CORE, 0, 1);
++        float far = sight(out);
++        if (far >= event.getFarPlaneDistance()) return;
+         event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), far * 0.1F));
+         event.setFarPlaneDistance(far);
+         event.setCanceled(true);
+@@ -45,9 +67,9 @@ public final class SandstormFog {
+ 
+     @SubscribeEvent(priority = EventPriority.LOW)
+     public static void onFogColour(ViewportEvent.ComputeFogColor event) {
+-        float d = depth(event.getCamera());
+-        if (d <= 0) return;
+-        float k = Math.min(1, d * 3);
++        float out = out(event.getCamera()), d = Math.max(0, 1 - out);
++        if (out >= 1.3F) return;
++        float k = Math.min(1, (1.3F - out) * 2);
+         // Sand colour at the edge, darkening toward deep brown as the core gets closer.
+         float dark = Mth.clamp((d - 0.15F) / 0.75F, 0, 1);
+         float r = Mth.lerp(dark, 0.76F, 0.18F), g = Mth.lerp(dark, 0.51F, 0.10F), b = Mth.lerp(dark, 0.32F, 0.06F);
 diff --git a/src/main/java/IGoByJake/quicreate/worldgen/CraterFeature.java b/src/main/java/IGoByJake/quicreate/worldgen/CraterFeature.java
 index 6086595..0dbd345 100644
 --- a/src/main/java/IGoByJake/quicreate/worldgen/CraterFeature.java
@@ -417,6 +1335,1075 @@ index 136e88a..84495b5 100644
      }
  
      /** The writable area during world generation, or null when placing in a live world (the command). */
+diff --git a/src/main/resources/assets/quicreate/particles/sand_billow.json b/src/main/resources/assets/quicreate/particles/sand_billow.json
+new file mode 100644
+index 0000000..4944386
+--- /dev/null
++++ b/src/main/resources/assets/quicreate/particles/sand_billow.json
+@@ -0,0 +1,11 @@
++{
++  "textures": [
++    "minecraft:generic_1",
++    "minecraft:generic_2",
++    "minecraft:generic_3",
++    "minecraft:generic_4",
++    "minecraft:generic_5",
++    "minecraft:generic_6",
++    "minecraft:generic_7"
++  ]
++}
+\ No newline at end of file
+diff --git a/src/main/resources/assets/quicreate/textures/entity/boss/rat_king.png b/src/main/resources/assets/quicreate/textures/entity/boss/rat_king.png
+index 4abc651b6362b0ea6788f35b8708110ab56aa5b7..628ce910e7538bba8fca9e82a11694daff8e31d2 100644
+GIT binary patch
+literal 23180
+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
+
+literal 28662
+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
+Xt-PL~x)3xpG&D6OZN)lyo3Q@_)_I{T
+
+diff --git a/src/main/resources/assets/quicreate/textures/entity/boss/rat_king_glow.png b/src/main/resources/assets/quicreate/textures/entity/boss/rat_king_glow.png
+index d28881785c6c38cd0a817b23c70461a617d01002..74d95c769e1d4143780eb9104f7b60cc04cca255 100644
+GIT binary patch
+delta 1176
+zcmV;J1ZVr-3g`-uB!4eSL_t(|UhUmaXdG1>0N|}A)ignZ)dVS0uoT*c9wc~)7${V{
+zNfhcO6}*@pJhdmG(&C|zTfMd(wH`d!;7t^SioNwzQVOCXB9gR~SlX1@$ja}fZ#vy<
+znuPAU)9v@cva_>qmp7Zdf4`YGuT}#90000000000000000Fkd)k+2Vc=n9*<;wYdC
+zJacBIzBGR&9m&6Q^TiR}o<7>Pa{5FU{BF<{qVS*n;JxBlrjH$|Jvlto)?;g1%>r!9
+zmXn{>%dLMd{ELU*Z(BKS+ZO|C%Z0vY==szG2<7ekI=enO(b6(&2ml?{w|Ar{{LhWQ
+zR^%r3XM?+TwI!D-0O+uPp&dJmmVW%j7mDq?Kji(brUHNtifI36|K^l~-r=FzyMtTO
+zbC?<)C~`JBu$-pVQ~=Onxp3c^o3D-Z_N3>qr>7@9M{FRrbBv&sQ~=OH5$VqbJ<Q%&
+zx-T~o5NszE0Cd=;rKKYBAKQ&BeGC&mTUcyME>!@~VHa-vQ{>=4^xTc2+n)=4^b#)I
+zyqBhxQ~=OH(ZxUa`=3P)=70XF*v|VS&CS2AwPiTa(u)d!jfw03^Cwmd@|EKNt-cTl
+zk)afS_@B8eaK+^1qMIo%8y$;9G>ZGjw{tCdy3g|BV^m5k5gn_+<~8GD;fT0L{MB<m
+zq<rT0vsg4D?k9ii;%udkgX*&|NX0a3*`Zww0V?LH4^PyiD<ATL5NoXpn=1`N05(bm
+z&|&43VZ!Z;v#B7jrMy~9t{}?2hx{F40z8O+7(fMV8+$e7;*aw`rh*$|{QhUR7CDP`
+z;lje@%c-#E_alASJ~2_GDa$bfSd9vx0zTO`m~wHT)a{=d9=MmY;eoVj?84nWhj(vJ
+zTgOXz&-=1Sf3*U~Mzsk7R!HyNu77U*_w@9n$Aje0gh+d!@97F15ml!LPyv^gmQpT%
+z?lhd+&->S_F?~5s0L`cXIxNQY(OnO*oeOQ=m*qG>D8H8~jU78zq=)rz7NEl#ul#Fl
+zwHr?XuGXsObou=}G`O~Z%-<M*m9!2}VOzgDUoU5`e7Se@_O4G(JX9HW762+NVmx1r
+zzmgu=i9-j|qZL#D@ECij?gP+X5hN~u2X^xiAn!8-fG!dR{^0!I^^=RY>M{P0g8t^~
+z`_dy9{<!ozE+3D1BQcjG(&qFV{V5Cqpn~Ea5RDgxWuyI@)8=|6jRCA`MGT;EdTLx?
+zQl4gdd-`Z4;s%k==oWo-=F617mkv$Uew&$DG5s~>*T;LmoI0Iq%(o}sNuM!)O%`g+
+zF9rVitvAwdbNuW#>3RCtk@S4@)aQ@vZ>GBhE3Fy>Xf_M23X@BA|9Yh!k2sXLXI|tf
+zTKLenccc~plpIKj?ScLKim9~`JPFZbi0_Erfqx1fXH6#q<(5Cougg<Ut0aOVabwKo
+zpvlOJtVKYjOm6^|ZOUWm5M$#j5aZ<V^|#-rLjTd&%jtDg1Q8R6mNW{Tu{1o|(hwlu
+qe!7{)QxVbS&Zi-fp-vd6y8i%JXOdUAaBN!u0000<MNUMnLSTX^&`mi2
+
+delta 1165
+zcmV;81akZ63f~HlB!4DJL_t(|UhUjZh*eb_0N`srHFXH_&kQ0W6fIO-gge6l!DtcG
+z6ikaWXp=5lxf2Sch1+b=M&0J7fs`O3S_DSzW|NEzh($=qJT*+zsd41R@8Ee|-@G^T
+z)HgGChVO&RJ9F+i^UifR=brOB_gWMH0000000000000000Fkd-k+2DW%ifA*e}%Bb
+ztT}$Nv2vil+3H&VmXyA8XsGA?^|>YXZv)F-bpG=neUPp*I{)SO-kP^-?)iuUJezf=
+z&NlLI$anwwngJL9paOEIj}AXwzcFizqD-%r1C{_#5t|41H(Qd^(b*%NX9DFiy<h-<
+ziWuC!HMJx<drpUPdi}<KO+9U`0RSpuZ{O->OLBVEK!5T6hIQ#P92w~AX=@DtP!YRo
+zwbYV`0p#?9iF&bnRV{sn$e$}l@FWZXPyyv=f4Dq7J)>0*C+cnUpM?PcDk69K=;)(&
+zr_yH_nf#~O!pQF>0{~P&OzX>?d-UE^dLXD>elHmSpd!Beb*#A}zOP@s(rnemYuB6U
+za(*uu0H7i!FO4-@66qWlxII4pSU!=VLw_uW6^rqubhhr)*+!?cwf-%|bp1v;{cxf_
+zqu9!U{^I_z5B*K)TCMAnESSxM`-{QtTZ_GYtJ8Om-kmBgUb|l0y!cc4IiJr)?@bl;
+zt5=H2OJfVxMwW-?md9l*AMNh!Fkeg;D`w5{lZ}|lhnVt*Jnio!4;q#LJShXfB7b|~
+z+=a*1{Qq7WOC5PGd2lEX5aroJ{vBch%tj2L0=DgYHMQc;Uw%#<H`e&;H*RXS?A~9u
+zQu_Azc$y95^HDzR7#eDpDa$bf=)?d}0iSQ%kXkWZn)V+V==;BA1AWDriMz$^M>)rK
+z?ntQ<rMBn1EXv=kz_n3rf`ApW>VMJHKi~a#)oSUOO|BE7?C{#>D|AIvof$v{T%Mjz
+zt$5I~x1aO7)mpwBCxCVg0E;Zv^f6rzk<Ohq=Vdt#5X$G$pz+enGs;6Z>;f#Z)+hg3
+z@7k?ffSvB@xm-S<mj<^E?(;VWU?z75SOD?7NBKRDzJmvvF`vkv>v@gx1Ak&!c{X_G
+z&`{gH95c+=CjR5Xg;f5{*A5h4pZlu$eRct0ft);gI34k<N5pPEef#xvbR+8I`XM@V
+z)EyaqW6tV(*RSrlbTk0K0(+X>nRaz%+af+(|GN=K)XOiG#efm%$cu9^E3pdz3*^N4
+z@6$I$fHvOT{P^^jPxQ@EKYx}B@yK^{;^C2Ro4>Cc@m6UoF#wncad(aNcKGIpA5+JT
+zwRrgL^qDlJf9KG<>E~FJhkU-gUJoOmeUUz2JbI*Af6boVX+59ouidk|_+;NJsguX|
+zb&3hJvIKy6mV<w>77v|X_R8nmDc5ONKVk~`4nNo1qX0`wY=i9l{XRw`wl(6&L5!t!
+z6;LfpatZJ>QB+{2$`1gi?oT%2h@eNjA{)VuymuP^d4`z)JiW>f0OhTVNSEK3>l91@
+fk)b3QfUf)p0wj$o>{w+L00000NkvXXu0mjfqHIkJ
+
 diff --git a/src/main/resources/data/cataclysm/loot_tables/chests/desert_treasure.json b/src/main/resources/data/cataclysm/loot_tables/chests/desert_treasure.json
 index 2649a99..24152ed 100644
 --- a/src/main/resources/data/cataclysm/loot_tables/chests/desert_treasure.json
@@ -871,10 +2858,10 @@ index 0000000..b2afb2a
 +}
 diff --git a/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_sculk_warren.json b/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_sculk_warren.json
 new file mode 100644
-index 0000000..ff50806
+index 0000000..2716cf9
 --- /dev/null
 +++ b/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_sculk_warren.json
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,17 @@
 +{
 +  "replace": false,
 +  "values": [
@@ -884,6 +2871,10 @@ index 0000000..ff50806
 +    },
 +    {
 +      "id": "minecraft:strongholds",
++      "required": false
++    },
++    {
++      "id": "minecraft:ancient_cities",
 +      "required": false
 +    }
 +  ]
@@ -1013,7 +3004,7 @@ index 0000000..b333f63
 +  }
 +}
 diff --git a/src/main/resources/data/quicreate/worldgen/structure_set/sculk_warren.json b/src/main/resources/data/quicreate/worldgen/structure_set/sculk_warren.json
-index e575c2b..37efb5d 100644
+index e575c2b..ff1189a 100644
 --- a/src/main/resources/data/quicreate/worldgen/structure_set/sculk_warren.json
 +++ b/src/main/resources/data/quicreate/worldgen/structure_set/sculk_warren.json
 @@ -6,9 +6,13 @@
@@ -1029,7 +3020,7 @@ index e575c2b..37efb5d 100644
 +    "separation": 4,
 +    "salt": 518840273,
 +    "super_exclusion_zone": {
-+      "chunk_count": 5,
++      "chunk_count": 6,
 +      "other_set": "#quicreate:avoid_sculk_warren"
 +    }
    }
@@ -1056,3 +3047,22 @@ index c2130ad..2b5da48 100644
 +    }
    }
  }
+diff --git a/tools/bosses/make_models.py b/tools/bosses/make_models.py
+index 52eaee6..e86cde2 100644
+--- a/tools/bosses/make_models.py
++++ b/tools/bosses/make_models.py
+@@ -128,11 +128,11 @@ def rib_spike():
+ def rat_king():
+     """Loose pieces like the fossil's. A fat old rat gone over to the sculk: it grows through the pelt and stands up as a crown."""
+     m = Model('rat_king', (256, 256)); r = m.root
+-    q = r.part('chest'); q.box(-11, -8, -13, 22, 17, 25, 'pelt').part('ch_round', (0, 1, -1), (0, 0, 45)).box(-10, -10, -11, 20, 20, 21, 'pelt'); q.box(-8, 8, -10, 16, 5, 20, 'skin')
++    q = r.part('chest'); q.box(-11, -8, -13, 22, 17, 25, 'pelt'); q.box(-7, 8, -11, 14, 3, 22, 'skin')
+     q.part('ch_moss', (0, -8, 0), (0, 0, 0)).box(-6, -2, -10, 12, 4, 20, 'sculk'); q.box(-4, -1, -15, 8, 7, 4, 'echo')
+     for i in range(3): q.part(f'ch_spine{i}', (0, -9, -7 + i*8), (-28, 0, 0)).box(-1.5, -8 + i, -1.5, 3, 9, 3, 'ash')
+-    q = r.part('vertebra'); q.box(-12, -7, -5, 24, 18, 11, 'pelt').part('vt_round', (0, 2, 0), (0, 0, 45)).box(-11, -11, -4.6, 22, 22, 10, 'pelt'); q.box(-9, 10, -5, 18, 6, 11, 'skin'); q.box(-4, -9, -3, 8, 3, 6, 'sculk').part('vt_spine', (0, -8, 0), (-24, 0, 0)).box(-1, -6, -1, 2, 7, 2, 'ash')
+-    q = r.part('hips'); q.box(-13, -9, -11, 26, 20, 24, 'pelt').part('hp_round', (0, 0, 1), (0, 0, 45)).box(-11.5, -11.5, -9, 23, 23, 20, 'pelt'); q.box(-9, 9, -10, 18, 5, 19, 'skin'); q.box(-6, -12, -8, 12, 4, 15, 'sculk')
++    q = r.part('vertebra'); q.box(-12, -7, -5, 24, 18, 11, 'pelt'); q.box(-7, 10, -6.5, 14, 2, 14, 'skin'); q.box(-4, -9, -3, 8, 3, 6, 'sculk').part('vt_spine', (0, -8, 0), (-24, 0, 0)).box(-1, -6, -1, 2, 7, 2, 'ash')
++    q = r.part('hips'); q.box(-13, -9, -11, 26, 20, 24, 'pelt'); q.box(-7, 10, -10, 14, 2, 21, 'skin'); q.box(-6, -12, -8, 12, 4, 15, 'sculk')
+     for s, n in SIDES: q.part(f'hp_bloom_{n}', (s*11, -8, 3), (0, 0, s*38)).box(-3, -2, -4, 6, 3, 8, 'sculk').box(-2, -3, -2, 4, 2, 4, 'echo')
+     q = r.part('neck'); q.box(-5.5, -5.5, -13, 11, 11, 15, 'pelt')
+     q = r.part('ruff'); q.part('rf', rot=(0, 0, 45)).box(-7, -7, -7, 14, 14, 8, 'pelt'); q.part('rf_b').box(-7.5, -7.5, -5, 15, 15, 6, 'pelt')

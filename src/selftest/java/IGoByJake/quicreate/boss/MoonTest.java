@@ -375,6 +375,11 @@ public final class MoonTest {
         S.everyMove(Set.of("wake", "death"), S.d(3, 9), 1600);
         S.brokenOff(Set.of("wake", "death"), S.d(3, 9), 3200);
         S.dies(60, 7, 40, 900, null, () -> S.around(Shot.class).isEmpty());
+        S.step("it drops two shear edges, in one heap", 0, () -> { }, () -> {
+            var all = SelfTest.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, S.room(), e -> e.getItem().is(Bosses.SHEAR_EDGE.get()));
+            SelfTest.check("cratershear: shear edges", all.size() == 1 && all.get(0).getItem().getCount() == 2, all.stream().map(e -> e.getItem() + " at " + e.position()).toList().toString());
+            return true;
+        });
         S.chooses(3400, 7, 8, 200);
         S.settles(() -> S.boss.meals().size() == 1);
     }

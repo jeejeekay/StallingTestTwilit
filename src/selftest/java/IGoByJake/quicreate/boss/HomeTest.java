@@ -50,6 +50,8 @@ public final class HomeTest {
         all.put("venus", HomeTest::venus);
         all.put("mercury", () -> lair("mercury", "quicreate:lode_yard", Ram.class, HomeTest::spires));
         all.put("often", HomeTest::often);
+        all.put("counts", HomeTest::counts);
+        all.put("canyons", HomeTest::canyons);
         all.put("volcano", HomeTest::volcano);
         all.put("lava", HomeTest::lava);
         all.put("sinkholes", HomeTest::sinkholes);
@@ -126,7 +128,7 @@ public final class HomeTest {
         SelfTest.step(world + ": there is a " + structure, 0, () -> {
             ServerLevel l = world(SelfTest.level.getServer(), world);
             long t = System.currentTimeMillis();
-            BlockPos at = find(l, structure, 100);
+            BlockPos at = INSTEAD.containsKey(structure) ? INSTEAD.remove(structure) : find(l, structure, 100);
             it[0] = at;
             SelfTest.check(world + ": nearest " + structure, at != null, at + " in " + (System.currentTimeMillis() - t) + " ms");
         }, () -> it[0] != null);
@@ -373,7 +375,94 @@ public final class HomeTest {
     private static Vec3 crab;
     private static double strayed;
 
+    /** Another one of these than the nearest, for the next time one is looked for. */
+    private static final Map<String, BlockPos> INSTEAD = new java.util.HashMap<>();
+
+    /** Every one of these that would be made within so many chunks of here. */
+    private static List<net.minecraft.world.level.levelgen.structure.StructureStart> starts(ServerLevel l, String structure, BlockPos from, int chunks) {
+        var key = l.registryAccess().registryOrThrow(Registries.STRUCTURE).get(new ResourceLocation(structure));
+        List<net.minecraft.world.level.levelgen.structure.StructureStart> all = new ArrayList<>();
+        for (int x = -chunks; x <= chunks; x++) for (int z = -chunks; z <= chunks; z++) {
+            var start = l.getChunk((from.getX() >> 4) + x, (from.getZ() >> 4) + z, net.minecraft.world.level.chunk.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(key);
+            if (start != null && start.isValid()) all.add(start);
+        }
+        return all;
+    }
+
+    private static BlockPos biome(ServerLevel l, String name) {
+        var found = l.findClosestBiome3d(b -> b.is(new ResourceLocation(name)), new BlockPos(0, 70, 0), 6400, 64, 64);
+        return found == null ? null : found.getFirst();
+    }
+
+    /** How many there are, and how far it is to the next from anywhere. */
+    private static void counts() {
+        for (String[] a : new String[][]{{"moon", "quicreate:sculk_warren", "", "120"}, {"moon", "quicreate:still_crater", "quicreate:lunar_cratered_maria", "160"}, {"moon", "quicreate:still_crater", "ad_astra:lunar_wastelands", "2000"}, {"mars", "cataclysm:desert_site", "", "420"}})
+            SelfTest.step(a[0] + ": how many of " + a[1] + " " + a[2], 0, () -> {
+                ServerLevel l = world(SelfTest.level.getServer(), a[0]);
+                BlockPos from = a[2].isEmpty() ? new BlockPos(1500, 70, 1500) : biome(l, a[2]);
+                int R = 45, in = 0, of = 0;
+                double far = 0;
+                List<BlockPos> all = new ArrayList<>();
+                int holes = 0;
+                for (var start : starts(l, a[1], from, R)) {
+                    BoundingBox b = start.getPieces().get(0).getBoundingBox();
+                    BlockPos p = new BlockPos(b.getCenter().getX(), b.minY(), b.getCenter().getZ());
+                    all.add(p);
+                    if (start.getBoundingBox().maxY() > 60 && start.getPieces().size() > 1) holes++;
+                    if (!a[2].isEmpty() && l.getBiome(p.atY(75)).is(new ResourceLocation(a[2]))) in++;
+                }
+                java.util.Random r = new java.util.Random(5);
+                for (int i = 0; i < 600; i++) {
+                    double x = from.getX() + (r.nextDouble() - 0.5) * R * 26, z = from.getZ() + (r.nextDouble() - 0.5) * R * 26;
+                    if (!a[2].isEmpty() && !l.getBiome(new BlockPos((int) x, 75, (int) z)).is(new ResourceLocation(a[2]))) continue;
+                    of++;
+                    far += all.stream().mapToDouble(p -> Math.hypot(p.getX() - x, p.getZ() - z)).min().orElse(9999);
+                }
+                SelfTest.check(a[0] + ": " + a[1] + " " + a[2], far / of < Integer.parseInt(a[3]), String.format("%d in %d by %d blocks%s, %d with a sinkhole; from anywhere in it %.0f blocks to the nearest; share of it %.0f %%; heights %s", all.size(), R * 32 + 16, R * 32 + 16, a[2].isEmpty() ? "" : ", " + in + " of them in that biome", holes, far / Math.max(1, of), of / 6.0, all.stream().map(p -> p.getY()).sorted().toList()));
+            }, () -> true);
+    }
+
+    /** Nothing of ours runs down into a canyon, and there are craters all the same. */
+    private static void canyons() {
+        for (String[] a : new String[][]{{"moon", "quicreate:lunar_cratered_maria", "ad_astra:moon_sand", "ad_astra:moon_cobblestone"}, {"mars", "ad_astra:martian_wastelands", "ad_astra:mars_cobblestone", "ad_astra:mars_cobblestone"}, {"venus", "ad_astra:infernal_venus_barrens", "ad_astra:venus_stone", "ad_astra:venus_stone"}, {"mercury", "quicreate:mercury_shattered_rift", "minecraft:lava", "minecraft:lava"}})
+            SelfTest.step(a[0] + ": canyons", 0, () -> {
+                ServerLevel l = world(SelfTest.level.getServer(), a[0]);
+                BlockPos from = biome(l, a[1]);
+                int cx = from.getX() >> 4, cz = from.getZ() >> 4, R = 13, much = 0, tall = 0, worst = 0, cliffs = 0;
+                BlockPos at = null;
+                for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) l.getChunk(cx + x, cz + z);
+                var one = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new ResourceLocation(a[2]));
+                var two = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new ResourceLocation(a[3]));
+                BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+                for (int x = (cx - R + 1) * 16; x < (cx + R) * 16; x++) for (int z = (cz - R + 1) * 16; z < (cz + R) * 16; z++) {
+                    int h = l.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                    if (Math.abs(l.getHeight(Heightmap.Types.WORLD_SURFACE, x + 1, z) - h) > 14) cliffs++;
+                    int run = 0;
+                    for (int y = h; y > h - 60 && y > l.getMinBuildHeight(); y--) {
+                        var s = l.getBlockState(p.set(x, y, z));
+                        boolean is = s.is(one) || s.is(two);
+                        if (is) much++;
+                        int open = 0;
+                        if (is) for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) if (l.getBlockState(p.relative(d)).isAir()) open++;
+                        run = is && open >= (a[0].equals("mercury") ? 1 : 2) ? run + 1 : 0;
+                        if (run == 7) tall++;
+                        if (run > worst) {
+                            worst = run;
+                            at = p.immutable();
+                        }
+                    }
+                }
+                SelfTest.check(a[0] + ": nothing hangs down a canyon", tall == 0 && much > 0, String.format("%d blocks of %s, %d columns of 7 or more in the open, the longest %d at %s; %d edges of canyons", much, a[2], tall, worst, at, cliffs));
+            }, () -> true);
+    }
+
     private static void moon() {
+        lair("moon", "quicreate:sculk_warren", RatKing.class, null);
+        SelfTest.step("moon: one with a sinkhole", 0, () -> {
+            ServerLevel l = world(SelfTest.level.getServer(), "moon");
+            for (int k = 1; k < 8 && !INSTEAD.containsKey("quicreate:sculk_warren"); k++) for (var s : starts(l, "quicreate:sculk_warren", new BlockPos(k * 640, 0, 0), 20)) if (s.getBoundingBox().maxY() > 60) INSTEAD.put("quicreate:sculk_warren", s.getPieces().get(0).getBoundingBox().getCenter());
+            SelfTest.check("moon: there is one with a sinkhole", INSTEAD.containsKey("quicreate:sculk_warren"), "" + INSTEAD);
+        }, () -> true);
         lair("moon", "quicreate:sculk_warren", RatKing.class, k -> king = k);
         SelfTest.step("moon: somebody keeps watch over the hole", 100, () -> {
             if (king != null) fetch((ServerLevel) king.level(), king.blockPosition(), 6);

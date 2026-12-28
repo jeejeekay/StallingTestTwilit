@@ -212,8 +212,9 @@ final class HomeDemo {
 
     /** The sandstorm in each of the ways it could look: from outside, and from in it. */
     private static void sand() {
-        for (int look = 0; look < 6; look++) for (int in = 0; in < 3; in++) {
-            int l = look, n = in;
+        for (int look = 0; look < 1; look++) for (int in = 0; in < 7; in++) {
+            int n = in;
+            double away = new double[]{150, 95, 60, 38, 22, 12, 4}[in];
             Demo.shot("home_sand_" + look + "_" + in, look + in == 0 ? 300 : in == 0 ? 110 : 60, p -> {
                 ServerLevel mars = HomeTest.world(p.server, "mars");
                 mars.setDayTime(6000);
@@ -222,23 +223,20 @@ final class HomeDemo {
                 p.onUpdateAbilities();
                 int x = 40, z = 40;
                 mars.getChunk(x >> 4, z >> 4);
+                mars.getChunk((int) (x + away) >> 4, z >> 4);
                 double y = mars.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                 Vec3 mid = new Vec3(x + 0.5, y, z + 0.5);
-                stand(p, "mars", mid, n == 0 ? new Vec3(24, 5, 12) : n == 1 ? new Vec3(9, 1.8, 3) : new Vec3(2, 1.8, 5), n == 0 ? new Vec3(0, 5, 0) : n == 1 ? new Vec3(-6, 1.5, -3) : new Vec3(6, 0.5, -8));
+                stand(p, "mars", mid, new Vec3(away, mars.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) (x + away), z) - y + 1.8, 0), new Vec3(0, n < 2 ? 14 : 4, 0));
                 p.setGameMode(GameType.CREATIVE);                              // a storm does not trouble itself for spectators
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();
                 TrinketDemo.client(() -> {
-                    try {
-                        IGoByJake.quicreate.caves.SandstormEntity.class.getField("look").setInt(null, l);      // only while the looks are being tried out (probe)
-                    } catch (ReflectiveOperationException e) {
-                        if (l > 0) return;
-                    }
                     var lvl = net.minecraft.client.Minecraft.getInstance().level;
                     if (storm == null || storm.level() != lvl || storm.isRemoved()) {
                         storm = IGoByJake.quicreate.caves.CaveContent.SANDSTORM.get().create(lvl);
                         storm.setId(7777777);
                         storm.setPos(mid.x, mid.y + 1.5, mid.z);
+                        for (var e : Map.of("RADIUS", 96F, "HEIGHT", 21F).entrySet()) storm.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Float>) Fight.get(IGoByJake.quicreate.caves.SandstormEntity.class, null, e.getKey()), e.getValue());
                         storm.getEntityData().set((net.minecraft.network.syncher.EntityDataAccessor<Float>) Fight.get(IGoByJake.quicreate.caves.SandstormEntity.class, null, "FADE"), 1F);
                         lvl.putNonPlayerEntity(7777777, storm);
                     }
