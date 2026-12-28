@@ -1,0 +1,1039 @@
+diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/StillCrater.java b/src/main/java/IGoByJake/quicreate/boss/moon/StillCrater.java
+index 78b575a..e1f2893 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/moon/StillCrater.java
++++ b/src/main/java/IGoByJake/quicreate/boss/moon/StillCrater.java
+@@ -47,6 +47,12 @@ public final class StillCrater extends Arena {
+         return other("ad_astra:moon_stone", Blocks.ANDESITE);
+     }
+ 
++    /** Over a canyon it is a bridge of rock with a bulging underside, not a slab. */
++    @Override
++    protected BlockState bed(int x, int y, int z) {
++        return other("ad_astra:moon_stone", Blocks.ANDESITE);
++    }
++
+     @Override
+     public PhasedBoss lay(ServerLevelAccessor level, BlockPos centre) {
+         Cratershear boss = Quarry.lay(Bosses.CRATERSHEAR.get(), level, centre);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
+index bbca1ec..c8ce6a2 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
+@@ -49,9 +49,17 @@ public class ArenaStructure extends Structure {
+             Codec.INT.fieldOf("at").forGetter(s -> s.at),
+             Codec.INT.optionalFieldOf("to").forGetter(s -> s.to > s.at ? Optional.of(s.to) : Optional.empty()),
+             Codec.BOOL.optionalFieldOf("sinkhole", false).forGetter(s -> s.sinkhole),
++            Codec.intRange(1, 100).optionalFieldOf("sinkhole_one_in", 1).forGetter(s -> s.oneIn),
++            Outside.CODEC.optionalFieldOf("rarer_outside").forGetter(s -> s.outside),
+             Codec.INT.optionalFieldOf("beyond", 0).forGetter(s -> s.beyond),
+             ResourceKey.codec(Registries.BIOME).optionalFieldOf("only_where_there_is").forGetter(s -> s.beside)).apply(i, ArenaStructure::new));
+ 
++    /** Outside this biome only one in so many of them comes to anything. */
++    public record Outside(ResourceKey<Biome> biome, int oneIn) {
++        static final Codec<Outside> CODEC = RecordCodecBuilder.create(i -> i.group(ResourceKey.codec(Registries.BIOME).fieldOf("biome").forGetter(Outside::biome),
++                Codec.intRange(1, 100).fieldOf("one_in").forGetter(Outside::oneIn)).apply(i, Outside::new));
++    }
++
+     /** How many places it tries round the one it was given, and how far off they are. */
+     private static final int[][] TRIES = {{0, 0}, {8, 0}, {0, 8}, {-8, 0}, {0, -8}};
+ 
+@@ -61,19 +69,24 @@ public class ArenaStructure extends Structure {
+     private final Arena arena;
+     private final Where where;
+     private final int at, to;
++    /** Is it reached by a sinkhole, and by how many of them: one in so many. The others have ways to caves, like every other lair. */
+     private final boolean sinkhole;
++    private final int oneIn;
++    private final Optional<Outside> outside;
+     /** Not within so many chunks of the middle of the world. */
+     private final int beyond;
+     /** A biome that this world has to have somewhere. The Deep Dark is under the Overworld too. */
+     private final Optional<ResourceKey<Biome>> beside;
+ 
+-    public ArenaStructure(StructureSettings settings, String arena, Where where, int at, Optional<Integer> to, boolean sinkhole, int beyond, Optional<ResourceKey<Biome>> beside) {
++    public ArenaStructure(StructureSettings settings, String arena, Where where, int at, Optional<Integer> to, boolean sinkhole, int oneIn, Optional<Outside> outside, int beyond, Optional<ResourceKey<Biome>> beside) {
+         super(settings);
+         this.arena = Arenas.get(arena);
+         this.where = where;
+         this.at = at;
+         this.to = Math.max(at, to.orElse(at));
+         this.sinkhole = sinkhole;
++        this.oneIn = oneIn;
++        this.outside = outside;
+         this.beyond = beyond;
+         this.beside = beside;
+     }
+@@ -83,7 +96,9 @@ public class ArenaStructure extends Structure {
+         if (beside.isPresent() && c.biomeSource().possibleBiomes().stream().noneMatch(b -> b.is(beside.get()))) return Optional.empty();
+         if (Isles.out(c.chunkPos()) < beyond) return Optional.empty();
+         int first = to > at ? at + c.random().nextInt(to - at + 1) : at;
+-        Hollows seen = where == Where.BELOW && !sinkhole ? Hollows.of(c.chunkGenerator(), c.randomState()) : null;          // the same caves lie round every place and height it tries
++        boolean hole = sinkhole && (oneIn == 1 || c.random().nextInt(oneIn) == 0) && !built(c);
++        boolean rare = outside.isPresent() && c.random().nextInt(outside.get().oneIn) != 0;
++        Hollows seen = where == Where.BELOW && !hole ? Hollows.of(c.chunkGenerator(), c.randomState()) : null;          // the same caves lie round every place and height it tries
+         java.util.Map<Long, Integer> tops = new java.util.HashMap<>();              // and the same ground over every height
+         for (int[] t : TRIES) {
+             int x = c.chunkPos().getMiddleBlockX() + t[0], z = c.chunkPos().getMiddleBlockZ() + t[1];
+@@ -95,14 +110,34 @@ public class ArenaStructure extends Structure {
+                     case GROUND -> ground(c, x, z);
+                     case SEA -> sea(c, x, z);
+                 };
+-                if (s != null && fits(c, x, s.position().getY(), z) && clear(c, x, z)) return Optional.of(s);
++                if (s != null && fits(c, x, s.position().getY(), z) && clear(c, x, z) && !(rare && !biome(c, x, s.position().getY(), z).is(outside.get().biome))) return Optional.of(s);
+             }
+         }
+         return Optional.empty();
+     }
+ 
+     private static boolean fits(GenerationContext c, int x, int y, int z) {
+-        return c.validBiome().test(c.biomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, c.randomState().sampler()));
++        return c.validBiome().test(biome(c, x, y, z));
++    }
++
++    private static net.minecraft.core.Holder<Biome> biome(GenerationContext c, int x, int y, int z) {
++        return c.biomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, c.randomState().sampler());
++    }
++
++    /** What stands on the ground and is not to be dug through by a sinkhole; and how near, in chunks, one of those may begin. */
++    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.levelgen.structure.StructureSet> UNDUG = net.minecraft.tags.TagKey.create(Registries.STRUCTURE_SET, Bosses.id("no_sinkhole_warren"));
++    private static final int CLEAR = 6;
++
++    /** Is there a spot for one of those near here? Asked of where they can begin, for the structures themselves are not known yet. */
++    private static boolean built(GenerationContext c) {
++        for (var set : c.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getTagOrEmpty(UNDUG)) {
++            if (!(set.value().placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement p)) continue;
++            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
++                ChunkPos at = p.getPotentialStructureChunk(c.seed(), c.chunkPos().x + x * p.spacing(), c.chunkPos().z + z * p.spacing());
++                if (at.getChessboardDistance(c.chunkPos()) <= CLEAR) return true;
++            }
++        }
++        return false;
+     }
+ 
+     /** Lowest and highest ground over it, or under it. */
+@@ -120,7 +155,8 @@ public class ArenaStructure extends Structure {
+     private GenerationStub below(GenerationContext c, int x, int y, int z, Hollows seen, java.util.Map<Long, Integer> tops) {
+         if (y + arena.deep <= c.heightAccessor().getMinBuildHeight() + 4 || y + arena.top + 5 > tops.computeIfAbsent(ChunkPos.asLong(x, z), k -> lie(c, x, z)[0])) return null;
+         BlockPos centre = new BlockPos(x, y, z), gate = centre.south(arena.out);
+-        if (sinkhole) {
++        if (seen == null) {
++            if (!sinkhole) return null;
+             BlockPos end = gate.south(16);
+             int sky = height(c, end.getX(), end.getZ()) - 1;
+             return new GenerationStub(centre, pieces -> {
+@@ -128,7 +164,6 @@ public class ArenaStructure extends Structure {
+                 pieces.addPiece(new WayPiece(arena, gate, end, sky));
+             });
+         }
+-        if (seen == null) return null;
+         java.util.List<BlockPos> ends = new java.util.ArrayList<>();
+         for (double way : WAYS) {
+             BlockPos end = cave(gate, way, seen);
+diff --git a/src/main/java/IGoByJake/quicreate/caves/VolcanoHillFeature.java b/src/main/java/IGoByJake/quicreate/caves/VolcanoHillFeature.java
+index 1b5cd72..5d0c83e 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/VolcanoHillFeature.java
++++ b/src/main/java/IGoByJake/quicreate/caves/VolcanoHillFeature.java
+@@ -66,6 +66,11 @@ public class VolcanoHillFeature extends Feature<VolcanoHillFeature.Config> {
+         int height = Mth.nextInt(rnd, Math.min(cfg.heightMin(), cfg.heightMax()), Math.max(cfg.heightMin(), cfg.heightMax()));
+         int ground = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, cx, cz) - 1;
+         if (VolcanoField.inField(level, new BlockPos(cx, ground, cz), radius + 8)) return false;
++        // Not across a canyon: the cone would fill it from top to bottom, with a wall at either end.
++        for (int x = cx - radius; x < cx + radius; x++) for (int z = cz - radius; z < cz + radius; z++) {
++            int g = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
++            if (Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + 1, z) - g) > 6 || Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z + 1) - g) > 6) return false;
++        }
+         SimplexNoise noise = new SimplexNoise(rnd);
+         BlockState stone = block("ad_astra", "venus_stone");
+         BlockState spire = block("ad_astra", "infernal_spire_block");
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/CraterFeature.java b/src/main/java/IGoByJake/quicreate/worldgen/CraterFeature.java
+index 6086595..0dbd345 100644
+--- a/src/main/java/IGoByJake/quicreate/worldgen/CraterFeature.java
++++ b/src/main/java/IGoByJake/quicreate/worldgen/CraterFeature.java
+@@ -20,6 +20,11 @@ public class CraterFeature extends ShapedFeature<CraterConfiguration> {
+         return true;
+     }
+ 
++    @Override
++    protected boolean digs() {
++        return true;
++    }
++
+     @Override
+     protected void build(CraterConfiguration config, RandomSource random, Ground ground, Shape shape) {
+         double radius = config.radius().sample(random);
+@@ -28,6 +33,9 @@ public class CraterFeature extends ShapedFeature<CraterConfiguration> {
+         double rimWidth = Math.max(1.5, radius * config.rimWidth());
+         int centre = ground.at(0, 0);
+         int reach = (int) Math.ceil(radius + rimWidth);
++        if (reach <= MAX_SPAN / 2 && broken(ground, reach)) {
++            return; // half of it would hang over a canyon
++        }
+ 
+         for (int dx = -reach; dx <= reach; dx++) {
+             for (int dz = -reach; dz <= reach; dz++) {
+@@ -49,14 +57,14 @@ public class CraterFeature extends ShapedFeature<CraterConfiguration> {
+                         if (config.core().isPresent() && f < config.coreRadius() && random.nextFloat() < config.coreChance()) {
+                             block = config.core().get();
+                         }
+-                        shape.set(dx, y, dz, block, Shape.Mode.FORCE);
++                        shape.set(dx, y, dz, block, Shape.Mode.RESTING);
+                     }
+                 } else if (r < radius + rimWidth) {
+                     double bump = Math.sin(Math.PI * (r - radius) / rimWidth);
+                     int height = (int) Math.round(rimHeight * bump);
+-                    shape.set(dx, g, dz, config.rim(), Shape.Mode.FOUNDATION); // never a ring floating over a dip
++                    shape.set(dx, g, dz, config.rim(), Shape.Mode.RESTING); // never a ring floating over a dip
+                     for (int y = g + 1; y <= g + height; y++) {
+-                        shape.set(dx, y, dz, config.rim(), Shape.Mode.BUILD);
++                        shape.set(dx, y, dz, config.rim(), Shape.Mode.RESTING);
+                     }
+                 }
+             }
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/FissureFeature.java b/src/main/java/IGoByJake/quicreate/worldgen/FissureFeature.java
+index 593d598..228e297 100644
+--- a/src/main/java/IGoByJake/quicreate/worldgen/FissureFeature.java
++++ b/src/main/java/IGoByJake/quicreate/worldgen/FissureFeature.java
+@@ -30,6 +30,11 @@ public class FissureFeature extends ShapedFeature<FissureConfiguration> {
+         return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+     }
+ 
++    @Override
++    protected boolean digs() {
++        return true;
++    }
++
+     @Override
+     protected void build(FissureConfiguration config, RandomSource random, Ground ground, Shape shape) {
+         int length = config.length().sample(random);
+@@ -84,6 +89,16 @@ public class FissureFeature extends ShapedFeature<FissureConfiguration> {
+             }
+         }
+ 
++        // Across the edge of a canyon its pool would stick out of the wall like a trough: none there.
++        for (long column : columns.keySet()) {
++            int cx = (int) (column >> 32), cz = (int) column, g = ground.at(cx, cz);
++            for (int[] side : WALL_SIDES) {
++                if (Math.abs(ground.at(cx + side[0], cz + side[2]) - g) > CLIFF) {
++                    return;
++                }
++            }
++        }
++
+         List<BlockPos> lavaCells = new ArrayList<>();
+         List<BlockPos> airCells = new ArrayList<>();
+         for (Map.Entry<Long, Double> column : columns.entrySet()) {
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/Shape.java b/src/main/java/IGoByJake/quicreate/worldgen/Shape.java
+index 3f1b93f..646a1be 100644
+--- a/src/main/java/IGoByJake/quicreate/worldgen/Shape.java
++++ b/src/main/java/IGoByJake/quicreate/worldgen/Shape.java
+@@ -10,8 +10,8 @@ import java.util.Map;
+ /**
+  * The blocks one {@link ShapedFeature} wants to place, as offsets from the feature's origin.
+  * FORCE blocks replace terrain (carving, rock that sinks into the ground); BUILD blocks only fill
+- * air and replaceable blocks (caps, rims, anything that should sit on top of the world). FOUNDATION blocks
+- * are FORCE blocks that also fill any gap underneath them.
++ * air and replaceable blocks (caps, rims, anything that should sit on top of the world). RESTING blocks are
++ * FORCE blocks that need land under them: a column of them over a canyon or a cave is left out.
+  */
+ public final class Shape {
+ 
+@@ -20,8 +20,8 @@ public final class Shape {
+     public enum Mode {
+         FORCE,
+         BUILD,
+-        /** Like FORCE, then fills down to the first solid block below, so it never floats (crater rims). */
+-        FOUNDATION
++        /** Like FORCE, but only where the lowest of them in their column has land right under it (crater rims and floors). */
++        RESTING
+     }
+ 
+     public record Put(BlockStateProvider block, Mode mode) {
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/ShapedFeature.java b/src/main/java/IGoByJake/quicreate/worldgen/ShapedFeature.java
+index 136e88a..84495b5 100644
+--- a/src/main/java/IGoByJake/quicreate/worldgen/ShapedFeature.java
++++ b/src/main/java/IGoByJake/quicreate/worldgen/ShapedFeature.java
+@@ -1,6 +1,8 @@
+ package IGoByJake.quicreate.worldgen;
+ 
+ import IGoByJake.quicreate.Quicreate;
++import IGoByJake.quicreate.caves.SinkholeConfiguration;
++import IGoByJake.quicreate.caves.SinkholeField;
+ import com.mojang.serialization.Codec;
+ import it.unimi.dsi.fastutil.longs.LongSet;
+ import net.minecraft.core.Registry;
+@@ -20,13 +22,16 @@ import net.minecraft.world.level.WorldGenLevel;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.level.levelgen.Heightmap;
++import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+ import net.minecraft.world.level.levelgen.feature.Feature;
+ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+ import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
+ 
+ import java.util.HashMap;
++import java.util.HashSet;
+ import java.util.Map;
++import java.util.Set;
+ import java.util.function.Predicate;
+ 
+ /**
+@@ -46,6 +51,8 @@ public abstract class ShapedFeature<C extends FeatureConfiguration> extends Feat
+     /** Structures shapes keep clear of (data tag), with this many blocks of space around them. */
+     public static final TagKey<Structure> AVOIDED = TagKey.create(Registries.STRUCTURE, new ResourceLocation(Quicreate.MODID, "avoided_by_shapes"));
+     private static final int STRUCTURE_MARGIN = 6;
++    /** The land itself never drops further than this from one block to the next; a canyon does. */
++    protected static final int CLIFF = 6;
+ 
+     private final Codec<C> configCodec;
+ 
+@@ -103,6 +110,9 @@ public abstract class ShapedFeature<C extends FeatureConfiguration> extends Feat
+         if (bounds != null && nearAvoidedStructure(level, shape, origin)) {
+             return false; // e.g. no giant mushrooms growing through Umvuthi's throne
+         }
++        if (bounds != null && digs() && nearSinkhole(level, shape, origin)) {
++            return false;
++        }
+         return write(shape, level, origin, bounds, random);
+     }
+ 
+@@ -182,8 +192,12 @@ public abstract class ShapedFeature<C extends FeatureConfiguration> extends Feat
+     /** Writes the shape's blocks that pass {@code allowed} (null = all), using the FORCE/BUILD rules. */
+     public static boolean writeFiltered(Shape shape, WorldGenLevel level, BlockPos origin, Predicate<BlockPos> allowed, RandomSource random) {
+         boolean placed = false;
++        Set<Long> hanging = hanging(shape, level, origin, allowed);
+         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+         for (Map.Entry<BlockPos, Shape.Put> entry : shape.blocks().entrySet()) {
++            if (entry.getValue().mode() == Shape.Mode.RESTING && hanging.contains(ChunkPos.asLong(entry.getKey().getX(), entry.getKey().getZ()))) {
++                continue;
++            }
+             pos.setWithOffset(origin, entry.getKey());
+             if (pos.getY() <= level.getMinBuildHeight() || pos.getY() >= level.getMaxBuildHeight()) {
+                 continue;
+@@ -203,33 +217,68 @@ public abstract class ShapedFeature<C extends FeatureConfiguration> extends Feat
+                 level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+                 placed = true;
+             }
+-            if (entry.getValue().mode() == Shape.Mode.FOUNDATION) {
+-                placed |= fillUnder(shape, level, origin, pos.immutable(), entry.getValue(), random);
+-            }
+         }
+         return placed;
+     }
+ 
+-    /** Fills air (or plants, water...) under a FOUNDATION block down to solid ground, at most 48 blocks. */
+-    private static boolean fillUnder(Shape shape, WorldGenLevel level, BlockPos origin, BlockPos from, Shape.Put put, RandomSource random) {
+-        boolean placed = false;
+-        BlockPos.MutableBlockPos below = from.mutable();
+-        for (int i = 0; i < 48; i++) {
+-            below.move(0, -1, 0);
+-            if (below.getY() <= level.getMinBuildHeight() || !level.ensureCanWrite(below)) {
+-                break;
++    /** The columns whose RESTING blocks have nothing to rest on: neither where the lowest of them goes nor in the two blocks below it. */
++    private static Set<Long> hanging(Shape shape, WorldGenLevel level, BlockPos origin, Predicate<BlockPos> allowed) {
++        Map<Long, Integer> feet = new HashMap<>();
++        for (Map.Entry<BlockPos, Shape.Put> entry : shape.blocks().entrySet()) {
++            if (entry.getValue().mode() == Shape.Mode.RESTING) {
++                feet.merge(ChunkPos.asLong(entry.getKey().getX(), entry.getKey().getZ()), entry.getKey().getY(), Math::min);
+             }
+-            if (shape.has(below.getX() - origin.getX(), below.getY() - origin.getY(), below.getZ() - origin.getZ())) {
+-                break; // the shape has its own plans for this block
++        }
++        Set<Long> out = new HashSet<>();
++        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
++        for (Map.Entry<Long, Integer> foot : feet.entrySet()) {
++            pos.setWithOffset(origin, ChunkPos.getX(foot.getKey()), foot.getValue(), ChunkPos.getZ(foot.getKey()));
++            if (allowed != null && !allowed.test(pos) || !level.ensureCanWrite(pos)) {
++                continue;
++            }
++            boolean land = false;
++            for (int i = 0; i < 3 && !land && pos.getY() > level.getMinBuildHeight(); i++) {
++                land = solid(level, pos);
++                pos.move(0, -1, 0);
+             }
+-            BlockState existing = level.getBlockState(below);
+-            if (!existing.isAir() && !existing.canBeReplaced()) {
+-                break;
++            if (!land) {
++                out.add(foot.getKey());
+             }
+-            level.setBlock(below, put.block().getState(random, below), Block.UPDATE_CLIENTS);
+-            placed = true;
+         }
+-        return placed;
++        return out;
++    }
++
++    /** Is there a cliff in this ground, this far round: a drop of more than {@link #CLIFF} from one block to the next? The edge of a canyon is one. */
++    protected static boolean broken(Ground ground, int reach) {
++        for (int x = -reach; x <= reach; x++) {
++            for (int z = -reach; z <= reach; z++) {
++                if (x * x + z * z > reach * reach) {
++                    continue;
++                }
++                int g = ground.at(x, z);
++                if (Math.abs(ground.at(x + 1, z) - g) > CLIFF || Math.abs(ground.at(x, z + 1) - g) > CLIFF) {
++                    return true;
++                }
++            }
++        }
++        return false;
++    }
++
++    /** True for shapes that are holes in the ground: they keep off the openings of sinkholes with all of their width. */
++    protected boolean digs() {
++        return false;
++    }
++
++    /** Would any of it reach a sinkhole of this planet? Whichever is dug first, the other would be left hanging in it. */
++    private static boolean nearSinkhole(WorldGenLevel level, Shape shape, BlockPos origin) {
++        BlockPos middle = origin.offset((shape.minX() + shape.maxX()) / 2, 0, (shape.minZ() + shape.maxZ()) / 2);
++        int half = (Math.max(shape.maxX() - shape.minX(), shape.maxZ() - shape.minZ()) + 1) / 2;
++        for (ConfiguredFeature<?, ?> feature : level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE)) {
++            if (feature.config() instanceof SinkholeConfiguration sinkhole && SinkholeField.near(level, middle, sinkhole, half)) {
++                return true;
++            }
++        }
++        return false;
+     }
+ 
+     /** The writable area during world generation, or null when placing in a live world (the command). */
+diff --git a/src/main/resources/data/cataclysm/loot_tables/chests/desert_treasure.json b/src/main/resources/data/cataclysm/loot_tables/chests/desert_treasure.json
+index 2649a99..24152ed 100644
+--- a/src/main/resources/data/cataclysm/loot_tables/chests/desert_treasure.json
++++ b/src/main/resources/data/cataclysm/loot_tables/chests/desert_treasure.json
+@@ -41,31 +41,6 @@
+         }
+       ]
+     },
+-    {
+-      "rolls": 1,
+-      "entries": [
+-        {
+-          "type": "minecraft:item",
+-          "functions": [
+-            {
+-              "function": "minecraft:set_count",
+-              "count": {
+-                "type": "minecraft:uniform",
+-                "min": 1,
+-                "max": 6
+-              }
+-            }
+-          ],
+-          "name": "minecraft:iron_ingot"
+-        }
+-      ],
+-      "conditions": [
+-        {
+-          "condition": "minecraft:random_chance",
+-          "chance": 0.291
+-        }
+-      ]
+-    },
+     {
+       "rolls": 1,
+       "entries": [
+@@ -151,6 +126,56 @@
+           "chance": 0.25
+         }
+       ]
++    },
++    {
++      "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.6
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "cataclysm:ancient_metal_nugget",
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 4,
++                "max": 9
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.3
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:ancient_debris",
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 1,
++                "max": 2
++              }
++            }
++          ]
++        }
++      ]
+     }
+   ]
+ }
+diff --git a/src/main/resources/data/cataclysm/worldgen/structure_set/desert_structures.json b/src/main/resources/data/cataclysm/worldgen/structure_set/desert_structures.json
+index 502769a..fa54181 100644
+--- a/src/main/resources/data/cataclysm/worldgen/structure_set/desert_structures.json
++++ b/src/main/resources/data/cataclysm/worldgen/structure_set/desert_structures.json
+@@ -1,9 +1,5 @@
+ {
+   "structures": [
+-    {
+-      "structure": "cataclysm:desert_site",
+-      "weight": 1
+-    },
+     {
+       "structure": "cataclysm:desert_occupied_village",
+       "weight": 1
+@@ -12,8 +8,8 @@
+   "placement": {
+     "type": "cataclysm:cataclysm_random_spread",
+     "salt": 31547671,
+-    "spacing": 44,
+-    "separation": 22,
++    "spacing": 62,
++    "separation": 31,
+     "super_exclusion_zone": {
+       "chunk_count": 21,
+       "other_set": "#cataclysm:desert_structures_avoid"
+diff --git a/src/main/resources/data/quicreate/loot_tables/chests/mars/cursed_pyramid.json b/src/main/resources/data/quicreate/loot_tables/chests/mars/cursed_pyramid.json
+index f0a4d1f..336bd44 100644
+--- a/src/main/resources/data/quicreate/loot_tables/chests/mars/cursed_pyramid.json
++++ b/src/main/resources/data/quicreate/loot_tables/chests/mars/cursed_pyramid.json
+@@ -104,6 +104,12 @@
+     },
+     {
+       "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.5
++        }
++      ],
+       "entries": [
+         {
+           "type": "minecraft:item",
+@@ -113,19 +119,38 @@
+               "function": "minecraft:set_count",
+               "count": {
+                 "type": "minecraft:uniform",
+-                "min": 2,
+-                "max": 6
++                "min": 3,
++                "max": 8
+               }
+             }
+           ]
+         }
+-      ],
++      ]
++    },
++    {
++      "rolls": 1,
+       "conditions": [
+         {
+           "condition": "minecraft:random_chance",
+           "chance": 0.25
+         }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:ancient_debris",
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 1,
++                "max": 2
++              }
++            }
++          ]
++        }
+       ]
+     }
+   ]
+-}
+\ No newline at end of file
++}
+diff --git a/src/main/resources/data/quicreate/loot_tables/chests/mars/desert_site.json b/src/main/resources/data/quicreate/loot_tables/chests/mars/desert_site.json
+index 2383ecf..e28e253 100644
+--- a/src/main/resources/data/quicreate/loot_tables/chests/mars/desert_site.json
++++ b/src/main/resources/data/quicreate/loot_tables/chests/mars/desert_site.json
+@@ -86,6 +86,52 @@
+           "chance": 0.3
+         }
+       ]
++    },
++    {
++      "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.5
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "cataclysm:ancient_metal_nugget",
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 3,
++                "max": 7
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.2
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:ancient_debris",
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": 1
++            }
++          ]
++        }
++      ]
+     }
+   ]
+-}
+\ No newline at end of file
++}
+diff --git a/src/main/resources/data/quicreate/loot_tables/chests/mars/occupied_village.json b/src/main/resources/data/quicreate/loot_tables/chests/mars/occupied_village.json
+index 02cbdec..01366f0 100644
+--- a/src/main/resources/data/quicreate/loot_tables/chests/mars/occupied_village.json
++++ b/src/main/resources/data/quicreate/loot_tables/chests/mars/occupied_village.json
+@@ -6,50 +6,96 @@
+       "entries": [
+         {
+           "type": "minecraft:item",
++          "name": "ad_astra:ostrum_nugget",
+           "functions": [
+             {
+               "function": "minecraft:set_count",
+               "count": {
+                 "type": "minecraft:uniform",
+-                "min": 2,
+-                "max": 6
++                "min": 3,
++                "max": 9
+               }
+             }
+-          ],
+-          "name": "minecraft:iron_ingot"
++          ]
+         }
+       ],
+       "conditions": [
+         {
+           "condition": "minecraft:random_chance",
+-          "chance": 0.45
++          "chance": 0.25
+         }
+       ]
+     },
+     {
+       "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.6
++        }
++      ],
+       "entries": [
+         {
+           "type": "minecraft:item",
+-          "name": "ad_astra:ostrum_nugget",
++          "name": "cataclysm:ancient_metal_nugget",
+           "functions": [
+             {
+               "function": "minecraft:set_count",
+               "count": {
+                 "type": "minecraft:uniform",
+-                "min": 3,
+-                "max": 9
++                "min": 2,
++                "max": 6
+               }
+             }
+           ]
+         }
++      ]
++    },
++    {
++      "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.3
++        }
+       ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:diamond",
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 1,
++                "max": 2
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "rolls": 1,
+       "conditions": [
+         {
+           "condition": "minecraft:random_chance",
+-          "chance": 0.25
++          "chance": 0.15
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:ancient_debris",
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": 1
++            }
++          ]
+         }
+       ]
+     }
+   ]
+-}
+\ No newline at end of file
++}
+diff --git a/src/main/resources/data/quicreate/tags/worldgen/structure/avoided_by_shapes.json b/src/main/resources/data/quicreate/tags/worldgen/structure/avoided_by_shapes.json
+index 78cf225..b185539 100644
+--- a/src/main/resources/data/quicreate/tags/worldgen/structure/avoided_by_shapes.json
++++ b/src/main/resources/data/quicreate/tags/worldgen/structure/avoided_by_shapes.json
+@@ -83,6 +83,58 @@
+     {
+       "id": "quicreate:lode_yard",
+       "required": false
++    },
++    {
++      "id": "cataclysm:burning_arena",
++      "required": false
++    },
++    {
++      "id": "cataclysm:soul_black_smith",
++      "required": false
++    },
++    {
++      "id": "cataclysm:sunken_city",
++      "required": false
++    },
++    {
++      "id": "cataclysm:abandoned_village",
++      "required": false
++    },
++    {
++      "id": "cataclysm:abandoned_temple",
++      "required": false
++    },
++    {
++      "id": "cataclysm:abandoned_spire",
++      "required": false
++    },
++    {
++      "id": "wan_ancient_beasts:desert_ruins",
++      "required": false
++    },
++    {
++      "id": "wan_ancient_beasts:desert_ruins_small",
++      "required": false
++    },
++    {
++      "id": "wan_ancient_beasts:mesa_temple",
++      "required": false
++    },
++    {
++      "id": "wan_ancient_beasts:mesa_temple_small",
++      "required": false
++    },
++    {
++      "id": "mowziesmobs:frostmaw_spawn",
++      "required": false
++    },
++    {
++      "id": "quicreate:mars_fossil",
++      "required": false
++    },
++    {
++      "id": "quicreate:glacian_giant_tree",
++      "required": false
+     }
+   ]
+ }
+diff --git a/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_desert_sites.json b/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_desert_sites.json
+new file mode 100644
+index 0000000..b2afb2a
+--- /dev/null
++++ b/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_desert_sites.json
+@@ -0,0 +1,33 @@
++{
++  "replace": false,
++  "values": [
++    {
++      "id": "cataclysm:cursed_pyramid",
++      "required": false
++    },
++    {
++      "id": "cataclysm:desert_structures",
++      "required": false
++    },
++    {
++      "id": "mowziesmobs:monasteries",
++      "required": false
++    },
++    {
++      "id": "ad_astra:mars_temple",
++      "required": false
++    },
++    {
++      "id": "quicreate:mars_quake_wedges",
++      "required": false
++    },
++    {
++      "id": "quicreate:mars_fossils",
++      "required": false
++    },
++    {
++      "id": "wan_ancient_beasts:desert_ruins",
++      "required": false
++    }
++  ]
++}
+diff --git a/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_sculk_warren.json b/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_sculk_warren.json
+new file mode 100644
+index 0000000..ff50806
+--- /dev/null
++++ b/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_sculk_warren.json
+@@ -0,0 +1,13 @@
++{
++  "replace": false,
++  "values": [
++    {
++      "id": "ad_astra:moon_dungeon",
++      "required": false
++    },
++    {
++      "id": "minecraft:strongholds",
++      "required": false
++    }
++  ]
++}
+diff --git a/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_still_crater.json b/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_still_crater.json
+new file mode 100644
+index 0000000..dbe8504
+--- /dev/null
++++ b/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_still_crater.json
+@@ -0,0 +1,21 @@
++{
++  "replace": false,
++  "values": [
++    {
++      "id": "ad_astra:lunarian_village",
++      "required": false
++    },
++    {
++      "id": "ad_astra:moon_dungeon",
++      "required": false
++    },
++    {
++      "id": "ad_astra:lunar_tower",
++      "required": false
++    },
++    {
++      "id": "minecraft:strongholds",
++      "required": false
++    }
++  ]
++}
+diff --git a/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json b/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json
+new file mode 100644
+index 0000000..7f051b1
+--- /dev/null
++++ b/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json
+@@ -0,0 +1,21 @@
++{
++  "replace": false,
++  "values": [
++    {
++      "id": "ad_astra:lunarian_village",
++      "required": false
++    },
++    {
++      "id": "ad_astra:lunar_tower",
++      "required": false
++    },
++    {
++      "id": "ad_astra:moon_dungeon",
++      "required": false
++    },
++    {
++      "id": "quicreate:still_crater",
++      "required": false
++    }
++  ]
++}
+diff --git a/src/main/resources/data/quicreate/worldgen/placed_feature/glacio_helix_spire.json b/src/main/resources/data/quicreate/worldgen/placed_feature/glacio_helix_spire.json
+index 16dde55..c0d380b 100644
+--- a/src/main/resources/data/quicreate/worldgen/placed_feature/glacio_helix_spire.json
++++ b/src/main/resources/data/quicreate/worldgen/placed_feature/glacio_helix_spire.json
+@@ -19,6 +19,10 @@
+       "type": "quicreate:outside_sinkhole",
+       "margin": 8,
+       "sinkhole": "quicreate:glacio_sinkhole"
++    },
++    {
++      "type": "quicreate:avoid_structures",
++      "radius": 10
+     }
+   ]
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json b/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json
+index ca9abb7..640c2dc 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json
+@@ -11,7 +11,9 @@
+   "terrain_adaptation": "none",
+   "arena": "warren",
+   "where": "below",
+-  "at": 20,
++  "at": -40,
+   "sinkhole": true,
+-  "only_where_there_is": "ad_astra:lunar_wastelands"
++  "only_where_there_is": "ad_astra:lunar_wastelands",
++  "to": 20,
++  "sinkhole_one_in": 5
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/still_crater.json b/src/main/resources/data/quicreate/worldgen/structure/still_crater.json
+index e8d3a48..d1e0244 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/still_crater.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/still_crater.json
+@@ -14,5 +14,9 @@
+   "terrain_adaptation": "none",
+   "arena": "crater",
+   "where": "ground",
+-  "at": 0
++  "at": 0,
++  "rarer_outside": {
++    "biome": "quicreate:lunar_cratered_maria",
++    "one_in": 5
++  }
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/structure_set/desert_sites.json b/src/main/resources/data/quicreate/worldgen/structure_set/desert_sites.json
+new file mode 100644
+index 0000000..b333f63
+--- /dev/null
++++ b/src/main/resources/data/quicreate/worldgen/structure_set/desert_sites.json
+@@ -0,0 +1,18 @@
++{
++  "structures": [
++    {
++      "structure": "cataclysm:desert_site",
++      "weight": 1
++    }
++  ],
++  "placement": {
++    "type": "cataclysm:cataclysm_random_spread",
++    "salt": 447120963,
++    "spacing": 20,
++    "separation": 10,
++    "super_exclusion_zone": {
++      "chunk_count": 5,
++      "other_set": "#quicreate:avoid_desert_sites"
++    }
++  }
++}
+diff --git a/src/main/resources/data/quicreate/worldgen/structure_set/sculk_warren.json b/src/main/resources/data/quicreate/worldgen/structure_set/sculk_warren.json
+index e575c2b..37efb5d 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure_set/sculk_warren.json
++++ b/src/main/resources/data/quicreate/worldgen/structure_set/sculk_warren.json
+@@ -6,9 +6,13 @@
+     }
+   ],
+   "placement": {
+-    "type": "minecraft:random_spread",
+-    "spacing": 22,
+-    "separation": 9,
+-    "salt": 518840273
++    "type": "cataclysm:cataclysm_random_spread",
++    "spacing": 6,
++    "separation": 4,
++    "salt": 518840273,
++    "super_exclusion_zone": {
++      "chunk_count": 5,
++      "other_set": "#quicreate:avoid_sculk_warren"
++    }
+   }
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/structure_set/still_crater.json b/src/main/resources/data/quicreate/worldgen/structure_set/still_crater.json
+index c2130ad..2b5da48 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure_set/still_crater.json
++++ b/src/main/resources/data/quicreate/worldgen/structure_set/still_crater.json
+@@ -6,9 +6,13 @@
+     }
+   ],
+   "placement": {
+-    "type": "minecraft:random_spread",
+-    "spacing": 24,
+-    "separation": 10,
+-    "salt": 390117742
++    "type": "cataclysm:cataclysm_random_spread",
++    "spacing": 9,
++    "separation": 5,
++    "salt": 390117742,
++    "super_exclusion_zone": {
++      "chunk_count": 5,
++      "other_set": "#quicreate:avoid_still_crater"
++    }
+   }
+ }
