@@ -1,0 +1,8 @@
+<!DOCTYPE html><body style="margin:0;background:#222"><script src="three.min.js"></script><script src="view.js"></script><script>
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(560,560,false);R.setClearColor(0x6a4c42);
+const SC={},RC={},C=new T.PerspectiveCamera(36,1,.1,100);
+function scene(k,M){const S=new T.Scene();S.add(new T.AmbientLight(0xffffff,1.05));const L=new T.DirectionalLight(0xfff0e0,1.0);L.position.set(4,9,8);S.add(L);const G=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshLambertMaterial({color:0x8a5c49}));G.rotation.x=-Math.PI/2;S.add(G);const gr=new T.GridHelper(60,60,0x6a4638,0x7a5243);gr.position.y=.01;S.add(gr);SC[k]={S,A:new Actor(S,M)}}
+window.__add=(k,M)=>{scene(k,M)};window.__rec=(k,r)=>{RC[k]=r};
+window.__len=(k,c)=>RC[k].clips[c].length;
+window.__shot=(k,clip,t,yaw,pit,dist,cy,hide)=>{const r=RC[k],F=r.clips[clip],i=Math.min(F.length-1,Math.floor(t)),c=F[i].find(p=>p[0]>=0);SC[k].A.show(F[i],F[Math.min(F.length-1,i+1)],t-i,r.names,hide||[]);const a=yaw*Math.PI/180,b=pit*Math.PI/180,o=V(c[1],cy,c[3]);C.position.set(o.x+Math.sin(a)*Math.cos(b)*dist,o.y+Math.sin(b)*dist,o.z+Math.cos(a)*Math.cos(b)*dist);C.lookAt(o);R.render(SC[k].S,C);return R.domElement.toDataURL('image/jpeg',.92)};
+</script></body>
