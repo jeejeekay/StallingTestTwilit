@@ -3,7 +3,7 @@
 # up, write selftest.txt and stop it. Twice: the fights on flat ground ("demo"), and the homes in a world as the pack makes it,
 # a skyblock's sea and the planets ("homes"). [only ...] with names of the one kind leaves the other world out.
 S=server; mkdir -p $S/mods
-HOMES=" isles counts canyons spin arrive moon mars venus mercury sinkholes throws vision wave speed roots water sand often volcano lava spires shore veins under mouths "
+HOMES=" isles counts canyons spin arrive moon mars venus mercury sinkholes throws vision wave speed roots water sand often volcano lava spires shore veins under mouths land "
 if [ ! -f $S/run.sh ]; then
   curl -fsSL --retry 4 -o /tmp/forge.jar https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.0/forge-1.20.1-47.4.0-installer.jar
   (cd $S && java -jar /tmp/forge.jar --installServer > /tmp/forge.log 2>&1) || { tail -40 /tmp/forge.log; exit 1; }
@@ -52,7 +52,7 @@ for W in demo homes; do
   if [ ! -f $S/selftest.txt ]; then
     echo "::error title=self-test::the server ($W) never got as far as the checks (see ci-out: selftest-$W.log)"; echo "FAIL $W: never got as far as the checks" >> "$OUT/selftest.txt"; bad=1
   else
-    cat $S/selftest.txt >> "$OUT/selftest.txt"
+    cat $S/selftest.txt >> "$OUT/selftest.txt"; cp $S/mercury_land.png "$OUT/" 2>/dev/null || true
     grep -q "^RESULT PASS" $S/selftest.txt || { echo "::error title=self-test::$(grep '^FAIL' $S/selftest.txt | head -20 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; bad=1; }
   fi
 done

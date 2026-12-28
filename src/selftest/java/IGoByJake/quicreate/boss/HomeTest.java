@@ -59,6 +59,7 @@ public final class HomeTest {
         all.put("speed", SpeedTest::steps);
         all.put("roots", () -> lair("venus", "quicreate:glow_pit", Toxolotl.class, HomeTest::roots));
         all.put("arrive", SpeedTest::arrive);
+        all.put("land", HomeTest::land);
         all.put("water", WaterTest::steps);
         all.put("spin", SpinTest::steps);
         all.put("throws", ThrowTest::steps);
@@ -991,6 +992,60 @@ public final class HomeTest {
     }
 
     // ------------------------------------------------------------------ holes
+
+    /** What the top of Mercury looks like, and who has cut holes into it. A picture of it from above goes into the results. */
+    private static void land() {
+        SelfTest.step("mercury: its land from above", 0, () -> {
+            ServerLevel l = world(SelfTest.level.getServer(), "mercury");
+            int R = 16, n = R * 2 * 16, flat = 0, deep = 0, ours = 0, theirs = 0, galena = 0, of = 0, high = 0;
+            int cx = 60, cz = 60;
+            java.util.Map<String, Integer> top = new java.util.HashMap<>(), who = new java.util.TreeMap<>();
+            java.util.Map<Integer, Integer> heights = new java.util.TreeMap<>();
+            for (int x = -R; x < R; x++) for (int z = -R; z < R; z++) l.getChunk(cx + x, cz + z);
+            List<BoundingBox> caves = new ArrayList<>(), yards = new ArrayList<>();
+            for (int x = -R - 12; x < R + 12; x++) for (int z = -R - 12; z < R + 12; z++) for (var e : l.getChunk(cx + x, cz + z, net.minecraft.world.level.chunk.ChunkStatus.STRUCTURE_STARTS).getAllStarts().entrySet()) if (e.getValue().isValid()) {
+                String id = String.valueOf(l.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(e.getKey()));
+                who.merge(id, 1, Integer::sum);
+                if (id.equals("alexscaves:ferrocave")) {
+                    var t = e.getValue().getPieces().get(0).createTag(new net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext(null, l.registryAccess(), l.getStructureManager()));
+                    int cX = t.getInt("HCX"), cY = t.getInt("HCY"), cZ = t.getInt("HCZ"), h = t.getInt("Height"), r = t.getInt("Radius");
+                    if (caves.size() < 12) SelfTest.check("mercury: ferrocave", true, cX + " " + cY + " " + cZ + ", height " + h + ", radius " + r);
+                    caves.add(new BoundingBox(cX - r, cY - h, cZ - r, cX + r, cY + h, cZ + r));
+                }
+                if (id.equals("quicreate:lode_yard")) for (var p : e.getValue().getPieces()) yards.add(p.getBoundingBox());
+            }
+            var img = new java.awt.image.BufferedImage(n, n, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            for (int i = 0; i < n; i++) for (int k = 0; k < n; k++) {
+                int x = (cx - R) * 16 + i, z = (cz - R) * 16 + k, h = l.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                var b = l.getBlockState(p.set(x, h, z));
+                of++;
+                heights.merge(Math.floorDiv(h, 4) * 4, 1, Integer::sum);
+                String name = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(b.getBlock()).toString();
+                top.merge(name, 1, Integer::sum);
+                if (h == 31) flat++;
+                if (h > 31) high++;
+                if (name.contains("galena")) galena++;
+                if (h < 2) {
+                    deep++;
+                    if (caves.stream().anyMatch(c -> Math.hypot(c.getCenter().getX() - x, c.getCenter().getZ() - z) < c.getXSpan() / 2.0)) theirs++;
+                    if (yards.stream().anyMatch(c -> c.minX() <= x && c.maxX() >= x && c.minZ() <= z && c.maxZ() >= z)) ours++;
+                }
+                int c = b.getMapColor(l, p).col;
+                double d = net.minecraft.util.Mth.clamp(0.25 + (h + 50) / 95.0, 0.2, 1.3) * (l.getHeight(Heightmap.Types.WORLD_SURFACE, x, z - 1) - 1 > h ? 0.75 : 1);
+                img.setRGB(i, k, Math.min(255, (int) ((c >> 16 & 255) * d)) << 16 | Math.min(255, (int) ((c >> 8 & 255) * d)) << 8 | Math.min(255, (int) ((c & 255) * d)));
+            }
+            try {
+                javax.imageio.ImageIO.write(img, "png", new java.io.File("mercury_land.png"));
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            SelfTest.check("mercury: land", true, String.format("of %d columns %.1f %% end flat at the top of the old world, %.1f %% higher; %.1f %% open down below 2 (%.1f %% in a ferrocave, %.1f %% in ours); %.2f %% galena on top", of, flat * 100.0 / of, high * 100.0 / of, deep * 100.0 / of, theirs * 100.0 / of, ours * 100.0 / of, galena * 100.0 / of));
+            SelfTest.check("mercury: heights", true, heights.toString());
+            SelfTest.check("mercury: on top", true, top.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(14).toList().toString());
+            SelfTest.check("mercury: structures", true, who.toString());
+        }, () -> true);
+    }
 
     private static void sinkholes() {
         for (String p : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) SelfTest.step(p + ": sinkholes", 0, () -> {
