@@ -1,0 +1,167 @@
+    /** Where something is at t, given where it is at a few moments; it slows down at each. */
+    private static Vec3 way(double t, double[] when, Vec3... at) {
+        if (t <= when[0]) return at[0];
+        for (int i = 1; i < at.length; i++) if (t < when[i]) return at[i - 1].lerp(at[i], (t - when[i - 1]) / (when[i] - when[i - 1]));
+        return at[at.length - 1];
+    }
+
+    private static Vec3 v(double x, double y, double z) {
+        return new Vec3(x, y, z);
+    }
+
+    /** One hand and then the other. Each: drawn back where one can see it, held a moment, through, and out of the way of the next. */
+    private static void rake(Gait.Cues c, int stage, double t, double in, double age) {
+        double up = stage == 0 ? Gait.ease((t - 2) / 10) : in;
+        c.level = true;
+        for (int h = 0; h < 2; h++) {
+            double cut = h == 0 ? CUT_ONE : CUT_TWO, s = stage == 1 ? t - cut : stage == 0 ? -20 : 20;      // ticks from the moment it lands
+            double[] when = {-7, -3, -1, 0.5, 2.5, 7};
+            c.paw[h] = V == 3 ? Gait.ease((s + (h == 0 ? 30 : 9)) / 4) * (1 - Gait.ease((s - 4) / 4)) * (stage == 2 ? 0 : 1) : up;
+            if (V == 3 && stage == 0 && h == 0) c.paw[h] = up;
+            if (V == 1) {                                          // a wide hook from outside, claws first
+                c.reach[h] = way(s, when, v(1.0, -0.55, 0.75), v(1.7, 0.35, 0.05), v(1.7, -0.25, 0.95), v(0.75, -0.85, 1.6), v(0.12, -1.05, 1.5), v(1.0, -0.55, 0.75));
+                if (h == 0 && stage == 0) c.reach[0] = v(1.0, -0.55, 0.75).lerp(v(1.7, 0.35, 0.05), Gait.ease((t - 7) / 6));
+                c.elbow[h] = v(0.9, s > -8 && s < 1 ? 0.5 : -0.5, -0.5);
+                c.point[h] = way(s, when, v(0.1, -0.5, 1), v(0.35, 0.5, 0.8), v(0.1, 0, 1), v(-0.75, -0.2, 0.7), v(-0.8, -0.5, 0.4), v(0.1, -0.5, 1));
+            } else if (V == 2) {                                   // from over his head, straight down in front of him
+                c.reach[h] = way(s, when, v(0.95, -0.4, 0.8), v(1.25, 1.2, 0.25), v(1.05, 0.75, 1.25), v(0.8, -0.8, 1.6), v(0.75, -1.5, 1.2), v(0.95, -0.4, 0.8));
+                if (h == 0 && stage == 0) c.reach[0] = v(0.95, -0.4, 0.8).lerp(v(1.25, 1.2, 0.25), Gait.ease((t - 7) / 6));
+                c.elbow[h] = v(0.8, -0.2, -0.6);
+                c.point[h] = way(s, when, v(0.1, -0.5, 1), v(0.1, 1, 0.2), v(0, 0.7, 0.8), v(0, -0.5, 1), v(0, -0.9, 0.5), v(0.1, -0.5, 1));
+            } else {                                               // on three feet, low, from far out along the ground
+                c.reach[h] = way(s, when, v(0.9, -0.7, 0.7), v(1.75, 0.05, -0.05), v(1.75, -0.5, 0.75), v(0.95, -0.8, 1.55), v(0.3, -0.85, 1.65), v(0.7, -1.2, 0.8));
+                if (h == 0 && stage == 0) c.reach[0] = v(0.9, -0.7, 0.7).lerp(v(1.75, 0.05, -0.05), Gait.ease((t - 7) / 6));
+                c.elbow[h] = v(0.7, 0.6, -0.6);
+                c.point[h] = way(s, when, v(0.3, -0.4, 0.8), v(0.8, 0.1, 0.5), v(0.4, -0.1, 1), v(-0.6, -0.15, 0.8), v(-0.85, -0.2, 0.5), v(0, -0.6, 0.8));
+            }
+        }
+        // his weight goes with the hand that strikes: w = 1 all of it to his left hand, -1 to the other
+        double first = stage == 0 ? Gait.ease((t - 7) / 6) : stage == 1 ? 1 - Gait.ease((t - CUT_ONE + 3) / 5) * 2 : -1, second = stage == 1 ? Gait.ease((t - CUT_TWO + 3) / 5) : stage == 2 ? 1 : 0;
+        double w = first + 2 * second * 0.85 - (stage == 2 ? 0 : 0), dip = stage == 1 ? bump(t, CUT_ONE) + bump(t, CUT_TWO) : 0;
+        w *= up;
+        c.snap = stage == 1 ? 2 : 1.4;
+        c.jaw = (0.15 + 0.6 * dip) * up;
+        c.lash = -w * 4;
+        c.glance = 0;
+        if (V == 1) {
+            c.rear = (0.62 - 0.1 * dip) * up;
+            c.hind = 1 - 0.1 * up;
+            c.head = v(0, 0.6 * up, Mth.lerp(up, 0.95, 0.5));
+            c.nod = -14 * up;
+            c.roll = -8 * w;
+            c.swing = 10 * w;
+        } else if (V == 2) {
+            c.rear = (0.74 - 0.3 * dip) * up;
+            c.hind = 1 - 0.06 * up;
+            c.head = v(0, 0.55 * up, Mth.lerp(up, 0.95, 0.45));
+            c.nod = -10 * up - 10 * dip;
+            c.roll = 5 * w;
+            c.swing = 4 * w;
+        } else {
+            c.fore = 1 + 0.1 * up - 0.1 * dip;
+            c.hind = 1 - 0.14 * up;
+            c.wide = 1 + 0.6 * up;
+            for (int h = 0; h < 2; h++) if (c.paw[h] < 0.1) c.elbow[h] = v(1.2 * up, 0.3 * up, -0.7);
+            c.head = v(0, 0.55 * up, Mth.lerp(up, 0.95, 0.75));
+            c.nod = 4 * up;
+            c.roll = -12 * w;
+            c.swing = 18 * w;
+        }
+    }
+
+    /** 0, up to 1 at this moment, and back. */
+    private static double bump(double t, double at) {
+        return Math.pow(Math.max(0, 1 - Math.abs(t - at) / 4), 0.7);
+    }
+
+    /**
+     * One side, the other side, you. 1: he never takes his eyes off you, and hops sideways, laid over. 2: he bounds, nose half the way he goes.
+     * 3: the hops of 1, and then high up, arms wide, and down on both hands.
+     */
+    private static void zigzag(Gait.Cues c, int stage, double t, double p, double in, int side) {
+        c.swivel = stage == 1 ? 0.8 : 0.5;
+        c.wide = stage == 0 ? 1 + 0.75 * Gait.ease(t / 8) : stage == 2 ? 1 + 0.75 * (1 - Gait.ease((p - 0.3) / 0.7)) : 1.75;
+        double out = stage == 0 ? Gait.ease(t / 8) : stage == 2 ? 1 - Gait.ease((p - 0.3) / 0.7) : 1;
+        c.elbow[0] = c.elbow[1] = v(1.3 * out, 0.35 * out, -0.7);      // low as he goes, there is no room for his elbows under him
+        c.level = true;
+        if (stage == 0) {                                          // down, weight over to the far side, tail up
+            double low = Gait.ease(t / 8), off = Gait.ease((t - 11) / 3);
+            c.fore = 1 - 0.25 * low;
+            c.hind = 1 - 0.36 * low;
+            c.head = v(0, -0.2 * low, 1.0);
+            c.nod = 4 * low;
+            c.roll = side * 10 * low;
+            c.swing = side * 6 * Math.sin(t * 1.3) * low * (1 - off);
+            c.lash = 2.5 * Math.sin(t * 1.3) * low;
+            c.jaw = 0.15 * low;
+            c.snap = 1.6;
+            return;
+        }
+        if (stage == 2) {                                          // down on his hands, and then the rest of him
+            double skid = 1 - Gait.ease((p - 0.25) / 0.75), after = Math.sin(Math.PI * Math.min(1, p * 2.4));
+            c.fore = 1 - (V == 3 ? 0.42 : 0.34) * skid;
+            c.hind = 1 - 0.25 * skid;
+            c.pitch = -13 * after;
+            c.arch = 0.22 * after;
+            c.head = v(0, -0.1 * skid, 1.05);
+            c.nod = -8 * skid;
+            c.jaw = 0.5 * skid;
+            c.snap = 1.8;
+            return;
+        }
+        int k = t < ZIG[2] ? 0 : t < ZIG[4] ? 1 : 2;
+        double q = (t - ZIG[k * 2]) / (ZIG[k * 2 + 1] - ZIG[k * 2]), way = k == 0 ? side : -side;      // + = to his left
+        c.snap = 2.2;
+        if (k < 2 && q > 1) {                                      // on all four, low, and loaded for the next
+            double s = t - ZIG[k * 2 + 1], n = ZIG[k * 2 + 2] - ZIG[k * 2 + 1], sinks = Math.sin(Math.PI * Mth.clamp(s / n, 0, 1));
+            c.fore = 1 - 0.18 - 0.12 * sinks;
+            c.hind = 1 - 0.22 - 0.14 * sinks;
+            c.arch = 0.1 * sinks;
+            c.roll = -way * 12 * (1 - Gait.ease(s / n * 1.4)) + (k == 0 ? -way * -10 : 0) * Gait.ease(s / n * 1.4 - 0.4);
+            c.head = v(0, -0.15, 1.0);
+            c.jaw = 0.2 + (k == 1 ? 0.5 * Gait.ease(s / n) : 0);
+            c.lash = way * 3;
+            if (k == 1 && V == 3) c.pitch = 16 * Gait.ease((s - n + 3) / 3);
+            return;
+        }
+        c.air = true;
+        double hang = Math.sin(Math.PI * q);
+        if (k < 2) {
+            double push = 1 - Gait.ease(q / 0.4), reach = Gait.ease((q - 0.5) / 0.4);
+            if (V == 2) {                                          // long and flat: out behind, together, out in front
+                jumps(c, q, 18);
+                c.roll = -way * 16 * hang;
+                c.arch = 0.3 * hang;
+            } else {                                               // legs drawn up under him, and down again for the ground
+                c.stretch = 0.2 * push + 0.35 * reach - 0.35 * hang;
+                c.heels = 0.5 * push - 0.2 * reach - 0.3 * hang;
+                c.pitch = 5 * push - 6 * reach;
+                c.arch = 0.22 * hang;
+                c.roll = way * (-22 * hang);
+            }
+            c.head = v(0, 0.1 + 0.15 * hang, 1.05);
+            c.jaw = 0.25;
+            c.lash = -way * 4 * hang;
+            return;
+        }
+        double up = 1 - Gait.ease(q / 0.45), down = Gait.ease((q - 0.5) / 0.35);
+        for (int h = 0; h < 2; h++) {
+            c.paw[h] = Gait.ease(q / 0.25) * (1 - Gait.ease((q - 0.93) / 0.1));
+            c.elbow[h] = v(0.9, -0.1, -0.4);
+            if (V == 3) {                                          // wide open over you, and then both of them down
+                c.reach[h] = v(0.9, -0.2, 1.0).lerp(v(1.6, 0.85, 0.45), Gait.ease(q / 0.5)).lerp(v(0.75, -0.95, 1.45), down);
+                c.point[h] = v(0.3, 0.8, 0.6).lerp(v(0, -0.7, 0.7), down);
+            } else {
+                c.reach[h] = v(0.8, -0.4, 1.0).lerp(v(1.15, 0.0, 1.35), Gait.ease(q / 0.5)).lerp(v(0.7, -0.75, 1.55), down);
+                c.point[h] = v(0.15, 0.25, 1).lerp(v(0, -0.45, 1), down);
+            }
+        }
+        c.heels = 1.3 * up + 0.5 - 1.1 * down;
+        c.pitch = V == 3 ? 34 * Gait.ease(q / 0.3) * (1 - down) - 16 * down : 24 * up - 20 * down;
+        c.arch = -0.1 * up + 0.2 * down;
+        c.head = v(0, Mth.lerp(down, 0.45, 0.15), Mth.lerp(down, V == 3 ? 0.65 : 1.0, 1.05));
+        c.nod = Mth.lerp(down, 12, -16);
+        c.jaw = Mth.lerp(down, 0.5, 1);
+        c.lash = 2 * Math.sin(q * 6);
+    }
+
