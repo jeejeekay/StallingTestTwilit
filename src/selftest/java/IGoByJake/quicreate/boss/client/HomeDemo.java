@@ -225,6 +225,9 @@ final class HomeDemo {
                 double y = mars.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                 Vec3 mid = new Vec3(x + 0.5, y, z + 0.5);
                 stand(p, "mars", mid, n == 0 ? new Vec3(24, 5, 12) : n == 1 ? new Vec3(9, 1.8, 3) : new Vec3(2, 1.8, 5), n == 0 ? new Vec3(0, 5, 0) : n == 1 ? new Vec3(-6, 1.5, -3) : new Vec3(6, 0.5, -8));
+                p.setGameMode(GameType.CREATIVE);                              // a storm does not trouble itself for spectators
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
                 TrinketDemo.client(() -> {
                     IGoByJake.quicreate.caves.SandstormEntity.look = l;
                     var lvl = net.minecraft.client.Minecraft.getInstance().level;

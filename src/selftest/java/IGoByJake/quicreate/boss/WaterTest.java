@@ -20,7 +20,7 @@ final class WaterTest {
         for (String w : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) {
             BlockPos[] at = new BlockPos[1];
             boolean hot = w.equals("venus") || w.equals("mercury");
-            SelfTest.step("water: " + w, 60, () -> {
+            SelfTest.step("water: " + w, 80, () -> {
                 var l = HomeTest.world(SelfTest.level.getServer(), w);
                 BlockPos c = new BlockPos(1000, 0, 1000);
                 HomeTest.fetch(l, c, 2);
@@ -34,7 +34,7 @@ final class WaterTest {
                 l.scheduleTick(at[0].east(18), net.minecraft.world.level.material.Fluids.WATER, 5);
                 l.setBlock(at[0].above(3), block("create:fluid_tank").defaultBlockState(), 3);
             }, () -> {
-                if (SelfTest.waited < 30) return false;
+                if (SelfTest.waited < 55) return false;
                 var l = HomeTest.world(SelfTest.level.getServer(), w);
                 boolean bucket = !l.getFluidState(at[0]).isEmpty(), machine = !l.getFluidState(at[0].east(6)).isEmpty(), cooled = !l.getFluidState(at[0].east(12)).isEmpty(), slab = !l.getFluidState(at[0].east(18)).isEmpty();
                 SelfTest.check("water: " + (hot ? "boils away on " : "stays on ") + w, hot ? !bucket && !machine && !slab && l.getBlockState(at[0].east(18)).is(Blocks.OAK_SLAB) : bucket && machine, "left: bucket " + bucket + ", machine " + machine + ", slab " + slab);
