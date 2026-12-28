@@ -138,6 +138,10 @@ final class HomeDemo {
             }
         });
         all.put("sand", HomeDemo::sand);
+        all.put("mouths", () -> {
+            for (String w : new String[]{"mars", "venus", "mercury"}) for (int i = 0; i < 2; i++) if (FOUND.containsKey("mouth_" + w + i))
+                at("home_mouth_" + w + i, w, "mouth_" + w + i, new Vec3(0, 1.6, 0), Vec3.atLowerCornerOf(FOUND.get("mouthto_" + w + i).subtract(FOUND.get("mouth_" + w + i))));
+        });
         all.put("sinkholes", () -> {
             for (String w : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) at("home_sinkhole_" + w, w, "sinkhole_" + w, new Vec3(17, 15, 17), new Vec3(0, -6, 0), new Vec3(1, 12, 1), new Vec3(0, -30, 0));
         });
@@ -226,7 +230,7 @@ final class HomeDemo {
                 mars.getChunk((int) (x + away) >> 4, z >> 4);
                 double y = mars.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                 Vec3 mid = new Vec3(x + 0.5, y, z + 0.5);
-                stand(p, "mars", mid, new Vec3(away, mars.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) (x + away), z) - y + 1.8, 0), new Vec3(0, n < 2 ? 14 : 4, 0));
+                stand(p, "mars", mid, new Vec3(away, mars.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) (x + away), z) - y + (n < 2 ? 38 : 1.8), 0), new Vec3(0, n < 2 ? 14 : 4, 0));
                 p.setGameMode(GameType.CREATIVE);                              // a storm does not trouble itself for spectators
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();

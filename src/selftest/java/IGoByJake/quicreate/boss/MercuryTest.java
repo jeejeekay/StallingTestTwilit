@@ -105,6 +105,27 @@ public final class MercuryTest {
             twin().endMove();
             return Fight.hurt(R.prey);
         });
+        double[] roll = new double[4];
+        R.step("as a wheel it goes through you and on to the wall", 90, () -> {
+            R.boss.endMove();
+            twin().endMove();
+            twin().setPos(R.d(0, -13));
+            R.place(-11, 6, -90);
+            R.bait(R.d(-2, 6));
+            R.make("roll");
+            java.util.Arrays.fill(roll, 0);
+        }, () -> {
+            twin().endMove();
+            if (!R.during("roll", 1)) return false;
+            Vec3 at = R.boss.position().subtract(R.boss.middle()), go = R.boss.getDeltaMovement();
+            if (Fight.hurt(R.prey)) roll[0] = 1;
+            if (go.x < -0.2) {                                     // it has been thrown back: where, and how near it came
+                SelfTest.check("rams: through you, to the wall", roll[0] > 0 && roll[1] > 15.2, String.format("hit %.0f, turned %.1f blocks from the middle", roll[0], roll[1]));
+                return true;
+            }
+            roll[1] = at.horizontalDistance();
+            return false;
+        });
         R.step("nobody stands at it", 40, () -> {
             R.boss.endMove();
             twin().endMove();

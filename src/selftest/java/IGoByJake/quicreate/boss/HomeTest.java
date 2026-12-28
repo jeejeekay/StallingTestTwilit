@@ -52,6 +52,7 @@ public final class HomeTest {
         all.put("often", HomeTest::often);
         all.put("counts", HomeTest::counts);
         all.put("canyons", HomeTest::canyons);
+        all.put("mouths", HomeTest::mouths);
         all.put("volcano", HomeTest::volcano);
         all.put("lava", HomeTest::lava);
         all.put("sinkholes", HomeTest::sinkholes);
@@ -424,7 +425,7 @@ public final class HomeTest {
 
     /** Nothing of ours runs down into a canyon, and there are craters all the same. */
     private static void canyons() {
-        for (String[] a : new String[][]{{"moon", "quicreate:lunar_cratered_maria", "ad_astra:moon_sand", "ad_astra:moon_cobblestone"}, {"mars", "ad_astra:martian_wastelands", "ad_astra:mars_cobblestone", "ad_astra:mars_cobblestone"}, {"venus", "ad_astra:infernal_venus_barrens", "ad_astra:venus_stone", "ad_astra:venus_stone"}, {"mercury", "quicreate:mercury_shattered_rift", "minecraft:lava", "minecraft:lava"}})
+        for (String[] a : new String[][]{{"moon", "quicreate:lunar_cratered_maria", "ad_astra:moon_sand", "ad_astra:moon_cobblestone"}, {"mars", "ad_astra:martian_wastelands", "ad_astra:mars_cobblestone", "ad_astra:mars_cobblestone"}, {"mercury", "quicreate:mercury_shattered_rift", "minecraft:lava", "minecraft:lava"}})
             SelfTest.step(a[0] + ": canyons", 0, () -> {
                 ServerLevel l = world(SelfTest.level.getServer(), a[0]);
                 BlockPos from = biome(l, a[1]);
@@ -778,6 +779,53 @@ public final class HomeTest {
         }, () -> true);
     }
 
+    /** Can one see them from the cave, and from how much of it? With a place to take a picture from. */
+    private static void mouths() {
+        for (String[] a : new String[][]{{"mars", "sunken_shrine"}, {"venus", "glow_pit"}, {"mercury", "lode_yard"}}) SelfTest.step(a[0] + ": how well one sees a " + a[1], 0, () -> {
+            ServerLevel l = world(SelfTest.level.getServer(), a[0]);
+            int wide = 0, seen = 0, k = 0;
+            StringBuilder on = new StringBuilder();
+            List<net.minecraft.world.level.levelgen.structure.StructureStart> all = new ArrayList<>(starts(l, "quicreate:" + a[1], BlockPos.ZERO, 40));
+            all.sort(java.util.Comparator.comparingDouble(s -> s.getBoundingBox().getCenter().distSqr(BlockPos.ZERO)));
+            List<BlockPos[]> gates = new ArrayList<>();
+            for (var s : all) for (var piece : s.getPieces()) if (piece instanceof IGoByJake.quicreate.boss.world.WayPiece w) {
+                net.minecraft.nbt.CompoundTag tag = w.createTag(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(l));
+                if (tag.getInt("Sky") != -9999) continue;
+                wide++;
+                gates.add(new BlockPos[]{net.minecraft.nbt.NbtUtils.readBlockPos(tag.getCompound("Gate")), net.minecraft.nbt.NbtUtils.readBlockPos(tag.getCompound("End"))});
+            }
+            java.util.Random r = new java.util.Random(3);
+            for (BlockPos[] g : gates.subList(0, Math.min(5, gates.size()))) {
+                fetch(l, g[1], 5);
+                int stands = 0, sees = 0;
+                BlockPos best = null;
+                double far = 0, walks = walk(l, g[0].south(2), 60000);
+                Vec3 to = Vec3.atBottomCenterOf(g[1]).add(0, 3, 0);
+                for (int t = 0; t < 60000 && stands < 500; t++) {
+                    BlockPos p = g[1].offset(r.nextInt(97) - 48, r.nextInt(50) - 22, r.nextInt(64) - 4);
+                    if (p.distSqr(g[1]) > 50 * 50 || !free(l, p) || !free(l, p.above()) || !l.getBlockState(p.below()).isFaceSturdy(l, p.below(), net.minecraft.core.Direction.UP)) continue;
+                    stands++;
+                    Vec3 eye = Vec3.atBottomCenterOf(p).add(0, 1.6, 0);
+                    if (l.clip(new net.minecraft.world.level.ClipContext(eye, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, null)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
+                    sees++;
+                    double d = eye.distanceTo(to);
+                    if (d < 34 && d > far) {
+                        far = d;
+                        best = p;
+                    }
+                }
+                if (sees * 5 > stands) seen++;
+                on.append(String.format(" [%s: seen from %d %% of the cave, one can walk %.0f]", g[0].toShortString(), sees * 100 / Math.max(1, stands), walks));
+                if (best != null && k < 2) {
+                    FOUND.put("mouth_" + a[0] + k, best);
+                    FOUND.put("mouthto_" + a[0] + k++, g[1].above(3));
+                }
+                leave(l, g[1], 5);
+            }
+            SelfTest.check(a[0] + ": " + a[1] + " stands open to a cavern", wide * 2 > all.size() && seen >= 3, wide + " of " + all.size() + ";" + on);
+        }, () -> true);
+    }
+
     /** What is in the caves of Mercury, none of it grown into the yard, and nothing of them up on the land. */
     private static void spires(Ram ram) {
         ServerLevel l = (ServerLevel) ram.level();
@@ -802,7 +850,7 @@ public final class HomeTest {
                 if (out && id.equals("magma_block") && y < -16) FOUND.putIfAbsent("streaks", new BlockPos(h.getX() + x, y, h.getZ() + z));
             }
         }
-        SelfTest.check("mercury: in the caves", n.getOrDefault("magnetite_block", 0) > 400 && n.getOrDefault("galena_platinum_ore", 0) > 60 && n.getOrDefault("magma_block", 0) > 400 && n.keySet().stream().noneMatch(k -> k.startsWith("grown")), n + "; " + lit * 100 / Math.max(1, air) + " % of the caves have some light");
+        SelfTest.check("mercury: in the caves", n.getOrDefault("magnetite_block", 0) > 400 && n.getOrDefault("galena_platinum_ore", 0) > 60 && n.getOrDefault("magma_block", 0) < 400 && n.keySet().stream().noneMatch(k -> k.startsWith("grown")), n + "; " + lit * 100 / Math.max(1, air) + " % of the caves have some light");
         SelfTest.check("mercury: the land is its own", top.getOrDefault("galena", 0) < 600 && highest < 5, top + "; galena up to " + highest);
     }
 

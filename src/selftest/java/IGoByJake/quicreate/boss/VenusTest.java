@@ -33,6 +33,23 @@ public final class VenusTest {
         H.builds();
         H.sleeps();
         H.generates("glow_pit");
+        H.step("little ones that burst before its gate, and not one in its room", 40, () -> {
+            H.count = H.boss.scatters(SelfTest.level, 5);
+        }, () -> {
+            if (SelfTest.waited < 30) return false;
+            var all = SelfTest.level.getEntitiesOfClass(IGoByJake.quicreate.boss.entity.Critter.class, H.boss.getBoundingBox().inflate(60));
+            double near = all.stream().mapToDouble(c -> c.getZ() - H.boss.middle().z).min().orElse(-1);
+            SelfTest.check("toxolotl: before its gate", H.count >= 3 && all.size() == H.count && near > 18, all.size() + " of " + H.count + ", the nearest " + near + " south of the middle");
+            if (!all.isEmpty()) all.get(0).hurt(SelfTest.level.damageSources().generic(), 3);
+            return true;
+        });
+        H.step("one that is hit goes off out there, and it sleeps on", 80, () -> { }, () -> {
+            if (SelfTest.waited < 50) return false;
+            var all = SelfTest.level.getEntitiesOfClass(IGoByJake.quicreate.boss.entity.Critter.class, H.boss.getBoundingBox().inflate(60));
+            boolean ok = all.size() == H.count - 1 && H.boss.asleep();
+            all.forEach(net.minecraft.world.entity.Entity::discard);
+            return ok;
+        });
         H.step("wakes, in one piece", 140, () -> H.bait(H.d(2, 6)), () -> !H.boss.asleep() && H.boss.move() == null && H.boss.other() == null);
         H.step("it leaves the floor for the wall by itself", 900, () -> { }, () -> {
             H.bait(H.d(0, 6));
@@ -135,6 +152,19 @@ public final class VenusTest {
             H.make("slip");
         }, () -> H.boss.doing("stunned") && SelfTest.level.getBlockState(H.centre.offset(8, 0, 6)).isAir());
         H.step("from two thirds on there are two of it", 160, () -> H.boss.setPhase(1), () -> H.boss.half() && mate() != null && mate().half() && !mate().leads() && H.bodies().size() == 1);
+        H.step("and one bar for the two of them", 0, () -> { }, () -> {
+            try {
+                var f = IGoByJake.quicreate.boss.core.PhasedBoss.class.getDeclaredField("bar");
+                f.setAccessible(true);
+                var show = IGoByJake.quicreate.boss.core.PhasedBoss.class.getDeclaredMethod("showBar", boolean.class);
+                show.setAccessible(true);
+                show.invoke(H.boss, true);
+                show.invoke(mate(), true);                         // as it is asked to when somebody comes to see it
+                return ((net.minecraft.server.level.ServerBossEvent) f.get(H.boss)).isVisible() && !((net.minecraft.server.level.ServerBossEvent) f.get(mate())).isVisible();
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        });
         H.step("and a blow to either is a blow to both", 60, () -> { }, () -> {
             if (H.boss.doing("split") || mate().doing("split")) return false;
             H.was = H.boss.getHealth();

@@ -376,6 +376,94 @@ index b540e6b..c2aac4f 100644
          return LayerDefinition.create(mesh, 256, 256);
      }
  }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
+index 53c2978..67bdec2 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
++++ b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
+@@ -714,8 +714,13 @@ public abstract class PhasedBoss extends Monster {
+         bar.setName(getDisplayName());
+     }
+ 
++    /** Is it the one with the life in it, where there are two of them? */
++    public boolean leads() {
++        return true;
++    }
++
+     protected final void showBar(boolean shown) {
+-        bar.setVisible(shown);
++        bar.setVisible(shown && leads());                         // two bodies, one life: one bar
+     }
+ 
+     /** Ends it for real: drops, experience, advancements. */
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java b/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
+index c91d90d..a9067b9 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
+@@ -61,6 +61,9 @@ public class Critter extends Monster {
+     /** How long one that has been beaten bounces about before it goes off. */
+     private static final int BOUNCES = 28;
+     private int wait = 20, life = Integer.MAX_VALUE;
++    /** Where it plays about while its boss sleeps; null: it is one of those that belong to a fight. */
++    @Nullable
++    private Vec3 home;
+ 
+     public Critter(EntityType<? extends Critter> type, Level level) {
+         super(type, level);
+@@ -97,6 +100,17 @@ public class Critter extends Monster {
+         return this;
+     }
+ 
++    /** One that is about while the boss is asleep, round this place, and does not go off after people farther than a stone's throw. */
++    public Critter roams(Vec3 round) {
++        home = round;
++        setTarget(null);
++        return this;
++    }
++
++    public boolean roams() {
++        return home != null;
++    }
++
+     public Kind kind() {
+         return Kind.values()[Mth.clamp(entityData.get(KIND), 0, Kind.values().length - 1)];
+     }
+@@ -122,7 +136,7 @@ public class Critter extends Monster {
+     @Override
+     protected void customServerAiStep() {
+         super.customServerAiStep();
+-        if (boss == null && entityData.get(BOSS) >= 0 || boss != null && (boss.isRemoved() || boss.asleep() || boss.dying()) || tickCount > life) {
++        if (boss == null && entityData.get(BOSS) >= 0 || boss != null && (boss.isRemoved() || boss.asleep() && home == null || boss.dying()) || tickCount > life) {
+             Harm.burst(level(), new Hue(kind().colour), position().add(0, 0.4, 0), 8, 0.3, 0.1);
+             discard();
+             return;
+@@ -138,7 +152,7 @@ public class Critter extends Monster {
+             discard();
+             return;
+         }
+-        LivingEntity e = boss instanceof IGoByJake.quicreate.boss.core.Quarry q ? q.mark() : boss != null ? boss.nearest() : level().getNearestPlayer(this, 24);
++        LivingEntity e = home != null ? strolls() : boss instanceof IGoByJake.quicreate.boss.core.Quarry q ? q.mark() : boss != null ? boss.nearest() : level().getNearestPlayer(this, 24);
+         setTarget(e);
+         if (e == null || isNoAi()) return;
+         if (wait > 0) wait--;
+@@ -162,6 +176,18 @@ public class Critter extends Monster {
+         else doHurtTarget(e);
+     }
+ 
++    /** Somebody close to its place, or nobody: then it runs about there. */
++    @Nullable
++    private LivingEntity strolls() {
++        var p = level().getNearestPlayer(home.x, home.y, home.z, 18, q -> q instanceof LivingEntity l && l.isAlive() && !q.isSpectator() && !(q instanceof net.minecraft.world.entity.player.Player one && one.isCreative()));
++        if (p != null && p.distanceToSqr(this) < 14 * 14) return p;
++        if (tickCount % 50 == getId() % 50) {
++            double a = random.nextDouble() * Math.PI * 2, r = random.nextDouble() * 6;
++            getNavigation().moveTo(home.x + Math.cos(a) * r, home.y, home.z + Math.sin(a) * r, 0.7);
++        }
++        return null;
++    }
++
+     /** Which way it last went, and for how many ticks yet it sees to it that its body points there. */
+     private float heading;
+     private int turning;
 diff --git a/src/main/java/IGoByJake/quicreate/boss/item/ShearEdgeItem.java b/src/main/java/IGoByJake/quicreate/boss/item/ShearEdgeItem.java
 index 41f473a..9d54dea 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/item/ShearEdgeItem.java
@@ -396,10 +484,27 @@ index 41f473a..9d54dea 100644
  
      @Override
 diff --git a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
-index 4400f55..6866fa2 100644
+index 4400f55..d2088a2 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
-@@ -307,7 +307,10 @@ public class DireMole extends Quarry {
+@@ -182,6 +182,8 @@ public class DireMole extends Quarry {
+ 
+     /** When its eye was last struck, and how much of a blow it has had. */
+     private int calmed = -9999;
++    /** How often somebody has put that eye out. After the second time it is done lurking. */
++    private int broken;
+     private float dimmed;
+ 
+     /** Its eye is struck: the clouds go, and whatever has come out of them, and the one in the star falls shut. The mole itself is none the worse for it. */
+@@ -192,6 +194,7 @@ public class DireMole extends Quarry {
+         shuts();                                                   // it saw by that dark
+         entityData.set(ROAMS, true);                               // the next one does not stay where it can be reached so easily
+         calmed = tickCount;
++        broken++;
+     }
+ 
+     private void parts(boolean comes) {
+@@ -307,7 +310,10 @@ public class DireMole extends Quarry {
          else if (drift > 0) round += 0.0125 * drift;
          body.tick(position(), getYRot(), asleep() ? 0 : Mth.wrapDegrees(yHeadRot - getYRot()), this::ground);
          for (int i = 0; i < 2; i++) if ((body.dug >> i & 1) != 0) foot(i, body.now.blade(i), 0.6);
@@ -411,7 +516,27 @@ index 4400f55..6866fa2 100644
      }
  
      @Override
-@@ -698,6 +701,8 @@ public class DireMole extends Quarry {
+@@ -393,6 +399,7 @@ public class DireMole extends Quarry {
+         called = -9999;
+         parts(false);
+         calmed = -9999;
++        broken = 0;
+         entityData.set(ROAMS, false);
+     }
+ 
+@@ -432,8 +439,9 @@ public class DireMole extends Quarry {
+ 
+     /** Between blows it comes round through the ground at a little distance, pulling itself along. */
+     private void range() {
+-        if (sees()) prowl(prey(), 5, 0.27 + 0.03 * phaseIndex(), 10);          // it never lets go of you now
+-        else prowl(prey(), 6.5, 0.16 + 0.03 * phaseIndex(), 6);
++        double wild = broken >= 2 ? 3 : 1;                           // the last of it: three times as fast, all over the place
++        if (sees()) prowl(prey(), 5, (0.27 + 0.03 * phaseIndex()) * wild, 10 * Math.min(2, wild));          // it never lets go of you now
++        else prowl(prey(), 6.5, (0.16 + 0.03 * phaseIndex()) * wild, 6 * wild);
+     }
+ 
+     private BossMove<?> choose() {
+@@ -698,6 +706,8 @@ public class DireMole extends Quarry {
       */
      private final LairMove<DireMole> grab = new LairMove<>(this, "grab", 16, 54, 18, 6) {
          private static final float ENOUGH_TO_LET_GO = 22;
@@ -420,7 +545,7 @@ index 4400f55..6866fa2 100644
          @Nullable
          private LivingEntity has;
          private Vec3 at = Vec3.ZERO;
-@@ -712,11 +717,12 @@ public class DireMole extends Quarry {
+@@ -712,11 +722,12 @@ public class DireMole extends Quarry {
          @Override
          public void windup(int t) {
              clutches(t < 4 ? 4 : 6);                               // the closer it is to coming up, the less they get away
@@ -437,7 +562,7 @@ index 4400f55..6866fa2 100644
              // the hands close where the mark is, not somewhere past it
              boss.turnTo(at, 12);
              Vec3 left = at.subtract(fingers()).multiply(1, 0, 1);
-@@ -731,7 +737,7 @@ public class DireMole extends Quarry {
+@@ -731,7 +742,7 @@ public class DireMole extends Quarry {
                  boss.say(SoundEvents.GENERIC_EXPLODE, 2.5F, 0.8F);
                  boss.shake(true);
                  boss.spray(at.add(0, 1, 0), 90, 1.4, 0.45);
@@ -446,7 +571,7 @@ index 4400f55..6866fa2 100644
                      boss.disables(e, 60);                          // no shield keeps two hands off
                      e.invulnerableTime = 0;
                      if (boss.strike(e, 4, Vec3.ZERO)) has = e;
-@@ -877,6 +883,8 @@ public class DireMole extends Quarry {
+@@ -877,6 +888,8 @@ public class DireMole extends Quarry {
          }
      };
  
@@ -455,7 +580,7 @@ index 4400f55..6866fa2 100644
      /** What has come out of the storm and is after somebody. */
      private final List<Shot> hunters = new ArrayList<>();
  
-@@ -887,7 +895,7 @@ public class DireMole extends Quarry {
+@@ -887,7 +900,7 @@ public class DireMole extends Quarry {
          if (dying() || doing("rite") || spied() >= 0 || !clouded() || drift < 1 || ++storm < 74 - 10 * phaseIndex() || hunters.size() >= 2) return;
          storm = 0;
          Vec3 from = eye().add(0, -CLOUDS, 0);
@@ -464,7 +589,7 @@ index 4400f55..6866fa2 100644
              burst(new Mote(0x0A0608, 3.8F, 26), h.middle(), 34, 0.5, 0.14);
              burst(new Mote(0x2A0608, 3F, 32), h.middle(), 16, 0.6, 0.06);
              burst(new Mote(0xE81C0C, 2.4F, 14), h.middle(), 16, 0.3, 0.25);
-@@ -898,24 +906,25 @@ public class DireMole extends Quarry {
+@@ -898,24 +911,25 @@ public class DireMole extends Quarry {
          burst(new Mote(0xE81C0C, 3F, 14), from, 24, 0.6, 0.3);
      }
  
@@ -499,6 +624,36 @@ index 4400f55..6866fa2 100644
          if (tickCount % 12 == 0) level().playSound(null, at.x, at.y, at.z, SoundEvents.SOUL_ESCAPE, getSoundSource(), 3F, 0.5F);
      }
  
+diff --git a/src/main/java/IGoByJake/quicreate/boss/mercury/LodeYard.java b/src/main/java/IGoByJake/quicreate/boss/mercury/LodeYard.java
+index d58385d..da1d39f 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/mercury/LodeYard.java
++++ b/src/main/java/IGoByJake/quicreate/boss/mercury/LodeYard.java
+@@ -65,7 +65,7 @@ public final class LodeYard extends Arena {
+         from = from.multiply(1, 0, 1);
+         double along = -from.dot(way), near = from.lengthSqr() - along * along, foot = SPIRE + 0.6;
+         if (along > 0 && near < foot * foot) return from.add(way.scale(Math.max(0, along - Math.sqrt(foot * foot - near))));
+-        return from.add(way.scale(along + Math.sqrt(Math.max(0, (WALL - 1.4) * (WALL - 1.4) - near))));
++        return from.add(way.scale(along + Math.sqrt(Math.max(0, (WALL - 0.2) * (WALL - 0.2) - near))));
+     }
+ 
+     /** The nearest place to this that is not in the spire. */
+diff --git a/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java b/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
+index 96bb1d9..c9cf32c 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
++++ b/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
+@@ -594,8 +594,10 @@ public class Ram extends Paired {
+             }
+         }
+         if (tickCount % 2 == 0) burst(new Mote(colour(), 2F, 12), position().add(0, 0.5, 0), 4, 0.4, 0.02);
+-        Vec3 ahead = position().add(way.scale(wide + speed * 0.5)).subtract(middle());
+-        return LodeYard.pole(ahead) != 0 && way.dot(LodeYard.off(ahead)) < 0 ? Met.WALL : Met.NOTHING;
++        // it is thrown back when its rim, or its horns, are at the magnet: seen from outside there is no gap between the two
++        Vec3 tip = position().add(way.scale((doing("roll") ? 1.15 : 1.7) + speed * 0.5)).subtract(middle());
++        double r = tip.horizontalDistance();
++        return (r < LodeYard.SPIRE || r > LodeYard.WALL + 0.8) && way.dot(LodeYard.off(tip)) < 0 ? Met.WALL : Met.NOTHING;
+     }
+ 
+     /** Round and round along the wall as a wheel, gathering speed, and then in at you. */
 diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/StillCrater.java b/src/main/java/IGoByJake/quicreate/boss/moon/StillCrater.java
 index 78b575a..e1f2893 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/moon/StillCrater.java
@@ -827,29 +982,149 @@ index cce0f11..586dc27 100644
      }
  
      /**
+diff --git a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
+index e47426b..6d9e626 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
++++ b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
+@@ -359,7 +359,7 @@ public class Toxolotl extends Paired {
+             if (tickCount % 6 == 0) sounds(SoundEvents.SLIME_SQUISH, 1.6F, 0.6F);                 // you can hear where it is
+             if (tickCount % 47 == 0) sounds(SoundEvents.FROG_AMBIENT, 3.5F, 0.4F);
+         }
+-        if (!loose() && act() > 1 && !dying() && shed <= 0 && grip() == FLOOR && !second() && critters(Critter.Kind.NEWT).size() < 4) {           // it leaves them behind as it goes
++        if (!loose() && act() > 1 && !dying() && shed <= 0 && grip() == FLOOR && !second() && critters(Critter.Kind.NEWT).stream().filter(c -> !c.roams()).count() < 4) {           // it leaves them behind as it goes
+             shed = 320;
+             Vec3 at = cling.place(body.now.hips);
+             Critter.spawn(this, Critter.Kind.NEWT, at, forward().scale(-0.35).add(0, 0.25, 0));
+@@ -368,26 +368,37 @@ public class Toxolotl extends Paired {
+         }
+     }
+ 
+-    /** How many of its young are about in the caves round its pit while it sleeps, and how near to it and how far off they turn up. */
+-    private static final int YOUNG = 5, NEAR = 26, OFF = 76;
++    /** How many of the little ones that burst play about before its gate while it sleeps, and how far from it. */
++    private static final int LITTER = 5, NEAR = 5, OFF = 17;
++    private int bare = 60;
+ 
+-    /** Its young: where they run about, it is not far. The only ones there are; none come up anywhere else by themselves. */
++    /** Little ones before its gate, so that one knows whose it is. When they are gone it takes a good while until there are more. */
+     private void litter() {
+         if (!(level() instanceof net.minecraft.server.level.ServerLevel l) || l.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
+         Vec3 m = middle();
+-        if (l.getNearestPlayer(m.x, m.y, m.z, 128, p -> !p.isSpectator()) == null) return;
+-        if (l.getEntitiesOfClass(Toxolotl.class, new net.minecraft.world.phys.AABB(m, m).inflate(OFF + 20, 50, OFF + 20), t -> t.loose() && t.isAlive()).size() >= YOUNG) return;
++        if (l.getNearestPlayer(m.x, m.y, m.z, 96, p -> !p.isSpectator()) == null) return;
++        int there = l.getEntitiesOfClass(Critter.class, new net.minecraft.world.phys.AABB(m, m).inflate(60, 40, 60), c -> c.of(this, Critter.Kind.NEWT)).size();
++        if (there == 0) bare++;
++        if (there >= LITTER || bare < 60) return;                  // it looks every three seconds
++        if (scatters(l, LITTER - there) > 0) bare = 0;
++    }
++
++    /** So many of them, on the ground before its gate; how many found a place. */
++    public int scatters(net.minecraft.server.level.ServerLevel l, int many) {
++        Vec3 m = middle();
++        int there = 0;
+         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+-        for (int i = 0; i < 24; i++) {
+-            double a = random.nextDouble() * Math.PI * 2, off = NEAR + random.nextDouble() * (OFF - NEAR);
+-            p.set(m.x + Math.cos(a) * off, m.y + random.nextInt(41) - 16, m.z + Math.sin(a) * off);
+-            if (!l.isLoaded(p) || !l.getBlockState(p).isAir()) continue;
+-            for (int k = 0; k < 16 && l.getBlockState(p.below()).isAir(); k++) p.move(0, -1, 0);
+-            if (!l.getBlockState(p.below()).isFaceSturdy(l, p.below(), net.minecraft.core.Direction.UP) || l.canSeeSky(p) || l.getNearestPlayer(p.getX(), p.getY(), p.getZ(), 20, false) != null) continue;
+-            if (!l.noCollision(Bosses.YOUNG_TOXOLOTL.get().getAABB(p.getX() + 0.5, p.getY(), p.getZ() + 0.5))) continue;
+-            Bosses.YOUNG_TOXOLOTL.get().spawn(l, p, net.minecraft.world.entity.MobSpawnType.EVENT);
+-            return;
++        for (int i = 0; i < 40 && there < many; i++) {
++            double a = (random.nextDouble() - 0.5) * 2.2, off = arena() + NEAR + random.nextDouble() * (OFF - NEAR);
++            p.set(m.x + Math.sin(a) * off * 0.6, m.y + 6, m.z + Math.cos(a) * off);
++            if (!l.isLoaded(p)) continue;
++            for (int k = 0; k < 14 && !(l.getBlockState(p).isAir() && l.getBlockState(p.below()).isFaceSturdy(l, p.below(), net.minecraft.core.Direction.UP)); k++) p.move(0, -1, 0);
++            if (!l.getBlockState(p).isAir() || !l.getBlockState(p.below()).isFaceSturdy(l, p.below(), net.minecraft.core.Direction.UP) || l.getNearestPlayer(p.getX(), p.getY(), p.getZ(), 9, false) != null) continue;
++            Vec3 at = Vec3.atBottomCenterOf(p);
++            Critter.spawn(this, Critter.Kind.NEWT, at, Vec3.ZERO).roams(at);
++            there++;
+         }
++        return there;
+     }
+ 
+     /** Heard from wherever it hangs. */
+@@ -414,10 +425,13 @@ public class Toxolotl extends Paired {
+         burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, at, (int) (r * 20), r * 0.35, 0.3);
+         burst(net.minecraft.core.particles.ParticleTypes.EXPLOSION, at, (int) r, r * 0.4, 0);
+         level().playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, getSoundSource(), 2.5F, r > 4 ? 0.7F : 1.3F);
+-        for (LivingEntity e : challengers()) {
++        // while it sleeps this is one of the little ones before its gate, and whoever is there is not in its room
++        List<? extends LivingEntity> near = asleep() ? level().getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new net.minecraft.world.phys.AABB(at, at).inflate(r + 1), p -> !p.isSpectator() && !p.isCreative()) : challengers();
++        for (LivingEntity e : near) {
+             Vec3 d = e.position().subtract(at);
+             if (d.length() < r + 0.4 && strike(e, damage, d.multiply(1, 0, 1).normalize().scale(0.7).add(0, 0.45, 0))) taints(e);
+         }
++        if (asleep()) return;
+         if (r < 4) pool(at, r * 0.6, 60);
+         for (Toxolotl h : mate() == null ? List.of(this) : List.of(this, mate())) if (h.touches(new net.minecraft.world.phys.AABB(at, at).inflate(r))) h.upset(r > 4 ? 0.05F : 0.02F);
+         if (loose()) return;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/Arena.java b/src/main/java/IGoByJake/quicreate/boss/world/Arena.java
+index a30b40b..384ac18 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/Arena.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/Arena.java
+@@ -197,6 +197,34 @@ public abstract class Arena {
+         }
+     }
+ 
++    /**
++     * Straight from its gate out into a cavern: wider and higher the farther out, with the light of the hall in it, so that one sees it from
++     * the other side. What stands before it goes, and there is a sill under it where the floor of the cavern falls away.
++     */
++    void gapes(WorldGenLevel level, BlockPos gate, BlockPos end, BoundingBox box, java.util.function.Predicate<BlockPos> may) {
++        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
++        BlockState litter = litter();
++        int floor = gate.getY(), far = end.getZ() - gate.getZ();
++        for (int k = -2; k <= far + 8; k++) {
++            double t = Mth.clamp(k / (double) far, 0, 1.6), wide = 3.2 + 4.6 * t, high = 5.4 + 4 * t;
++            for (int y = floor - 3; y <= floor + 12; y++) for (int i = -10; i <= 10; i++) {
++                if (!box.isInside(p.set(gate.getX() + i, y, gate.getZ() + k)) || !may.test(p)) continue;
++                BlockState s = level.getBlockState(p);
++                if (s.is(Blocks.BEDROCK)) continue;
++                double lump = 0.7 * wave(p.getX(), y, p.getZ(), 4), at = Math.abs(i) + lump, up = y - floor;
++                if (up < 0) {
++                    if (k > far + 1 || at > wide + 1 + up) continue;
++                    BlockState bed = up == -1 && litter != null && roll(p.getX(), y, p.getZ()) < 25 ? litter : s.isAir() || !s.getFluidState().isEmpty() ? bed(i, y, k) : null;
++                    if (bed != null) level.setBlock(p, firm(level, p, bed), Block.UPDATE_CLIENTS);
++                } else if (at * at / (wide * wide) + up * up / (high * high) < 1) {
++                    boolean lamp = k <= far + 2 && Math.floorMod(k, 4) == 2 && Math.floorMod(i, 4) == 0 && up % 4 == 2;
++                    if (lamp) level.setBlock(p, lit(0, 1, 0, 2, 15), Block.UPDATE_CLIENTS);
++                    else if (!s.isAir()) level.setBlock(p, air(), Block.UPDATE_CLIENTS);
++                }
++            }
++        }
++    }
++
+     /**
+      * For what is about to be put here: sand and gravel need something under them to lie on, or the first tick of the chunk lets them go,
+      * and under an island there is nothing for a long way. So a block of stone goes under them (of the same mod, for another mod's sand);
 diff --git a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
-index bbca1ec..2f5312b 100644
+index bbca1ec..0b3cd64 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
-@@ -49,9 +49,17 @@ public class ArenaStructure extends Structure {
+@@ -49,8 +49,17 @@ public class ArenaStructure extends Structure {
              Codec.INT.fieldOf("at").forGetter(s -> s.at),
              Codec.INT.optionalFieldOf("to").forGetter(s -> s.to > s.at ? Optional.of(s.to) : Optional.empty()),
              Codec.BOOL.optionalFieldOf("sinkhole", false).forGetter(s -> s.sinkhole),
 +            Codec.intRange(1, 100).optionalFieldOf("sinkhole_one_in", 1).forGetter(s -> s.oneIn),
 +            Outside.CODEC.optionalFieldOf("rarer_outside").forGetter(s -> s.outside),
              Codec.INT.optionalFieldOf("beyond", 0).forGetter(s -> s.beyond),
-             ResourceKey.codec(Registries.BIOME).optionalFieldOf("only_where_there_is").forGetter(s -> s.beside)).apply(i, ArenaStructure::new));
- 
+-            ResourceKey.codec(Registries.BIOME).optionalFieldOf("only_where_there_is").forGetter(s -> s.beside)).apply(i, ArenaStructure::new));
++            ResourceKey.codec(Registries.BIOME).optionalFieldOf("only_where_there_is").forGetter(s -> s.beside),
++            net.minecraft.resources.ResourceLocation.CODEC.optionalFieldOf("opens_into").forGetter(s -> s.cavern)).apply(i, ArenaStructure::new));
++
 +    /** Outside this biome only one in so many of them comes to anything. */
 +    public record Outside(ResourceKey<Biome> biome, int oneIn) {
 +        static final Codec<Outside> CODEC = RecordCodecBuilder.create(i -> i.group(ResourceKey.codec(Registries.BIOME).fieldOf("biome").forGetter(Outside::biome),
 +                Codec.intRange(1, 100).fieldOf("one_in").forGetter(Outside::oneIn)).apply(i, Outside::new));
 +    }
-+
+ 
      /** How many places it tries round the one it was given, and how far off they are. */
      private static final int[][] TRIES = {{0, 0}, {8, 0}, {0, 8}, {-8, 0}, {0, -8}};
- 
-@@ -61,19 +69,24 @@ public class ArenaStructure extends Structure {
+@@ -61,21 +70,29 @@ public class ArenaStructure extends Structure {
      private final Arena arena;
      private final Where where;
      private final int at, to;
@@ -861,9 +1136,11 @@ index bbca1ec..2f5312b 100644
      private final int beyond;
      /** A biome that this world has to have somewhere. The Deep Dark is under the Overworld too. */
      private final Optional<ResourceKey<Biome>> beside;
++    /** The set of the huge caverns its gate stands in the wall of, wherever there is one. */
++    private final Optional<net.minecraft.resources.ResourceLocation> cavern;
  
 -    public ArenaStructure(StructureSettings settings, String arena, Where where, int at, Optional<Integer> to, boolean sinkhole, int beyond, Optional<ResourceKey<Biome>> beside) {
-+    public ArenaStructure(StructureSettings settings, String arena, Where where, int at, Optional<Integer> to, boolean sinkhole, int oneIn, Optional<Outside> outside, int beyond, Optional<ResourceKey<Biome>> beside) {
++    public ArenaStructure(StructureSettings settings, String arena, Where where, int at, Optional<Integer> to, boolean sinkhole, int oneIn, Optional<Outside> outside, int beyond, Optional<ResourceKey<Biome>> beside, Optional<net.minecraft.resources.ResourceLocation> cavern) {
          super(settings);
          this.arena = Arenas.get(arena);
          this.where = where;
@@ -874,8 +1151,11 @@ index bbca1ec..2f5312b 100644
 +        this.outside = outside;
          this.beyond = beyond;
          this.beside = beside;
++        this.cavern = cavern;
      }
-@@ -83,7 +96,9 @@ public class ArenaStructure extends Structure {
+ 
+     @Override
+@@ -83,7 +100,13 @@ public class ArenaStructure extends Structure {
          if (beside.isPresent() && c.biomeSource().possibleBiomes().stream().noneMatch(b -> b.is(beside.get()))) return Optional.empty();
          if (Isles.out(c.chunkPos()) < beyond) return Optional.empty();
          int first = to > at ? at + c.random().nextInt(to - at + 1) : at;
@@ -883,10 +1163,14 @@ index bbca1ec..2f5312b 100644
 +        boolean hole = sinkhole && (oneIn == 1 || c.random().nextInt(oneIn) == 0) && !built(c);
 +        boolean rare = outside.isPresent() && c.random().nextInt(outside.get().oneIn) != 0;
 +        Hollows seen = where == Where.BELOW && !hole ? Hollows.of(c.chunkGenerator(), c.randomState()) : null;          // the same caves lie round every place and height it tries
++        if (cavern.isPresent() && where == Where.BELOW) {
++            GenerationStub s = beside(c, seen);
++            if (s != null) return Optional.of(s);
++        }
          java.util.Map<Long, Integer> tops = new java.util.HashMap<>();              // and the same ground over every height
          for (int[] t : TRIES) {
              int x = c.chunkPos().getMiddleBlockX() + t[0], z = c.chunkPos().getMiddleBlockZ() + t[1];
-@@ -95,14 +110,35 @@ public class ArenaStructure extends Structure {
+@@ -95,14 +118,35 @@ public class ArenaStructure extends Structure {
                      case GROUND -> ground(c, x, z);
                      case SEA -> sea(c, x, z);
                  };
@@ -924,7 +1208,32 @@ index bbca1ec..2f5312b 100644
      }
  
      /** Lowest and highest ground over it, or under it. */
-@@ -120,7 +156,8 @@ public class ArenaStructure extends Structure {
+@@ -116,11 +160,33 @@ public class ArenaStructure extends Structure {
+         return new int[]{low, high};
+     }
+ 
++    /** How far its gate is set back into the wall of a cavern, and how far off its own chunk its middle may lie at most. */
++    private static final int BACK = 7, STRAY = 100;
++
++    /** In the northern wall of the cavern next to it, at the foot of that, its gate wide open to all of it. */
++    @Nullable
++    private GenerationStub beside(GenerationContext c, @Nullable Hollows seen) {
++        var big = IGoByJake.quicreate.worldgen.BigCave.of(c, cavern.get());
++        if (big == null) return null;
++        for (var ledge : big.ledges(arena.out, arena.deep, arena.top, BACK, seen)) {
++            BlockPos end = ledge.at(), gate = end.north(BACK), centre = gate.north(arena.out);
++            if (Math.abs(centre.getX() - c.chunkPos().getMiddleBlockX()) > STRAY || Math.abs(centre.getZ() - c.chunkPos().getMiddleBlockZ()) > STRAY) continue;
++            if (centre.getY() + arena.deep <= c.heightAccessor().getMinBuildHeight() + 4 || !fits(c, end.getX(), end.getY(), end.getZ()) || centre.getY() + arena.top + 5 > lie(c, centre.getX(), centre.getZ())[0]) continue;
++            if (!clear(c, centre.getX(), centre.getZ())) return null;
++            return new GenerationStub(end, pieces -> {
++                pieces.addPiece(new ArenaPiece(arena, centre));
++                pieces.addPiece(new WayPiece(arena, gate, end, WayPiece.MOUTH));
++            });
++        }
++        return null;
++    }
++
+     @Nullable
      private GenerationStub below(GenerationContext c, int x, int y, int z, Hollows seen, java.util.Map<Long, Integer> tops) {
          if (y + arena.deep <= c.heightAccessor().getMinBuildHeight() + 4 || y + arena.top + 5 > tops.computeIfAbsent(ChunkPos.asLong(x, z), k -> lie(c, x, z)[0])) return null;
          BlockPos centre = new BlockPos(x, y, z), gate = centre.south(arena.out);
@@ -934,7 +1243,7 @@ index bbca1ec..2f5312b 100644
              BlockPos end = gate.south(16);
              int sky = height(c, end.getX(), end.getZ()) - 1;
              return new GenerationStub(centre, pieces -> {
-@@ -128,7 +165,6 @@ public class ArenaStructure extends Structure {
+@@ -128,7 +194,6 @@ public class ArenaStructure extends Structure {
                  pieces.addPiece(new WayPiece(arena, gate, end, sky));
              });
          }
@@ -942,11 +1251,55 @@ index bbca1ec..2f5312b 100644
          java.util.List<BlockPos> ends = new java.util.ArrayList<>();
          for (double way : WAYS) {
              BlockPos end = cave(gate, way, seen);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java b/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
+index 947afbf..602d17c 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
+@@ -27,13 +27,15 @@ public class WayPiece extends LairPiece {
+     private static final int LEAN = 4, WIDE = 16;
+     private static final SinkholeConfiguration HOLE = new SinkholeConfiguration(net.minecraft.world.level.biome.Biomes.DEEP_DARK, 4, 5, 1.3F, 0, 1.5F, 9, 3, LEAN, 1.2F, 1, new net.minecraft.resources.ResourceLocation("stone"));
+ 
++    /** In place of a height: it is no way at all but a wide mouth, right in the wall of a cavern. */
++    static final int MOUTH = -9999;
+     private final Arena arena;
+     private final BlockPos gate, end;
+     /** Height of the ground over its end if a sinkhole goes up from there; 0 if not. */
+     private final int sky;
+ 
+     public WayPiece(Arena arena, BlockPos gate, BlockPos end, int sky) {
+-        super(Bosses.WAY_PIECE.get(), 0, sky == 0 && arena.roots() != null ? around(gate).encapsulate(new BoundingBox(end).inflatedBy(Roots.FAR)) : sky == 0
++        super(Bosses.WAY_PIECE.get(), 0, sky == MOUTH ? new BoundingBox(gate.getX() - 11, gate.getY() - 3, gate.getZ() - 2, gate.getX() + 11, gate.getY() + 12, end.getZ() + 9).encapsulate(arena.roots() == null ? new BoundingBox(end) : new BoundingBox(end).inflatedBy(Roots.FAR)) : sky == 0 && arena.roots() != null ? around(gate).encapsulate(new BoundingBox(end).inflatedBy(Roots.FAR)) : sky == 0
+                 ? new BoundingBox(Math.min(gate.getX(), end.getX()) - 8, Math.min(gate.getY(), end.getY()) - 2, Math.min(gate.getZ(), end.getZ()) - 8, Math.max(gate.getX(), end.getX()) + 8, Math.max(gate.getY(), end.getY()) + 6, Math.max(gate.getZ(), end.getZ()) + 8)
+                 : new BoundingBox(end.getX() - WIDE, end.getY() - 2, gate.getZ() - 4, end.getX() + WIDE, sky + 40, end.getZ() + WIDE));
+         this.arena = arena;
+@@ -66,9 +68,11 @@ public class WayPiece extends LairPiece {
+     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pos) {
+         // not into another arena; its own has its gate there
+         var others = IGoByJake.quicreate.worldgen.OutsideArenaFilter.arenas(level, chunk).stream().filter(a -> !a.at(gate.north(arena.out))).toList();
+-        arena.digs(level, gate, end, box, p -> others.stream().noneMatch(a -> a.near(p, 1)));
+-        if (sky == 0 && arena.roots() != null) Roots.grow(level, gate, end, box, arena.roots(), p -> !arena.within(gate.north(arena.out), p) && others.stream().noneMatch(a -> a.near(p, 1)));
+-        if (sky == 0) return;
++        if (sky == MOUTH) {
++            arena.gapes(level, gate, end, box, p -> others.stream().noneMatch(a -> a.near(p, 1)));
++        } else arena.digs(level, gate, end, box, p -> others.stream().noneMatch(a -> a.near(p, 1)));
++        if ((sky == 0 || sky == MOUTH) && arena.roots() != null) Roots.grow(level, gate, end, box, arena.roots(), p -> !arena.within(gate.north(arena.out), p) && others.stream().noneMatch(a -> a.near(p, 1)));
++        if (sky == 0 || sky == MOUTH) return;
+         var wall = arena.bed(0, arena.deep, 0);
+         SinkholeFeature.dig(level, hole(end), HOLE, wall == null ? Blocks.STONE.defaultBlockState() : wall, sky, end.getY(), box);
+         BlockPos post = SculkRat.post(end, sky);
 diff --git a/src/main/java/IGoByJake/quicreate/caves/CaveContent.java b/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
-index 750a36b..d373735 100644
+index 750a36b..670e516 100644
 --- a/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
 +++ b/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
-@@ -80,6 +80,8 @@ public final class CaveContent {
+@@ -66,7 +66,6 @@ public final class CaveContent {
+     public static final RegistryObject<VolcanoField.CleanupFeature> VOLCANO_CLEANUP = FEATURES.register("volcano_cleanup",
+             () -> new VolcanoField.CleanupFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+     /** Veins of magma in the walls of caves (the Magnetic Caves under Mercury). */
+-    public static final RegistryObject<MagmaStreaksFeature> MAGMA_STREAKS = FEATURES.register("magma_streaks", MagmaStreaksFeature::new);
+     public static final RegistryObject<VolcanoHillFeature> VOLCANO_HILL = FEATURES.register("volcano_hill",
+             () -> new VolcanoHillFeature(VolcanoHillFeature.Config.CODEC));
+     /** Carved abyssal chasms on planets with no oceans (Glacio). */
+@@ -80,6 +79,8 @@ public final class CaveContent {
      /** The sandstorm's body: big slow sand-coloured puffs (drawn with vanilla's campfire smoke sprites). */
      public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SAND_PUFF = PARTICLES.register("sand_puff",
              () -> new net.minecraft.core.particles.SimpleParticleType(true));
@@ -955,6 +1308,60 @@ index 750a36b..d373735 100644
      /** The sandstorm's grit: small flecks filling out its body, seen from afar. */
      public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> SAND_GRIT = PARTICLES.register("sand_grit",
              () -> new net.minecraft.core.particles.SimpleParticleType(true));
+@@ -129,6 +130,7 @@ public final class CaveContent {
+     }
+ 
+     private static void setup(FMLCommonSetupEvent event) {
++        event.enqueueWork(GalenaLight::brightens);
+         if (ModList.get().isLoaded("create") && ModList.get().isLoaded("alexscaves")) {
+             event.enqueueWork(CaveHeat::register);
+         }
+diff --git a/src/main/java/IGoByJake/quicreate/caves/GalenaLight.java b/src/main/java/IGoByJake/quicreate/caves/GalenaLight.java
+new file mode 100644
+index 0000000..9dbb035
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/caves/GalenaLight.java
+@@ -0,0 +1,40 @@
++package IGoByJake.quicreate.caves;
++
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.world.level.block.Block;
++import net.minecraft.world.level.block.state.BlockBehaviour;
++import net.minecraft.world.level.block.state.BlockState;
++import net.minecraftforge.registries.ForgeRegistries;
++
++import java.lang.reflect.Field;
++import java.lang.reflect.Modifier;
++
++/**
++ * The energized galena of Alex's Caves lights up the magnetic caves: brighter than that mod has it, so that nothing else has to be put there
++ * to see by. A block's light is a number kept in each of its states; it is changed there once, while the game starts.
++ */
++public final class GalenaLight {
++    private static final int LIGHT = 12;
++
++    private GalenaLight() {
++    }
++
++    public static void brightens() {
++        Field light = null;
++        for (Field f : BlockBehaviour.BlockStateBase.class.getDeclaredFields()) if (f.getType() == int.class && !Modifier.isStatic(f.getModifiers())) {
++            if (light != null) return;                             // not the game this was written for
++            light = f;
++        }
++        if (light == null) return;
++        try {
++            light.setAccessible(true);
++            for (String kind : new String[]{"neutral", "scarlet", "azure"}) {
++                Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("alexscaves", "energized_galena_" + kind));
++                if (b == null || b == net.minecraft.world.level.block.Blocks.AIR) continue;
++                for (BlockState s : b.getStateDefinition().getPossibleStates()) if (light.getInt(s) < LIGHT) light.setInt(s, LIGHT);
++            }
++        } catch (ReflectiveOperationException | RuntimeException e) {
++            IGoByJake.quicreate.Quicreate.LOGGER.warn("Quicreate: energized galena keeps its own light: {}", e.toString());
++        }
++    }
++}
 diff --git a/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java b/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java
 index 9a92d2b..4c4b113 100644
 --- a/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java
@@ -1193,6 +1600,160 @@ index b7e8878..41ac905 100644
          // Sand colour at the edge, darkening toward deep brown as the core gets closer.
          float dark = Mth.clamp((d - 0.15F) / 0.75F, 0, 1);
          float r = Mth.lerp(dark, 0.76F, 0.18F), g = Mth.lerp(dark, 0.51F, 0.10F), b = Mth.lerp(dark, 0.32F, 0.06F);
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/BigCave.java b/src/main/java/IGoByJake/quicreate/worldgen/BigCave.java
+new file mode 100644
+index 0000000..848d717
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/worldgen/BigCave.java
+@@ -0,0 +1,148 @@
++package IGoByJake.quicreate.worldgen;
++
++import net.minecraft.core.BlockPos;
++import net.minecraft.core.Holder;
++import net.minecraft.core.registries.Registries;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.resources.ResourceKey;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.world.level.ChunkPos;
++import net.minecraft.world.level.levelgen.structure.Structure;
++import net.minecraft.world.level.levelgen.structure.StructurePiece;
++import net.minecraft.world.level.levelgen.structure.StructureStart;
++import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
++import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
++
++import javax.annotation.Nullable;
++import java.lang.reflect.Method;
++import java.util.List;
++
++/**
++ * One of the huge caverns of Alex's Caves (the ferrocave, the acid pit, the forlorn canyon), before it has been dug: where its middle is and
++ * what of it will be open. That mod digs them as structures, so the land's own formula knows nothing of them. The mod is asked, by name,
++ * for the caverns it would put there and for the shape of them; without it, or with another version of it, there simply is none.
++ */
++public final class BigCave {
++    public static final int ROCK = 0, AIR = 1, ACID = 2;
++    private static boolean broken;
++
++    /** Its middle, half as high and as wide as it can get. */
++    public final BlockPos middle;
++    public final int high, wide;
++    private final StructurePiece piece;
++    private final Method shape, noise;
++    private final boolean mutable;
++
++    private BigCave(StructurePiece piece, CompoundTag t) throws ReflectiveOperationException {
++        this.piece = piece;
++        middle = new BlockPos(t.getInt("HCX"), t.getInt("HCY"), t.getInt("HCZ"));
++        high = t.getInt("Height");
++        wide = t.getInt("Radius");
++        Method m = null;
++        for (Method q : piece.getClass().getDeclaredMethods()) if (q.getName().equals("inCircle") && q.getParameterCount() == 1) m = q;
++        if (m == null) {                                             // the acid pit works its shape out where it digs
++            noise = Class.forName("com.github.alexmodguy.alexscaves.server.misc.ACMath", true, piece.getClass().getClassLoader()).getMethod("sampleNoise3D", int.class, int.class, int.class, float.class);
++        } else {
++            m.setAccessible(true);
++            noise = null;
++        }
++        shape = m;
++        mutable = m != null && m.getParameterTypes()[0] == BlockPos.MutableBlockPos.class;
++    }
++
++    /** The cavern of this kind that belongs to the same square of the world as this chunk; null if there is none. */
++    @Nullable
++    public static BigCave of(Structure.GenerationContext c, ResourceLocation kind) {
++        if (broken) return null;
++        var set = c.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getHolder(ResourceKey.create(Registries.STRUCTURE_SET, kind)).map(Holder::value).orElse(null);
++        if (set == null || set.structures().isEmpty() || !(set.placement() instanceof RandomSpreadStructurePlacement p)) return null;
++        ChunkPos at = p.getPotentialStructureChunk(c.seed(), c.chunkPos().x, c.chunkPos().z);
++        Structure s = set.structures().get(0).structure().value();
++        StructureStart start = s.generate(c.registryAccess(), c.chunkGenerator(), c.biomeSource(), c.randomState(), c.structureTemplateManager(), c.seed(), at, 0, c.heightAccessor(), b -> s.biomes().contains(b));
++        if (!start.isValid() || start.getPieces().isEmpty()) return null;
++        try {
++            StructurePiece one = start.getPieces().get(0);
++            CompoundTag t = one.createTag(new StructurePieceSerializationContext(null, c.registryAccess(), c.structureTemplateManager()));
++            return t.contains("HCX") && t.getInt("Radius") > 20 ? new BigCave(one, t) : null;
++        } catch (ReflectiveOperationException | RuntimeException e) {
++            broken = true;
++            IGoByJake.quicreate.Quicreate.LOGGER.warn("Quicreate: cannot read the caverns of Alex's Caves, lairs open into other caves: {}", e.toString());
++            return null;
++        }
++    }
++
++    private final BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
++
++    public int at(int x, int y, int z) {
++        double dx = x - middle.getX(), dy = y - middle.getY(), dz = z - middle.getZ();
++        if (Math.abs(dy) > high * 1.05 || dx * dx + dz * dz > wide * wide * 2.3) return ROCK;
++        try {
++            p.set(x, y, z);
++            if (shape != null) return (Boolean) shape.invoke(piece, mutable ? p : p.immutable()) ? AIR : ROCK;
++            return pit(x, y, z);
++        } catch (ReflectiveOperationException e) {
++            return ROCK;
++        }
++    }
++
++    private float noise(int x, int y, int z, float size) throws ReflectiveOperationException {
++        return (Float) noise.invoke(null, x, y, z, size);
++    }
++
++    private static float smin(float a, float b, float k) {
++        float h = Math.max(k - Math.abs(a - b), 0) / k;
++        return Math.min(a, b) - h * h * k * 0.25F;
++    }
++
++    private int pit(int x, int y, int z) throws ReflectiveOperationException {
++        float bumps = Math.min(noise(x, y, z, wide) - 0.5F, 1) * 0.94F, tall = noise(x + 440, 0, z - 440, 20) * 0.5F + 0.5F;
++        double in = smin(1 - Math.abs(middle.getY() - y) / (high * tall), 0.7F, 0.3F), dx = x - middle.getX(), dz = z - middle.getZ();
++        if (dx * dx + dz * dz > in * (wide + bumps * wide) * wide) return ROCK;
++        float a = noise(x, 0, z, 40) + noise(x - 440, 0, z + 412, 15) * 0.2F + noise(x - 100, y, z - 400, 100) * 0.9F + 0.6F, b = smin((float) in / 0.67F, 1, 0.2F) + 1;
++        if (a >= 0.35F * b && a <= smin(1, (float) in / 0.67F + 0.35F, 0.2F) * b) return ROCK;      // one of its pillars
++        return y < -10 ? ACID : AIR;
++    }
++
++    /** A place on its northern wall where one can stand and be seen from far off. */
++    public record Spot(BlockPos at, double worth) {
++    }
++
++    /** Columns that lie on the same grid of four as {@link Hollows} wants. */
++    private static final int STEP = 4;
++
++    /**
++     * Every ledge at the foot of its northern wall, the best first: open to the south, not far above the floor, and with rock behind it,
++     * where a hall this wide and this high is to go.
++     */
++    public List<Spot> ledges(int out, int deep, int top, int back, Hollows seen) {
++        List<Spot> all = new java.util.ArrayList<>();
++        int low = Integer.MAX_VALUE, bottom = middle.getY() - high, mx = middle.getX() & -STEP, mz = middle.getZ() & -STEP;
++        for (int dx = -28; dx <= 28; dx += STEP) for (int z = mz + 12; z >= mz - wide; z -= STEP) {
++            int x = mx + dx;
++            for (int y = bottom; y < middle.getY() + high / 4; y++) {
++                if (at(x, y - 1, z) != ROCK || at(x, y, z) != AIR) continue;
++                int free = 1;
++                while (free < 7 && at(x, y + free, z) == AIR) free++;
++                if (free < 7) continue;
++                low = Math.min(low, y);
++                if (at(x, y + 1, z - STEP) != ROCK || at(x, y + 4, z - STEP) != ROCK) continue;
++                double open = 0;
++                for (double a = -0.8; a <= 0.81; a += 0.4) for (int r = 6; r <= 34; r += 7) {      // what one sees of the cavern from here is where one sees this from
++                    if (at(x + (int) (Math.sin(a) * r), y + 3 + r / 8, z + (int) (Math.cos(a) * r)) != AIR) break;
++                    open++;
++                }
++                if (open < 9) continue;
++                int cz = z - back - out, holes = 0;
++                for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) for (int h : new int[]{deep, 2, top / 2, top}) {
++                    int ax = x + i * (out * 3 / 4) & -STEP, az = cz + k * (out * 3 / 4) & -STEP;
++                    if (at(ax, y + h, az) != ROCK) holes += 2;
++                    else if (seen != null && seen.air(ax, y + h, az)) holes++;
++                }
++                if (holes > 14) continue;
++                all.add(new Spot(new BlockPos(x, y, z), open * 1.2 - holes * 0.5 - Math.abs(dx) * 0.12 - y * 0.25));
++            }
++        }
++        all.sort(java.util.Comparator.comparingDouble(s -> -s.worth));
++        return all;
++    }
++}
 diff --git a/src/main/java/IGoByJake/quicreate/worldgen/CraterFeature.java b/src/main/java/IGoByJake/quicreate/worldgen/CraterFeature.java
 index 6086595..0dbd345 100644
 --- a/src/main/java/IGoByJake/quicreate/worldgen/CraterFeature.java
@@ -2515,6 +3076,21 @@ zb&3hJvIKy6mV<w>77v|X_R8nmDc5ONKVk~`4nNo1qX0`wY=i9l{XRw`wl(6&L5!t!
 z6;LfpatZJ>QB+{2$`1gi?oT%2h@eNjA{)VuymuP^d4`z)JiW>f0OhTVNSEK3>l91@
 fk)b3QfUf)p0wj$o>{w+L00000NkvXXu0mjfqHIkJ
 
+diff --git a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json b/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
+index f5a9313..102ff3b 100644
+--- a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
++++ b/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
+@@ -85,9 +85,7 @@
+       "quicreate:magnetite_blob",
+       "quicreate:galena_platinum_ore"
+     ],
+-    [
+-      "quicreate:magma_streaks"
+-    ],
++    [],
+     [
+       "minecraft:spring_water",
+       "minecraft:spring_lava",
 diff --git a/src/main/resources/data/cataclysm/loot_tables/chests/desert_treasure.json b/src/main/resources/data/cataclysm/loot_tables/chests/desert_treasure.json
 index 2649a99..24152ed 100644
 --- a/src/main/resources/data/cataclysm/loot_tables/chests/desert_treasure.json
@@ -2930,10 +3506,10 @@ index 78cf225..b185539 100644
  }
 diff --git a/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_desert_sites.json b/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_desert_sites.json
 new file mode 100644
-index 0000000..b2afb2a
+index 0000000..3b19ce4
 --- /dev/null
 +++ b/src/main/resources/data/quicreate/tags/worldgen/structure_set/avoid_desert_sites.json
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,29 @@
 +{
 +  "replace": false,
 +  "values": [
@@ -2955,10 +3531,6 @@ index 0000000..b2afb2a
 +    },
 +    {
 +      "id": "quicreate:mars_quake_wedges",
-+      "required": false
-+    },
-+    {
-+      "id": "quicreate:mars_fossils",
 +      "required": false
 +    },
 +    {
@@ -3059,8 +3631,34 @@ index 16dde55..c0d380b 100644
      }
    ]
  }
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json b/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json
+index 95eef38..d7fba3a 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json
+@@ -13,5 +13,6 @@
+   "where": "below",
+   "at": -54,
+   "to": 12,
+-  "only_where_there_is": "ad_astra:venus_wastelands"
+-}
+\ No newline at end of file
++  "only_where_there_is": "ad_astra:venus_wastelands",
++  "opens_into": "alexscaves:acid_pit"
++}
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json b/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json
+index 1af3fe0..17e3a73 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json
+@@ -13,5 +13,6 @@
+   "where": "below",
+   "at": -52,
+   "to": -18,
+-  "only_where_there_is": "ad_astra:mercury_deltas"
++  "only_where_there_is": "ad_astra:mercury_deltas",
++  "opens_into": "alexscaves:ferrocave"
+ }
 diff --git a/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json b/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json
-index ca9abb7..8d40b44 100644
+index ca9abb7..6ade7ea 100644
 --- a/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json
 +++ b/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json
 @@ -11,7 +11,9 @@
@@ -3073,7 +3671,7 @@ index ca9abb7..8d40b44 100644
 -  "only_where_there_is": "ad_astra:lunar_wastelands"
 +  "only_where_there_is": "ad_astra:lunar_wastelands",
 +  "to": 20,
-+  "sinkhole_one_in": 2
++  "sinkhole_one_in": 1
  }
 diff --git a/src/main/resources/data/quicreate/worldgen/structure/still_crater.json b/src/main/resources/data/quicreate/worldgen/structure/still_crater.json
 index e8d3a48..d1e0244 100644
@@ -3090,6 +3688,20 @@ index e8d3a48..d1e0244 100644
 +    "one_in": 5
 +  }
  }
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json b/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json
+index 85e278c..c57e2e2 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json
+@@ -13,5 +13,6 @@
+   "where": "below",
+   "at": -52,
+   "to": 12,
+-  "only_where_there_is": "ad_astra:martian_wastelands"
+-}
+\ No newline at end of file
++  "only_where_there_is": "ad_astra:martian_wastelands",
++  "opens_into": "alexscaves:forlorn_canyon"
++}
 diff --git a/src/main/resources/data/quicreate/worldgen/structure_set/desert_sites.json b/src/main/resources/data/quicreate/worldgen/structure_set/desert_sites.json
 new file mode 100644
 index 0000000..b333f63

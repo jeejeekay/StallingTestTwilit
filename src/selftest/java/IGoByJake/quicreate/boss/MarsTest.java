@@ -281,6 +281,26 @@ public final class MarsTest {
             M.blow(12);
             return !M.boss.clouded() && !M.boss.doing("stunned") && M.boss.roams();
         });
+        double[] quick = new double[3];
+        M.step("after the second time it goes about three times as fast", 200, () -> {
+            M.boss.endMove();
+            M.place(0, 0, 0);
+        }, () -> {
+            if (M.boss.move() != null) M.boss.endMove();
+            M.bait(M.d(12 * Math.cos(SelfTest.waited * 0.03), 12 * Math.sin(SelfTest.waited * 0.03)));
+            int now = SelfTest.waited < 90 ? 0 : 1;
+            if (SelfTest.waited == 90) for (int i = 0; i < 2; i++) try {
+                var clears = DireMole.class.getDeclaredMethod("clears");
+                clears.setAccessible(true);
+                clears.invoke(M.boss);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            if (SelfTest.waited % 90 > 30) quick[now] = Math.max(quick[now], M.boss.position().subtract(M.boss.xo, M.boss.yo, M.boss.zo).horizontalDistance());
+            if (SelfTest.waited < 180) return false;
+            SelfTest.check("dire mole: its last stage", quick[1] > quick[0] * 2.3, String.format("%.2f blocks a tick, %.2f before", quick[1], quick[0]));
+            return true;
+        });
         M.step("(back to the start)", 0, () -> {
             M.boss.setHealth(M.boss.getMaxHealth());
             M.boss.setPhase(0);
