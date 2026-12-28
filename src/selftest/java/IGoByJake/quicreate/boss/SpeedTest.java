@@ -54,6 +54,38 @@ final class SpeedTest {
         }
     }
 
+    /** What somebody waits for who comes to a world: the ground under their feet, then everything as far as they see. First when nothing was ever made there, then far off from it. */
+    static void arrive() {
+        for (String w : new String[]{"ad_astra:venus", "ad_astra:mars", "ad_astra:mercury", "ad_astra:moon", "ad_astra:glacio"}) for (int go = 0; go < 3; go++) {
+            int n = go, cx = go == 0 ? 0 : go * 900, cz = go == 0 ? 0 : -400;
+            Sampler[] s = {null, null};
+            long[] t = new long[2];
+            var at = new net.minecraft.world.level.ChunkPos(cx, cz);
+            SelfTest.step("arrive: " + w + " " + n, 4000, () -> {
+                ServerLevel l = SelfTest.level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(w)));
+                s[0] = new Sampler();
+                s[0].start();
+                t[0] = System.nanoTime();
+                l.getChunk(cx, cz, ChunkStatus.FULL);
+                double ms = (System.nanoTime() - t[0]) / 1.0E6;
+                s[0].on = false;
+                SelfTest.check("arrive: " + w + " " + n, true, String.format("%.0f ms until there is ground; ", ms) + s[0].says(26));
+                s[1] = new Sampler();
+                s[1].start();
+                t[1] = System.nanoTime();
+                l.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.START, at, 10, net.minecraft.util.Unit.INSTANCE);
+            }, () -> {
+                ServerLevel l = SelfTest.level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(w)));
+                for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) if (l.getChunkSource().getChunkNow(cx + x, cz + z) == null) return false;
+                double ms = (System.nanoTime() - t[1]) / 1.0E6;
+                s[1].on = false;
+                l.getChunkSource().removeRegionTicket(net.minecraft.server.level.TicketType.START, at, 10, net.minecraft.util.Unit.INSTANCE);
+                SelfTest.check("arrive: " + w + " " + n + " all round", true, String.format("%.0f ms for 19 x 19 chunks; ", ms) + s[1].says(26));
+                return true;
+            });
+        }
+    }
+
     private static void time(ServerLevel l, String w, int cx, int cz) {
         Map<ChunkStatus, Integer> far = new LinkedHashMap<>();
         far.put(ChunkStatus.STRUCTURE_STARTS, 13);
@@ -97,6 +129,17 @@ final class SpeedTest {
         volatile boolean on = true;
         final Map<String, Integer> in = new HashMap<>();
         int n;
+
+        String says(int most) {
+            try {
+                join();
+            } catch (InterruptedException x) {
+                throw new IllegalStateException(x);
+            }
+            StringBuilder who = new StringBuilder(n + " samples: ");
+            in.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(most).forEach(x -> who.append(x.getKey()).append(' ').append(x.getValue() * 100 / Math.max(1, n)).append("%, "));
+            return who.toString();
+        }
 
         @Override
         public void run() {

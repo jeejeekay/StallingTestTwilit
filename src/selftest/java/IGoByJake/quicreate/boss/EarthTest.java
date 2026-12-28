@@ -12,6 +12,7 @@ import IGoByJake.quicreate.boss.entity.Shot;
 import IGoByJake.quicreate.boss.world.Arenas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
@@ -170,6 +171,29 @@ public final class EarthTest {
             D.bait(D.d(0, -5));
             D.make("pound");
         }, () -> D.during("pound", 1) && Fight.hurt(D.prey));
+        for (String[] hole : new String[][]{{"pound", "0", "-5"}, {"slam", "0", "0"}, {"snap", "3", "5"}}) {
+            int hx = Integer.parseInt(hole[1]), hz = Integer.parseInt(hole[2]);
+            BlockState[] was = new BlockState[3];
+            D.step("no hole in the deck is safe from it: " + hole[0], 80, () -> {
+                D.boss.endMove();
+                calm();
+                for (int i = 0; i < 3; i++) {
+                    BlockPos p = D.centre.offset(hx, -1 - i, hz);
+                    was[i] = SelfTest.level.getBlockState(p);
+                    SelfTest.level.setBlock(p, i < 2 ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3);
+                }
+                D.bait(D.d(hx, -2, hz));
+                D.make(hole[0]);
+            }, () -> {
+                if (D.prey.getDeltaMovement().y <= 0.01 && !Fight.hurt(D.prey)) {
+                    D.prey.setPos(D.d(hx, -2, hz));
+                    D.prey.setOnGround(true);
+                }
+                if (!(D.during(hole[0], 1) && Fight.hurt(D.prey))) return false;
+                for (int i = 0; i < 3; i++) SelfTest.level.setBlock(D.centre.offset(hx, -1 - i, hz), was[i], 3);
+                return true;
+            });
+        }
         D.step("it leans over you and lets it all out", 170, () -> {
             D.boss.endMove();
             D.bait(D.d(4, -3));

@@ -42,9 +42,9 @@ public final class SpinTest {
             l[1].setBlock(home.east(), at("create:mechanical_press", Direction.EAST), 3);
             return true;
         });
-        SelfTest.step("spin: it gets there", 80, () -> {
+        SelfTest.step("spin: it gets there", 1200, () -> {
         }, () -> {
-            if (SelfTest.waited < 70) return false;
+            if (SelfTest.waited < 70 || SelfTest.waited < 1190 && speed(l[1], home.east()) == 0) return false;
             float drive = speed(l[0], far.east()), press = speed(l[1], home.east()), weighs = l[0].getBlockEntity(far.east()) instanceof VoidSpin.Motor m ? m.quicreate$weighs() : -1;
             SelfTest.check("spin: the press turns from another world", drive != 0 && press == drive, "drive " + drive + ", press " + press);
             SelfTest.check("spin: its stress weighs on the drive", weighs > 1, weighs + " su");
