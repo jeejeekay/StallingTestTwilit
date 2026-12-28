@@ -322,6 +322,56 @@ public class Fight<T extends PhasedBoss> {
             check(name + ": chosen", true, String.join(" ", moves) + String.format("; %.0f degrees over %.0f blocks, back bent up to %.0f, most in one tick %.1f", turned, travelled, bent, twirl));
             return moves.size() >= atLeast && boss.position().subtract(d(0, 0)).horizontalDistance() < arena.out && boss.getY() > centre.getY() + arena.deep - 5;
         });
+        reaches(700, 5);
+    }
+
+    /** While set, nobody is put on the ground who is meant to be higher up. */
+    public boolean high;
+    private final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> tower = new java.util.LinkedHashMap<>();
+    private Vec3 top = Vec3.ZERO;
+
+    /** Somebody has piled up so many blocks here and stands on them. */
+    public void piles(Vec3 at, int n) {
+        BlockPos foot = BlockPos.containing(at.x, at.y + 0.01, at.z);
+        for (int i = 0; i < n; i++) {
+            BlockPos p = foot.above(i);
+            tower.put(p, SelfTest.level.getBlockState(p));
+            SelfTest.level.setBlockAndUpdate(p, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState());
+        }
+        top = Vec3.atBottomCenterOf(foot.above(n));
+        high = true;
+    }
+
+    public Vec3 top() {
+        return top;
+    }
+
+    public void clears() {
+        tower.forEach((p, s) -> SelfTest.level.setBlockAndUpdate(p, s));
+        tower.clear();
+        high = false;
+    }
+
+    /** Four blocks up is no place to sit a fight out. */
+    public void reaches(int ticks, int atLeast) {
+        int[] hits = {0};
+        java.util.Map<String, Integer> by = new java.util.TreeMap<>();
+        step("somebody four blocks up is not left alone", ticks + 20, () -> {
+            hits[0] = 0;
+            by.clear();
+            piles(d(5, 6), 4);
+        }, () -> {
+            if (prey != null && hurt(prey)) {
+                hits[0]++;
+                by.merge(boss.move() == null ? "(after)" : boss.move().id, 1, Integer::sum);
+            }
+            bait(top);
+            boss.setHealth(Math.max(boss.getHealth(), boss.getMaxHealth() * 0.3F));
+            if (SelfTest.waited < ticks) return false;
+            clears();
+            check(name + ": hits on the tower", true, by.toString());
+            return hits[0] >= atLeast;
+        });
     }
 
     public static Item item(String id) {

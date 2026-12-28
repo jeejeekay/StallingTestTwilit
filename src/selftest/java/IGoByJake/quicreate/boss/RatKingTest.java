@@ -1,6 +1,5 @@
 package IGoByJake.quicreate.boss;
 
-import IGoByJake.quicreate.boss.block.HoardBlock;
 import IGoByJake.quicreate.boss.entity.GroundSpike;
 import IGoByJake.quicreate.boss.rat.Hide;
 import IGoByJake.quicreate.boss.rat.RatKing;
@@ -8,6 +7,7 @@ import IGoByJake.quicreate.boss.rat.SculkRat;
 import IGoByJake.quicreate.boss.world.Arenas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Set;
@@ -16,8 +16,22 @@ import static IGoByJake.quicreate.boss.SelfTest.check;
 
 /** Build-only: the Sculk Rat King, in war and in peace. */
 public final class RatKingTest {
-    public static final Fight<RatKing> F = new Fight<>("rat king", RatKing.class, Arenas.WARREN, 1208);
-    private static final int[][] HOARDS = {{13, 0}, {6, -11}, {-7, -11}, {-13, 0}, {-7, 11}, {7, 11}};
+    /** Up hill and down: whoever is put somewhere stands on the ground there. */
+    public static final Fight<RatKing> F = new Fight<>("rat king", RatKing.class, Arenas.WARREN, 1208) {
+        @Override
+        public Vec3 d(double x, double z) {
+            return on(d(x, 0, z));
+        }
+
+        @Override
+        public void bait(Vec3 at) {
+            super.bait(high ? at : on(at));
+        }
+
+        private Vec3 on(Vec3 p) {
+            return SelfTest.level == null || !SelfTest.level.hasChunk((int) Math.floor(p.x) >> 4, (int) Math.floor(p.z) >> 4) ? p : new Vec3(p.x, IGoByJake.quicreate.boss.core.LairBoss.ground(SelfTest.level, p.x, p.z, centre.getY() + 2.4), p.z);
+        }
+    };
     private static BlockPos cheese;
 
     private RatKingTest() {
@@ -27,10 +41,23 @@ public final class RatKingTest {
         return F.around(SculkRat.class);
     }
 
-    private static int standing() {
-        int n = 0;
-        for (int[] c : HOARDS) if (SelfTest.level.getBlockState(F.centre.offset(c[0], 2, c[1])).is(Bosses.RAT_HOARD.get())) n++;
-        return n;
+    private static boolean lies() {
+        int hills = 0, high = 0, spires = 0, roof = 0, steep = 0, junk = 0;
+        for (int x = -21; x <= 21; x++) for (int z = -21; z <= 21; z++) {
+            if (Math.hypot(x, z) > 21) continue;
+            double y = F.d(x, z).y - F.centre.getY(), e = F.d(x + 1, z).y - F.centre.getY();
+            if (y > 0.5) hills++;
+            high = Math.max(high, (int) Math.round(y));
+            if (Math.abs(y - e) > 1.1) steep++;
+            for (int up = 0; up <= 17; up++) {
+                var b = SelfTest.level.getBlockState(F.centre.offset(x, up, z));
+                if (b.is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST)) spires++;
+                if (b.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)) roof++;
+                if (b.is(net.minecraft.world.level.block.Blocks.BARREL) || b.is(net.minecraft.world.level.block.Blocks.RAW_COPPER_BLOCK) || b.is(net.minecraft.world.level.block.Blocks.SOUL_LANTERN) || b.is(Bosses.RAT_HOARD.get())) junk++;
+            }
+        }
+        check("rat king: hall", true, hills + " columns of hill, " + high + " high, " + steep + " steps too steep, " + spires + " budding, " + roof + " amethyst");
+        return hills > 250 && high >= 2 && high <= 3 && steep < 12 && spires > 40 && roof > 300 && junk == 0 && F.d(0, 0).y == F.centre.getY();
     }
 
     private static void slay(SculkRat k) {
@@ -66,7 +93,7 @@ public final class RatKingTest {
         F.builds();
         F.sleeps();
         F.generates("sculk_warren");
-        F.step("six hoards, and he lies low", 20, () -> { }, () -> standing() == 6 && F.boss.gait.ready() && F.boss.gait.now.chest.y < F.centre.getY() + 1.2);
+        F.step("he lies low, in a dip among hills, under amethyst", 20, () -> { }, () -> lies() && F.boss.gait.ready() && F.boss.gait.now.chest.y < F.centre.getY() + 1.2);
         F.step("keeps sleeping while you stay back", 30, () -> F.bait(F.d(0, 15)), () -> SelfTest.waited == 29 && F.boss.asleep());
         F.step("wakes when you come close", 5, () -> F.bait(F.d(2, 7)), () -> !F.boss.asleep() && F.boss.doing("wake"));
         F.step("stands up and shrieks", 110, () -> { }, () -> F.during("wake", 2) && F.boss.gait.now.chest.y > F.centre.getY() + 1.4);
@@ -228,12 +255,41 @@ public final class RatKingTest {
             F.bait(F.d(0, 3));
             F.make("scream");
         }, () -> F.during("scream", 1) && Fight.hurt(F.prey));
-        F.step("but not through a hoard", 80, () -> {
-            F.place(0, 0, -90);
-            F.bait(F.d(17, 0));
-            SelfTest.level.setBlockAndUpdate(F.centre.offset(13, 1, 0), net.minecraft.world.level.block.Blocks.SCULK.defaultBlockState());
-            F.make("scream");
-        }, () -> F.during("scream", 2) && !Fight.hurt(F.prey) && standing() < 6);
+        F.step("up on a tower, he screams at you up there", 400, () -> {
+            F.place(0, -8, 0);
+            F.piles(F.d(0, 3), 4);
+            F.boss.setPhase(0);
+            F.count = 0;
+        }, () -> {
+            if (F.prey != null && Fight.hurt(F.prey) && F.boss.doing("scream")) F.count = 1;
+            F.bait(F.d(0, 3).with(net.minecraft.core.Direction.Axis.Y, F.top().y));
+            if (F.count == 0) return false;
+            F.clears();
+            return true;
+        });
+        F.step("up on his hind feet his belly shows: from in front it goes in", 60, () -> {
+            F.place(0, 0, 0);
+            wear(Hide.ALL);
+            F.bait(F.d(0, 3.4));
+            F.make("chomp");
+        }, () -> {
+            if (!F.during("chomp", 0) || F.boss.stageTicks() < 14) return false;
+            F.was = F.boss.getHealth();
+            boolean front = F.blow(4) && F.was - F.boss.getHealth() > 5;
+            F.bait(F.round(90, 2.6));
+            F.was = F.boss.getHealth();
+            boolean side = !F.blow(4) && F.boss.getHealth() == F.was;
+            check("rat king: belly", front && side, "front " + front + ", not from the side " + side);
+            return front && side;
+        });
+        F.step("on all fours it does not, however low you swing", 0, () -> {
+            F.place(0, 0, 0);
+            F.bait(F.round(90, 2.4));
+        }, () -> {
+            F.boss.endMove();
+            F.was = F.boss.getHealth();
+            return !F.blow(4) && F.boss.getHealth() == F.was;
+        });
         F.step("lashes its tail at whoever is behind", 40, () -> {
             F.place(0, 0, 0);
             F.bait(F.d(1, -4.2));
@@ -290,10 +346,10 @@ public final class RatKingTest {
         });
         F.everyMove(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 4200);
         F.brokenOff(Set.of("wake", "death", "shed", "sniff", "eat"), F.d(3, 7), 8400);
-        F.dies(180, 4, 40, 900, null, () -> loose().isEmpty() && standing() == 6);
+        F.dies(180, 4, 40, 900, null, () -> loose().isEmpty());
         F.footing(18, 30);
         F.chooses(2300, 8, 9, 80);
-        F.settles(() -> F.boss.worn() == 12 && standing() == 6 && loose().isEmpty());
+        F.settles(() -> F.boss.worn() == 12 && loose().isEmpty());
         F.step("cheese: with a fight on, he stops at once and strolls over", 420, () -> {
             F.bait(F.d(0, 6));
             F.boss.rouse();
