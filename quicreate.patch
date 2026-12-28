@@ -1362,6 +1362,78 @@ index 0000000..9dbb035
 +        }
 +    }
 +}
+diff --git a/src/main/java/IGoByJake/quicreate/caves/MagmaStreaksFeature.java b/src/main/java/IGoByJake/quicreate/caves/MagmaStreaksFeature.java
+deleted file mode 100644
+index a8dfd7e..0000000
+--- a/src/main/java/IGoByJake/quicreate/caves/MagmaStreaksFeature.java
++++ /dev/null
+@@ -1,66 +0,0 @@
+-package IGoByJake.quicreate.caves;
+-
+-import IGoByJake.quicreate.worldgen.OutsideArenaFilter;
+-import com.mojang.serialization.Codec;
+-import com.mojang.serialization.codecs.RecordCodecBuilder;
+-import net.minecraft.core.BlockPos;
+-import net.minecraft.core.Direction;
+-import net.minecraft.core.registries.BuiltInRegistries;
+-import net.minecraft.util.Mth;
+-import net.minecraft.world.level.ChunkPos;
+-import net.minecraft.world.level.WorldGenLevel;
+-import net.minecraft.world.level.block.Block;
+-import net.minecraft.world.level.block.Blocks;
+-import net.minecraft.world.level.levelgen.Heightmap;
+-import net.minecraft.world.level.levelgen.feature.Feature;
+-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+-import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+-
+-/**
+- * {@code quicreate:magma_streaks}: the volcano's veins of magma in the walls and roofs of caves, to see by. A chunk at a time, only
+- * where the rock is open to the air, never on a floor one could stand on and never in a boss's arena.
+- */
+-public class MagmaStreaksFeature extends Feature<MagmaStreaksFeature.Config> {
+-    public record Config(Block rock, float scale, float width) implements FeatureConfiguration {
+-        public static final Codec<Config> CODEC = RecordCodecBuilder.create(i -> i.group(
+-                BuiltInRegistries.BLOCK.byNameCodec().fieldOf("rock").forGetter(Config::rock),
+-                Codec.floatRange(4, 64).optionalFieldOf("scale", 16F).forGetter(Config::scale),
+-                Codec.floatRange(0.01F, 0.3F).optionalFieldOf("width", 0.045F).forGetter(Config::width)).apply(i, Config::new));
+-    }
+-
+-    public MagmaStreaksFeature() {
+-        super(Config.CODEC);
+-    }
+-
+-    @Override
+-    public boolean place(FeaturePlaceContext<Config> c) {
+-        WorldGenLevel level = c.level();
+-        Config cfg = c.config();
+-        ChunkPos chunk = new ChunkPos(c.origin());
+-        var arenas = OutsideArenaFilter.arenas(level, chunk);
+-        int salt = (int) (level.getSeed() ^ 0x4D41474D);
+-        boolean any = false;
+-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(), q = new BlockPos.MutableBlockPos();
+-        for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
+-            int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 6;
+-            boolean covered = false;                                   // a floor is not: that is where people walk
+-            for (int y = top; y > level.getMinBuildHeight() + 1; y--) {
+-                var s = level.getBlockState(p.set(x, y, z));
+-                boolean rock = s.is(cfg.rock), wall = covered;
+-                covered = !s.isAir();
+-                if (!rock || !wall || !VolcanoField.magma(salt, cfg.scale, cfg.width, x + 0.5, y, z + 0.5)) continue;
+-                boolean open = false;
+-                for (Direction d : Direction.values()) {
+-                    if (d == Direction.UP) continue;
+-                    q.setWithOffset(p, d);
+-                    if (d != Direction.DOWN && (Mth.floor(q.getX() / 16.0) != chunk.x || Mth.floor(q.getZ() / 16.0) != chunk.z) && !level.hasChunk(q.getX() >> 4, q.getZ() >> 4)) continue;
+-                    open |= level.getBlockState(q).isAir();
+-                }
+-                if (!open || arenas.stream().anyMatch(a -> a.near(p, 2))) continue;
+-                level.setBlock(p, Blocks.MAGMA_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+-                any = true;
+-            }
+-        }
+-        return any;
+-    }
+-}
 diff --git a/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java b/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java
 index 9a92d2b..4c4b113 100644
 --- a/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java
@@ -3441,6 +3513,17 @@ index 02cbdec..01366f0 100644
 -}
 \ No newline at end of file
 +}
+diff --git a/src/main/resources/data/quicreate/mob_limits/young_toxolotl.json b/src/main/resources/data/quicreate/mob_limits/young_toxolotl.json
+deleted file mode 100644
+index f4bc97c..0000000
+--- a/src/main/resources/data/quicreate/mob_limits/young_toxolotl.json
++++ /dev/null
+@@ -1,5 +0,0 @@
+-{
+-  "entity": "quicreate:young_toxolotl",
+-  "max": 3,
+-  "radius": 96
+-}
 diff --git a/src/main/resources/data/quicreate/tags/worldgen/structure/avoided_by_shapes.json b/src/main/resources/data/quicreate/tags/worldgen/structure/avoided_by_shapes.json
 index 78cf225..b185539 100644
 --- a/src/main/resources/data/quicreate/tags/worldgen/structure/avoided_by_shapes.json
@@ -3616,6 +3699,20 @@ index 0000000..7f051b1
 +    }
 +  ]
 +}
+diff --git a/src/main/resources/data/quicreate/worldgen/configured_feature/magma_streaks.json b/src/main/resources/data/quicreate/worldgen/configured_feature/magma_streaks.json
+deleted file mode 100644
+index 1ba258a..0000000
+--- a/src/main/resources/data/quicreate/worldgen/configured_feature/magma_streaks.json
++++ /dev/null
+@@ -1,8 +0,0 @@
+-{
+-  "type": "quicreate:magma_streaks",
+-  "config": {
+-    "rock": "alexscaves:galena",
+-    "scale": 15.0,
+-    "width": 0.05
+-  }
+-}
 diff --git a/src/main/resources/data/quicreate/worldgen/placed_feature/glacio_helix_spire.json b/src/main/resources/data/quicreate/worldgen/placed_feature/glacio_helix_spire.json
 index 16dde55..c0d380b 100644
 --- a/src/main/resources/data/quicreate/worldgen/placed_feature/glacio_helix_spire.json
@@ -3631,6 +3728,16 @@ index 16dde55..c0d380b 100644
      }
    ]
  }
+diff --git a/src/main/resources/data/quicreate/worldgen/placed_feature/magma_streaks.json b/src/main/resources/data/quicreate/worldgen/placed_feature/magma_streaks.json
+deleted file mode 100644
+index 301817e..0000000
+--- a/src/main/resources/data/quicreate/worldgen/placed_feature/magma_streaks.json
++++ /dev/null
+@@ -1,4 +0,0 @@
+-{
+-  "feature": "quicreate:magma_streaks",
+-  "placement": []
+-}
 diff --git a/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json b/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json
 index 95eef38..d7fba3a 100644
 --- a/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json
