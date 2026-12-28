@@ -57,6 +57,7 @@ public final class HomeTest {
         all.put("roots", () -> lair("venus", "quicreate:glow_pit", Toxolotl.class, HomeTest::roots));
         all.put("arrive", SpeedTest::arrive);
         all.put("water", WaterTest::steps);
+        all.put("spin", SpinTest::steps);
         all.put("throws", ThrowTest::steps);
         return all;
     }

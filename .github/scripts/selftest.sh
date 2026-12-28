@@ -19,7 +19,7 @@ want() { # does the list ask for anything of this world?
   done
   return 1
 }
-bad=0; : > "$OUT/selftest.txt"
+bad=0; : > "$OUT/selftest.txt"; lscpu | grep "Model name" > "$OUT/cpu.txt"
 for W in demo homes; do
   want $W || continue
   echo "$W" >> "$RUNNER_TEMP/worlds"
