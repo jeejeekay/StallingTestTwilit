@@ -26,20 +26,20 @@ final class WaterTest {
                 BlockPos c = new BlockPos(1000, 0, 1000);
                 HomeTest.fetch(l, c, 2);
                 at[0] = l.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, c).above(6);
-                for (int i = 0; i < 4; i++) for (BlockPos p : BlockPos.betweenClosed(at[0].offset(i * 6 - 1, -1, -1), at[0].offset(i * 6 + 1, 0, 1))) l.setBlock(p, p.getY() == at[0].getY() && p.getX() == at[0].getX() + i * 6 && p.getZ() == at[0].getZ() ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3);
+                for (BlockPos o : new BlockPos[]{at[0], at[0].east(6), at[0].east(12), at[0].south(6)}) for (BlockPos p : BlockPos.betweenClosed(o.offset(-1, -1, -1), o.offset(1, 0, 1))) l.setBlock(p, p.equals(o) ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(), 3);
                 for (BlockPos p : BlockPos.betweenClosed(at[0].offset(11, -2, -2), at[0].offset(13, 3, 2))) TemperatureApi.API.setTemperature(l, p.immutable(), (short) 20);
                 ((net.minecraft.world.item.BucketItem) net.minecraft.world.item.Items.WATER_BUCKET).emptyContents(null, l, at[0], null);
                 l.setBlock(at[0].east(6), Blocks.WATER.defaultBlockState(), 3);
                 l.setBlock(at[0].east(12), Blocks.WATER.defaultBlockState(), 3);
-                l.setBlock(at[0].east(18), Blocks.OAK_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.WATERLOGGED, true), 3);
-                l.scheduleTick(at[0].east(18), net.minecraft.world.level.material.Fluids.WATER, 5);
+                l.setBlock(at[0].south(6), Blocks.OAK_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.WATERLOGGED, true), 3);
+                l.scheduleTick(at[0].south(6), net.minecraft.world.level.material.Fluids.WATER, 5);
                 l.setBlock(at[0].above(3), block("create:fluid_tank").defaultBlockState(), 3);
             }, () -> {
                 var l = HomeTest.world(SelfTest.level.getServer(), w);
-                if (ready[0] < 0 && l.shouldTickBlocksAt(ChunkPos.asLong(at[0].east(18)))) ready[0] = SelfTest.waited;
+                if (ready[0] < 0 && l.shouldTickBlocksAt(ChunkPos.asLong(at[0].south(6)))) ready[0] = SelfTest.waited;
                 if (ready[0] < 0 || SelfTest.waited - ready[0] < 40) return false;
-                boolean bucket = !l.getFluidState(at[0]).isEmpty(), machine = !l.getFluidState(at[0].east(6)).isEmpty(), cooled = !l.getFluidState(at[0].east(12)).isEmpty(), slab = !l.getFluidState(at[0].east(18)).isEmpty();
-                SelfTest.check("water: " + (hot ? "boils away on " : "stays on ") + w, hot ? !bucket && !machine && !slab && l.getBlockState(at[0].east(18)).is(Blocks.OAK_SLAB) : bucket && machine, "left: bucket " + bucket + ", machine " + machine + ", slab " + slab + ", there " + TemperatureApi.API.getTemperature(l, at[0].east(18)) + " hot " + TemperatureApi.API.isHot(l, at[0].east(18)) + ", waiting " + l.getFluidTicks().hasScheduledTick(at[0].east(18), net.minecraft.world.level.material.Fluids.WATER) + ", time " + l.getGameTime() + " ready " + ready[0] + " of " + SelfTest.waited + " " + at[0]);
+                boolean bucket = !l.getFluidState(at[0]).isEmpty(), machine = !l.getFluidState(at[0].east(6)).isEmpty(), cooled = !l.getFluidState(at[0].east(12)).isEmpty(), slab = !l.getFluidState(at[0].south(6)).isEmpty();
+                SelfTest.check("water: " + (hot ? "boils away on " : "stays on ") + w, hot ? !bucket && !machine && !slab && l.getBlockState(at[0].south(6)).is(Blocks.OAK_SLAB) : bucket && machine, "left: bucket " + bucket + ", machine " + machine + ", slab " + slab + ", there " + TemperatureApi.API.getTemperature(l, at[0].south(6)) + " hot " + TemperatureApi.API.isHot(l, at[0].south(6)) + ", waiting " + l.getFluidTicks().hasScheduledTick(at[0].south(6), net.minecraft.world.level.material.Fluids.WATER) + ", time " + l.getGameTime() + " ready " + ready[0] + " of " + SelfTest.waited + " " + at[0]);
                 SelfTest.check("water: stays where it is kept cool, on " + w, cooled, l.getBlockState(at[0].east(12)) + " at " + TemperatureApi.API.getTemperature(l, at[0].east(12)));
                 var tank = (com.simibubi.create.content.fluids.tank.FluidTankBlockEntity) l.getBlockEntity(at[0].above(3));
                 tank.boiler.updateTemperature(tank);
