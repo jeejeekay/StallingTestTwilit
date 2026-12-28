@@ -229,7 +229,11 @@ final class HomeDemo {
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();
                 TrinketDemo.client(() -> {
-                    IGoByJake.quicreate.caves.SandstormEntity.look = l;
+                    try {
+                        IGoByJake.quicreate.caves.SandstormEntity.class.getField("look").setInt(null, l);      // only while the looks are being tried out (probe)
+                    } catch (ReflectiveOperationException e) {
+                        if (l > 0) return;
+                    }
                     var lvl = net.minecraft.client.Minecraft.getInstance().level;
                     if (storm == null || storm.level() != lvl || storm.isRemoved()) {
                         storm = IGoByJake.quicreate.caves.CaveContent.SANDSTORM.get().create(lvl);
