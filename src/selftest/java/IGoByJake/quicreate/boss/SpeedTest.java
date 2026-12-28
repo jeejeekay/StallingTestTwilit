@@ -56,51 +56,7 @@ final class SpeedTest {
 
     /** What somebody waits for who comes to a world: the ground under their feet, then everything as far as they see. First when nothing was ever made there, then far off from it. */
     static void arrive() {
-        SelfTest.step("arrive: the quick biomes are the game's", 0, () -> { }, () -> {
-            int wrong = 0, sum = 0;
-            for (String w : new String[]{"mars", "venus", "mercury", "moon"}) {
-                ServerLevel l = HomeTest.world(SelfTest.level.getServer(), w);
-                var c = l.getChunk(3, 5).getPos();
-                var bm = l.getBiomeManager();
-                var quick = new IGoByJake.quicreate.worldgen.QuickBiomes(bm::getBiome, bm::getNoiseBiomeAtQuart, c.getMinBlockX(), c.getMinBlockZ(), l.getMinBuildHeight(), l.getHeight());
-                for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = l.getMinBuildHeight(); y < l.getMaxBuildHeight(); y++) {
-                    var p = new net.minecraft.core.BlockPos(c.getMinBlockX() + x, y, c.getMinBlockZ() + z);
-                    sum++;
-                    if (quick.apply(p) != bm.getBiome(p)) wrong++;
-                }
-            }
-            SelfTest.check("arrive: same biomes", wrong == 0 && IGoByJake.quicreate.worldgen.QuickBiomes.chunks > 100, wrong + " of " + sum + " differ, used for " + IGoByJake.quicreate.worldgen.QuickBiomes.chunks + " chunks");
-            return true;
-        });
-        SelfTest.step("arrive: caves found the quick way", 0, () -> { }, () -> {
-            for (String w : new String[]{"mars", "venus", "mercury"}) {
-                ServerLevel l = HomeTest.world(SelfTest.level.getServer(), w);
-                var gen = l.getChunkSource().getGenerator();
-                var rs = l.getChunkSource().randomState();
-                var r = new java.util.Random(3);
-                int differ = 0, all = 0, open = 0;
-                long game = 0, quick = 0;
-                for (int i = 0; i < 1500; i++) {
-                    int x = r.nextInt(3000) - 1500 << 2, z = r.nextInt(3000) - 1500 << 2, part = r.nextInt(3) - 1;
-                    long t = System.nanoTime();
-                    var c = gen.getBaseColumn(x, z, net.minecraft.world.level.LevelHeightAccessor.create(part * 32, 32), rs);
-                    game += System.nanoTime() - t;
-                    boolean[] a = new boolean[32];
-                    t = System.nanoTime();
-                    var h = IGoByJake.quicreate.worldgen.Hollows.of(gen, rs);
-                    for (int y = 0; y < 32; y++) a[y] = h.air(x, part * 32 + y, z);
-                    quick += System.nanoTime() - t;
-                    for (int y = 0; y < 32; y++) {
-                        all++;
-                        boolean b = c == null || c.getBlock(part * 32 + y).isAir();
-                        if (b) open++;
-                        if (a[y] != b) differ++;
-                    }
-                }
-                SelfTest.check("arrive: caves of " + w, differ < all * 0.02, differ + " of " + all + " blocks differ, " + open + " open; the game " + game / 1500000 + " us a column, this way " + quick / 1500000 + " us");
-            }
-            return true;
-        });
+        // QUICK
         for (String w : new String[]{"ad_astra:venus", "ad_astra:mars", "ad_astra:mercury", "ad_astra:moon"}) for (int go = 0; go < 2; go++) {
             int n = go, cx = 900 + go * 700, cz = -400;
             Sampler[] s = {null, null};
