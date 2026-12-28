@@ -38,10 +38,10 @@ index 5b8d6ff..475ebdd 100644
          }
          level.setBlockAndUpdate(pos, state.setValue(ECHO, false));
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/ClientSetup.java b/src/main/java/IGoByJake/quicreate/boss/client/ClientSetup.java
-index f20927f..0bfdb5e 100644
+index f20927f..9cba5aa 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/client/ClientSetup.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/ClientSetup.java
-@@ -87,10 +87,8 @@ public final class ClientSetup {
+@@ -87,10 +87,7 @@ public final class ClientSetup {
  
      @SubscribeEvent
      public static void particles(RegisterParticleProvidersEvent event) {
@@ -50,7 +50,6 @@ index f20927f..0bfdb5e 100644
          event.registerSpriteSet(Bosses.DIZZY.get(), DizzyParticle.Provider::new);
 -        event.registerSpriteSet(Bosses.STREAK.get(), s -> new StreakParticle.Provider(s, 0));
 -        event.registerSpriteSet(Bosses.SOUL_STREAK.get(), s -> new StreakParticle.Provider(s, 2));
-+        event.registerSpriteSet(IGoByJake.quicreate.boss.entity.Mote.dart(0x29DFEB), s -> new StreakParticle.Provider(s, 2));
      }
  }
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java b/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java
