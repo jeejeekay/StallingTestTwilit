@@ -186,14 +186,14 @@ public final class Recorder {
                 if (f.kind() != Field.HEAP && f.kind() != Field.RIPPLE && f.kind() != Field.WAVE) continue;
             } else if (e instanceof Ray ray) {
                 Vec3 a = e.position().subtract(mid), b = ray.end().subtract(mid);
-                shaped.add(new double[]{20, a.x, a.y, a.z, b.x, b.y, b.z, ray.width(), ray.hot() ? 1 : 0, ray.colour()});
+                shaped.add(new double[]{6, a.x, a.y, a.z, b.x, b.y, b.z, ray.width(), ray.hot() ? 1 : 0, ray.colour()});
                 continue;
             } else if (e instanceof PhasedBoss p) {
                 boolean none = p.getParts() == null || p.getParts().length == 0;
                 if (none) boxed.add(box(p.getBoundingBox(), mid, 0));
                 else for (Entity part : p.getParts()) if (part != null) boxed.add(box(part.getBoundingBox(), mid, 0));
                 var orb = p.brews(1);
-                if (orb != null) shaped.add(new double[]{21, orb.at().x - mid.x, orb.at().y - mid.y, orb.at().z - mid.z, orb.size(), orb.one()});
+                if (orb != null) shaped.add(new double[]{7, orb.at().x - mid.x, orb.at().y - mid.y, orb.at().z - mid.z, orb.size(), orb.one()});
             } else if (e instanceof Shot) boxed.add(box(e.getBoundingBox(), mid, 1));
             else if (e instanceof Critter || e instanceof LivingEntity) boxed.add(box(e.getBoundingBox(), mid, 2));
             else if (!(e instanceof Prop)) boxed.add(box(e.getBoundingBox(), mid, 1));
@@ -229,10 +229,27 @@ public final class Recorder {
         return new double[]{kind, a.minX - o.x, a.minY - o.y, a.minZ - o.z, a.maxX - o.x, a.maxY - o.y, a.maxZ - o.z};
     }
 
+    /** Spot 0, ring 1, strip 2, slice 3, wall 4, pool 5; beam 6 and ball 7 are added above. */
     private static void shape(Field f, Vec3 mid, List<double[]> to) {
         Vec3 a = f.position().subtract(mid);
         Vector3f s = f.shape();
-        to.add(new double[]{f.kind(), a.x, a.y, a.z, f.reach(), f.done(1), s.x, s.y, s.z, f.side().ordinal(), f.breaking() ? 1 : 0, f.height()});
+        double r = f.reach(), done = f.done(1), breaks = f.breaking() ? 1 : 0;
+        switch (f.kind()) {
+            case Field.MARK -> to.add(new double[]{0, a.x, a.y, a.z, r, done, f.side().ordinal(), breaks});
+            case Field.RING, Field.RIPPLE -> to.add(new double[]{1, a.x, a.y, a.z, r * done, f.height()});
+            case Field.LANE -> {
+                double ticks = f.life() - s.y, age = f.tickCount + 1;
+                to.add(new double[]{2, a.x, a.y, a.z, s.x, s.z, r, Math.min(1, age / Math.max(1, ticks)), s.y <= 0 ? 0 : Math.max(0, Math.min(1, (age - ticks) / s.y)), breaks});
+            }
+            case Field.FAN -> to.add(new double[]{3, a.x, a.y, a.z, r, s.x, s.y, done, s.z, breaks});
+            case Field.WAVE -> {
+                double off = f.position().dot(new Vec3(s.x, 0, s.z)) - s.y;
+                to.add(new double[]{4, a.x, a.y, a.z, s.x, s.z, Math.sqrt(Math.max(0, r * r - off * off)), f.height()});
+            }
+            case Field.POOL -> to.add(new double[]{5, a.x, a.y, a.z, r});
+            default -> {
+            }
+        }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
