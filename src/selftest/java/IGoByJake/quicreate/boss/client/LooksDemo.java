@@ -2,7 +2,6 @@ package IGoByJake.quicreate.boss.client;
 
 import IGoByJake.quicreate.boss.Bosses;
 import IGoByJake.quicreate.boss.Dummy;
-import IGoByJake.quicreate.boss.entity.Hue;
 import IGoByJake.quicreate.boss.entity.Mote;
 import IGoByJake.quicreate.caves.CaveContent;
 import net.minecraft.core.BlockPos;
@@ -37,9 +36,7 @@ final class LooksDemo {
             Demo.look(p, at(0, 3, 8), at(0, 2.6, 0));
         });
         kind("51_stars", 6, () -> new Mote(0xF4F8FF, 3F, 26, Mote.STAR), 0.12);
-        kind("52_streaks", 3, () -> new Hue(0xFF7A2A), 0.8);
-        kind("52_streaks_dredge", 3, () -> Bosses.STREAK.get(), 0.8);
-        kind("52_streaks_soul", 3, () -> Bosses.SOUL_STREAK.get(), 0.8);
+        kind("52_streaks", 3, () -> Mote.dart(0xFF7A2A), 0.8);
         kind("53_sand_gust", 9, () -> CaveContent.SAND_GUST.get(), 0.1);
         kind("53_sand_puff", 9, () -> CaveContent.SAND_PUFF.get(), 0.1);
         kind("53_sand_grit", 9, () -> CaveContent.SAND_GRIT.get(), 0.2);

@@ -1,0 +1,1800 @@
+diff --git a/src/main/java/IGoByJake/quicreate/boss/Bosses.java b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
+index bea34ca..ebdbee6 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/Bosses.java
++++ b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
+@@ -6,7 +6,6 @@ import IGoByJake.quicreate.boss.core.PhasedBoss;
+ import IGoByJake.quicreate.boss.entity.Critter;
+ import IGoByJake.quicreate.boss.entity.Field;
+ import IGoByJake.quicreate.boss.entity.GroundSpike;
+-import IGoByJake.quicreate.boss.entity.Hue;
+ import IGoByJake.quicreate.boss.entity.Mote;
+ import IGoByJake.quicreate.boss.entity.Prop;
+ import IGoByJake.quicreate.boss.entity.Ray;
+@@ -100,13 +99,7 @@ public final class Bosses {
+     public static final RegistryObject<Block> RAT_HOARD = block("rat_hoard", () -> new HoardBlock(BlockBehaviour.Properties.of()
+             .mapColor(MapColor.COLOR_BLACK).strength(1.5F, 6.0F).sound(SoundType.SCULK_CATALYST).lightLevel(s -> s.getValue(HoardBlock.ECHO) ? 9 : 0).noOcclusion().isValidSpawn((s, l, p, t) -> false)));
+ 
+-    /** A dart of light, drawn along the way it flies. */
+-    public static final RegistryObject<SimpleParticleType> STREAK = PARTICLES.register("boss_streak", () -> new SimpleParticleType(true));
+-    /** And in the colours of sculk. */
+-    public static final RegistryObject<SimpleParticleType> SOUL_STREAK = PARTICLES.register("boss_soul_streak", () -> new SimpleParticleType(true));
+ 
+-    /** And in any colour at all. */
+-    public static final RegistryObject<Hue.Type> HUE_STREAK = PARTICLES.register("boss_hue", Hue.Type::new);
+ 
+     /** Squares of light, for everything that is not solid. */
+     public static final RegistryObject<Mote.Type> MOTE = PARTICLES.register("boss_mote", Mote.Type::new);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java b/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java
+index 5b8d6ff..475ebdd 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java
++++ b/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java
+@@ -44,7 +44,7 @@ public class HoardBlock extends Block {
+ 
+     private static void snuff(BlockState state, Level level, BlockPos pos) {
+         if (level.isClientSide) {
+-            for (int i = 0; i < 14; i++) level.addParticle(Bosses.SOUL_STREAK.get(), pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, (level.random.nextDouble() - 0.5) * 0.5, level.random.nextDouble() * 0.5, (level.random.nextDouble() - 0.5) * 0.5);
++            for (int i = 0; i < 14; i++) level.addParticle(IGoByJake.quicreate.boss.entity.Mote.dart(0x29DFEB), pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, (level.random.nextDouble() - 0.5) * 0.5, level.random.nextDouble() * 0.5, (level.random.nextDouble() - 0.5) * 0.5);
+             return;
+         }
+         level.setBlockAndUpdate(pos, state.setValue(ECHO, false));
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/ClientSetup.java b/src/main/java/IGoByJake/quicreate/boss/client/ClientSetup.java
+index f20927f..0bfdb5e 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/ClientSetup.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/ClientSetup.java
+@@ -87,10 +87,8 @@ public final class ClientSetup {
+ 
+     @SubscribeEvent
+     public static void particles(RegisterParticleProvidersEvent event) {
+-        event.registerSpriteSet(Bosses.HUE_STREAK.get(), StreakParticle.Hued::new);
+         event.registerSpriteSet(Bosses.MOTE.get(), MoteParticle.Provider::new);
+         event.registerSpriteSet(Bosses.DIZZY.get(), DizzyParticle.Provider::new);
+-        event.registerSpriteSet(Bosses.STREAK.get(), s -> new StreakParticle.Provider(s, 0));
+-        event.registerSpriteSet(Bosses.SOUL_STREAK.get(), s -> new StreakParticle.Provider(s, 2));
++        event.registerSpriteSet(IGoByJake.quicreate.boss.entity.Mote.dart(0x29DFEB), s -> new StreakParticle.Provider(s, 2));
+     }
+ }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java b/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java
+index e12797c..5566a94 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java
+@@ -22,7 +22,7 @@ public class MoteParticle extends TextureSheetParticle {
+         boolean exact = look == Mote.EXACT;
+         lifetime = Math.max(1, m.life() + (exact ? 0 : random.nextInt(Math.max(1, m.life() / 3))));
+         friction = 0.94F;
+-        gravity = look == Mote.DROP || look == Mote.GRAIN || look == Mote.CRUMB ? 0.7F : 0;
++        gravity = look == Mote.GRAIN || look == Mote.CRUMB ? 0.7F : 0;
+         hasPhysics = false;
+         full = quadSize = 0.075F * m.size() * (exact ? 1 : 0.8F + random.nextFloat() * 0.4F);
+         float dim = exact ? 1 : 0.72F + 0.28F * random.nextFloat();
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/StreakParticle.java b/src/main/java/IGoByJake/quicreate/boss/client/StreakParticle.java
+deleted file mode 100644
+index b046693..0000000
+--- a/src/main/java/IGoByJake/quicreate/boss/client/StreakParticle.java
++++ /dev/null
+@@ -1,98 +0,0 @@
+-package IGoByJake.quicreate.boss.client;
+-
+-import com.mojang.blaze3d.vertex.VertexConsumer;
+-import net.minecraft.client.Camera;
+-import net.minecraft.client.multiplayer.ClientLevel;
+-import net.minecraft.client.particle.Particle;
+-import net.minecraft.client.particle.ParticleProvider;
+-import net.minecraft.client.particle.ParticleRenderType;
+-import net.minecraft.client.particle.SpriteSet;
+-import net.minecraft.client.particle.TextureSheetParticle;
+-import net.minecraft.core.particles.SimpleParticleType;
+-import net.minecraft.util.Mth;
+-import net.minecraft.world.phys.Vec3;
+-import org.joml.Vector3f;
+-
+-/** A dart of light: stretched along its flight, white-hot at the head, cooling to red as it slows. */
+-public class StreakParticle extends TextureSheetParticle {
+-    /** 0 fire, 1 starlight, 2 soul fire. */
+-    private final int hue;
+-
+-    protected StreakParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, int hue) {
+-        super(level, x, y, z);
+-        this.hue = hue;
+-        xd = vx;
+-        yd = vy;
+-        zd = vz;
+-        lifetime = 14 + random.nextInt(14);
+-        gravity = 0.25F;
+-        friction = 0.93F;
+-        hasPhysics = false;
+-        quadSize = 0.07F + random.nextFloat() * 0.06F;
+-    }
+-
+-    @Override
+-    public void render(VertexConsumer out, Camera camera, float partial) {
+-        Vec3 c = camera.getPosition();
+-        Vector3f at = new Vector3f((float) (Mth.lerp(partial, xo, x) - c.x), (float) (Mth.lerp(partial, yo, y) - c.y), (float) (Mth.lerp(partial, zo, z) - c.z));
+-        Vector3f way = new Vector3f((float) xd, (float) yd, (float) zd);
+-        float speed = way.length();
+-        if (speed < 1.0E-3F) return;
+-        way.div(speed);
+-        Vector3f side = new Vector3f(way).cross(at);
+-        if (side.lengthSquared() < 1.0E-6F) return;
+-        side.normalize().mul(quadSize * (this.age < lifetime * 0.6F ? 1.15F : 0.7F));
+-        Vector3f tail = new Vector3f(way).mul(-(0.16F + speed * 1.1F)).add(at);
+-        float age = (int) ((this.age + partial) / lifetime * 4) / 4F, a = 1;     // in steps, and never see-through: like the game's own
+-        float g = Mth.clamp(0.95F - age * 1.7F, 0.1F, 1), b = Mth.clamp(0.85F - age * 2.4F, 0.06F, 1);
+-        float r = 1;
+-        if (hue == 1) {                                                // starlight: white, then lilac, then deep violet
+-            r = Mth.clamp(1.0F - age * 0.7F, 0.3F, 1);
+-            g = Mth.clamp(1.0F - age * 1.1F, 0.12F, 1);
+-            b = 1;
+-        }
+-        if (hue < 0) {                                             // any colour: white, then itself, then half as bright
+-            int own = -hue;
+-            float w = Mth.clamp(1 - age * 2.6F, 0, 1), dim = 1 - 0.45F * age;
+-            r = Mth.lerp(w, (own >> 16 & 255) / 255F * dim, 1);
+-            g = Mth.lerp(w, (own >> 8 & 255) / 255F * dim, 1);
+-            b = Mth.lerp(w, (own & 255) / 255F * dim, 1);
+-        }
+-        if (hue == 2) {                                            // soul fire: white, then teal, then deep blue-green
+-            r = Mth.clamp(0.9F - age * 1.6F, 0.08F, 1);
+-            g = Mth.clamp(1.0F - age * 0.6F, 0.3F, 1);
+-            b = Mth.clamp(1.0F - age * 0.45F, 0.4F, 1);
+-        }
+-        Vector3f[] p = {new Vector3f(tail).sub(side), new Vector3f(tail).add(side), new Vector3f(at).add(side), new Vector3f(at).sub(side)};
+-        float[] u = {getU0(), getU0(), getU1(), getU1()}, v = {getV0(), getV1(), getV1(), getV0()};
+-        for (int i = 0; i < 4; i++) corner(out, p[i], u[i], v[i], r, g, b, a);
+-        for (int i = 3; i >= 0; i--) corner(out, p[i], u[i], v[i], r, g, b, a);       // seen from behind too
+-    }
+-
+-    private static void corner(VertexConsumer out, Vector3f p, float u, float v, float r, float g, float b, float a) {
+-        out.vertex(p.x, p.y, p.z).uv(u, v).color(r, g, b, a).uv2(15728880).endVertex();
+-    }
+-
+-    @Override
+-    public ParticleRenderType getRenderType() {
+-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+-    }
+-
+-    public record Provider(SpriteSet sprites, int hue) implements ParticleProvider<SimpleParticleType> {
+-        @Override
+-        public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
+-            StreakParticle p = new StreakParticle(level, x, y, z, vx, vy, vz, hue);
+-            p.pickSprite(sprites);
+-            return p;
+-        }
+-    }
+-
+-    public record Hued(SpriteSet sprites) implements ParticleProvider<IGoByJake.quicreate.boss.entity.Hue> {
+-        @Override
+-        public Particle createParticle(IGoByJake.quicreate.boss.entity.Hue type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
+-            StreakParticle p = new StreakParticle(level, x, y, z, vx, vy, vz, -Math.max(3, type.colour()));
+-            p.pickSprite(sprites);
+-            return p;
+-        }
+-    }
+-}
+diff --git a/src/main/java/IGoByJake/quicreate/boss/core/Paired.java b/src/main/java/IGoByJake/quicreate/boss/core/Paired.java
+index 301025f..2738a32 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/core/Paired.java
++++ b/src/main/java/IGoByJake/quicreate/boss/core/Paired.java
+@@ -143,7 +143,7 @@ public abstract class Paired extends Quarry {
+         level().broadcastDamageEvent(this, source);
+         invulnerableTime = 20;
+         felt(amount);
+-        first().take(amount, source.getEntity() instanceof net.minecraft.world.entity.LivingEntity l ? l : null);
++        first().take(amount, source.getEntity() instanceof net.minecraft.world.entity.LivingEntity l ? l : null, first() == this);
+     }
+ 
+     @Override
+diff --git a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
+index 09fa719..246af98 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
++++ b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
+@@ -724,11 +724,18 @@ public abstract class PhasedBoss extends Monster {
+      * the phase, or starts the death scene, like any other wound.
+      */
+     public final void take(float amount, @Nullable LivingEntity by) {
++        take(amount, by, true);
++    }
++
++    /** The same; not shown on this one if it was the other of the two that was struck. */
++    protected final void take(float amount, @Nullable LivingEntity by, boolean shows) {
+         if (dying) return;
+         if (by instanceof Player p) setLastHurtByPlayer(p);
+         else if (by != null) setLastHurtByMob(by);
+-        hurtTime = hurtDuration = 10;                          // the red flash
+-        level().broadcastDamageEvent(this, damageSources().generic());
++        if (shows) {
++            hurtTime = hurtDuration = 10;                      // the red flash
++            level().broadcastDamageEvent(this, damageSources().generic());
++        }
+         setHealth(Math.max(1, getHealth() - amount));
+         level().broadcastEntityEvent(this, BIG_SHAKE);
+         if (getHealth() <= 1) {
+diff --git a/src/main/java/IGoByJake/quicreate/boss/core/Quarry.java b/src/main/java/IGoByJake/quicreate/boss/core/Quarry.java
+index 8b54d8f..292b619 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/core/Quarry.java
++++ b/src/main/java/IGoByJake/quicreate/boss/core/Quarry.java
+@@ -1,7 +1,6 @@
+ package IGoByJake.quicreate.boss.core;
+ 
+ import IGoByJake.quicreate.boss.entity.Critter;
+-import IGoByJake.quicreate.boss.entity.Hue;
+ import IGoByJake.quicreate.boss.entity.Prop;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.particles.ParticleOptions;
+@@ -189,7 +188,7 @@ public abstract class Quarry extends LairBoss {
+     // ------------------------------------------------------------------ its things
+ 
+     public final ParticleOptions light() {
+-        return new Hue(glow);
++        return IGoByJake.quicreate.boss.entity.Mote.dart(glow);
+     }
+ 
+     /** Darts of its own light in a ring. */
+diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
+index 8cd9a64..e51f481 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
++++ b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
+@@ -521,7 +521,7 @@ public class Dredge extends PhasedBoss {
+     void scorch(float damage) {
+         Vec3 from = beamStart(), end = beamEnd();
+         for (LivingEntity e : challengers()) if (e.getBoundingBox().inflate(0.25).clip(from, end).isPresent() && e.hurt(damageSources().mobAttack(this), damage)) e.setSecondsOnFire(2);
+-        burst(Bosses.STREAK.get(), end, 3, 0.1, 0.35);
++        burst(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), end, 3, 0.1, 0.35);
+         burst(ParticleTypes.LAVA, end, 1, 0.1, 0);
+     }
+ 
+@@ -592,7 +592,7 @@ public class Dredge extends PhasedBoss {
+         for (int i = 0; i < count; i++) {
+             double a = Math.PI * 2 * (i + random.nextDouble() * 0.7) / count, up = lift * (0.3 + random.nextDouble());
+             double s = speed * (0.7 + random.nextDouble() * 0.6);
+-            l.sendParticles(Bosses.STREAK.get(), at.x, at.y, at.z, 0, Math.cos(a), up, Math.sin(a), s);
++            l.sendParticles(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), at.x, at.y, at.z, 0, Math.cos(a), up, Math.sin(a), s);
+         }
+     }
+ 
+diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
+index 3338a13..3e91d25 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
++++ b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
+@@ -167,7 +167,10 @@ final class DredgeMoves {
+ 
+     /** Up through the crust and into the air. The first time ends in the roar. */
+     private final class Rise extends Move {
++        /** How far back from you its ring in the air begins: so that it swims your way, give or take 75 degrees, for as long as it roars. */
++        private static final double BEFORE = Math.toRadians(125);
+         private Vec3 at = Vec3.ZERO;
++        private double from;
+ 
+         Rise(String id, int windup, int recover) {
+             super(id, windup, 34, recover);
+@@ -211,7 +214,11 @@ final class DredgeMoves {
+ 
+         @Override
+         public void recover(int t) {
+-            double a = t * 0.06;
++            if (t == 0) {
++                Vec3 to = preyOrMiddle().subtract(boss.centre()).multiply(1, 0, 1);
++                from = first() && to.lengthSqr() > 1 ? Math.atan2(to.z, to.x) - BEFORE : 0;
++            }
++            double a = from + t * 0.06;
+             boss.swim(at.add(Math.cos(a) * 7, 9.5, Math.sin(a) * 7), first() ? 0.24 : 0.42, 9, 0);          // one wide slow ring, never through itself
+             Vec3 p = prey();
+             boss.lookAt = p == null ? null : p.add(0, 1, 0);
+@@ -901,7 +908,7 @@ final class DredgeMoves {
+     }
+ 
+     private static net.minecraft.core.particles.ParticleOptions streak() {
+-        return IGoByJake.quicreate.boss.Bosses.STREAK.get();
++        return IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A);
+     }
+ 
+     /** A stretch of the fight is over: it boils over, throwing everyone back. */
+diff --git a/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java b/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
+index 7a6f513..dd73f2d 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
++++ b/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
+@@ -247,7 +247,7 @@ public class Driftback extends Quarry {
+             entityData.set(LOST, entityData.get(LOST) | 1 << which);
+             Vec3 at = which == WHIP ? body.now.tail[6] : body.now.tip[which];
+             burst(ParticleTypes.CLOUD, at, 30, 1.2, 0.1);
+-            burst(new IGoByJake.quicreate.boss.entity.Hue(WATER), at, 40, 1.4, 0.3);
++            burst(IGoByJake.quicreate.boss.entity.Mote.dart(WATER), at, 40, 1.4, 0.3);
+             heard(at, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3F, 0.5F);
+             startMove(flinch);
+         }
+@@ -378,7 +378,7 @@ public class Driftback extends Quarry {
+         if (!aboard(which)) return 0;                                // out there it is only something in the water
+         float much = Math.min(amount * 0.95F, Math.max(1, getMaxHealth() * EACH - worn[which]));
+         worn[which] += much;
+-        if (tickCount % 2 == 0) burst(new IGoByJake.quicreate.boss.entity.Hue(WATER), from == null ? body.now.tip[which & 3] : from, 6, 0.3, 0.15);
++        if (tickCount % 2 == 0) burst(IGoByJake.quicreate.boss.entity.Mote.dart(WATER), from == null ? body.now.tip[which & 3] : from, 6, 0.3, 0.15);
+         if (worn[which] >= getMaxHealth() * EACH - 0.01F) beaten = which;
+         return much;
+     }
+@@ -688,7 +688,7 @@ public class Driftback extends Quarry {
+     private void chokes(LivingEntity by) {
+         Vec3 on = TurtleBody.tongue(body.now);
+         splash(on, 80, 1);
+-        burst(new Mote(0xFF5C8A, 4F, 18, Mote.DROP), on, 40, 0.5, 0.4);
++        burst(new Mote(0xFF5C8A, 4F, 18, Mote.CRUMB), on, 40, 0.5, 0.4);
+         cry(SoundEvents.TURTLE_HURT, 6F, 0.5F);
+         take(getMaxHealth() * 0.015F, by);
+         if (!dying()) startMove(daze);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java b/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
+index a9067b9..742da10 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
+@@ -128,6 +128,11 @@ public class Critter extends Monster {
+         return (float) IGoByJake.quicreate.boss.core.Toss.up(super.getJumpPower(), Pack.gravity(this));
+     }
+ 
++    @Override
++    protected net.minecraft.network.chat.Component getTypeName() {
++        return kind() == Kind.CRABLET ? net.minecraft.network.chat.Component.translatable("entity.quicreate.boss_critter.crab") : super.getTypeName();
++    }
++
+     @Override
+     public net.minecraft.world.entity.MobType getMobType() {
+         return kind() == Kind.CRABLET ? net.minecraft.world.entity.MobType.ARTHROPOD : super.getMobType();
+@@ -137,7 +142,7 @@ public class Critter extends Monster {
+     protected void customServerAiStep() {
+         super.customServerAiStep();
+         if (boss == null && entityData.get(BOSS) >= 0 || boss != null && (boss.isRemoved() || boss.asleep() && home == null || boss.dying()) || tickCount > life) {
+-            Harm.burst(level(), new Hue(kind().colour), position().add(0, 0.4, 0), 8, 0.3, 0.1);
++            Harm.burst(level(), IGoByJake.quicreate.boss.entity.Mote.dart(kind().colour), position().add(0, 0.4, 0), 8, 0.3, 0.1);
+             discard();
+             return;
+         }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Field.java b/src/main/java/IGoByJake/quicreate/boss/entity/Field.java
+index e8dff1c..658ba6f 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Field.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Field.java
+@@ -322,7 +322,7 @@ public class Field extends Entity {
+             double half = half(position(), w);
+             for (int i = 0; i < half; i++) {
+                 Vec3 p = position().add(l.scale((random.nextDouble() * 2 - 1) * half)).add(w.scale(0.5));
+-                puff(new Mote(0xF4FDFF, 2.6F, 9, Mote.DROP), p.x, p.y + h, p.z, w.x * 0.2, 0.1 + random.nextDouble() * 0.12, w.z * 0.2);
++                puff(new Mote(0xF4FDFF, 2.6F, 9, Mote.CRUMB), p.x, p.y + h, p.z, w.x * 0.2, 0.1 + random.nextDouble() * 0.12, w.z * 0.2);
+                 if (i % 2 == 0) puff(ParticleTypes.SPLASH, p.x, p.y + 0.2, p.z, w.x * 0.3, 0.2, w.z * 0.3);
+             }
+         } else if (kind == POOL) {
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/GroundSpike.java b/src/main/java/IGoByJake/quicreate/boss/entity/GroundSpike.java
+index cd201f8..cf1c3b0 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/GroundSpike.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/GroundSpike.java
+@@ -82,7 +82,7 @@ public class GroundSpike extends Entity {
+             return;
+         }
+         if (t == 1) {
+-            if (level() instanceof ServerLevel l && kind() == SCULK) l.sendParticles(Bosses.SOUL_STREAK.get(), getX(), getY() + 0.2, getZ(), 0, (random.nextDouble() - 0.5) * 0.4, 1, (random.nextDouble() - 0.5) * 0.4, 0.35);
++            if (level() instanceof ServerLevel l && kind() == SCULK) l.sendParticles(IGoByJake.quicreate.boss.entity.Mote.dart(0x29DFEB), getX(), getY() + 0.2, getZ(), 0, (random.nextDouble() - 0.5) * 0.4, 1, (random.nextDouble() - 0.5) * 0.4, 0.35);
+             if (kind() == SCULK) playSound(SoundEvents.SCULK_CATALYST_BLOOM, 1.6F, 0.6F + random.nextFloat() * 0.3F);
+             else if (random.nextInt(3) == 0) playSound(SoundEvents.BONE_BLOCK_BREAK, 1.1F, 0.55F + random.nextFloat() * 0.3F);
+             AABB box = getBoundingBox().inflate(0.15, 0.7, 0.15);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Hue.java b/src/main/java/IGoByJake/quicreate/boss/entity/Hue.java
+deleted file mode 100644
+index b296de8..0000000
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Hue.java
++++ /dev/null
+@@ -1,52 +0,0 @@
+-package IGoByJake.quicreate.boss.entity;
+-
+-import IGoByJake.quicreate.boss.Bosses;
+-import com.mojang.brigadier.StringReader;
+-import com.mojang.brigadier.exceptions.CommandSyntaxException;
+-import com.mojang.serialization.Codec;
+-import net.minecraft.core.particles.ParticleOptions;
+-import net.minecraft.core.particles.ParticleType;
+-import net.minecraft.network.FriendlyByteBuf;
+-
+-/** A dart of light in any colour: it starts nearly white and burns down into this. */
+-public record Hue(int colour) implements ParticleOptions {
+-    @SuppressWarnings("deprecation")
+-    private static final Deserializer<Hue> READER = new Deserializer<>() {
+-        @Override
+-        public Hue fromCommand(ParticleType<Hue> type, StringReader reader) throws CommandSyntaxException {
+-            reader.expect(' ');
+-            return new Hue(reader.readInt());
+-        }
+-
+-        @Override
+-        public Hue fromNetwork(ParticleType<Hue> type, FriendlyByteBuf buf) {
+-            return new Hue(buf.readInt());
+-        }
+-    };
+-
+-    public static final class Type extends ParticleType<Hue> {
+-        public Type() {
+-            super(true, READER);
+-        }
+-
+-        @Override
+-        public Codec<Hue> codec() {
+-            return Codec.INT.xmap(Hue::new, Hue::colour);
+-        }
+-    }
+-
+-    @Override
+-    public ParticleType<?> getType() {
+-        return Bosses.HUE_STREAK.get();
+-    }
+-
+-    @Override
+-    public void writeToNetwork(FriendlyByteBuf buf) {
+-        buf.writeInt(colour);
+-    }
+-
+-    @Override
+-    public String writeToString() {
+-        return "quicreate:boss_hue " + colour;
+-    }
+-}
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Mote.java b/src/main/java/IGoByJake/quicreate/boss/entity/Mote.java
+index f17d673..da5ef7f 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Mote.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Mote.java
+@@ -14,8 +14,8 @@ import net.minecraft.network.FriendlyByteBuf;
+  * With a look it is a shape of eight by eight pixels in three flat shades of that colour, as detailed as the game's own are.
+  */
+ public record Mote(int colour, float size, int life, int look) implements ParticleOptions {
+-    /** The looks, in the order of the pictures in particles/mote.json. What glows, burns or smokes is made of plain squares: 1 to 3 are not used any more. */
+-    public static final int PLAIN = 0, DROP = 4, GRAIN = 5, SHARD = 6, STAR = 7, WISP = 8, BOLT = 9;
++    /** The looks, in the order of the pictures in particles/mote.json. What glows, burns or smokes is made of plain squares: 1 to 4 are not used any more. */
++    public static final int PLAIN = 0, GRAIN = 5, SHARD = 6, STAR = 7, WISP = 8, BOLT = 9;
+     /** Plain squares too: one of exactly this colour, size and life, for whatever is laid out in a pattern; and one that falls. */
+     public static final int EXACT = 10, CRUMB = 11;
+     /**
+@@ -24,6 +24,11 @@ public record Mote(int colour, float size, int life, int look) implements Partic
+      */
+     public static final int BLOOM = 12;
+ 
++    /** One that is flung out of something: what used to be a long dart is a square like all the others. */
++    public static Mote dart(int colour) {
++        return new Mote(colour, 1.7F, 16);
++    }
++
+     public Mote(int colour, float size, int life) {
+         this(colour, size, life, PLAIN);
+     }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Prop.java b/src/main/java/IGoByJake/quicreate/boss/entity/Prop.java
+index 32c25ca..e77fdf4 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Prop.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Prop.java
+@@ -113,7 +113,7 @@ public class Prop extends Entity {
+     /** Broken, by someone or by nobody. */
+     public void crumble(@Nullable LivingEntity by) {
+         if (isRemoved()) return;
+-        Harm.burst(level(), new Hue(kind().colour), middle(), 26, getBbWidth() * 0.3, 0.4);
++        Harm.burst(level(), IGoByJake.quicreate.boss.entity.Mote.dart(kind().colour), middle(), 26, getBbWidth() * 0.3, 0.4);
+         playSound(kind().broken, 1.6F, 0.8F);
+         discard();
+         if (boss != null && !boss.isRemoved()) boss.broken(this, by);
+@@ -125,7 +125,7 @@ public class Prop extends Entity {
+         shook = 8;
+         level().broadcastEntityEvent(this, (byte) 60);
+         playSound(kind().touched, 1.4F, 0.8F);
+-        Harm.burst(level(), new Hue(kind().colour), middle(), 5, getBbWidth() * 0.3, 0.2);
++        Harm.burst(level(), IGoByJake.quicreate.boss.entity.Mote.dart(kind().colour), middle(), 5, getBbWidth() * 0.3, 0.2);
+         if (entityData.get(WORN) < kind().tough) return false;
+         crumble(by);
+         return true;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Shot.java b/src/main/java/IGoByJake/quicreate/boss/entity/Shot.java
+index 0646ebc..0b08fa8 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Shot.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Shot.java
+@@ -270,7 +270,7 @@ public class Shot extends Entity {
+     }
+ 
+     public ParticleOptions trail() {
+-        return kind() == Kind.CLOD ? new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, stuff()) : new Hue(kind().colour);
++        return kind() == Kind.CLOD ? new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, stuff()) : IGoByJake.quicreate.boss.entity.Mote.dart(kind().colour);
+     }
+ 
+     @Override
+diff --git a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
+index b1e3653..b6dfc4f 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
++++ b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
+@@ -318,7 +318,7 @@ public class FossilBoss extends BeastBoss {
+         say(SoundEvents.BONE_BLOCK_BREAK, 4F, 0.4F);
+         say(SoundEvents.SHIELD_BREAK, 3F, 0.5F);
+         burst(ParticleTypes.CRIT, gait.now.head.add(gait.now.headWay), 60, 1.1, 0.5);
+-        darts(Bosses.STREAK.get(), gait.now.head, 26, 0.9, 0.7);
++        darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), gait.now.head, 26, 0.9, 0.7);
+     }
+ 
+     /** The face comes off in five pieces. They come down round the room, and break. */
+@@ -332,7 +332,7 @@ public class FossilBoss extends BeastBoss {
+             FacePiece.fly(this, i, from, to);
+         }
+         burst(bone(), from, 260, 1.6, 0.5);
+-        darts(Bosses.STREAK.get(), from, 60, 1.4, 0.8);
++        darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), from, 60, 1.4, 0.8);
+         say(SoundEvents.SHIELD_BREAK, 4F, 0.4F);
+         say(SoundEvents.GENERIC_EXPLODE, 2F, 0.9F);
+         shake(true);
+@@ -396,7 +396,7 @@ public class FossilBoss extends BeastBoss {
+         say(SoundEvents.SKELETON_HORSE_HURT, 1.6F, 0.5F);
+         if (!struck) return true;
+         say(SoundEvents.AMETHYST_BLOCK_HIT, 2F, 0.7F);
+-        darts(Bosses.STREAK.get(), throat(), 10, 0.5, 0.6);
++        darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), throat(), 10, 0.5, 0.6);
+         if ((doing("gallop") && stage() == BossMove.Stage.ACTIVE || doing("barrel") && stage() == BossMove.Stage.ACTIVE) && !dying()) {           // in full career: its legs go
+             startMove(moves.tumble);
+         }
+@@ -415,7 +415,7 @@ public class FossilBoss extends BeastBoss {
+     private void choke(@Nullable LivingEntity by) {
+         say(SoundEvents.AMETHYST_BLOCK_BREAK, 4F, 0.6F);
+         say(SoundEvents.RAVAGER_STUNNED, 4F, 0.6F);
+-        darts(Bosses.STREAK.get(), throat(), 40, 1, 0.8);
++        darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), throat(), 40, 1, 0.8);
+         burst(ParticleTypes.FLASH, throat(), 1, 0, 0);
+         chip(8, by);
+         if (tossed != null && !tossed.isRemoved()) {                                  // the one in the air is let down easy
+diff --git a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilMoves.java b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilMoves.java
+index 9f86148..b3a19f0 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilMoves.java
++++ b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilMoves.java
+@@ -194,7 +194,7 @@ final class FossilMoves {
+         @Override
+         public void active(int t) {
+             if (t == 3) boss.roar(1);
+-            if (t > 2 && t < 28 && t % 4 == 0) boss.darts(Bosses.STREAK.get(), boss.throat(), 20, 1, 0.8);
++            if (t > 2 && t < 28 && t % 4 == 0) boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), boss.throat(), 20, 1, 0.8);
+         }
+     }
+ 
+@@ -248,7 +248,7 @@ final class FossilMoves {
+             boss.turnTo(prey(), 2.5F);
+             boss.lookAt = prey();
+             if (t == 0) boss.roar(1.05F);
+-            if (t % 5 == 0) boss.darts(Bosses.STREAK.get(), boss.throat(), 10, 0.6, 0.6);
++            if (t % 5 == 0) boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), boss.throat(), 10, 0.6, 0.6);
+             if (t % 8 == 4) dust(boss.gait.now.foot[(t / 8) % 2], 14, 0.5);
+             if (t < 12) for (LivingEntity e : ahead(5.5, 0.3)) if (t % 6 == 5) boss.strike(e, 2, away(e, 0.9, 0.2));
+         }
+@@ -366,7 +366,7 @@ final class FossilMoves {
+             }
+             Vec3 mouth = follow();
+             if (t % 9 == 0) boss.say(SoundEvents.RAVAGER_AMBIENT, 2F, 0.7F);
+-            if (t % 4 == 0) boss.darts(Bosses.STREAK.get(), boss.throat(), 6, 0.35, 1.2);
++            if (t % 4 == 0) boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), boss.throat(), 6, 0.35, 1.2);
+             Vec3 d = e.position().subtract(mouth);
+             if (e.getDeltaMovement().y > 0 && t < 40 || d.horizontalDistance() > 1.9 || d.y > 0.5 || d.y < -2.5) return;
+             e.fallDistance = 0;
+@@ -517,7 +517,7 @@ final class FossilMoves {
+ 
+         @Override
+         public void active(int t) {
+-            if (t % 4 == 0) boss.darts(Bosses.STREAK.get(), boss.throat(), 8, 0.7, 0.7);
++            if (t % 4 == 0) boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), boss.throat(), 8, 0.7, 0.7);
+             if (t % 8 == 0) boss.say(SoundEvents.RAVAGER_HURT, 3F, 0.5F);
+             if (t > 8) boss.turnTo(prey(), 5);
+         }
+@@ -611,7 +611,7 @@ final class FossilMoves {
+                 boss.roar(0.8F);
+                 for (LivingEntity e : boss.challengers()) if (e.distanceTo(boss) < 8) boss.strike(e, 5, away(e, 1.3, 0.5));
+             }
+-            if (t % 4 == 0) boss.darts(Bosses.STREAK.get(), boss.throat(), 18, 1, 0.8);
++            if (t % 4 == 0) boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), boss.throat(), 18, 1, 0.8);
+         }
+ 
+         @Override
+@@ -793,7 +793,7 @@ final class FossilMoves {
+             super.start();
+             boss.say(SoundEvents.AMETHYST_BLOCK_BREAK, 4F, 0.6F);
+             boss.say(SoundEvents.RAVAGER_STUNNED, 4F, 0.5F);
+-            boss.darts(Bosses.STREAK.get(), boss.throat(), 40, 1, 0.8);
++            boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), boss.throat(), 40, 1, 0.8);
+             boss.dash(boss.forward().scale(1.5));
+         }
+ 
+@@ -810,7 +810,7 @@ final class FossilMoves {
+         @Override
+         public void active(int t) {
+             if (boss.comesRound()) boss.nextStage();
+-            if (t % 7 == 0) boss.darts(Bosses.STREAK.get(), boss.throat(), 5, 0.3, 0.6);
++            if (t % 7 == 0) boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), boss.throat(), 5, 0.3, 0.6);
+         }
+     }
+ 
+@@ -873,7 +873,7 @@ final class FossilMoves {
+             if (left != 0) return;
+             boss.roar(1.1F);
+             dust(boss.position(), 120, 2);
+-            boss.darts(Bosses.STREAK.get(), boss.throat(), 30, 1, 0.9);
++            boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), boss.throat(), 30, 1, 0.9);
+             for (LivingEntity e : boss.challengers()) if (e.position().subtract(boss.position()).horizontalDistance() < 3.3 && Math.abs(e.getY() - boss.getY()) < 3) boss.strike(e, 9, away(e, 0.9, 0.7));
+         }
+ 
+@@ -1009,7 +1009,7 @@ final class FossilMoves {
+         public void windup(int t) {
+             if (t == 2) boss.say(SoundEvents.RAVAGER_ROAR, 4F, 0.4F);
+             boss.burst(new IGoByJake.quicreate.boss.entity.Mote(0xFF9A2A, 2F, 12), boss.throat(), 3, 0.3, 0.04);
+-            if (t % 6 == 0) boss.darts(Bosses.STREAK.get(), boss.throat(), 14, 0.7 + t * 0.02, 0.9);
++            if (t % 6 == 0) boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), boss.throat(), 14, 0.7 + t * 0.02, 0.9);
+         }
+ 
+         @Override
+@@ -1021,7 +1021,7 @@ final class FossilMoves {
+                     Vec3 at = t % 30 < 15 ? boss.gait.now.chest : boss.gait.now.hips;
+                     boss.burst(ParticleTypes.EXPLOSION, at, 2, 0.6, 0);
+                     boss.burst(FossilBoss.bone(), at, 70, 1, 0.5);
+-                    boss.darts(Bosses.STREAK.get(), at, 26, 1.1, 0.9);
++                    boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), at, 26, 1.1, 0.9);
+                     boss.say(SoundEvents.GENERIC_EXPLODE, 2F, 1.1F);
+                     boss.say(SoundEvents.AMETHYST_BLOCK_BREAK, 4F, 0.5F + t * 0.008F);
+                     boss.shake(false);
+@@ -1035,7 +1035,7 @@ final class FossilMoves {
+                 boss.shake(true);
+                 boss.burst(ParticleTypes.EXPLOSION_EMITTER, at, 1, 0, 0);
+                 boss.burst(ParticleTypes.FLASH, at, 1, 0, 0);
+-                for (int i = 0; i < 4; i++) boss.darts(Bosses.STREAK.get(), at, 40, 0.8 + i * 0.5, 0.4 + i * 0.4);
++                for (int i = 0; i < 4; i++) boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), at, 40, 0.8 + i * 0.5, 0.4 + i * 0.4);
+                 boss.burst(FossilBoss.bone(), at, 260, 1.8, 0.7);
+                 boss.say(SoundEvents.GENERIC_EXPLODE, 5F, 0.5F);
+                 boss.say(SoundEvents.RAVAGER_DEATH, 5F, 0.5F);
+@@ -1052,7 +1052,7 @@ final class FossilMoves {
+         public void recover(int t) {
+             boss.burst(new IGoByJake.quicreate.boss.entity.Mote(0xFFB04A, 1.4F, 12), boss.position().add(0, 0.6, 0), 2, 0.8, 0.02);
+             if (t != 30) return;
+-            boss.darts(Bosses.STREAK.get(), boss.position().add(0, 0.8, 0), 50, 1.1, 1);
++            boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), boss.position().add(0, 0.8, 0), 50, 1.1, 1);
+             boss.burst(new IGoByJake.quicreate.boss.entity.Mote(0xB8A07A, 2.4F, 24), boss.position().add(0, 0.6, 0), 60, 1.6, 0.03);
+             boss.say(SoundEvents.CANDLE_EXTINGUISH, 4F, 0.5F);
+             boss.end();
+diff --git a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
+index 83ea332..05564ed 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
++++ b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
+@@ -774,7 +774,7 @@ public class DireMole extends Quarry {
+                 boss.strike(has, 4, Vec3.ZERO);
+                 boss.say(SoundEvents.GENERIC_EAT, 4F, 0.5F);
+                 boss.say(SoundEvents.TURTLE_EGG_CRACK, 3F, 0.5F);
+-                boss.burst(new Mote(0x9C1108, 2.4F, 14, Mote.DROP), has.getBoundingBox().getCenter(), 14, 0.35, 0.25);
++                boss.burst(new Mote(0x9C1108, 2.4F, 14, Mote.CRUMB), has.getBoundingBox().getCenter(), 14, 0.35, 0.25);
+             }
+             if (t < 40) boss.turnTo(boss.middle(), 4);
+             if (t == 47) entityData.set(CAUGHT, -1);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java b/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
+index 40276ca..daae176 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
++++ b/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
+@@ -12,7 +12,6 @@ import IGoByJake.quicreate.boss.core.Paired;
+ import IGoByJake.quicreate.boss.core.PhasedBoss;
+ import IGoByJake.quicreate.boss.entity.Field;
+ import IGoByJake.quicreate.boss.entity.Harm;
+-import IGoByJake.quicreate.boss.entity.Hue;
+ import IGoByJake.quicreate.boss.entity.Mote;
+ import IGoByJake.quicreate.boss.entity.Pack;
+ import IGoByJake.quicreate.boss.entity.Shot;
+@@ -61,9 +60,6 @@ public class Ram extends Paired {
+     private final Gait.Frame frame = new Gait.Frame(RamBody.BUILD);
+     private final Gait.Frame last = new Gait.Frame(RamBody.BUILD);
+     private int flips, flippedAt = -99, sat;
+-    /** How far it has laid itself over onto the wall, 0 to 1, and which way is up for it there. */
+-    private double cling, clingO;
+-    private Vec3 inward = new Vec3(0, 0, 1);
+     private double wheel, wheelO, swarm, swarmO, joined, joinedO, seam, seamO, asHammer, asHammerO, turned, turnedO, lift, liftO;
+     /** One leap onto the spire, how much of it is looking; how long it takes up there to throw everyone off, and to take aim. */
+     private static final int LEAP = 34, LOOKS = 20, THROWS = 26, AIMS = 34, LOCKED = 14;
+@@ -106,12 +102,6 @@ public class Ram extends Paired {
+             b = from.add(d.scale(RamBody.HAFT * 0.55));
+             c = from.add(d.scale(RamBody.HAFT * 0.2));
+         }
+-        if (cling > 0) {
+-            Vec3 way = forward();
+-            a = position().add(RamBody.leans(a.subtract(position()), way, inward, cling));
+-            b = position().add(RamBody.leans(b.subtract(position()), way, inward, cling));
+-            c = position().add(RamBody.leans(c.subtract(position()), way, inward, cling));
+-        }
+         parts[0].middle(a);
+         parts[1].middle(b);
+         parts[2].middle(c);
+@@ -135,12 +125,8 @@ public class Ram extends Paired {
+             yRotO = getYRot();
+             body.again();
+         }
+-        boolean walls = move.equals("arc") && stage == 1, table = up && t >= LEAP;
+-        clingO = cling;
+-        cling = Mth.clamp(cling + (walls ? 0.12 : -0.2), 0, 1);
+-        Vec3 in = middle().subtract(position()).multiply(1, 0, 1);
+-        if (cling > 0 && in.lengthSqr() > 1) inward = in.normalize();
+-        body.tick(position(), getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), walls || table ? (x, z, near) -> getY() : this::ground);      // on the wall the wall is its floor
++        boolean table = up && t >= LEAP;
++        body.tick(position(), getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), table ? (x, z, near) -> getY() : this::ground);      
+         boolean on = stage < 2;
+         wheelO = wheel;
+         wheel = Mth.clamp(wheel + (on && (move.equals("roll") || move.equals("circuit")) ? 0.1 : -0.12), 0, 1);
+@@ -177,8 +163,6 @@ public class Ram extends Paired {
+             if (s > 0) p = RamBody.between(p, RamBody.swarm(p, i, now.size(), mid, age), s, i, mid);
+             if (h > 0) p = RamBody.between(p, RamBody.hammer(p, i, at, way, Mth.lerp(partial, liftO, lift)), h, i, mid);
+             if (j > 0) p = RamBody.between(p, RamBody.half(p, i, at, way, Mth.lerp(partial, seamO, seam)), j, i, mid);
+-            double lean = Mth.lerp(partial, clingO, cling);
+-            if (lean > 0) p = new RamBody.Part(p.name(), at.add(RamBody.leans(p.at().subtract(at), way, inward, lean)), RamBody.leans(p.way(), way, inward, lean), RamBody.leans(p.up(), way, inward, lean));
+             out.piece(p.name(), p.at(), p.way(), p.up(), large, large, glow);
+         }
+     }
+@@ -296,7 +280,7 @@ public class Ram extends Paired {
+     /** Finds its way round the spires, except when it is running something down. */
+     @Override
+     protected double girth() {
+-        return doing("pincer") || doing("dash") || doing("roll") || doing("circuit") || doing("storm") || doing("perch") || doing("janus") || doing("arc") && stage() == BossMove.Stage.ACTIVE ? 0 : 1.8;
++        return doing("pincer") || doing("dash") || doing("roll") || doing("circuit") || doing("storm") || doing("perch") || doing("janus") ? 0 : 1.8;
+     }
+ 
+     @Override
+@@ -395,7 +379,7 @@ public class Ram extends Paired {
+ 
+     /** A new act opens with both of them. */
+     private void both(boolean run) {
+-        if (!second()) startMove(run ? arc : whirl);
++        if (!second()) startMove(run ? whirl : janus);
+     }
+ 
+     /**
+@@ -488,7 +472,7 @@ public class Ram extends Paired {
+ 
+     /** One after another, so that all of them come round: none of them waits for something else to have happened first. */
+     private BossMove<?> together() {
+-        List<BossMove<?>> all = act() > 1 ? List.of(janus, arc, whirl) : List.of(janus, arc);
++        List<BossMove<?>> all = act() > 1 ? List.of(janus, whirl) : List.of(whirl, janus);
+         return all.get(joint++ % all.size());
+     }
+ 
+@@ -498,7 +482,7 @@ public class Ram extends Paired {
+      */
+     @Nullable
+     private BossMove<?> fills(Ram t) {
+-        if (t.doing("janus") || t.doing("arc") || t.doing("whirl") || t.doing("pincer") || t.doing("repel") || ++waited < (t.doing("storm") ? 14 : red() ? 24 : 48)) return null;
++        if (t.doing("janus") || t.doing("whirl") || t.doing("pincer") || t.doing("repel") || ++waited < (t.doing("storm") ? 14 : red() ? 24 : 48)) return null;
+         waited = 0;
+         ((Ram) first()).singles++;
+         LivingEntity e = nearest();
+@@ -574,7 +558,7 @@ public class Ram extends Paired {
+             if (t != (second() ? 12 : 3)) return;
+             boss.say(SoundEvents.GOAT_SCREAMING_AMBIENT, 4F, second() ? 0.8F : 0.5F);
+             boss.say(SoundEvents.IRON_GOLEM_REPAIR, 3F, 0.5F);
+-            boss.darts(new Hue(colour()), chest(), 40, 1.1, 0.5);
++            boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(colour()), chest(), 40, 1.1, 0.5);
+             boss.shake(false);
+         }
+     };
+@@ -793,7 +777,7 @@ public class Ram extends Paired {
+                 double d = e.position().subtract(from).dot(l);
+                 smashes(e, 12, l.scale(d >= 0 ? 1.9 : -1.9).add(way.scale(0.7)).add(0, 0.66, 0));
+             }
+-            Field.ripple(boss, boss.floor(head), 8 + act(), 18, colour(), 5);
++            Field.ripple(boss, boss.floor(head), 8 + act(), 18, colour(), 0);     // no way over it with the hammer coming down: only to be seen
+         }
+     };
+ 
+@@ -935,7 +919,7 @@ public class Ram extends Paired {
+             if (t != 39) return;
+             boss.say(SoundEvents.WARDEN_SONIC_BOOM, 3F, 1.2F);
+             boss.shake(true);
+-            boss.darts(new Hue(colour()), chest(), 50, 1.3, 0.2);
++            boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(colour()), chest(), 50, 1.3, 0.2);
+             hits(near(boss.position().add(0, 1, 0), 5.2, -1), 8, 2.6, 0.7);
+         }
+     };
+@@ -952,127 +936,6 @@ public class Ram extends Paired {
+         }
+     };
+ 
+-    /** For the line: how far round the first of them is, how high each of them is going, and when they think again. */
+-    private double spins;
+-    private boolean lows = true, lowsO = true;
+-
+-    /**
+-     * Up onto the wall with them, one opposite the other, and round it at a run, a line of sparks between them. Now one of them is down by the
+-     * floor and now up under the roof, and so the line leans: low enough to jump on one side, high enough to walk under on the other.
+-     * Look which of them is coming, and stand accordingly.
+-     */
+-    private final LairMove<Ram> arc = new LairMove<>(this, "arc", 60, 168, 8, 8) {
+-        private static final double LOW = 0.6, HIGH = 5.6;
+-        private static final int STAYS = 26;
+-        private int way;
+-        private Vec3 from = Vec3.ZERO;
+-        private double high;
+-
+-        @Override
+-        public void start() {
+-            super.start();
+-            high = 0;
+-            way = 2;
+-            lows = lowsO = true;
+-            Ram t = twin();
+-            if (t != null && !t.doing("arc") && !t.open()) {
+-                t.side(boss.side());
+-                t.startMove(t.arc);
+-            }
+-        }
+-
+-        private void rounds(double speed) {
+-            Vec3 out = boss.position().subtract(boss.middle()).multiply(1, 0, 1);
+-            double a = Math.atan2(out.z, out.x) + boss.side() * 0.42;
+-            boss.run(boss.middle().add(Math.cos(a) * 13.5, 0, Math.sin(a) * 13.5), speed, 12);
+-            boss.lookAt = boss.middle();
+-        }
+-
+-        /** How far it is from being opposite the other one. */
+-        private double across() {
+-            Ram o = twin();
+-            if (o == null) return 0;
+-            Vec3 a = boss.position().subtract(boss.middle()), b = o.position().subtract(boss.middle());
+-            return Mth.wrapDegrees(Math.toDegrees(Math.atan2(b.z, b.x) - Math.atan2(a.z, a.x)) - 180);
+-        }
+-
+-        @Override
+-        public void windup(int t) {
+-            Ram o = twin();
+-            if (o == null || !o.doing("arc") && t > 2) {
+-                boss.endMove();
+-                return;
+-            }
+-            double off = across();
+-            rounds(second() ? 0.5 : 0.5 + Mth.clamp(off * boss.side() * 0.01, -0.3, 0.3));
+-            if (!second() && t > 20 && Math.abs(off) < 16) {
+-                boss.nextStage();
+-                if (o.stage() == BossMove.Stage.WINDUP) o.nextStage();
+-            }
+-        }
+-
+-        @Override
+-        public void active(int t) {
+-            Ram o = twin();
+-            if (o == null || !o.doing("arc")) {
+-                boss.endMove();
+-                return;
+-            }
+-            if (t == 0) {
+-                from = boss.position();
+-                Vec3 d = from.subtract(boss.middle());
+-                if (!second()) spins = Math.atan2(d.z, d.x);
+-                boss.say(SoundEvents.GOAT_LONG_JUMP, 4F, 0.7F);
+-            }
+-            if (!second()) {
+-                spins += boss.side() * Math.min(1, (t + 4) / 24.0) * (0.044 + 0.005 * act());
+-                if (t % STAYS == 14) {                             // one up and one down, the other way about, or both of them down: never the same again
+-                    int now = (way + 1 + boss.random.nextInt(2)) % 3;
+-                    way = now;
+-                    lows = now != 1;
+-                    lowsO = now != 0;
+-                    boss.say(SoundEvents.LODESTONE_COMPASS_LOCK, 3F, lows ? 0.7F : 1.3F);
+-                }
+-            }
+-            Ram first = second() ? o : boss;
+-            double a = first.spins + (second() ? Math.PI : 0), goal = t < 14 ? LOW : (second() ? first.lowsO : first.lows) ? LOW : HIGH;
+-            high += Mth.clamp(goal - high, -0.55, 0.55);
+-            boss.held = true;
+-            boss.setNoGravity(true);
+-            boss.setDeltaMovement(Vec3.ZERO);
+-            Vec3 wall = boss.middle().add(Math.cos(a) * (LodeYard.WALL + 0.25), high, Math.sin(a) * (LodeYard.WALL + 0.25)), p = from.lerp(wall, Gait.ease(Math.min(1, (t + 1) / 9.0)));
+-            boss.setPos(p.x, p.y, p.z);
+-            boss.face((float) Gait.yawOf(new Vec3(-Math.sin(a), 0, Math.cos(a)).scale(boss.side())));
+-            boss.lookAt = null;
+-            if (t % 4 == 0) boss.burst(ParticleTypes.ELECTRIC_SPARK, boss.position(), 4, 0.4, 0.1);
+-            if (second()) return;
+-            if (t == 6) {
+-                boss.say(SoundEvents.BEACON_ACTIVATE, 5F, 1.4F);
+-                double on = spins;                                  // where the two of them will be when it burns
+-                for (int k = t + 1; k <= t + 25; k++) on += boss.side() * Math.min(1, (k + 4) / 24.0) * (0.044 + 0.005 * act());
+-                Vec3 across = new Vec3(Math.cos(on), 0, Math.sin(on)).scale(LodeYard.WALL);
+-                lane(boss.middle().add(across), boss.middle().subtract(across), 1.6, 24, 9);
+-                IGoByJake.quicreate.boss.entity.Ray.cast(boss, () -> !boss.doing("arc") || !o.doing("arc") || boss.stage() != BossMove.Stage.ACTIVE ? null : new Vec3[]{boss.heart(), o.heart()}, 0.6, 24, 170, RED, 6).and(BLUE).through();
+-            }
+-            if (t % 12 == 0 && t > 20) boss.say(Pack.sound("alexscaves:tesla_fire", SoundEvents.TRIDENT_HIT), 1.4F, 1.3F);
+-        }
+-
+-        @Override
+-        public void stop() {
+-            boss.lands();
+-            Vec3 d = boss.position().subtract(boss.middle()).multiply(1, 0, 1);
+-            if (d.length() < LodeYard.WALL - 2.4) return;
+-            Vec3 in = boss.middle().add(d.normalize().scale(LodeYard.WALL - 2.4));
+-            boss.setPos(in.x, Math.max(boss.getY(), boss.ground(in.x, in.z, boss.middle().y)), in.z);
+-        }
+-    };
+-
+-    /** Its core, on the wall. */
+-    public Vec3 heart() {
+-        Vec3 in = middle().subtract(position()).multiply(1, 0, 1);
+-        return position().add(in.lengthSqr() < 1 ? Vec3.ZERO : in.normalize().scale(1.1));
+-    }
+-
+     /** Both at once from two sides, at whatever is in the middle. If that is nothing any more, so much the worse for them. */
+     private final LairMove<Ram> pincer = new LairMove<>(this, "pincer", 48, 46, 10, 8) {
+         private Vec3 way = Vec3.ZERO;
+@@ -1629,7 +1492,7 @@ public class Ram extends Paired {
+                 r.setYRot((float) Gait.yawOf(mid.subtract(at)));
+                 r.yBodyRot = r.yHeadRot = r.getYRot();
+                 if (t % 3 == 0) for (LivingEntity e : at(at.add(0, 1, 0), 1.9)) if (r.strike(e, 8, new Vec3(-Math.sin(a) * 1.9, 0.66, Math.cos(a) * 1.9))) r.say(SoundEvents.GOAT_RAM_IMPACT, 3F, 0.7F);
+-                if (t % 4 == 0) r.burst(new Hue(r.colour()), at.add(0, 1, 0), 3, 0.5, 0.1);
++                if (t % 4 == 0) r.burst(IGoByJake.quicreate.boss.entity.Mote.dart(r.colour()), at.add(0, 1, 0), 3, 0.5, 0.1);
+             }
+             if (t % 9 == 0) boss.say(SoundEvents.GRINDSTONE_USE, 3F, 0.6F + (float) fast);
+             if (t == 127) {                                      // and lets go
+@@ -1677,7 +1540,7 @@ public class Ram extends Paired {
+         @Override
+         public void recover(int t) {
+             if (t != 8 || second()) return;
+-            for (Ram r : twin() == null ? List.of(boss) : List.of(boss, twin())) r.darts(new Hue(r.colour()), r.chest(), 70, 1.4, 0.8);
++            for (Ram r : twin() == null ? List.of(boss) : List.of(boss, twin())) r.darts(IGoByJake.quicreate.boss.entity.Mote.dart(r.colour()), r.chest(), 70, 1.4, 0.8);
+             boss.say(SoundEvents.ANVIL_DESTROY, 5F, 0.4F);
+             boss.end();
+         }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/mercury/RamBody.java b/src/main/java/IGoByJake/quicreate/boss/mercury/RamBody.java
+index dc2c14f..db6b07b 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/mercury/RamBody.java
++++ b/src/main/java/IGoByJake/quicreate/boss/mercury/RamBody.java
+@@ -41,7 +41,7 @@ public final class RamBody {
+                     c.paw[(int) (t / 7) % 2] = Math.max(0, Math.sin(t / 7 * Math.PI)) * 0.5;
+                 }
+             }
+-            case "circuit", "arc" -> {                              // the long way round, head down and looking for its line
++            case "circuit" -> {                              // the long way round, head down and looking for its line
+                 c.head = h(0, 0.02, 1.0);
+                 c.nod = -30;
+                 c.fore = 0.92;
+@@ -145,13 +145,6 @@ public final class RamBody {
+         c.jaw = 0;
+     }
+ 
+-    /** The same thing laid over: turned about the way it runs, until up is this way in. */
+-    public static Vec3 leans(Vec3 v, Vec3 way, Vec3 in, double k) {
+-        Vec3 up = new Vec3(0, 1, 0);
+-        double a = Math.PI / 2 * k, c = Math.cos(a), s = Math.sin(a), side = v.dot(in), high = v.y;
+-        return v.subtract(in.scale(side)).subtract(0, high, 0).add(up.scale(high * c - side * s)).add(in.scale(high * s + side * c));
+-    }
+-
+     // ------------------------------------------------------------------ what it is put together from
+ 
+     /** One piece, where it is and how it lies. */
+diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java b/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
+index 77df66e..6aff24f 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
++++ b/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
+@@ -721,7 +721,7 @@ public class RatKing extends BeastBoss implements Merchant {
+ 
+     /** Darts of echo light in a ring; lift is how much of it goes up. */
+     void echo(Vec3 at, int count, double speed, double lift) {
+-        darts(Bosses.SOUL_STREAK.get(), at, count, speed, lift);
++        darts(IGoByJake.quicreate.boss.entity.Mote.dart(0x29DFEB), at, count, speed, lift);
+     }
+ 
+     void shriek(float pitch) {
+diff --git a/src/main/java/IGoByJake/quicreate/boss/venus/GlowPit.java b/src/main/java/IGoByJake/quicreate/boss/venus/GlowPit.java
+index 3169542..70be3f7 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/venus/GlowPit.java
++++ b/src/main/java/IGoByJake/quicreate/boss/venus/GlowPit.java
+@@ -4,11 +4,12 @@ import IGoByJake.quicreate.boss.core.PhasedBoss;
+ import IGoByJake.quicreate.boss.world.Arena;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.world.level.ServerLevelAccessor;
++import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.phys.Vec3;
+ 
+-/** A round pit in the Toxic Caves with smooth walls and a flat lid, because something runs over all of it. Somebody has rolled a few drums of something down here. They do not like to be knocked. */
++/** A round pit in the Toxic Caves with smooth walls and a flat lid, because something runs over all of it. Heaps of raw waste lie about in it. They do not like to be knocked. */
+ public final class GlowPit extends Arena {
+     /** The surfaces the salamander runs on. */
+     public static final double WALL = 16.4, ROOF = 10;
+@@ -37,11 +38,24 @@ public final class GlowPit extends Arena {
+         return other("alexscaves:radrock_uranium_ore", Blocks.VERDANT_FROGLIGHT);
+     }
+ 
+-    /** Where the drums stand, and how many on top of each other. */
+-    private static final Vec3[] DRUMS = {new Vec3(-8, 2, 3), new Vec3(-9, 1, 4), new Vec3(8, 1, 6), new Vec3(4, 1, -10), new Vec3(5, 2, -11), new Vec3(-10, 1, -6), new Vec3(11, 1, -3)};
++    /** Where the waste lies, and how high. */
++    private static final Vec3[] HEAPS = {new Vec3(-8, 2, 3), new Vec3(-9, 1, 4), new Vec3(8, 1, 6), new Vec3(4, 1, -10), new Vec3(5, 2, -11), new Vec3(-10, 1, -6), new Vec3(11, 1, -3)};
+ 
+-    public static BlockState drum() {
+-        return other("alexscaves:waste_drum", Blocks.YELLOW_TERRACOTTA);
++    /** How many of them are left round this middle. With drums = true those of an older pit, where drums stood in their place, are changed first. */
++    static int heaps(net.minecraft.world.level.Level level, BlockPos centre, boolean drums) {
++        Block old = other("alexscaves:waste_drum", Blocks.AIR).getBlock();
++        int left = 0;
++        for (Vec3 h : HEAPS) for (int y = 0; y < h.y; y++) {
++            BlockPos p = centre.offset((int) h.x, y, (int) h.z);
++            BlockState s = level.getBlockState(p);
++            if (drums && !s.isAir() && s.is(old)) level.setBlock(p, s = waste(), 2 | 16);
++            if (y == 0 && s.is(waste().getBlock())) left++;
++        }
++        return left;
++    }
++
++    public static BlockState waste() {
++        return other("alexscaves:unrefined_waste", Blocks.YELLOW_TERRACOTTA);
+     }
+ 
+     /** The floor where acid has been over it. */
+@@ -74,7 +88,7 @@ public final class GlowPit extends Arena {
+             boolean skin = y == (int) ROOF && r < WALL || y < ROOF && r < WALL + 1.6;
+             return skin && Math.abs(wave(x * 1.3 + y, z * 0.8, z - y, 5.5)) < 0.045 && roll(x, y, z) < 55 ? other("alexscaves:radrock_uranium_ore", Blocks.VERDANT_FROGLIGHT) : rock(x, y, z);
+         }
+-        if (!door) for (Vec3 d : DRUMS) if (x == (int) d.x && z == (int) d.z && y < d.y) return drum();
++        if (!door) for (Vec3 d : HEAPS) if (x == (int) d.x && z == (int) d.z && y < d.y) return waste();
+         if (y == 0 && r > WALL - 4 && roll(x, 1, z) < 9) return other(roll(x, 2, z) < 40 ? "alexscaves:sulfur_bud_medium" : roll(x, 2, z) < 70 ? "alexscaves:sulfur_cluster" : "alexscaves:sulfur_bud_small", Blocks.AIR);
+         return lit(x, y, z, 5, 15);
+     }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
+index 3bc5d4d..2b8a21b 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
++++ b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
+@@ -46,7 +46,7 @@ import java.util.List;
+  * and down again on top of you.
+  * <p>
+  * It is never up there for long. From two thirds of its health there are two of it, one low and one high, with one life
+- * between them; from one third it sheds young ones that run at you and burst. The drums that stand about do the same, and
++ * between them; from one third it sheds young ones that run at you and burst. The heaps of waste that lie about do the same, and
+  * more so: whatever goes off beside it throws it on its back. A few live loose in the caves of Venus, half the size, and
+  * stay on the floor.
+  */
+@@ -234,6 +234,12 @@ public class Toxolotl extends Paired {
+         return other() instanceof Toxolotl h ? h : null;
+     }
+ 
++    @Override
++    protected void roused() {
++        super.roused();
++        if (!second()) GlowPit.heaps(level(), BlockPos.containing(middle()), true);
++    }
++
+     @Override
+     protected void settled() {
+         entityData.set(HALF, loose());
+@@ -359,7 +365,7 @@ public class Toxolotl extends Paired {
+             if (tickCount % 6 == 0) sounds(SoundEvents.SLIME_SQUISH, 1.6F, 0.6F);                 // you can hear where it is
+             if (tickCount % 47 == 0) sounds(SoundEvents.FROG_AMBIENT, 3.5F, 0.4F);
+         }
+-        if (!loose() && act() > 1 && !dying() && shed <= 0 && grip() == FLOOR && !second() && critters(Critter.Kind.NEWT).stream().filter(c -> !c.roams()).count() < 4) {           // it leaves them behind as it goes
++        if (!loose() && !dying() && shed <= 0 && grip() == FLOOR && !second() && critters(Critter.Kind.NEWT).stream().filter(c -> !c.roams()).count() < 4 && (act() > 1 || GlowPit.heaps(level(), BlockPos.containing(middle()), false) == 0)) {           // it leaves them behind as it goes: from its last act on, or as soon as there is no waste left
+             shed = 320;
+             Vec3 at = cling.place(body.now.hips);
+             Critter.spawn(this, Critter.Kind.NEWT, at, forward().scale(-0.35).add(0, 0.25, 0));
+@@ -419,7 +425,7 @@ public class Toxolotl extends Paired {
+         blast(c.position().add(0, 0.3, 0), 2.6, 7);
+     }
+ 
+-    /** Acid, all round this spot. Takes the drums near it along, and lays any of its own kind on its back. */
++    /** Acid, all round this spot. Takes the waste near it along, and lays any of its own kind on its back. */
+     private void blast(Vec3 at, double r, float damage) {
+         burst(new Mote(glow, 3F, 18), at, (int) (r * 22), r * 0.3, 0.35);
+         burst(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, at, (int) (r * 20), r * 0.35, 0.3);
+@@ -433,21 +439,21 @@ public class Toxolotl extends Paired {
+         }
+         if (asleep()) return;
+         if (r < 4) pool(at, r * 0.6, 60);
+-        for (Toxolotl h : mate() == null ? List.of(this) : List.of(this, mate())) if (h.touches(new net.minecraft.world.phys.AABB(at, at).inflate(r))) h.upset(r > 4 ? 0.05F : 0.02F);
++        for (Toxolotl h : mate() == null ? List.of(this) : List.of(this, mate())) if (h.touches(new net.minecraft.world.phys.AABB(at, at).inflate(r))) h.upset();
+         if (loose()) return;
+         BlockPos c = BlockPos.containing(at);
+-        for (BlockPos p : BlockPos.betweenClosed(c.offset(-3, -2, -3), c.offset(3, 2, 3))) if (level().getBlockState(p).is(GlowPit.drum().getBlock()) && Vec3.atCenterOf(p).distanceTo(at) < r + 1) {
++        for (BlockPos p : BlockPos.betweenClosed(c.offset(-3, -2, -3), c.offset(3, 2, 3))) if (level().getBlockState(p).is(GlowPit.waste().getBlock()) && Vec3.atCenterOf(p).distanceTo(at) < r + 1) {
+             detonate(p);
+             return;
+         }
+     }
+ 
+-    /** A drum, and any on top of it. They are back, new, after a while. */
++    /** A heap of waste, from the top down. It is gone for the rest of the fight: later on its young do what that did. */
+     private void detonate(BlockPos at) {
+         BlockPos p = at.immutable();
+-        while (level().getBlockState(p.below()).is(GlowPit.drum().getBlock())) p = p.below();
++        while (level().getBlockState(p.below()).is(GlowPit.waste().getBlock())) p = p.below();
+         Vec3 m = Vec3.atCenterOf(p);
+-        for (int i = 0; i < 3 && level().getBlockState(p.above(i)).is(GlowPit.drum().getBlock()); i++) brief(p.above(i), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 900);
++        for (int i = 2; i >= 0; i--) if (level().getBlockState(p.above(i)).is(GlowPit.waste().getBlock())) mess.set(level(), p.above(i).immutable(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+         shake(true);
+         burst(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, m, 1, 0, 0);
+         burst(net.minecraft.core.particles.ParticleTypes.LAVA, m, 24, 0.6, 0.3);
+@@ -459,21 +465,21 @@ public class Toxolotl extends Paired {
+ 
+     @Override
+     protected boolean spares(net.minecraft.world.level.block.state.BlockState s) {
+-        return s.is(GlowPit.drum().getBlock());
++        return s.is(GlowPit.waste().getBlock());
+     }
+ 
+-    /** Is there a drum here? */
++    /** Is there waste here? */
+     @Nullable
+-    private BlockPos drum(Vec3 at, double r) {
++    private BlockPos waste(Vec3 at, double r) {
+         BlockPos c = BlockPos.containing(at);
+-        for (BlockPos p : BlockPos.betweenClosed(c.offset(-2, 0, -2), c.offset(2, 1, 2))) if (level().getBlockState(p).is(GlowPit.drum().getBlock()) && Vec3.atCenterOf(p).distanceTo(at) < r) return p.immutable();
++        for (BlockPos p : BlockPos.betweenClosed(c.offset(-2, 0, -2), c.offset(2, 1, 2))) if (level().getBlockState(p).is(GlowPit.waste().getBlock()) && Vec3.atCenterOf(p).distanceTo(at) < r) return p.immutable();
+         return null;
+     }
+ 
+-    private void upset(float hurts) {
++    /** On its back. That does it no harm by itself: it is the moment to hit it. */
++    private void upset() {
+         if (dying() || doing("split") || doing("wake")) return;
+-        if (!loose()) first().take(getMaxHealth() * hurts, null);
+-        if (dying() || isRemoved() || doing("stunned") || doing("death") || doing("split") || first().dying()) return;      // that may have been what it took to split it
++        if (dying() || isRemoved() || doing("stunned") || doing("death") || doing("split") || first().dying()) return;
+         startMove(stunned);
+     }
+ 
+@@ -756,7 +762,7 @@ public class Toxolotl extends Paired {
+      * What an axolotl does in the water. It gathers itself with its chest on the floor, folds its legs back along its sides, and is off:
+      * flat on its belly over its own slime, in long strokes of the tail, right across the pit. Toward the end it lets its hind end come
+      * round, slides until it lies across its own way and throws its streamers open; and then it comes back, the older it gets the more
+-     * often. Where it has been the floor stays acid. It does not steer, so it can be led into a drum, and that is the end of the drum.
++     * often. Where it has been the floor stays acid. It does not steer, so it can be led into a heap of waste, and that lays it on its back.
+      */
+     private final LairMove<Toxolotl> slip = new LairMove<>(this, "slip", 22, 220, 12, 8) {
+         /** What it is at: gliding, coming round, or gathering itself for the next one. Goes to the players as {@link #side()}. */
+@@ -813,16 +819,16 @@ public class Toxolotl extends Paired {
+             if (since >= 22) does(GLIDES);
+         }
+ 
+-        /** Is any of it up against a drum? */
++        /** Is any of it up against the waste? */
+         private boolean bumps() {
+             if (loose()) return false;
+             Gait.Frame b = boss.body.now;
+             for (Vec3 p : new Vec3[]{boss.position().add(way.scale(1.8)), boss.position().add(way.scale(0.6)), b.chest, b.hips, b.tail[4]}) {
+-                BlockPos d = drum(new Vec3(p.x, boss.getY() + 0.5, p.z), 1.7);
++                BlockPos d = waste(new Vec3(p.x, boss.getY() + 0.5, p.z), 1.7);
+                 if (d == null) continue;
+                 boss.dash(Vec3.ZERO);
+                 detonate(d);
+-                if (boss.move() == this) boss.upset(0.05F);         // whatever reached it of that: it went into it head first
++                if (boss.move() == this) boss.upset();         // whatever reached it of that: it went into it head first
+                 return true;
+             }
+             return false;
+@@ -998,8 +1004,8 @@ public class Toxolotl extends Paired {
+             if (t % 5 != 0) return;
+             boss.spreads(at, 1.7, GlowPit.wet(), 130);
+             pool(at, 1.7, 130);
+-            BlockPos drum = drum(at.add(0, 0.5, 0), 1.7);
+-            if (drum != null) detonate(drum);
++            BlockPos heap = waste(at.add(0, 0.5, 0), 1.7);
++            if (heap != null) detonate(heap);
+         }
+     };
+ 
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
+index a1ffaf2..bfb2faf 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
+@@ -103,7 +103,7 @@ public class ArenaStructure extends Structure {
+         boolean hole = sinkhole && (oneIn == 1 || c.random().nextInt(oneIn) == 0) && !built(c);
+         boolean rare = outside.isPresent() && c.random().nextInt(outside.get().oneIn) != 0;
+         Hollows seen = where == Where.BELOW && !hole ? Hollows.of(c.chunkGenerator(), c.randomState()) : null;          // the same caves lie round every place and height it tries
+-        if (cavern.isPresent() && where == Where.BELOW) {
++        if (cavern.isPresent() && where == Where.BELOW && !hole) {
+             GenerationStub s = beside(c, seen);
+             if (s != null) return Optional.of(s);
+         }
+@@ -140,6 +140,7 @@ public class ArenaStructure extends Structure {
+         int x = c.chunkPos().getMiddleBlockX(), z = c.chunkPos().getMiddleBlockZ() + arena.out + 16;
+         for (var set : c.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getTagOrEmpty(UNDUG)) {
+             if (!(set.value().placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement p)) continue;
++            if (set.value().structures().stream().noneMatch(s -> s.structure().value().biomes().stream().anyMatch(c.biomeSource().possibleBiomes()::contains))) continue;      // of another world
+             boolean ours = set.value().structures().stream().allMatch(s -> s.structure().value() instanceof ArenaStructure);
+             for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) {
+                 ChunkPos at = p.getPotentialStructureChunk(c.seed(), (x >> 4) + i * p.spacing(), (z >> 4) + k * p.spacing());
+@@ -187,11 +188,13 @@ public class ArenaStructure extends Structure {
+         BlockPos centre = new BlockPos(x, y, z), gate = centre.south(arena.out);
+         if (seen == null) {
+             if (!sinkhole) return null;
+-            BlockPos end = gate.south(16);
++            BlockPos end = gate.south(cavern.isPresent() ? WayPiece.DEEP : 16);
+             int sky = height(c, end.getX(), end.getZ()) - 1;
+             return new GenerationStub(centre, pieces -> {
+                 pieces.addPiece(new ArenaPiece(arena, centre));
++                if (cavern.isPresent()) pieces.addPiece(new WayPiece(arena, gate, end, WayPiece.HALL));          // a hall at the foot of the hole, open to every cave near it, and the gate wide open to that
+                 pieces.addPiece(new WayPiece(arena, gate, end, sky));
++                if (cavern.isPresent()) pieces.addPiece(new WayPiece(arena, gate, gate.south(BACK), WayPiece.MOUTH));
+             });
+         }
+         java.util.List<BlockPos> ends = new java.util.ArrayList<>();
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java b/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
+index 10fbb1c..f9e82d3 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
+@@ -83,6 +83,7 @@ public class WayPiece extends LairPiece {
+         if (sky == 0 || sky == MOUTH || sky == PLAIN) return;
+         var wall = arena.bed(0, arena.deep, 0);
+         SinkholeFeature.dig(level, hole(end), HOLE, wall == null ? Blocks.STONE.defaultBlockState() : wall, sky, end.getY(), box);
++        if (!arena.id.equals("warren")) return;
+         BlockPos post = SculkRat.post(end, sky);
+         if (box.isInside(post)) SculkRat.lookout(level, post, end);
+     }
+diff --git a/src/main/java/IGoByJake/quicreate/caves/VolcanoField.java b/src/main/java/IGoByJake/quicreate/caves/VolcanoField.java
+index bd53463..9177b3d 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/VolcanoField.java
++++ b/src/main/java/IGoByJake/quicreate/caves/VolcanoField.java
+@@ -384,6 +384,19 @@ public final class VolcanoField {
+     /** How long the level bit at the head of those stairs is, and how many blocks they go for each one up. */
+     private static final double LANDING = 4, STEP = 1.25;
+ 
++    /** Somewhere on the inside of the crater, between the lava and the rim, one can stand on its infernal spire block; null if this throw missed. */
++    @Nullable
++    static BlockPos onTheInside(ServerLevel server, Plan plan, java.util.Random rnd) {
++        var l = plan.set.layout();
++        double a = rnd.nextDouble() * Math.PI * 2, r = l.lakeRadius() + 2 + rnd.nextDouble() * (l.rimRadius() - l.lakeRadius() - 3);
++        double[] at = unbend(plan.center, plan.set, Math.cos(a) * r, Math.sin(a) * r);
++        BlockPos p = BlockPos.containing(at[0], 0, at[1]);
++        if (!server.hasChunkAt(p)) return null;
++        p = server.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p);
++        if (p.getY() <= plan.center.factory().lava() + 1 || !server.getFluidState(p).isEmpty()) return null;
++        return server.getBlockState(p.below()).is(block("ad_astra", "infernal_spire_block").getBlock()) ? p : null;
++    }
++
+     /** For the tests: of each way in to the nearest volcano, where one steps onto its stairs from the land, and the hall it leads to. */
+     public static List<BlockPos[]> waysIn(ServerLevel server, BlockPos near) {
+         List<BlockPos[]> out = new ArrayList<>();
+diff --git a/src/main/java/IGoByJake/quicreate/caves/VolcanoGuards.java b/src/main/java/IGoByJake/quicreate/caves/VolcanoGuards.java
+index 711817f..76c1f22 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/VolcanoGuards.java
++++ b/src/main/java/IGoByJake/quicreate/caves/VolcanoGuards.java
+@@ -36,12 +36,17 @@ import java.util.Set;
+  *       for them along the halls, so you can't leave it behind. Chased off its level, it walks back. Seeing a
+  *       player, its own AI takes over and attacks.</li>
+  * </ul>
++ * And its Watchers: see {@link #watch}.
+  */
+ @Mod.EventBusSubscriber(modid = Quicreate.MODID)
+ public final class VolcanoGuards {
+ 
+     private static final ResourceLocation PROWLER = new ResourceLocation("cataclysm", "the_prowler");
+     static final String VOLCANO = "QuicreateGuardVolcano", FLOOR = "QuicreateGuardFloor";
++    private static final ResourceLocation WATCHER = new ResourceLocation("cataclysm", "the_watcher");
++    static final String CRATER = "QuicreateCraterWatcher";
++    /** When a Watcher of this volcano's crater last died, by game time. Not saved either. */
++    private static final Map<Long, Long> LOST = new HashMap<>();
+     /** When each (volcano, level) guard was killed, by game time. Not saved: a restart brings them all back. */
+     private static final Map<Long, Long> KILLED = new HashMap<>();
+ 
+@@ -65,6 +70,9 @@ public final class VolcanoGuards {
+     @SubscribeEvent
+     public static void onDeath(LivingDeathEvent event) {
+         var e = event.getEntity();
++        if (e.level() instanceof ServerLevel level && e.getPersistentData().getBoolean(CRATER)) {
++            for (VolcanoField.Plan plan : VolcanoField.plansNear(level, e.blockPosition(), 16)) LOST.put((long) plan.salt, level.getGameTime());
++        }
+         if (e.level().isClientSide() || !isGuard(e)) return;
+         KILLED.put(key(e.getPersistentData().getLong(VOLCANO), e.getPersistentData().getInt(FLOOR)), e.level().getGameTime());
+     }
+@@ -95,6 +103,7 @@ public final class VolcanoGuards {
+             else byFloor.put(floor, m);
+         }
+         long now = level.getGameTime();
++        watch(level, plan, box, now);
+         for (int k = 0; k < plan.levels.size(); k++) {
+             if (byFloor.containsKey(k)) continue;
+             Long killed = KILLED.get(key(volcano, k));
+@@ -103,6 +112,30 @@ public final class VolcanoGuards {
+         }
+     }
+ 
++    /** The Watchers on the inside of the crater. The factory's list never got one out there: nothing may spawn by itself on a volcano. */
++    private static void watch(ServerLevel level, VolcanoField.Plan plan, AABB box, long now) {
++        int want = plan.set.mobs().watchers();
++        var type = ForgeRegistries.ENTITY_TYPES.getValue(WATCHER);
++        if (want <= 0 || !ForgeRegistries.ENTITY_TYPES.containsKey(WATCHER) || type == null) return;
++        Long lost = LOST.get((long) plan.salt);
++        if (lost != null && now - lost < 1200) return;
++        int there = level.getEntitiesOfClass(PathfinderMob.class, box, e -> e.getPersistentData().getBoolean(CRATER)).size();
++        java.util.Random rnd = new java.util.Random(level.getRandom().nextLong());
++        for (int i = 0; i < 40 && there < want; i++) {
++            BlockPos pos = VolcanoField.onTheInside(level, plan, rnd);
++            if (pos == null) continue;
++            double near = Double.MAX_VALUE;
++            for (ServerPlayer p : level.players()) if (!p.isSpectator()) near = Math.min(near, p.distanceToSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
++            if (near < 24 * 24 || near > 110 * 110 || !level.noCollision(type.getAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5))) continue;
++            if (!(type.create(level) instanceof PathfinderMob mob)) return;
++            mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, rnd.nextFloat() * 360F, 0);
++            mob.getPersistentData().putBoolean(CRATER, true);
++            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
++            level.addFreshEntity(mob);
++            there++;
++        }
++    }
++
+     private static void spawn(ServerLevel level, VolcanoField.Plan plan, int k) {
+         java.util.Random rnd = new java.util.Random(level.getRandom().nextLong());
+         List<Integer> spots = new ArrayList<>();
+diff --git a/src/main/java/IGoByJake/quicreate/caves/VolcanoSettings.java b/src/main/java/IGoByJake/quicreate/caves/VolcanoSettings.java
+index eadf758..16c764e 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/VolcanoSettings.java
++++ b/src/main/java/IGoByJake/quicreate/caves/VolcanoSettings.java
+@@ -163,14 +163,17 @@ public record VolcanoSettings(Layout layout, Surface surface, Tunnels tunnels, H
+      * level, junction to junction, leaning toward the nearest player within hunt blocks; once a player on its level is
+      * more than leash blocks off it heads toward them along the halls (like the Mars sandstorms), so it never falls
+      * behind or idles. Chased off its level, it walks back. A killed guard returns after respawn_ticks. No bots spawn
+-     * naturally on a volcano; Watchers (and the odd Prowler) only inside the factory, from its own spawn list.
++     * naturally on a volcano; the factory has its own spawn list. watchers: how many Watchers (cataclysm:the_watcher)
++     * stand about on the infernal spire block round the inside of the crater, above the lava; 0 for none. A killed one
++     * is made up for a minute later.
+      */
+-    public record Mobs(int hunt, int leash, int respawnTicks) {
+-        public static final Mobs DEFAULT = new Mobs(128, 24, 6000);
++    public record Mobs(int hunt, int leash, int respawnTicks, int watchers) {
++        public static final Mobs DEFAULT = new Mobs(128, 24, 6000, 10);
+         static final Codec<Mobs> CODEC = RecordCodecBuilder.create(i -> i.group(
+                 Codec.intRange(16, 512).optionalFieldOf("hunt", DEFAULT.hunt).forGetter(Mobs::hunt),
+                 Codec.intRange(4, 128).optionalFieldOf("leash", DEFAULT.leash).forGetter(Mobs::leash),
+-                Codec.intRange(0, 72000).optionalFieldOf("respawn_ticks", DEFAULT.respawnTicks).forGetter(Mobs::respawnTicks)
++                Codec.intRange(0, 72000).optionalFieldOf("respawn_ticks", DEFAULT.respawnTicks).forGetter(Mobs::respawnTicks),
++                Codec.intRange(0, 64).optionalFieldOf("watchers", DEFAULT.watchers).forGetter(Mobs::watchers)
+         ).apply(i, Mobs::new));
+     }
+ 
+diff --git a/src/main/java/IGoByJake/quicreate/mixin/FerrocaveMixin.java b/src/main/java/IGoByJake/quicreate/mixin/FerrocaveMixin.java
+new file mode 100644
+index 0000000..1abae2f
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/mixin/FerrocaveMixin.java
+@@ -0,0 +1,22 @@
++package IGoByJake.quicreate.mixin;
++
++import net.minecraft.world.level.levelgen.WorldgenRandom;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Pseudo;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/**
++ * The great halls of the magnetic caves have their middle 38 to 31 below, in place of anywhere from 20 below to 20 above: they are some
++ * 27 blocks high to either side of it, and came up into Mercury's own ground, or, begun above the caves, came to nothing at all.
++ */
++@Pseudo
++@Mixin(targets = "com.github.alexmodguy.alexscaves.server.level.structure.FerrocaveStructure", remap = false)
++public abstract class FerrocaveMixin {
++
++    @Inject(method = "getGenerateYHeight", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
++    private void quicreate$deeper(WorldgenRandom random, int x, int z, CallbackInfoReturnable<Integer> cir) {
++        cir.setReturnValue(random.nextInt(8) - 38);
++    }
++}
+diff --git a/src/main/resources/assets/quicreate/lang/en_us.json b/src/main/resources/assets/quicreate/lang/en_us.json
+index 6bebba7..eb3b790 100644
+--- a/src/main/resources/assets/quicreate/lang/en_us.json
++++ b/src/main/resources/assets/quicreate/lang/en_us.json
+@@ -183,7 +183,8 @@
+   "entity.quicreate.boss_mark": "Hazard",
+   "entity.quicreate.boss_beam": "Beam",
+   "entity.quicreate.boss_prop": "Thing",
+-  "entity.quicreate.boss_critter": "Small Fry",
++  "entity.quicreate.boss_critter": "Toxpole",
++  "entity.quicreate.boss_critter.crab": "Crablet",
+   "advancements.quicreate.boss.root.title": "Something Bigger",
+   "advancements.quicreate.boss.root.description": "Hurt something far bigger than you",
+   "advancements.quicreate.boss.win.title": "Laid to Rest",
+diff --git a/src/main/resources/assets/quicreate/particles/boss_hue.json b/src/main/resources/assets/quicreate/particles/boss_hue.json
+deleted file mode 100644
+index 916d465..0000000
+--- a/src/main/resources/assets/quicreate/particles/boss_hue.json
++++ /dev/null
+@@ -1,5 +0,0 @@
+-{
+-  "textures": [
+-    "quicreate:boss/streak"
+-  ]
+-}
+diff --git a/src/main/resources/assets/quicreate/particles/boss_mote.json b/src/main/resources/assets/quicreate/particles/boss_mote.json
+index bd100fa..03d5447 100644
+--- a/src/main/resources/assets/quicreate/particles/boss_mote.json
++++ b/src/main/resources/assets/quicreate/particles/boss_mote.json
+@@ -1,14 +1,14 @@
+ {
+   "textures": [
+     "quicreate:boss/mote",
+-    "quicreate:boss/ember",
+-    "quicreate:boss/flame",
+-    "quicreate:boss/puff",
+-    "quicreate:boss/drop",
++    "quicreate:boss/mote",
++    "quicreate:boss/mote",
++    "quicreate:boss/mote",
++    "quicreate:boss/mote",
+     "quicreate:boss/grain",
+     "quicreate:boss/shard",
+     "quicreate:boss/star",
+     "quicreate:boss/wisp",
+     "quicreate:boss/bolt"
+   ]
+-}
++}
+\ No newline at end of file
+diff --git a/src/main/resources/assets/quicreate/particles/boss_soul_streak.json b/src/main/resources/assets/quicreate/particles/boss_soul_streak.json
+deleted file mode 100644
+index 916d465..0000000
+--- a/src/main/resources/assets/quicreate/particles/boss_soul_streak.json
++++ /dev/null
+@@ -1,5 +0,0 @@
+-{
+-  "textures": [
+-    "quicreate:boss/streak"
+-  ]
+-}
+diff --git a/src/main/resources/assets/quicreate/particles/boss_streak.json b/src/main/resources/assets/quicreate/particles/boss_streak.json
+deleted file mode 100644
+index 916d465..0000000
+--- a/src/main/resources/assets/quicreate/particles/boss_streak.json
++++ /dev/null
+@@ -1,5 +0,0 @@
+-{
+-  "textures": [
+-    "quicreate:boss/streak"
+-  ]
+-}
+diff --git a/src/main/resources/assets/quicreate/textures/particle/boss/drop.png b/src/main/resources/assets/quicreate/textures/particle/boss/drop.png
+deleted file mode 100644
+index 098633875f9f4bed93a576d8c3ffc3054ecbd4c9..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 130
+zcmeAS@N?(olHy`uVBq!ia0y~yVBi2@4mJh`h9ms@x)~T4JUv|;Ln`8u6C9XQQ&ay>
+z{HbuDMXzBU$2ta;htHq4uampXGC?UN_<&jii<PytVM%f+Gl#-#rt-rV7rSqqb$~<I
+gwY)YwTs(r0!O%_O&xe)2jxm5tb@g*u=akR{06sY>rT_o{
+
+diff --git a/src/main/resources/assets/quicreate/textures/particle/boss/ember.png b/src/main/resources/assets/quicreate/textures/particle/boss/ember.png
+deleted file mode 100644
+index faeab24e0363c4ff9c0acaf686a33eeddf8862ba..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 137
+zcmeAS@N?(olHy`uVBq!ia0y~yVBi2@4mJh`h9ms@x)~T40z6$DLn`8u6B?Q}ZQAr-
+zf#>mI2JQ~VNgqCcZtnd1{?)6bmckhqN)MPE@O3a3yQ{K+)4(x1JKMmGEn=+$n@#|G
+pqip4u7lAzL2V=Y6iOuk5$f%LmxwxYI9|HpegQu&X%Q~loCIG7jFlGP%
+
+diff --git a/src/main/resources/assets/quicreate/textures/particle/boss/flame.png b/src/main/resources/assets/quicreate/textures/particle/boss/flame.png
+deleted file mode 100644
+index 52b3620aa89deb474eb720c32dd3c848c8872fde..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 127
+zcmeAS@N?(olHy`uVBq!ia0y~yVBi2@4mJh`h9ms@x)~T4+&o<zLn`7@`!4b_IIuY1
+zU7O1OSmMy7@|7(fU;FJsCn}cL7q{u@OJp&$%{1IE%y4#!&x-8Ow=GR!><*u=GDR#G
+eyJM$x>9_G7@i<4PC4~$O3=E#GelF{r5}E+mV<}Sr
+
+diff --git a/src/main/resources/assets/quicreate/textures/particle/boss/puff.png b/src/main/resources/assets/quicreate/textures/particle/boss/puff.png
+deleted file mode 100644
+index 3c378050cfd622977cd6f50bc5cbd60f3d05da65..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 140
+zcmeAS@N?(olHy`uVBq!ia0y~yVBi2@4mJh`h9ms@x)~T4f<0XvLn`8uQyQ8!ZQAtT
+zpe#IGT)F2gQ&NM<-#>p6k`x%ic!ExJxC-%@<=$dhHgm$($mnS0VnMEiRsC|dT;U9x
+sCviSgn4wg{P_Da4f5T5Ubq0n#2C}@}d{1*27#J8lUHx3vIVCg!0O>d@R{#J2
+
+diff --git a/src/main/resources/assets/quicreate/textures/particle/boss/streak.png b/src/main/resources/assets/quicreate/textures/particle/boss/streak.png
+deleted file mode 100644
+index 4a37021c8012022d225f4a798e2928c134408cf7..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 110
+zcmeAS@N?(olHy`uVBq!ia0y~yVBi2@4mJh`h9ms@x)~T4Og&v3Ln`8u6BHOEE<XML
+z|Nnpa$R5^XH@D}@cd_tn2nh*EnA*Uow&*Uy=0g`R3cB(;x(l%|1nv@C^qkRY83O|Y
+NgQu&X%Q~loCIDrJA=&@{
+
+diff --git a/src/main/resources/data/ad_astra/worldgen/noise_settings/mercury.json b/src/main/resources/data/ad_astra/worldgen/noise_settings/mercury.json
+index 16726c2..b2e011e 100644
+--- a/src/main/resources/data/ad_astra/worldgen/noise_settings/mercury.json
++++ b/src/main/resources/data/ad_astra/worldgen/noise_settings/mercury.json
+@@ -12,7 +12,7 @@
+   },
+   "noise": {
+     "min_y": -64,
+-    "height": 96,
++    "height": 112,
+     "size_horizontal": 1,
+     "size_vertical": 2
+   },
+@@ -142,11 +142,21 @@
+                   "argument1": {
+                     "type": "minecraft:mul",
+                     "argument1": {
+-                      "type": "minecraft:y_clamped_gradient",
+-                      "from_y": 16,
+-                      "to_y": 320,
+-                      "from_value": 1,
+-                      "to_value": 0
++                      "type": "minecraft:min",
++                      "argument1": {
++                        "type": "minecraft:y_clamped_gradient",
++                        "from_y": 16,
++                        "to_y": 320,
++                        "from_value": 1,
++                        "to_value": 0
++                      },
++                      "argument2": {
++                        "type": "minecraft:y_clamped_gradient",
++                        "from_y": 26,
++                        "to_y": 76,
++                        "from_value": 1,
++                        "to_value": 0
++                      }
+                     },
+                     "argument2": {
+                       "type": "minecraft:add",
+diff --git a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json b/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
+index 4bc5e37..4c76c50 100644
+--- a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
++++ b/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
+@@ -109,17 +109,29 @@
+   "precipitation": "rain",
+   "spawn_costs": {
+     "alexscaves:magnetron": {
++      "charge": 1.0,
++      "energy_budget": 0.08
++    },
++    "alexscaves:teletor": {
++      "charge": 1.0,
++      "energy_budget": 0.08
++    },
++    "alexscaves:boundroid": {
+       "charge": 1.0,
+       "energy_budget": 0.1
++    },
++    "alexscaves:ferrouslime": {
++      "charge": 1.0,
++      "energy_budget": 0.08
+     }
+   },
+   "spawners": {
+     "ambient": [
+       {
+         "type": "alexscaves:notor",
+-        "maxCount": 4,
++        "maxCount": 2,
+         "minCount": 1,
+-        "weight": 20
++        "weight": 10
+       }
+     ],
+     "axolotls": [],
+@@ -140,13 +152,13 @@
+       },
+       {
+         "type": "alexscaves:boundroid",
+-        "maxCount": 2,
++        "maxCount": 1,
+         "minCount": 1,
+         "weight": 350
+       },
+       {
+         "type": "alexscaves:ferrouslime",
+-        "maxCount": 2,
++        "maxCount": 1,
+         "minCount": 1,
+         "weight": 200
+       }
+diff --git a/src/main/resources/data/alexscaves/worldgen/structure_set/ferrocave.json b/src/main/resources/data/alexscaves/worldgen/structure_set/ferrocave.json
+new file mode 100644
+index 0000000..f706527
+--- /dev/null
++++ b/src/main/resources/data/alexscaves/worldgen/structure_set/ferrocave.json
+@@ -0,0 +1,14 @@
++{
++  "structures": [
++    {
++      "structure": "alexscaves:ferrocave",
++      "weight": 1
++    }
++  ],
++  "placement": {
++    "type": "minecraft:random_spread",
++    "salt": 3,
++    "spacing": 12,
++    "separation": 5
++  }
++}
+\ No newline at end of file
+diff --git a/src/main/resources/data/quicreate/mob_limits/boundroid.json b/src/main/resources/data/quicreate/mob_limits/boundroid.json
+new file mode 100644
+index 0000000..35100f2
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/boundroid.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:boundroid",
++  "max": 3,
++  "radius": 48
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/ferrouslime.json b/src/main/resources/data/quicreate/mob_limits/ferrouslime.json
+new file mode 100644
+index 0000000..4a53f3b
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/ferrouslime.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:ferrouslime",
++  "max": 2,
++  "radius": 48
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/magnetron.json b/src/main/resources/data/quicreate/mob_limits/magnetron.json
+new file mode 100644
+index 0000000..06562f8
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/magnetron.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:magnetron",
++  "max": 2,
++  "radius": 48
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/notor.json b/src/main/resources/data/quicreate/mob_limits/notor.json
+new file mode 100644
+index 0000000..ec80416
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/notor.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:notor",
++  "max": 4,
++  "radius": 48
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/teletor.json b/src/main/resources/data/quicreate/mob_limits/teletor.json
+new file mode 100644
+index 0000000..3454cb0
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/teletor.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:teletor",
++  "max": 2,
++  "radius": 48
++}
+diff --git a/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json b/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json
+index 7f051b1..7450968 100644
+--- a/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json
++++ b/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json
+@@ -16,6 +16,38 @@
+     {
+       "id": "quicreate:still_crater",
+       "required": false
++    },
++    {
++      "id": "cataclysm:burning_arena",
++      "required": false
++    },
++    {
++      "id": "cataclysm:soul_black_smith",
++      "required": false
++    },
++    {
++      "id": "ad_astra:pygro_village",
++      "required": false
++    },
++    {
++      "id": "ad_astra:pygro_tower",
++      "required": false
++    },
++    {
++      "id": "ad_astra:mars_temple",
++      "required": false
++    },
++    {
++      "id": "ad_astra:venus_bullet",
++      "required": false
++    },
++    {
++      "id": "mowziesmobs:monasteries",
++      "required": false
++    },
++    {
++      "id": "mowziesmobs:umvuthana_groves",
++      "required": false
+     }
+   ]
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/configured_feature/mars_sinkhole.json b/src/main/resources/data/quicreate/worldgen/configured_feature/mars_sinkhole.json
+index b937a64..1b4c395 100644
+--- a/src/main/resources/data/quicreate/worldgen/configured_feature/mars_sinkhole.json
++++ b/src/main/resources/data/quicreate/worldgen/configured_feature/mars_sinkhole.json
+@@ -12,6 +12,6 @@
+     "slope": 5.0,
+     "tilt": 12.0,
+     "roughness": 2.0,
+-    "chance": 40
++    "chance": 90
+   }
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_sinkhole.json b/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_sinkhole.json
+index a1d1b02..d557d43 100644
+--- a/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_sinkhole.json
++++ b/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_sinkhole.json
+@@ -12,6 +12,6 @@
+     "slope": 2.0,
+     "tilt": 5.0,
+     "roughness": 2.0,
+-    "chance": 30
++    "chance": 90
+   }
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/configured_feature/venus_sinkhole.json b/src/main/resources/data/quicreate/worldgen/configured_feature/venus_sinkhole.json
+index 91b1db9..98d5779 100644
+--- a/src/main/resources/data/quicreate/worldgen/configured_feature/venus_sinkhole.json
++++ b/src/main/resources/data/quicreate/worldgen/configured_feature/venus_sinkhole.json
+@@ -11,7 +11,7 @@
+     "slope": 5.0,
+     "tilt": 12.0,
+     "roughness": 2.0,
+-    "chance": 24,
++    "chance": 90,
+     "wall": "ad_astra:venus_stone"
+   }
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/configured_feature/volcano_field.json b/src/main/resources/data/quicreate/worldgen/configured_feature/volcano_field.json
+index b45083f..a621734 100644
+--- a/src/main/resources/data/quicreate/worldgen/configured_feature/volcano_field.json
++++ b/src/main/resources/data/quicreate/worldgen/configured_feature/volcano_field.json
+@@ -69,7 +69,8 @@
+     "mobs": {
+       "hunt": 128,
+       "leash": 24,
+-      "respawn_ticks": 6000
++      "respawn_ticks": 6000,
++      "watchers": 10
+     }
+   }
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json b/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json
+index d7fba3a..feb6f82 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json
+@@ -14,5 +14,6 @@
+   "at": -54,
+   "to": 12,
+   "only_where_there_is": "ad_astra:venus_wastelands",
+-  "opens_into": "alexscaves:acid_pit"
++  "opens_into": "alexscaves:acid_pit",
++  "sinkhole": true
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json b/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json
+index 17e3a73..e8dc9a5 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json
+@@ -14,5 +14,6 @@
+   "at": -52,
+   "to": -18,
+   "only_where_there_is": "ad_astra:mercury_deltas",
+-  "opens_into": "alexscaves:ferrocave"
++  "opens_into": "alexscaves:ferrocave",
++  "sinkhole": true
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json b/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json
+index c57e2e2..70dcc75 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json
+@@ -14,5 +14,6 @@
+   "at": -52,
+   "to": 12,
+   "only_where_there_is": "ad_astra:martian_wastelands",
+-  "opens_into": "alexscaves:forlorn_canyon"
++  "opens_into": "alexscaves:forlorn_canyon",
++  "sinkhole": true
+ }
+diff --git a/src/main/resources/quicreate.mixins.json b/src/main/resources/quicreate.mixins.json
+index cda561d..7d71cad 100644
+--- a/src/main/resources/quicreate.mixins.json
++++ b/src/main/resources/quicreate.mixins.json
+@@ -9,6 +9,7 @@
+     "CaveVinesAnchorMixin",
+     "CaveNoiseMixin",
+     "CrescentGlideMixin",
++    "FerrocaveMixin",
+     "ForlornCanyonMixin",
+     "HotLavaMixin",
+     "LanderSoftLandingMixin",

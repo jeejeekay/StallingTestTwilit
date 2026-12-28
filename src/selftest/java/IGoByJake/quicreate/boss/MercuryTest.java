@@ -133,40 +133,14 @@ public final class MercuryTest {
             R.bait(R.d(8, 3));
             R.make("repel");
         }, () -> R.during("repel", 1) && R.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(R.prey));
-        R.step("a line of sparks between them", 620, () -> {
+        R.step("strike the second of them, and only that one flashes", 20, () -> {
             R.boss.endMove();
             twin().endMove();
-            R.place(-12, 3, 0);
-            twin().setPos(R.d(12, -3));
-            R.bait(R.d(0, 8));
-            R.make("arc");
-            R.count = 0;
-        }, () -> {
-            for (IGoByJake.quicreate.boss.entity.Ray r : R.around(IGoByJake.quicreate.boss.entity.Ray.class)) if (r.hot()) R.count++;
-            if (R.boss.move() != null && !R.boss.doing("arc") && R.count > 0) {           // it can go over a head all the way round: once more, then
-                SelfTest.check("rams: over, and nobody was touched", true, R.count + " ticks of light");
-                R.count = 0;
-                R.boss.endMove();
-                twin().endMove();
-                R.make("arc");
-            }
-            return R.during("arc", 1) && twin().doing("arc") && Fight.hurt(R.prey);
-        });
-        R.step("they run on the wall, and the line leans", 280, () -> {
-            R.boss.endMove();
-            twin().endMove();
-            R.place(-12, 3, 0);
-            twin().setPos(R.d(12, -3));
-            R.bait(R.d(0, 5));
-            R.make("arc");
-            R.count = 0;
-        }, () -> {
-            R.prey.invulnerableTime = 20;
-            R.prey.setHealth(R.prey.getMaxHealth());
-            double far = R.boss.position().subtract(R.boss.middle()).horizontalDistance(), other = twin().position().subtract(R.boss.middle()).horizontalDistance();
-            if (R.during("arc", 1) && far > LodeYard.WALL && other > LodeYard.WALL && Math.abs(R.boss.getY() - twin().getY()) > 3) R.count++;
-            return R.count > 10 && !R.boss.doing("arc") && R.boss.position().subtract(R.boss.middle()).horizontalDistance() < LodeYard.WALL - 1.5;
-        });
+            R.boss.hurtTime = twin().hurtTime = 0;
+            R.was = R.boss.getHealth();
+            twin().getParts()[0].hurt(SelfTest.level.damageSources().mobAttack(R.prey), 6);
+            SelfTest.check("rams: whose flash", R.boss.hurtTime == 0 && R.boss.getHealth() < R.was, "first " + R.boss.hurtTime + ", second " + twin().hurtTime + ", health " + R.was + " to " + R.boss.getHealth());
+        }, () -> true);
         R.step("shoot the light in the middle of the storm, and down he comes", 160, () -> {
             R.boss.endMove();
             twin().endMove();
@@ -262,8 +236,8 @@ public final class MercuryTest {
             if (R.count > 100 && !R.boss.doing("janus")) SelfTest.check0("rams: how fast it is", fast > 1.9 && rests <= 8, String.format("%.1f blocks a tick, and at the quickest %d ticks between two runs", fast, rests));
             return R.count > 100 && !R.boss.doing("janus") && !twin().doing("janus") && !R.boss.open();
         });
-        R.everyMove(Set.of("wake", "death", "janus", "whirl", "arc", "pincer"), R.d(3, 7), 4600);
-        R.brokenOff(Set.of("wake", "death", "janus", "whirl", "arc", "pincer"), R.d(3, 7), 9200);
+        R.everyMove(Set.of("wake", "death", "janus", "whirl", "pincer"), R.d(3, 7), 4600);
+        R.brokenOff(Set.of("wake", "death", "janus", "whirl", "pincer"), R.d(3, 7), 9200);
         R.dies(60, 3, 30, 1200, null, () -> R.around(Ram.class).isEmpty());
         R.chooses(2400, 6, 8, 80);
         R.settles(() -> R.boss.red() && twin() != null && twin().asleep(), 10);

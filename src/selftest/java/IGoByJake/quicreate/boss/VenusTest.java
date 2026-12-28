@@ -137,17 +137,17 @@ public final class VenusTest {
             return H.count > 0 && H.boss.side() == 2 && H.during("slip", 1) && H.boss.getZ() > H.d(0, 9).z && H.around(Field.class).stream().filter(f -> f.kind() == Field.POOL).count() >= 7;
         });
         H.step("the next one comes back from there", 80, () -> H.bait(H.d(0, -8)), () -> H.during("slip", 1) && H.boss.side() == 1 && H.boss.getZ() < H.d(0, 4).z);
-        H.step("it slips into a drum: that goes up, and it lies on its back", 90, () -> {
+        H.step("it slips into the waste: that goes up, and it lies on its back", 90, () -> {
             H.boss.endMove();
             H.around(Field.class).forEach(net.minecraft.world.entity.Entity::discard);
             H.place(0, 0, -54);
             H.bait(H.d(12, 9));
             H.make("slip");
         }, () -> H.boss.doing("stunned") && SelfTest.level.getBlockState(H.centre.offset(8, 0, 6)).isAir());
-        H.step("a drum somebody has put back goes up like any other", 90, () -> {
+        H.step("waste somebody has put back goes up like any other", 90, () -> {
             H.boss.endMove();
             H.around(Field.class).forEach(net.minecraft.world.entity.Entity::discard);
-            SelfTest.level.setBlockAndUpdate(H.centre.offset(8, 0, 6), IGoByJake.quicreate.boss.venus.GlowPit.drum());
+            SelfTest.level.setBlockAndUpdate(H.centre.offset(8, 0, 6), IGoByJake.quicreate.boss.venus.GlowPit.waste());
             H.place(0, 0, -54);
             H.bait(H.d(12, 9));
             H.make("slip");

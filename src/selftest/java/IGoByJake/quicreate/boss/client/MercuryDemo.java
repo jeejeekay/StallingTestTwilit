@@ -58,13 +58,6 @@ final class MercuryDemo {
         s.act("17_roll", 1, "roll", beside, s.d(3, 0, 13), s.d(-7, 4, 14), s.d(0, 1.5, 10), 12, 6, 6);
         s.act("17_storm", 1, "storm", beside, s.d(3, 0, 13), s.d(-9, 5, 14), s.d(0, 5, 3), 14, 14, 9);
         s.act("17_hammer", 1, "hammer", beside, s.d(3, 0, 14), s.d(-8, 4, 15), s.d(1, 2, 11), 22, 4, 9);
-        s.act("17_arc", 1, "arc", b -> {
-            if (b.other() == null) return;
-            b.other().endMove();
-            Vec3 at = s.d(-12, 0, 3), me = s.d(12, 0, -3);
-            b.moveTo(me.x, me.y, me.z);
-            b.other().moveTo(at.x, at.y, at.z);
-        }, s.d(0, 0, 9), s.d(0, 9, 14), s.d(0, 1, -2), 60, 12, 9);
         s.act("18_whirl", 2, "whirl", b -> {
             if (b.other() == null) return;
             b.other().endMove();

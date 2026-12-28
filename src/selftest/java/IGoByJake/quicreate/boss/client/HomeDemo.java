@@ -101,6 +101,15 @@ final class HomeDemo {
         all.put("volcano", () -> {
             for (int i = 1; i <= 12; i++) if (FOUND.containsKey("wayin" + i)) at("home_wayin_" + i, "venus", "wayin" + i, new Vec3(9, 9, 9), new Vec3(-2, -1, -2), new Vec3(-9, 9, -9), new Vec3(2, -1, 2));
         });
+        all.put("crater", () -> {
+            Demo.shot("home_crater_go", 160, p -> stand(p, "venus", Vec3.atBottomCenterOf(FOUND.get("Dredge")), new Vec3(0, 6, 30), new Vec3(60, 6, 0)));
+            Demo.shot("home_crater", 120, p -> {
+                var all = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.PathfinderMob.class, p.getBoundingBox().inflate(120), e -> e.getPersistentData().getBoolean("QuicreateCraterWatcher"));
+                Demo.note("WATCHERS " + all.size() + " " + all.stream().map(e -> e.blockPosition().toShortString() + " on " + e.level().getBlockState(e.blockPosition().below()).getBlock().getDescriptionId()).toList());
+                if (!all.isEmpty()) Demo.look(p, all.get(0).position().add(7, 4, 7), all.get(0).position().add(0, 1, 0));
+            });
+            Demo.shot("home_crater_end", 5, p -> { });
+        });
         all.put("shore", () -> at("home_shore", "venus", "Dredge", new Vec3(0, 30, 60), new Vec3(0, 0, 30), new Vec3(48, 4, 0), new Vec3(70, 0, 20), new Vec3(-30, 6, 40), new Vec3(-60, 0, 60), new Vec3(0, 40, 1), new Vec3(0, 0, 0)));
         all.put("veins", () -> {
             Demo.shot("home_veins_light", 5, p -> p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 99999, 0, false, false)));
