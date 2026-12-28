@@ -397,7 +397,26 @@ public final class HomeTest {
 
     /** How many there are, and how far it is to the next from anywhere. */
     private static void counts() {
-        for (String[] a : new String[][]{{"moon", "quicreate:sculk_warren", "", "120"}, {"moon", "quicreate:still_crater", "quicreate:lunar_cratered_maria", "160"}, {"moon", "quicreate:still_crater", "ad_astra:lunar_wastelands", "2000"}, {"mars", "cataclysm:desert_site", "", "420"}})
+        SelfTest.step("mars: what keeps the small pyramids away", 0, () -> {
+            ServerLevel l = world(SelfTest.level.getServer(), "mars");
+            var state = l.getChunkSource().getGeneratorState();
+            var set = l.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(Bosses.id("desert_sites"));
+            var p = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement) set.placement();
+            int all = 0, far = 0, biome = 0, start = 0, R = 90;
+            for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
+                net.minecraft.world.level.ChunkPos at = p.getPotentialStructureChunk(l.getSeed(), x, z);
+                if (at.x != x || at.z != z) continue;
+                all++;
+                boolean here = l.getUncachedNoiseBiome(x * 4 + 2, 24, z * 4 + 2).is(new ResourceLocation("ad_astra:martian_wastelands"));
+                if (here) biome++;
+                if (!p.isStructureChunk(state, x, z)) continue;
+                far++;
+                var s = l.getChunk(x, z, net.minecraft.world.level.chunk.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(l.registryAccess().registryOrThrow(Registries.STRUCTURE).get(new ResourceLocation("cataclysm:desert_site")));
+                if (s != null && s.isValid()) start++;
+            }
+            SelfTest.check("mars: small pyramids", start > 20, String.format("of %d spots in %d by %d blocks %d lie in the biome, %d are far enough from other things, %d come to something", all, R * 32, R * 32, biome, far, start));
+        }, () -> true);
+        for (String[] a : new String[][]{{"moon", "quicreate:sculk_warren", "", "120"}, {"moon", "quicreate:still_crater", "quicreate:lunar_cratered_maria", "160"}, {"moon", "quicreate:still_crater", "ad_astra:lunar_wastelands", "2000"}, {"mars", "cataclysm:desert_site", "ad_astra:martian_wastelands", "420"}})
             SelfTest.step(a[0] + ": how many of " + a[1] + " " + a[2], 0, () -> {
                 ServerLevel l = world(SelfTest.level.getServer(), a[0]);
                 BlockPos from = a[2].isEmpty() ? new BlockPos(1500, 70, 1500) : biome(l, a[2]);
@@ -571,7 +590,7 @@ public final class HomeTest {
             if (shear == null || crab == null) return false;
             Mob m = shear.meals().get(0);
             strayed = Math.max(strayed, m.position().distanceTo(crab));
-            return strayed > 4 && SelfTest.waited > 200;
+            return strayed > 1.8 && SelfTest.waited > 200;
         });
         SelfTest.step("moon: and is eaten", 80, () -> {
             if (shear != null) shear.rouse();

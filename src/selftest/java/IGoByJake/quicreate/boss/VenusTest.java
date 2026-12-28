@@ -34,6 +34,7 @@ public final class VenusTest {
         H.sleeps();
         H.generates("glow_pit");
         H.step("little ones that burst before its gate, and not one in its room", 40, () -> {
+            for (BlockPos p : BlockPos.betweenClosed(H.centre.offset(-16, -1, 23), H.centre.offset(16, -1, 48))) SelfTest.level.setBlockAndUpdate(p, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
             H.count = H.boss.scatters(SelfTest.level, 5);
         }, () -> {
             if (SelfTest.waited < 30) return false;

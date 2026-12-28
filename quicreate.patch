@@ -3199,10 +3199,22 @@ z6;LfpatZJ>QB+{2$`1gi?oT%2h@eNjA{)VuymuP^d4`z)JiW>f0OhTVNSEK3>l91@
 fk)b3QfUf)p0wj$o>{w+L00000NkvXXu0mjfqHIkJ
 
 diff --git a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json b/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
-index f5a9313..102ff3b 100644
+index f5a9313..4bc5e37 100644
 --- a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
 +++ b/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
-@@ -85,9 +85,7 @@
+@@ -73,21 +73,17 @@
+       "minecraft:ore_lapis",
+       "minecraft:ore_lapis_buried",
+       "minecraft:ore_copper_large",
+-      "minecraft:underwater_magma",
+       "minecraft:disk_sand",
+       "minecraft:disk_clay",
+       "minecraft:disk_gravel",
+       "alexscaves:galena_iron_ore",
+       "alexscaves:metal_swarf",
+-      "minecraft:ore_magma",
+       "ad_astra:mercury_iron_ore",
+       "cards:platinum_ore",
        "quicreate:magnetite_blob",
        "quicreate:galena_platinum_ore"
      ],
@@ -3861,7 +3873,7 @@ index 85e278c..c57e2e2 100644
 +}
 diff --git a/src/main/resources/data/quicreate/worldgen/structure_set/desert_sites.json b/src/main/resources/data/quicreate/worldgen/structure_set/desert_sites.json
 new file mode 100644
-index 0000000..b333f63
+index 0000000..42d5ab4
 --- /dev/null
 +++ b/src/main/resources/data/quicreate/worldgen/structure_set/desert_sites.json
 @@ -0,0 +1,18 @@
@@ -3875,8 +3887,8 @@ index 0000000..b333f63
 +  "placement": {
 +    "type": "cataclysm:cataclysm_random_spread",
 +    "salt": 447120963,
-+    "spacing": 20,
-+    "separation": 10,
++    "spacing": 14,
++    "separation": 8,
 +    "super_exclusion_zone": {
 +      "chunk_count": 5,
 +      "other_set": "#quicreate:avoid_desert_sites"
