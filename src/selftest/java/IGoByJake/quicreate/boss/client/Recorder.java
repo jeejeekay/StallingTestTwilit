@@ -90,6 +90,8 @@ public final class Recorder {
     private final List<List<double[]>> boxes = new ArrayList<>(), shapes = new ArrayList<>();
     private final List<int[]> stages = new ArrayList<>();
     private final List<double[]> prey = new ArrayList<>();
+    /** What time it was on the server at each of these. */
+    private final List<Integer> times = new ArrayList<>();
     private int frame, quiet;
     private boolean seen;
     volatile boolean done;
@@ -202,6 +204,7 @@ public final class Recorder {
         Entity bait = mc.level.getEntity(stage.bait.getId());
         Vec3 b = bait == null ? Vec3.ZERO : bait.position().subtract(mid);
         prey.add(new double[]{b.x, b.y, b.z});
+        times.add(Ghost.time);
         frame++;
         if (stageNow == 3) quiet++;
         if (quiet > 14 || frame >= MOST) finish();
@@ -211,6 +214,11 @@ public final class Recorder {
         List<int[]> hits;
         synchronized (Ghost.HITS) {
             hits = new ArrayList<>(Ghost.HITS);
+        }
+        for (int[] h : hits) {
+            int i = 0;
+            while (i < times.size() - 1 && times.get(i) < h[0]) i++;
+            h[0] = i;
         }
         book.acts.add(new Act(move, name, phase, new ArrayList<>(nodes.values()), boxes, shapes, stages, prey, hits, frame));
         Demo.note("RECORDED " + stage.tag + " " + name + " " + move + ": " + frame + " ticks, " + nodes.size() + " pieces, " + hits.size() + " hits");
