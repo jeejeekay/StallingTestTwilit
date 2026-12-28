@@ -105,6 +105,49 @@ public final class MarsTest {
             return M.count == 1 && M.prey.getHealth() < M.prey.getMaxHealth() - 9;
         });
         M.step("and then it throws you at the wall", 60, () -> { }, () -> M.boss.caught() < 0 && M.boss.doing("grab") && M.prey.getDeltaMovement().horizontalDistance() > 0.4);
+        double[] eaten = new double[8];
+        M.step("eaten: held where its mouth, its hitbox and everybody's eyes reach", 260, () -> {
+            fresh(M.d(0, 8));
+            M.make("bore");
+            java.util.Arrays.fill(eaten, 0);
+            eaten[4] = eaten[6] = 99;
+        }, () -> {
+            M.boss.feels(M.prey.position(), M.prey);
+            M.prey.setHealth(M.prey.getMaxHealth());
+            if (M.boss.caught() != M.prey.getId() || !M.during("grab", 1)) return eaten[0] > 25;
+            int t = M.boss.stageTicks();
+            if (t < 9 || t > 45) return false;
+            var parts = M.boss.getParts();
+            var box = M.prey.getBoundingBox();
+            Vec3 eye = M.prey.getEyePosition(), roof = M.d(0, 0, 0).add(0, 13.4, 0);
+            double reach = 99;
+            boolean mouth = false, seen = true;
+            for (int i = 0; i < 6; i++) {
+                var b = parts[i].getBoundingBox();
+                double dx = Math.max(0, Math.max(b.minX - eye.x, eye.x - b.maxX)), dy = Math.max(0, Math.max(b.minY - eye.y, eye.y - b.maxY)), dz = Math.max(0, Math.max(b.minZ - eye.z, eye.z - b.maxZ));
+                reach = Math.min(reach, Math.sqrt(dx * dx + dy * dy + dz * dz));
+                if ((i == 0 || i == 5) && b.intersects(box)) mouth = true;
+                if (i < 3 && b.clip(roof, eye.add(0, 0.2, 0)).isPresent()) seen = false;
+            }
+            eaten[0]++;
+            if (reach < 2.8) eaten[1]++;
+            if (seen) eaten[2]++;
+            if (t % 12 <= 1 || t % 12 == 11) {
+                eaten[3]++;
+                if (mouth) eaten[5]++;
+            }
+            eaten[4] = Math.min(eaten[4], M.prey.getY() - M.centre.getY());
+            eaten[6] = Math.min(eaten[6], eye.distanceTo(M.boss.body.now.nose()));
+            eaten[7] = Math.max(eaten[7], M.prey.position().add(0, 0.63, 0).distanceTo(M.boss.body.now.hand[0].add(M.boss.body.now.hand[1]).scale(0.5)));
+            return false;
+        });
+        M.step("eaten: measured", 1, () -> { }, () -> {
+            String all = String.format("%.0f ticks: its hitbox in reach %.0f, seen from the roof %.0f; at the bite %.0f of %.0f ticks its mouth touches them; at least %.2f blocks up, eyes at least %.2f from its nose, at most %.2f from the middle of its hands", eaten[0], eaten[1], eaten[2], eaten[5], eaten[3], eaten[4], eaten[6], eaten[7]);
+            SelfTest.check("dire mole: eaten: one can always hit back", eaten[1] == eaten[0], all);
+            SelfTest.check("dire mole: eaten: seen from the roof", eaten[2] >= eaten[0] * 0.8, all);
+            SelfTest.check("dire mole: eaten: its mouth reaches them at every bite", eaten[5] >= eaten[3] * 0.65 && eaten[3] > 0, all);
+            return true;
+        });
         M.step("without the dark overhead you keep your own eyes", 160, () -> {
             fresh(M.d(0, 12));
             M.make("bore");
