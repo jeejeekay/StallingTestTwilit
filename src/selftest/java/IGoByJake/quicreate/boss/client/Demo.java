@@ -79,6 +79,7 @@ public final class Demo {
                 ticks = 0;
             }
             Shot s = SHOTS.get(at);
+            if (ticks == 0) Recorder.next();
             if (ticks == 0) mc.getSingleplayerServer().execute(() -> s.set.accept(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)));
             Recorder.tick(mc);
             if (++ticks >= s.hold || Recorder.over() && s.hold == 400) {

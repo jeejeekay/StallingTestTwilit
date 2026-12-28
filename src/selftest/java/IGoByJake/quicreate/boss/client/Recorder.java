@@ -49,7 +49,12 @@ public final class Recorder {
     /** Is this a run that records? */
     public static final boolean ON = List.of(System.getProperty("quicreate.demo", "").split("_")).contains("record");
     private static final int MOST = 300, NONE = Short.MIN_VALUE;
-    private static Recorder now;
+    private static volatile Recorder now;
+
+    /** The one before is not the one that is waited for now. */
+    static void next() {
+        now = null;
+    }
 
     /** Whether the move being recorded has run out. */
     static boolean over() {

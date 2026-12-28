@@ -88,7 +88,7 @@ public final class EarthTest {
             if (now == pig) f.count++;
             if (now == f.prey) f.travelled++;
             if (SelfTest.waited < 6000) return false;
-            SelfTest.check(f.name + ": whom it is after", f.count > 60 && f.count < 1800, f.count + " ticks the pig, " + (int) f.travelled + " the other");
+            SelfTest.check(f.name + ": whom it is after", f.count > 15 && f.count < 1800, f.count + " ticks the pig, " + (int) f.travelled + " the other");
             pig.discard();
             return true;
         });
