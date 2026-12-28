@@ -75,9 +75,9 @@ public final class Gait {
         public final double[] paw = new double[2];
         /** Where a raised front paw is held, from the middle of the shoulders: out to its own side, up, forward. Null = tucked up in front of it. */
         public final Vec3[] reach = new Vec3[2];
-        /** The same measured from the ground's level, however far it is tipped back. Which way the elbow of a raised paw goes, and which way its hand points (out to its own side, up, forward); null = back, and along the forearm. */
+        /** The same measured from the ground's level, however far it is tipped back. Which way the elbow of a front leg goes, which way a raised hand points and which way its palm faces (out to its own side, up, forward); null = back, along the forearm, and down. */
         public boolean level;
-        public final Vec3[] elbow = new Vec3[2], point = new Vec3[2];
+        public final Vec3[] elbow = new Vec3[2], point = new Vec3[2], palm = new Vec3[2];
         /** How far out to the sides its feet stand, 1 = as always. Low down there is no room for its legs under it. */
         public double wide;
         /** Curled up on the ground, 0 to 1. */
@@ -103,7 +103,7 @@ public final class Gait {
             heels = Double.NaN;
             air = false;
             paw[0] = paw[1] = 0;
-            reach[0] = reach[1] = elbow[0] = elbow[1] = point[0] = point[1] = null;
+            reach[0] = reach[1] = elbow[0] = elbow[1] = point[0] = point[1] = palm[0] = palm[1] = null;
             level = false;
             wide = 1;
         }
@@ -146,9 +146,9 @@ public final class Gait {
         /** Which way the front of each bone of each leg looks (upper, lower, hock, leg by leg), and the back of each of the tail. See {@link Turning#turned}. */
         private final Vec3[] front = new Vec3[LEGS * 3], tailUp;
         public double jaw;
-        /** How far each front paw is raised, and which way its hand points then. */
+        /** How far each front paw is raised; which way its hand points, and the back of it. On the ground too, so that neither ever jumps. */
         public final double[] raised = new double[2];
-        public final Vec3[] point = new Vec3[2];
+        public final Vec3[] point = new Vec3[2], backs = new Vec3[2];
 
         public Vec3 front(int leg, int bone) {
             Vec3 v = front[leg * 3 + bone];
@@ -192,6 +192,7 @@ public final class Gait {
             for (int i = 0; i < 2; i++) {
                 raised[i] = Mth.lerp(t, a.raised[i], b.raised[i]);
                 point[i] = a.point[i] == null || b.point[i] == null ? b.point[i] : way(a.point[i], b.point[i], t);
+                backs[i] = a.backs[i] == null || b.backs[i] == null ? b.backs[i] : way(a.backs[i], b.backs[i], t);
             }
             Vec3[][] x = {top, bend, ankle, foot, tail}, p = {a.top, a.bend, a.ankle, a.foot, a.tail}, q = {b.top, b.bend, b.ankle, b.foot, b.tail};
             for (int i = 0; i < x.length; i++) for (int j = 0; j < x[i].length; j++) x[i][j] = p[i][j] == null || q[i][j] == null ? q[i][j] : p[i][j].lerp(q[i][j], t);
@@ -684,9 +685,15 @@ public final class Gait {
             b.foot[i] = foot;
             b.bend[i] = joint(top, ankle, one, two, toward);
             if (leg.front) {
-                Vec3 to = cues.point[i] == null ? ankle.subtract(b.bend[i]).normalize() : left(yaw).scale(leg.side * cues.point[i].x).add(0, cues.point[i].y, 0).add(forward(yaw).scale(cues.point[i].z)).normalize();
+                Vec3 ahead = forward(yaw), aside = left(yaw).scale(leg.side), up = new Vec3(0, 1, 0);
+                Vec3 to = cues.point[i] == null ? ankle.subtract(b.bend[i]).normalize() : aside.scale(cues.point[i].x).add(0, cues.point[i].y, 0).add(ahead.scale(cues.point[i].z)).normalize();
+                Vec3 back = cues.palm[i] == null ? up.subtract(ahead.scale(0.4)) : aside.scale(-cues.palm[i].x).add(0, -cues.palm[i].y, 0).add(ahead.scale(-cues.palm[i].z));
+                double k = ease(pawed[i] * 1.5);
+                to = ahead.lerp(to, k).normalize();
+                back = up.lerp(back.normalize(), k);
                 b.raised[i] = pawed[i];
-                b.point[i] = b.point[i] == null ? to : b.point[i].lerp(to, 0.55).normalize();
+                b.point[i] = b.point[i] == null ? to : Turning.toward(b.point[i], to, 0.6, 42, up);
+                b.backs[i] = b.backs[i] == null ? Pieces.square(b.point[i], back) : Turning.turned(b.backs[i], b.point[i], back, 0.6);
             }
             Vec3 faces = leg.front ? b.foreWay : b.hindWay;
             fronts(b.front, i * 3, b.bend[i].subtract(top), faces);

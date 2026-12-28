@@ -1,3 +1,22 @@
+diff --git a/src/main/java/IGoByJake/quicreate/boss/item/ShearEdgeItem.java b/src/main/java/IGoByJake/quicreate/boss/item/ShearEdgeItem.java
+index 41f473a..9d54dea 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/item/ShearEdgeItem.java
++++ b/src/main/java/IGoByJake/quicreate/boss/item/ShearEdgeItem.java
+@@ -62,7 +62,13 @@ public class ShearEdgeItem extends AxeItem {
+     };
+ 
+     public ShearEdgeItem() {
+-        super(EDGE, 5, -3, new Properties().rarity(Rarity.RARE).fireResistant().stacksTo(1));
++        super(EDGE, 5, -3, new Properties().rarity(Rarity.RARE).fireResistant());
++    }
++
++    /** Tools do not stack unless told to; this one is a material too, and the Cratershear drops two. */
++    @Override
++    public int getMaxStackSize(ItemStack stack) {
++        return 16;
+     }
+ 
+     @Override
 diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/StillCrater.java b/src/main/java/IGoByJake/quicreate/boss/moon/StillCrater.java
 index 78b575a..e1f2893 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/moon/StillCrater.java
