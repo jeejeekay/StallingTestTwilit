@@ -1,41 +1,2586 @@
-diff --git a/src/main/java/IGoByJake/quicreate/worldgen/OutsideArenaFilter.java b/src/main/java/IGoByJake/quicreate/worldgen/OutsideArenaFilter.java
-index 5ec35e0..f4f8ee8 100644
---- a/src/main/java/IGoByJake/quicreate/worldgen/OutsideArenaFilter.java
-+++ b/src/main/java/IGoByJake/quicreate/worldgen/OutsideArenaFilter.java
-@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
- import net.minecraft.server.level.WorldGenRegion;
- import net.minecraft.util.RandomSource;
- import net.minecraft.world.level.ChunkPos;
--import net.minecraft.world.level.StructureManager;
-+import net.minecraft.world.level.chunk.ChunkStatus;
- import net.minecraft.world.level.levelgen.placement.PlacementContext;
- import net.minecraft.world.level.levelgen.placement.PlacementFilter;
- import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
-@@ -30,12 +30,23 @@ public class OutsideArenaFilter extends PlacementFilter {
-         return true;
+diff --git a/src/main/java/IGoByJake/quicreate/ConfigManager.java b/src/main/java/IGoByJake/quicreate/ConfigManager.java
+index 05eb1e3..543ad2b 100644
+--- a/src/main/java/IGoByJake/quicreate/ConfigManager.java
++++ b/src/main/java/IGoByJake/quicreate/ConfigManager.java
+@@ -12,7 +12,7 @@ public final class ConfigManager {
+ 
+     static {
+         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+-        b.comment("Star Nose (sneak to see ores and buildings through rock)").push("star_nose");
++        b.comment("Star Nose (use it, or sneak with it on, to see ores and buildings through rock)").push("star_nose");
+         NOSE_RANGE = b.comment("How far ores and buildings show, in blocks. Never farther than the render distance.").defineInRange("range", 128, 16, 256);
+         NOSE_MOBS = b.comment("How far creatures show, in blocks. 0 = not at all.").defineInRange("mobs", 32, 0, 96);
+         NOSE_LINES = b.comment("How far the edges of blocks in front of you are drawn, in blocks. 0 = not at all.").defineInRange("outlines", 32, 0, 96);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/Bosses.java b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
+index d118405..01cf4ee 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/Bosses.java
++++ b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
+@@ -162,7 +162,7 @@ public final class Bosses {
+ 
+     // what they leave behind to wear: what each does is in trinket/Trinkets
+     public static final RegistryObject<Item> CRESCENT_FIN = ITEMS.register("crescent_fin", IGoByJake.quicreate.boss.trinket.TrinketItem::make);
+-    public static final RegistryObject<Item> STAR_NOSE = ITEMS.register("star_nose", IGoByJake.quicreate.boss.trinket.TrinketItem::make);
++    public static final RegistryObject<Item> STAR_NOSE = ITEMS.register("star_nose", IGoByJake.quicreate.boss.trinket.TrinketItem::held);
+     public static final RegistryObject<Item> STREAMER_GILL = ITEMS.register("streamer_gill", IGoByJake.quicreate.boss.trinket.TrinketItem::make);
+     public static final RegistryObject<Item> POLE_RING = ITEMS.register("pole_ring", IGoByJake.quicreate.boss.trinket.TrinketItem::make);
+ 
+diff --git a/src/main/java/IGoByJake/quicreate/boss/body/Gait.java b/src/main/java/IGoByJake/quicreate/boss/body/Gait.java
+index 68b2dcb..3dc7c1f 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/body/Gait.java
++++ b/src/main/java/IGoByJake/quicreate/boss/body/Gait.java
+@@ -70,6 +70,11 @@ public final class Gait {
+         public double trail;
+         /** How much of its turning all of it goes round with, its hips and its tail as well, 0 to 1. Left alone they come along behind. */
+         public double swivel;
++        /**
++         * The tail as a whip: how far round to its left the root of it points (degrees from straight behind) and how high; how much it does as it is told,
++         * 0 to 1 (left alone it only trails along). Every bone does it a moment after the one before.
++         */
++        public double sweep, hoist, taut;
+         /** Sideways lash of the tail, how fast poses are taken, front paw raised (0 left, 1 right). */
+         public double lash, snap;
+         public final double[] paw = new double[2];
+@@ -98,7 +103,7 @@ public final class Gait {
+         public void rest() {
+             fore = hind = snap = 1;
+             head = new Vec3(0, 0.25, 0.95);
+-            nod = tilt = glance = stretch = trail = swivel = pitch = arch = lash = curl = rear = roll = swing = kick = bound = huddle = 0;
++            sweep = hoist = taut = nod = tilt = glance = stretch = trail = swivel = pitch = arch = lash = curl = rear = roll = swing = kick = bound = huddle = 0;
+             jaw = 0.08;
+             heels = Double.NaN;
+             air = false;
+@@ -222,6 +227,9 @@ public final class Gait {
+     private double yaw, turning, foreY, foreV, hindY, hindV, lean, leanV, bound, gallop, jaw, tilt, floorFore, floorHind, rear, roll, swing, pitch, arch;
+     private final Vec3[] tail, held = new Vec3[2];
+     private final double[] pawed = new double[2];
++    /** What the whip was told in the last few ticks, the latest first; and how taut it is. */
++    private final double[][] told = new double[8][2];
++    private double taut;
+     private final Vec3[] bent = new Vec3[2];
+ 
+     public Gait(Build build) {
+@@ -357,8 +365,9 @@ public final class Gait {
+         else step(ground, speed);
+         gallop = Mth.lerp(0.15, gallop, cues.air ? 0 : Mth.clamp((speed - 0.3) * 4, 0, 1));
+         bound += speed * 1.15;
++        slopes(ground);
+         body(f, chest, hipYaw, speed);
+-        pose(look, speed);
++        pose(look, speed, ground);
+         if (fresh) before.copy(now);
      }
  
--    /** Every arena that reaches into this chunk, while it is being made. */
-+    /**
-+     * Every arena that reaches into this chunk, while it is being made. The game's own way to ask fails, and takes the whole game down with
-+     * it, when a building begins eight chunks from a neighbour of the chunk in hand: that is one more than can be reached from there. Such
-+     * a one is passed over.
-+     */
-     public static java.util.List<ArenaPiece> arenas(net.minecraft.world.level.LevelAccessor level, ChunkPos chunk) {
-         java.util.List<ArenaPiece> out = new java.util.ArrayList<>();
--        if (!(level instanceof WorldGenRegion region)) return out;
--        StructureManager all = region.getLevel().structureManager().forWorldGenRegion(region);
--        for (StructureStart s : all.startsForStructure(chunk, t -> t.type() == IGoByJake.quicreate.boss.Bosses.ARENA.get())) for (StructurePiece p : s.getPieces()) if (p instanceof ArenaPiece a) out.add(a);
-+        if (!(level instanceof WorldGenRegion region) || !region.hasChunk(chunk.x, chunk.z)) return out;
-+        for (var e : region.getChunk(chunk.x, chunk.z, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences().entrySet()) {
-+            if (e.getKey().type() != IGoByJake.quicreate.boss.Bosses.ARENA.get()) continue;
-+            for (long at : e.getValue()) {
-+                int x = ChunkPos.getX(at), z = ChunkPos.getZ(at);
-+                if (!region.hasChunk(x, z)) continue;
-+                StructureStart s = region.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(e.getKey());
-+                if (s != null && s.isValid()) for (StructurePiece p : s.getPieces()) if (p instanceof ArenaPiece a) out.add(a);
+@@ -556,6 +565,28 @@ public final class Gait {
+         floorHind = cues.air ? pos.y : Mth.lerp(0.4, floorHind, m / b);
+     }
+ 
++    /** How far the ground tips it over to its right, in degrees; how far a hump in the ground under its belly lifts it. */
++    private double slant, hump;
++
++    /** Uphill and downhill come by themselves, from where its feet are. This is the rest of what uneven ground does to it. */
++    private void slopes(Ground ground) {
++        double tips = 0, up = 0;
++        if (!cues.air && rear < 0.2 && cues.curl <= 0) {
++            for (int i = 0; i < LEGS; i += 2) if (legs[i].down && legs[i + 1].down) tips += Math.toDegrees(Math.atan2(legs[i].foot.y - legs[i + 1].foot.y, build.feet * 2.4)) * 0.4;
++            Vec3 m = pos.add(forward(yaw).scale(build.shoulders)).lerp(hipSpot, 0.5);
++            double feet = (floorFore + floorHind) / 2, g = ground.at(m.x, m.z, feet);
++            if (g > feet + 0.3 && g < feet + 1.6) up = (g - feet - 0.3) * 0.7;
++        }
++        slant = Mth.lerp(0.18, slant, Mth.clamp(tips, -15, 15));
++        hump = Mth.lerp(0.2, hump, up);
++    }
++
++    /** What is under this, if it is ground it could stand on from here, and not a wall. */
++    private static double under(Ground ground, Vec3 p, double floor) {
++        double g = ground.at(p.x, p.z, floor + 0.3);
++        return g > floor + 1.6 ? floor : g;
++    }
++
+     private void body(Vec3 f, Vec3 chest, double hipYaw, double speed) {
+         double pull = 0.2 * cues.snap, wave = gallop * 0.3 * build.bob;
+         foreV = foreV * 0.58 + (build.stand * cues.fore - foreY) * pull;
+@@ -564,7 +595,7 @@ public final class Gait {
+         hindY += hindV;
+         double rock = horse * (stride == Stride.STEPS ? 0.5 : 0.4) * build.step(), b = beat * Math.PI * 2;                     // shoulders and hips see-saw, each lowest over its own feet
+         wave *= stride == Stride.STEPS ? 1 - horse : 0;
+-        double fy = floorFore + foreY + Math.sin(bound) * wave - Math.cos(b - 4.1) * rock, hy = floorHind + hindY + Math.sin(bound + 2.4) * wave - Math.cos(b - 0.8) * rock;
++        double fy = floorFore + hump + foreY + Math.sin(bound) * wave - Math.cos(b - 4.1) * rock, hy = floorHind + hump + hindY + Math.sin(bound + 2.4) * wave - Math.cos(b - 0.8) * rock;
+         leanV = leanV * 0.6 + (Mth.clamp(turning * (1.2 + speed * 5) * build.lean, -24, 24) - lean) * 0.16;           // into the turn, more the faster
+         lean += leanV;
+         double walk = stride == Stride.HOOVES ? moving * Math.max(0, 1 - gear) : 0, trot = stride == Stride.HOOVES ? moving * Math.max(0, 1 - Math.abs(gear - 1)) : 0, one = build.step();
+@@ -600,14 +631,14 @@ public final class Gait {
+             h = m.subtract(to);
+         }
+         Vec3 along = c.subtract(h).normalize();
+-        double r = Math.toRadians(lean + roll);
++        double r = Math.toRadians(lean + roll + slant);
+         now.chest = c;
+         now.hips = h;
+         if (stride == Stride.SPRAWL) f = forward(yaw + Math.sin(b + 1.6) * 15 * moving);
+         now.foreWay = f.scale(0.72).add(along.scale(0.28)).add(0, (c.y - h.y) * 0.12, 0).normalize().lerp(along, Math.min(1, rear * 1.4 + Math.abs(pitch) / 22)).normalize();
+         now.hindWay = along;
+         now.foreUp = tilted(now.foreWay, r);
+-        now.hindUp = tilted(now.hindWay, Math.toRadians(lean * 0.6 + roll));
++        now.hindUp = tilted(now.hindWay, Math.toRadians(lean * 0.6 + roll + slant));
+         now.back = c.lerp(h, 0.5).add(now.foreWay.subtract(along).scale(0.55)).add(0, 0.1 + build.hump + arch + 0.22 * gallop * build.bob * Math.cos(bound + 1.2) + cues.curl * 0.12, 0);
+     }
+ 
+@@ -619,7 +650,7 @@ public final class Gait {
+         return u.scale(Math.cos(r)).subtract(l.scale(Math.sin(r))).normalize();
+     }
+ 
+-    private void pose(float look, double speed) {
++    private void pose(float look, double speed, Ground ground) {
+         Frame b = now;
+         Vec3 l = b.foreLeft();
+         b.neck = b.chest.add(b.foreWay.scale(0.62 * build.step())).add(b.foreUp.scale(0.3 * build.step()));
+@@ -629,7 +660,8 @@ public final class Gait {
+         Vec3 want = b.neck.add(side.scale(cues.head.x)).add(0, cues.head.y + (stride == Stride.HOOVES ? Math.sin(beat * Math.PI * 4 + 2.4) * 0.07 * moving * Math.max(0, 1 - gear) * build.step() + Math.cos(beat * Math.PI * 2 - 4.1) * 0.14 * horse * build.step() : -Math.cos(beat * Math.PI * 2 - 3.3) * 0.2 * horse * build.step()) + Math.sin(bound + 0.8) * gallop * 0.12 * build.bob, 0).add(out.scale(cues.head.z * (1 + 0.15 * gallop)));
+         Vec3 reach = want.subtract(b.neck);
+         if (reach.length() > build.neck * 1.12) want = b.neck.add(reach.normalize().scale(build.neck * 1.12));
+-        if (want.y < floorFore + build.nose) want = new Vec3(want.x, floorFore + build.nose, want.z);
++        double low = Mth.clamp(under(ground, want, floorFore), floorFore - 0.8, floorFore + 1.6) + build.nose;      // the ground may come up before its nose, or go down
++        if (want.y < low) want = new Vec3(want.x, low, want.z);
+         headAt = headAt.distanceToSqr(want) > 25 ? want : headAt.add(going).lerp(want, Math.min(0.9, 0.38 * cues.snap));
+         double p = Math.toRadians(cues.nod);
+         Vec3 w = forward(hy).scale(Math.cos(p)).add(0, Math.sin(p), 0);
+@@ -704,11 +736,23 @@ public final class Gait {
+         Vec3 root = b.hips.add(b.hindWay.scale(-0.55 * build.step())).add(b.hindUp.scale(0.22 * build.step())), way = b.hindWay.scale(-1).add(0, 0.1 - cues.curl * 0.4, 0).normalize();
+         b.tail[0] = tail[0] = root;
+         double whip = 0.3 + Math.min(0.4, Math.abs(cues.lash) * 0.07);      // lashed, it is all muscle
++        taut = Mth.lerp(0.5, taut, cues.taut);
++        for (int i = told.length - 1; i > 0; i--) told[i] = cues.taut > 0 && taut < 0.3 ? new double[]{cues.sweep, cues.hoist} : told[i - 1];
++        told[0] = new double[]{cues.sweep, cues.hoist};
++        Vec3 behind = b.hindWay.multiply(-1, 0, -1).normalize(), beside = hl.multiply(1, 0, 1).normalize(), held = root;
+         for (int i = 1; i <= build.tail; i++) {
+             way = way.add(hl.scale(cues.lash * 0.2 + Math.sin(bound * 0.7 + pos.x + pos.z - i * 0.7) * 0.04)).add(0, i < 3 ? -0.1 : 0.05 + gallop * 0.05, 0).normalize();
+             Vec3 stiff = tail[i - 1].add(way.scale(build.tailBone)), d = tail[i].add(0, -0.02, 0).lerp(stiff, whip).subtract(tail[i - 1]);
+             tail[i] = tail[i - 1].add((d.lengthSqr() < 1.0E-5 ? way : d.normalize()).scale(build.tailBone));
+-            if (tail[i].y < floorHind + 0.15) tail[i] = new Vec3(tail[i].x, floorHind + 0.15, tail[i].z);
++            if (taut > 0.01) {
++                double past = (i - 1) * 2.6 / build.tail, g = past - (int) past;
++                double[] m = told[(int) past], n = told[(int) past + 1];
++                double round = Math.toRadians(Mth.lerp(g, m[0], n[0])), high = Math.toRadians(Mth.lerp(g, m[1], n[1]));
++                held = held.add(behind.scale(Math.cos(round) * Math.cos(high)).add(beside.scale(Math.sin(round) * Math.cos(high))).add(0, Math.sin(high), 0).scale(build.tailBone));
++                tail[i] = tail[i].lerp(held, taut);
++            }
++            double lies = under(ground, tail[i], floorHind) + 0.15;
++            if (tail[i].y < lies) tail[i] = new Vec3(tail[i].x, lies, tail[i].z);
+             b.tail[i] = tail[i];
+             fronts(b.tailUp, i - 1, tail[i].subtract(tail[i - 1]), b.hindUp);
+         }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/body/Pieces.java b/src/main/java/IGoByJake/quicreate/boss/body/Pieces.java
+index 273a044..5ca7bc3 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/body/Pieces.java
++++ b/src/main/java/IGoByJake/quicreate/boss/body/Pieces.java
+@@ -64,6 +64,11 @@ public final class Pieces {
+      * They are always the same blocks in the same places: nothing turns, nothing slides, only the ground goes up and down.
+      */
+     public static void lifts(Vec3 at, double from, double to, java.util.function.DoubleUnaryOperator high, Sink out) {
++        lifts(at, from, to, high, (x, z) -> at.y, out);
++    }
++
++    /** The same where the ground goes up and down: how high it is at each place. */
++    public static void lifts(Vec3 at, double from, double to, java.util.function.DoubleUnaryOperator high, java.util.function.DoubleBinaryOperator ground, Sink out) {
+         int far = Mth.ceil(to), cx = Mth.floor(at.x), cz = Mth.floor(at.z);
+         for (int x = -far; x <= far; x++) for (int z = -far; z <= far; z++) {
+             double px = cx + x + 0.5, pz = cz + z + 0.5, dx = px - at.x, dz = pz - at.z, d = Math.sqrt(dx * dx + dz * dz);
+@@ -73,7 +78,7 @@ public final class Pieces {
+             if (up < 0.03) continue;
+             double slope = Mth.clamp((high.applyAsDouble(d + 0.4) - high.applyAsDouble(d - 0.4)) / 0.8, -0.7, 0.7), ox = d < 0.05 ? 0 : dx / d, oz = d < 0.05 ? 0 : dz / d;
+             Vec3 top = new Vec3(-ox * slope * 0.7, 1, -oz * slope * 0.7).normalize();
+-            out.piece("#", new Vec3(px, at.y - 0.5 + up, pz), square(top, new Vec3(0, 0, 1)), top, 0.999, 0.999, 0);
++            out.piece("#", new Vec3(px, ground.applyAsDouble(px, pz) - 0.5 + up, pz), square(top, new Vec3(0, 0, 1)), top, 0.999, 0.999, 0);
+         }
+     }
+ }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/EarthVision.java b/src/main/java/IGoByJake/quicreate/boss/client/EarthVision.java
+index acbc0e6..69dd7a8 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/EarthVision.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/EarthVision.java
+@@ -50,7 +50,7 @@ import java.util.concurrent.ExecutorService;
+ import java.util.concurrent.Executors;
+ 
+ /**
+- * The Star Nose: sneak, and see through the ground the way a mole smells it. Rock turns to a dim blue, every kind of ore glows in
++ * The Star Nose: use it, in either hand, or sneak with it on, and see through the ground the way a mole smells it. Rock turns to a dim blue, every kind of ore glows in
+  * a colour of its own (see {@link OreScent}) and gives off a scent that drifts to your nose, and whatever is neither rock nor ore
+  * stands in it as a dull, black shape: that is somebody's building.
+  * <p>
+@@ -151,6 +151,14 @@ public final class EarthVision {
+ 
+     // ------------------------------------------------------------------ when
+ 
++    /** Held up it takes a hand; it does not slow one down as other things in use do. */
++    @SubscribeEvent
++    public static void walks(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
++        if (!event.getEntity().isUsingItem() || !event.getEntity().getUseItem().is(Bosses.STAR_NOSE.get()) || event.getEntity().isPassenger()) return;
++        event.getInput().leftImpulse *= 5;
++        event.getInput().forwardImpulse *= 5;
++    }
++
+     @SubscribeEvent
+     public static void tick(TickEvent.ClientTickEvent event) {
+         if (event.phase != TickEvent.Phase.END) return;
+@@ -162,9 +170,9 @@ public final class EarthVision {
+             if (p == null || where == null) return;
+         }
+         shownO = shown;
+-        boolean on = p.isShiftKeyDown() && p.isAlive() && !p.isSpectator() && Trinkets.wears(p, Bosses.STAR_NOSE);
++        boolean asks = p.isUsingItem() && p.getUseItem().is(Bosses.STAR_NOSE.get()) || p.isShiftKeyDown() && Trinkets.wears(p, Bosses.STAR_NOSE), on = asks && p.isAlive() && !p.isSpectator();
+         if (on && ++since < 4) on = false;                         // not at every tap of the key
+-        else if (!p.isShiftKeyDown()) since = 0;
++        else if (!asks) since = 0;
+         shown = Mth.clamp(shown + (on ? 0.09F : -0.16F), 0, 1);
+         if (!on) {
+             if (looked >= 0) run++;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Warning.java b/src/main/java/IGoByJake/quicreate/boss/client/Warning.java
+index 50e083b..e10a7b5 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/Warning.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/Warning.java
+@@ -206,6 +206,8 @@ public final class Warning {
+         private RenderType look;
+         private int gone, lit, hot;
+         private double[] high;
++        /** Where the picture hangs down the side of a block: which one, on which side of it, from here down to there. */
++        private final java.util.List<double[]> sides = new java.util.ArrayList<>();
+         private int measured = -99;
+ 
+         private final boolean gold;
+@@ -272,10 +274,23 @@ public final class Warning {
+             Direction.Axis axis = side.getAxis(), ua = axis == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X, va = axis == Direction.Axis.Y ? Direction.Axis.Z : Direction.Axis.Y;
+             if (high == null || e.tickCount - measured > 4) {
+                 high = new double[n * n];
++                double[] all = new double[(n + 2) * (n + 2)];      // and what lies round about, for where the edge of it hangs over
++                java.util.Arrays.fill(all, Double.MAX_VALUE);
+                 measured = e.tickCount;
+                 BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+                 for (int j = 0; j < n; j++) for (int i = 0; i < n; i++)
+-                    high[j * n + i] = plan.used[j * n + i] ? face(e.level(), p, side, axis, ua, va, plan.x0 + i, plan.z0 + j, at.get(axis), sign) : Double.NaN;
++                    all[(j + 1) * (n + 2) + i + 1] = high[j * n + i] = plan.used[j * n + i] ? face(e.level(), p, side, axis, ua, va, plan.x0 + i, plan.z0 + j, at.get(axis), sign) : Double.NaN;
++                sides.clear();
++                for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
++                    double h = high[j * n + i];
++                    if (Double.isNaN(h)) continue;
++                    for (int k = 0; k < 4; k++) {
++                        int di = k == 0 ? 1 : k == 1 ? -1 : 0, dj = k == 2 ? 1 : k == 3 ? -1 : 0, o = (j + dj + 1) * (n + 2) + i + di + 1;
++                        if (all[o] == Double.MAX_VALUE) all[o] = face(e.level(), p, side, axis, ua, va, plan.x0 + i + di, plan.z0 + j + dj, at.get(axis), sign);
++                        double to = all[o];
++                        if (!Double.isNaN(to) && (h - to) * sign > 0.05) sides.add(new double[]{i, j, k, h, to});
++                    }
++                }
+             }
+             VertexConsumer out = buffers.getBuffer(look);
+             Matrix4f m = pose.last().pose();
+@@ -284,14 +299,29 @@ public final class Warning {
+                 double h = high[j * n + i];
+                 if (Double.isNaN(h)) continue;
+                 float x = (float) (plan.x0 + i - at.get(ua)), z = (float) (plan.z0 + j - at.get(va)), y = (float) (h - at.get(axis) + sign * 0.014), u = i / (float) n, v = j / (float) n, w = 1F / n;
+-                for (int turn = 0; turn < 2; turn++) for (int c = 0; c < 4; c++) {
+-                    int k = turn == 0 ? c : 3 - c, dx = k > 1 ? 1 : 0, dz = k == 1 || k == 2 ? 1 : 0;
+-                    float a0 = x + dx, b0 = z + dz;
+-                    (axis == Direction.Axis.Y ? out.vertex(m, a0, y, b0) : axis == Direction.Axis.X ? out.vertex(m, y, b0, a0) : out.vertex(m, a0, b0, y)).color(255, 255, 255, a).uv(u + dx * w, v + dz * w).uv2(15728880).endVertex();
++                square(out, m, axis, new float[][]{{x, z, y, u, v}, {x, z + 1, y, u, v + w}, {x + 1, z + 1, y, u + w, v + w}, {x + 1, z, y, u + w, v}}, a);
++            }
++            for (double[] s : sides) {                             // the outermost row of pixels, drawn out all the way down
++                int i = (int) s[0], j = (int) s[1], k = (int) s[2];
++                float x = (float) (plan.x0 + i - at.get(ua)), z = (float) (plan.z0 + j - at.get(va)), y = (float) (s[3] - at.get(axis) + sign * 0.014), low = (float) (s[4] - at.get(axis) + sign * 0.014), w = 1F / n, u = i * w, v = j * w, p = w / 32, off = 0.014F;
++                if (k < 2) {
++                    float e0 = k == 0 ? x + 1 + off : x - off, t = k == 0 ? u + w - p : u + p;
++                    square(out, m, axis, new float[][]{{e0, z, y, t, v}, {e0, z + 1, y, t, v + w}, {e0, z + 1, low, t, v + w}, {e0, z, low, t, v}}, a);
++                } else {
++                    float e0 = k == 2 ? z + 1 + off : z - off, t = k == 2 ? v + w - p : v + p;
++                    square(out, m, axis, new float[][]{{x, e0, y, u, t}, {x + 1, e0, y, u + w, t}, {x + 1, e0, low, u + w, t}, {x, e0, low, u, t}}, a);
+                 }
+             }
+         }
+ 
++        /** One square of it, seen from both sides: four corners as (u, v, along the normal), each with its place in the picture. */
++        private static void square(VertexConsumer out, Matrix4f m, Direction.Axis axis, float[][] at, int a) {
++            for (int turn = 0; turn < 2; turn++) for (int c = 0; c < 4; c++) {
++                float[] p = at[turn == 0 ? c : 3 - c];
++                (axis == Direction.Axis.Y ? out.vertex(m, p[0], p[2], p[1]) : axis == Direction.Axis.X ? out.vertex(m, p[2], p[1], p[0]) : out.vertex(m, p[0], p[1], p[2])).color(255, 255, 255, a).uv(p[3], p[4]).uv2(15728880).endVertex();
 +            }
 +        }
-         return out;
++
+         private void close() {
+             if (name != null) Minecraft.getInstance().getTextureManager().release(name);
+         }
+@@ -349,24 +379,29 @@ public final class Warning {
+         t.draw(e, e.getPosition(partial), Direction.UP, shown(done, age), pose, buffers);
      }
  
+-    /** Where along the normal the nearest face is that looks this way; not a number if there is none near. */
++    /** Where along the normal the face is that looks this way, up or down from here; not a number if there is none near, or it is a wall. */
+     private static double face(Level level, BlockPos.MutableBlockPos p, Direction side, Direction.Axis n, Direction.Axis ua, Direction.Axis va, int u, int v, double cn, int sign) {
+-        int from = Mth.floor(cn + sign * 1.2);
+-        boolean open = false;
+-        for (int i = 0; i < 5; i++) {
+-            int w = from - sign * i;
+-            p.set(n == Direction.Axis.X ? w : ua == Direction.Axis.X ? u : v, n == Direction.Axis.Y ? w : v, n == Direction.Axis.Z ? w : ua == Direction.Axis.Z ? u : v);
+-            BlockState s = level.getBlockState(p);
+-            VoxelShape shape = s.getCollisionShape(level, p);
+-            if (shape.isEmpty()) {
+-                open = true;
+-                continue;
+-            }
+-            if (open || i == 0) return w + (sign > 0 ? shape.max(n) : shape.min(n));
++        int from = Mth.floor(cn + sign * 0.3);
++        double top = Double.NaN;
++        for (int i = 0; i < 6; i++) {                              // up and out of what stands there
++            VoxelShape shape = shape(level, p, n, ua, u, v, from + sign * i);
++            if (shape.isEmpty()) break;
++            if (i == 5) return Double.NaN;
++            top = from + sign * i + (sign > 0 ? shape.max(n) : shape.min(n));
++        }
++        if (!Double.isNaN(top)) return top;
++        for (int i = 1; i < 6; i++) {                              // or down to the ground
++            VoxelShape shape = shape(level, p, n, ua, u, v, from - sign * i);
++            if (!shape.isEmpty()) return from - sign * i + (sign > 0 ? shape.max(n) : shape.min(n));
+         }
+         return Double.NaN;
+     }
+ 
++    private static VoxelShape shape(Level level, BlockPos.MutableBlockPos p, Direction.Axis n, Direction.Axis ua, int u, int v, int w) {
++        p.set(n == Direction.Axis.X ? w : ua == Direction.Axis.X ? u : v, n == Direction.Axis.Y ? w : v, n == Direction.Axis.Z ? w : ua == Direction.Axis.Z ? u : v);
++        return level.getBlockState(p).getCollisionShape(level, p);
++    }
++
+     static Level level() {
+         return Minecraft.getInstance().level;
+     }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/core/LairBoss.java b/src/main/java/IGoByJake/quicreate/boss/core/LairBoss.java
+index 2df3882..3235324 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/core/LairBoss.java
++++ b/src/main/java/IGoByJake/quicreate/boss/core/LairBoss.java
+@@ -15,9 +15,12 @@ import net.minecraft.network.syncher.SynchedEntityData;
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.sounds.SoundEvent;
+ import net.minecraft.util.Mth;
++import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.entity.EntityType;
+ import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.damagesource.DamageSource;
+ import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.entity.projectile.Projectile;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.phys.AABB;
+@@ -278,6 +281,50 @@ public abstract class LairBoss extends PhasedBoss {
+         return ground(level(), x, z, near);
+     }
+ 
++    /** Did this blow meet that spot? Arrows by the line they fly, a player's weapon by where they look, anyone else by how close they are. */
++    public final boolean meets(DamageSource source, Vec3 spot, double radius) {
++        Entity direct = source.getDirectEntity();
++        if (direct == null) return false;
++        if (direct instanceof Projectile || direct != source.getEntity()) {
++            Vec3 v = direct.getDeltaMovement(), at = direct.getBoundingBox().getCenter();
++            return v.lengthSqr() < 0.01 ? at.distanceTo(spot) < radius + 0.4 : off(at.subtract(v), at.add(v.normalize().scale(4)), spot) < radius;
++        }
++        if (!(direct instanceof LivingEntity by)) return false;
++        Vec3 eye = by.getEyePosition();
++        double far = eye.distanceTo(spot);
++        if (far > 5.5 + radius) return false;
++        return by instanceof Player ? off(eye, eye.add(by.getViewVector(1).scale(far + 1)), spot) < radius : far < 3.6 + radius;
++    }
++
++    /** How far this point is from the line between two others. */
++    public static double off(Vec3 a, Vec3 b, Vec3 p) {
++        Vec3 d = b.subtract(a);
++        double t = Mth.clamp(p.subtract(a).dot(d) / Math.max(1.0E-6, d.lengthSqr()), 0, 1);
++        return a.add(d.scale(t)).distanceTo(p);
++    }
++
++    /** Whether its blows go up a tower somebody has built themselves. Not for those who get up there anyway, or do not care. */
++    protected boolean reachesUp() {
++        return true;
++    }
++
++    /** The moves that go for people where they really are, however high up that is. */
++    protected java.util.Set<String> high() {
++        return java.util.Set.of();
++    }
++
++    /** Is it doing one of those? */
++    public final boolean aimsUp() {
++        return move() != null && high().contains(move().id);
++    }
++
++    /** Has this one built a tower, and stands on it? Asked while a move is chosen, when they count as standing at its foot. */
++    public final boolean towers(@Nullable LivingEntity e) {
++        return e != null && reachesUp() && (lofty.contains(e.getId()) || Sunk.tower(level(), e.position()) > 0);
++    }
++
++    final java.util.Set<Integer> lofty = new java.util.HashSet<>();
++
+     /** The top of what can be stood on here, looking from a little above to a few blocks below. */
+     public static double ground(Level level, double x, double z, double near) {
+         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+diff --git a/src/main/java/IGoByJake/quicreate/boss/core/Quarry.java b/src/main/java/IGoByJake/quicreate/boss/core/Quarry.java
+index f96e5a9..8b54d8f 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/core/Quarry.java
++++ b/src/main/java/IGoByJake/quicreate/boss/core/Quarry.java
+@@ -63,6 +63,7 @@ public abstract class Quarry extends LairBoss {
+         if (move.id.equals(lastMove())) return;                              // never twice running
+         times *= 3 * fresh(move.id);
+         if (move instanceof LairMove<?> m && !m.suited()) return;            // nobody there to do it to
++        if (!high().isEmpty() && towers(nearest())) times *= high().contains(move.id) ? 2.5 : 0.7;      // up there: rather something that flies
+         for (int i = 0; i < times; i++) bag.add(move);
+     }
+ 
+@@ -77,7 +78,9 @@ public abstract class Quarry extends LairBoss {
+     /** Where whoever it is after will be in so many ticks, on the floor and inside the arena. */
+     public Vec3 ahead(double ticks) {
+         LivingEntity e = nearest();
+-        return e == null ? prey() : inside(ahead(e, ticks), 0.5);
++        if (e == null) return prey();
++        Vec3 at = inside(ahead(e, ticks), 0.5);
++        return aimsUp() ? new Vec3(at.x, Math.max(at.y, e.getY()), at.z) : at;
+     }
+ 
+     /** Where it thinks whoever it is after is. */
+@@ -183,28 +186,6 @@ public abstract class Quarry extends LairBoss {
+         return source.getDirectEntity() != source.getEntity();
+     }
+ 
+-    /** Did this blow meet that spot? Arrows by the line they fly, a player's weapon by where they look, anyone else by how close they are. */
+-    public final boolean meets(DamageSource source, Vec3 spot, double radius) {
+-        Entity direct = source.getDirectEntity();
+-        if (direct == null) return false;
+-        if (direct instanceof Projectile || direct != source.getEntity()) {
+-            Vec3 v = direct.getDeltaMovement(), at = direct.getBoundingBox().getCenter();
+-            return v.lengthSqr() < 0.01 ? at.distanceTo(spot) < radius + 0.4 : off(at.subtract(v), at.add(v.normalize().scale(4)), spot) < radius;
+-        }
+-        if (!(direct instanceof LivingEntity by)) return false;
+-        Vec3 eye = by.getEyePosition();
+-        double far = eye.distanceTo(spot);
+-        if (far > 5.5 + radius) return false;
+-        return by instanceof Player ? off(eye, eye.add(by.getViewVector(1).scale(far + 1)), spot) < radius : far < 3.6 + radius;
+-    }
+-
+-    /** How far this point is from the line between two others. */
+-    public static double off(Vec3 a, Vec3 b, Vec3 p) {
+-        Vec3 d = b.subtract(a);
+-        double t = Mth.clamp(p.subtract(a).dot(d) / Math.max(1.0E-6, d.lengthSqr()), 0, 1);
+-        return a.add(d.scale(t)).distanceTo(p);
+-    }
+-
+     // ------------------------------------------------------------------ its things
+ 
+     public final ParticleOptions light() {
+diff --git a/src/main/java/IGoByJake/quicreate/boss/core/Sunk.java b/src/main/java/IGoByJake/quicreate/boss/core/Sunk.java
+index 432b195..e0b6c3b 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/core/Sunk.java
++++ b/src/main/java/IGoByJake/quicreate/boss/core/Sunk.java
+@@ -17,11 +17,16 @@ import java.util.List;
+  * over it, so everything that would meet them up there meets them down here, and what goes over the head of somebody standing goes over
+  * theirs as well. Nothing else about them changes, and nobody who is not in a hole is touched. Not for the Dredge, whose floor is full of
+  * holes that belong to the fight.
++ * <p>
++ * The same the other way round for whoever has built themselves a tower: what hits its foot goes all the way up it. Not while the boss does
++ * something that really goes for them up there ({@link LairBoss#aimsUp}).
+  */
+ public final class Sunk implements AutoCloseable {
+     private static final Sunk NOBODY = new Sunk(List.of());
+     /** As deep as this; how far round a hole is looked at. */
+     private static final int DEEP = 7, ROUND = 3;
++    /** A tower is at least this high; up on more than {@link #DEEP} nobody is reached. */
++    private static final double TOWER = 1.9;
+ 
+     private record Lifted(LivingEntity who, Vec3 was, Vec3 to) { }
+ 
+@@ -33,12 +38,22 @@ public final class Sunk implements AutoCloseable {
+ 
+     /** For the length of a try block: everyone this boss could meet, taken out of their holes. */
+     public static Sunk raise(@Nullable Entity owner) {
++        return raise(owner, owner instanceof LairBoss b && b.aimsUp());
++    }
++
++    /** The same; truly = those on towers stay up there. */
++    public static Sunk raise(@Nullable Entity owner, boolean truly) {
+         if (!(owner instanceof LairBoss boss) || boss.level().isClientSide || boss.isRemoved() || boss.asleep()) return NOBODY;
+         List<Lifted> all = null;
++        boss.lofty.clear();
+         for (LivingEntity e : boss.challengers()) {
+             if (e.isPassenger() || !e.isAlive()) continue;
+             double up = depth(e.level(), e.position());
+-            if (up <= 0) continue;
++            double down = up > 0 || !boss.reachesUp() ? 0 : tower(e.level(), e.position());
++            if (down > 0) boss.lofty.add(e.getId());
++            if (truly) down = 0;
++            if (up <= 0 && down <= 0) continue;
++            up -= down;
+             Vec3 was = e.position(), to = was.add(0, up, 0);
+             e.setPos(to.x, to.y, to.z);
+             if (all == null) all = new ArrayList<>();
+@@ -47,6 +62,47 @@ public final class Sunk implements AutoCloseable {
+         return all == null ? NOBODY : new Sunk(all);
+     }
+ 
++    /** The one whose tower this block belongs to, while they count as standing at its foot. */
++    @Nullable
++    public LivingEntity whose(BlockPos p) {
++        for (Lifted l : all) if (l.to.y < l.was.y && Math.abs(p.getX() + 0.5 - l.was.x) < 1.1 && Math.abs(p.getZ() + 0.5 - l.was.z) < 1.1 && p.getY() < l.was.y) return l.who;
++        return null;
++    }
++
++    /** How high the tower under these feet is; 0 if this is none: something to stand on, and the floor well below it on nearly every side. */
++    public static double tower(Level level, Vec3 feet) {
++        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
++        int x = net.minecraft.util.Mth.floor(feet.x), z = net.minecraft.util.Mth.floor(feet.z);
++        double top = fall(level, p, x, feet.y + 0.01, z, 2);
++        if (Double.isNaN(top) || feet.y - top > 1.4) {             // on the very edge of it
++            for (int side = 0; side < 4 && (Double.isNaN(top) || feet.y - top > 1.4); side++)
++                top = fall(level, p, net.minecraft.util.Mth.floor(feet.x + (side == 0 ? 0.3 : side == 1 ? -0.3 : 0)), feet.y + 0.01, net.minecraft.util.Mth.floor(feet.z + (side == 2 ? 0.3 : side == 3 ? -0.3 : 0)), 2);
++            if (Double.isNaN(top) || feet.y - top > 1.4) return 0;
++        }
++        double[] falls = new double[8];
++        int low = 0, high = 0;
++        for (int side = 0; side < 8; side++) {
++            int dx = Integer.signum(new int[]{1, 1, 0, -1, -1, -1, 0, 1}[side]), dz = Integer.signum(new int[]{0, 1, 1, 1, 0, -1, -1, -1}[side]);
++            double y = fall(level, p, x + dx * ROUND, top + 0.5, z + dz * ROUND, DEEP + 1);
++            if (!Double.isNaN(y) && top - y >= TOWER) falls[low++] = top - y;
++            else if (++high > 3) return 0;
++        }
++        Arrays.sort(falls, 0, low);
++        double by = falls[low / 2];
++        return by > DEEP ? 0 : by;
++    }
++
++    /** The first thing to stand on from here down; not a number if there is none so near. */
++    private static double fall(Level level, BlockPos.MutableBlockPos p, int x, double from, int z, int far) {
++        for (int y = net.minecraft.util.Mth.floor(from), low = y - far; y >= low; y--) {
++            VoxelShape shape = level.getBlockState(p.set(x, y, z)).getCollisionShape(level, p);
++            if (shape.isEmpty()) continue;
++            double top = y + shape.max(net.minecraft.core.Direction.Axis.Y);
++            if (top <= from + 0.6) return top;
++        }
++        return Double.NaN;
++    }
++
+     /** Back down, unless a blow has put them somewhere else meanwhile. */
+     @Override
+     public void close() {
+diff --git a/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java b/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
+index 791d94c..bafc5b8 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
++++ b/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
+@@ -83,6 +83,11 @@ public class Wreckhermit extends Quarry {
+ 
+     // ------------------------------------------------------------------ body
+ 
++    @Override
++    protected java.util.Set<String> high() {
++        return java.util.Set.of("harpoon");
++    }
++
+     @Override
+     protected BossPart[] createParts() {
+         return new BossPart[]{new BossPart(this, 1.6F, 1.6F), new BossPart(this, 3.1F, 1.5F), new BossPart(this, 4.4F, 3.4F), new BossPart(this, 2.2F, 2.0F), new BossPart(this, 1.5F, 1.2F), new BossPart(this, 1.7F, 1.7F)};
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Field.java b/src/main/java/IGoByJake/quicreate/boss/entity/Field.java
+index 82500ee..e8dff1c 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Field.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Field.java
+@@ -268,12 +268,12 @@ public class Field extends Entity {
+         if (kind == MARK && side() != Direction.UP) {              // on a wall or overhead: whoever is up against it
+             Vec3 n = Vec3.atLowerCornerOf(side().getNormal());
+             if (last && (damage > 0 || touch != null)) for (LivingEntity e : Harm.foes(owner, level(), AABB.ofSize(position(), r * 2 + 1, r * 2 + 1, r * 2 + 1))) if (e.getBoundingBox().getCenter().distanceTo(position()) < r + 0.8) on(e, n.scale(0.5).add(0, 0.2, 0));
+-        } else if (kind < LANE && kind != HEAP && (kind != MARK || last)) for (LivingEntity e : Harm.foes(owner, level(), new AABB(getX() - now - 1, getY() - 1, getZ() - now - 1, getX() + now + 1, getY() + h, getZ() + now + 1))) {
++        } else if (kind < LANE && kind != HEAP && (kind != MARK || last)) for (LivingEntity e : Harm.foes(owner, level(), new AABB(getX() - now - 1, getY() - (ring ? 3.4 : 1), getZ() - now - 1, getX() + now + 1, getY() + (ring ? 3.4 : h), getZ() + now + 1))) {
+             Vec3 d = e.position().subtract(position()).multiply(1, 0, 1);
+             double far = d.length();
+             Vec3 away = far < 0.01 ? Vec3.ZERO : d.scale(1 / far);
+             if (ring) {
+-                if (Math.abs(far - now) < 0.75 + r / entityData.get(LIFE) && e.getY() < getY() + 0.6 && e.onGround() && hit.add(e)) on(e, away.scale(0.6).add(0, 0.4, 0));
++                if (Math.abs(far - now) < 0.75 + r / entityData.get(LIFE) && Math.abs(e.getY() - getY()) < 3.4 && e.onGround() && hit.add(e)) on(e, away.scale(0.6).add(0, 0.4, 0));
+             } else if (far < now + e.getBbWidth() / 2 && (kind == MARK || tickCount % every == 0)) on(e, kind == MARK ? away.scale(0.5).add(0, 0.5, 0) : away.scale(0.1));
+         }
+         if (last) {
+@@ -382,7 +382,7 @@ public class Field extends Entity {
+             }
+         } else if (kind() == RIPPLE) {
+             double now = r * done(partial), high = 0.75 * Math.min(1, 2.2 * (1 - done(partial)) + 0.25);
+-            IGoByJake.quicreate.boss.body.Pieces.lifts(at, Math.max(0, now - 1.5), now + 1.5, d -> high * Math.pow(Math.max(0, Math.cos((d - now) / 1.5 * Math.PI / 2)), 1.5), out);
++            IGoByJake.quicreate.boss.body.Pieces.lifts(at, Math.max(0, now - 1.5), now + 1.5, d -> high * Math.pow(Math.max(0, Math.cos((d - now) / 1.5 * Math.PI / 2)), 1.5), (x, z) -> LairBoss.ground(level(), x, z, at.y + 1.6), out);
+         }
+     }
+ 
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Shot.java b/src/main/java/IGoByJake/quicreate/boss/entity/Shot.java
+index ab87788..0646ebc 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Shot.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Shot.java
+@@ -96,6 +96,8 @@ public class Shot extends Entity {
+     @Nullable
+     private BiConsumer<Shot, LivingEntity> landed;
+     private final Set<Entity> hit = new HashSet<>();
++    /** It was aimed at somebody where they really are, on their tower: then it has to get there. */
++    private boolean truly;
+     /** For drawing: the way it points. */
+     public Vec3 aim = new Vec3(0, 0, 1), aimO = aim;
+ 
+@@ -108,6 +110,7 @@ public class Shot extends Entity {
+     public static Shot fire(LivingEntity owner, Kind kind, Vec3 from, Vec3 way, float damage) {
+         Shot s = new Shot(Bosses.SHOT.get(), owner.level());
+         s.owner = owner;
++        s.truly = owner instanceof LairBoss b && b.aimsUp();
+         s.entityData.set(KIND, kind.ordinal());
+         s.way = way;
+         s.damage = damage;
+@@ -325,12 +328,12 @@ public class Shot extends Entity {
+             else if (tickCount % 2 == 0) level().addParticle(trail(), getX(), getY() + getBbHeight() / 2, getZ(), -v.x * 0.1, -v.y * 0.1 + 0.01, -v.z * 0.1);
+             return;
+         }
+-        try (var raised = IGoByJake.quicreate.boss.core.Sunk.raise(owner)) {
+-            meets(k);
++        try (var raised = IGoByJake.quicreate.boss.core.Sunk.raise(owner, truly)) {
++            meets(k, raised);
+         }
+     }
+ 
+-    private void meets(Kind k) {
++    private void meets(Kind k, IGoByJake.quicreate.boss.core.Sunk raised) {
+         if (owner == null || owner.isRemoved() || owner instanceof LairBoss b && b.asleep() || tickCount > life + entityData.get(WAIT)) {
+             end(null);
+             return;
+@@ -367,6 +370,12 @@ public class Shot extends Entity {
+         setPos(to.x, to.y - getBbHeight() / 2, to.z);
+         setDeltaMovement(way);
+         if (wall.getType() == HitResult.Type.MISS) return;
++        LivingEntity up = raised.whose(wall.getBlockPos());        // the foot of their tower: they feel that up there
++        if (up != null && k != Kind.STAR && hit.add(up)) {
++            if (damage > 0) Harm.hurt(owner, up, damage, way.multiply(0.7, 0, 0.7).add(0, 0.25, 0));
++            end(up);
++            return;
++        }
+         if (bounces-- <= 0) {
+             end(null);
+             return;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
+index 3b89d10..b1e3653 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
++++ b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
+@@ -361,13 +361,6 @@ public class FossilBoss extends BeastBoss {
+         return !(by instanceof Player) ? far < 5 : off(eye, eye.add(by.getViewVector(1).scale(far + 1)), t) < 1.6;
+     }
+ 
+-    /** How far this point is from the line between two others. */
+-    private static double off(Vec3 a, Vec3 b, Vec3 p) {
+-        Vec3 d = b.subtract(a);
+-        double t = Mth.clamp(p.subtract(a).dot(d) / Math.max(1.0E-6, d.lengthSqr()), 0, 1);
+-        return a.add(d.scale(t)).distanceTo(p);
+-    }
+-
+     @Override
+     public boolean hurt(DamageSource source, float amount) {
+         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
+index 15b04b6..83ea332 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
++++ b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
+@@ -99,6 +99,11 @@ public class DireMole extends Quarry {
+         setNoGravity(true);
+     }
+ 
++    @Override
++    protected java.util.Set<String> high() {
++        return java.util.Set.of("maelstrom", "rite");
++    }
++
+     @Override
+     @Nullable
+     protected BossMove<?> makesRoom() {
+diff --git a/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java b/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
+index c9cf32c..3cd456e 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
++++ b/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
+@@ -81,6 +81,11 @@ public class Ram extends Paired {
+ 
+     // ------------------------------------------------------------------ body
+ 
++    @Override
++    protected java.util.Set<String> high() {
++        return java.util.Set.of("volley");
++    }
++
+     @Override
+     protected BossPart[] createParts() {
+         return new BossPart[]{new BossPart(this, 1.1F, 1.0F), new BossPart(this, 1.5F, 1.5F), new BossPart(this, 1.35F, 1.35F)};
+diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java b/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
+index 42e3639..dc1c4c7 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
++++ b/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
+@@ -98,6 +98,11 @@ public class Cratershear extends Quarry {
+ 
+     // ------------------------------------------------------------------ body
+ 
++    @Override
++    protected boolean reachesUp() {
++        return false;                                              // it gets up there itself
++    }
++
+     @Override
+     protected void defineSynchedData() {
+         super.defineSynchedData();
+diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java b/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
+index 96d5d00..efccee9 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
++++ b/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
+@@ -126,6 +126,11 @@ public class CrescentRay extends Quarry {
+                 && level.getEntitiesOfClass(CrescentRay.class, AABB.ofSize(Vec3.atCenterOf(at), 300, 300, 300)).isEmpty();
+     }
+ 
++    @Override
++    protected boolean reachesUp() {
++        return false;                                              // it gets up there itself
++    }
++
+     @Override
+     public boolean checkSpawnRules(LevelAccessor level, MobSpawnType why) {
+         return true;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java b/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
+index bd5584a..fc88f68 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
++++ b/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
+@@ -1,7 +1,6 @@
+ package IGoByJake.quicreate.boss.rat;
+ 
+ import IGoByJake.quicreate.boss.Bosses;
+-import IGoByJake.quicreate.boss.block.HoardBlock;
+ import IGoByJake.quicreate.boss.body.Gait;
+ import IGoByJake.quicreate.boss.core.BeastBoss;
+ import IGoByJake.quicreate.boss.core.BossMove;
+@@ -13,9 +12,7 @@ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.particles.BlockParticleOption;
+ import net.minecraft.core.particles.ParticleTypes;
+ import net.minecraft.nbt.CompoundTag;
+-import net.minecraft.nbt.ListTag;
+ import net.minecraft.nbt.NbtUtils;
+-import net.minecraft.nbt.Tag;
+ import net.minecraft.network.syncher.EntityDataAccessor;
+ import net.minecraft.network.syncher.EntityDataSerializers;
+ import net.minecraft.network.syncher.SynchedEntityData;
+@@ -48,7 +45,6 @@ import net.minecraft.world.phys.Vec3;
+ import org.joml.Vector3f;
+ 
+ import javax.annotation.Nullable;
+-import java.util.ArrayList;
+ import java.util.Arrays;
+ import java.util.LinkedHashMap;
+ import java.util.List;
+@@ -75,7 +71,6 @@ public class RatKing extends BeastBoss implements Merchant {
+     private final float[] grip = new float[Hide.SEATS];
+     /** What has gone into his back since one of them last lost its hold. */
+     private float jolted;
+-    private final List<BlockPos> hoards = new ArrayList<>();
+     private int pryWait;
+     /** Where he last heard someone. */
+     @Nullable
+@@ -200,8 +195,48 @@ public class RatKing extends BeastBoss implements Merchant {
+     @Override
+     protected void pose(String move, int stage, double t, double n) {
+         RatPoses.cue(gait, move, stage, t, n, asleep(), friend(), side(), tickCount);
++        if (move.equals("scream") && stage < 2 && gait.ready()) {  // up at them, if that is where they are
++            Vec3 d = aim().add(0, 0.9, 0).subtract(gait.now.head);
++            gait.cues.nod = Mth.clamp(Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())), -20, 60);
++        }
+     }
+ 
++    @Override
++    protected java.util.Set<String> high() {
++        return java.util.Set.of("scream");
++    }
++
++    // ------------------------------------------------------------------ hills
++
++    /** How high the ground is here, up hill and down; what somebody has built is not the ground. */
++    double land(double x, double z) {
++        double near = middle().y + 2.4, here = ground(x, z, near);
++        double[] round = new double[8];
++        for (int i = 0; i < 8; i++) round[i] = ground(x + Math.cos(i * Math.PI / 4) * 1.6, z + Math.sin(i * Math.PI / 4) * 1.6, near);
++        Arrays.sort(round);
++        return here > round[5] + 1.4 ? round[4] : here;
++    }
++
++    /** Somewhere inside of his hall, and as high as he would stand there. */
++    Vec3 spot(Vec3 at) {
++        Vec3 p = inside(at, 1);
++        double half = getBbWidth() / 2 - 0.05, high = land(p.x, p.z), top = high;
++        for (int i = 0; i < 4; i++) {
++            double y = land(p.x + (i < 2 ? half : -half), p.z + (i % 2 == 0 ? half : -half));
++            if (y < high + 1.6) top = Math.max(top, y);
++        }
++        return new Vec3(p.x, top, p.z);
++    }
++
++    /** How much higher than on the level he has to jump from there to there, for the hills between. */
++    double over(Vec3 from, Vec3 to) {
++        double most = 0;
++        for (int i = 1; i < 8; i++) {
++            Vec3 p = from.lerp(to, i / 8.0);
++            most = Math.max(most, (land(p.x, p.z) - p.y) / Math.sin(Math.PI * i / 8.0) - 0.8);
++        }
++        return Math.min(3, most);
++    }
+     @Override
+     protected SoundEvent footfall() {
+         return SoundEvents.WARDEN_STEP;
+@@ -224,17 +259,9 @@ public class RatKing extends BeastBoss implements Merchant {
+ 
+     @Override
+     protected void roused() {
+-        findHoards();
+         if (friend()) showBar(false);
+     }
+ 
+-    private void findHoards() {
+-        hoards.clear();
+-        BlockPos c = BlockPos.containing(middle());
+-        int r = (int) ARENA + 3;
+-        for (BlockPos p : BlockPos.betweenClosed(c.offset(-r, -1, -r), c.offset(r, 4, r))) if (level().getBlockState(p).is(Bosses.RAT_HOARD.get())) hoards.add(p.immutable());
+-    }
+-
+     @Override
+     protected void settle() {
+         kin().forEach(Entity::discard);
+@@ -306,10 +333,33 @@ public class RatKing extends BeastBoss implements Merchant {
+                 level().addParticle(new Mote(0x29DFEB, 2, 12), at.x + (random.nextDouble() - 0.5) * 0.4, at.y + (random.nextDouble() - 0.5) * 0.4, at.z + (random.nextDouble() - 0.5) * 0.4, seat.out().x * 0.05, 0.02 + seat.out().y * 0.05, seat.out().z * 0.05);
+             }
+         }
++        if (doing("rake") && stage() == BossMove.Stage.ACTIVE) {
++            claws(0, stageTicks() - RatPoses.CUT_ONE);
++            claws(1, stageTicks() - RatPoses.CUT_TWO);
++        } else if (doing("cuff") && stage() == BossMove.Stage.ACTIVE) claws(side() > 0 ? 0 : 1, stageTicks() - 1);
++        if (!friend() && !dying() && bares() && tickCount % 2 == 0) {      // and here as well, as long as one sees it
++            Vec3 at = belly(), out = f.hindUp.scale(-1);
++            level().addParticle(new Mote(0x29DFEB, 3, 12, Mote.WISP), at.x + (random.nextDouble() - 0.5) * 0.9, at.y + (random.nextDouble() - 0.5) * 0.9, at.z + (random.nextDouble() - 0.5) * 0.9, out.x * 0.05, out.y * 0.05, out.z * 0.05);
++        }
+         if (random.nextInt(5) == 0) level().addParticle(ParticleTypes.SCULK_CHARGE_POP, f.back.x + (random.nextDouble() - 0.5), f.back.y + 0.4, f.back.z + (random.nextDouble() - 0.5), 0, 0.03, 0);
+         if (friend() && move() == null && tickCount % 60 == 0) level().addParticle(ParticleTypes.HEART, f.head.x, f.head.y + 1.2, f.head.z, 0, 0.05, 0);
+     }
+ 
++    /** Client: what a hand leaves in the air as it strikes, three lines, from where its claws were a tick ago to where they are now. */
++    private void claws(int hand, int since) {
++        if (since < -1 || since > 2) return;
++        Gait.Frame a = gait.before, b = gait.now;
++        if (a.point[hand] == null || b.point[hand] == null || b.backs[hand] == null) return;
++        Vec3 was = a.foot[hand].add(a.point[hand].scale(0.45)), is = b.foot[hand].add(b.point[hand].scale(0.45)), go = is.subtract(was);
++        Vec3 wide = go.lengthSqr() < 0.01 ? b.backs[hand] : go.normalize().cross(b.point[hand]);
++        wide = wide.lengthSqr() < 0.01 ? b.backs[hand] : wide.normalize();
++        int n = Mth.clamp((int) (go.length() / 0.16), 2, 14);
++        for (int claw = -1; claw <= 1; claw++) for (int i = 0; i < n; i++) {
++            Vec3 p = was.add(go.scale(i / (double) n)).add(wide.scale(claw * 0.24));
++            level().addParticle(new Mote(claw == 0 ? 0xF4FDFF : 0xA8F2F6, 1.9F, 5 + i * 3 / n), true, p.x, p.y, p.z, go.x * 0.05, go.y * 0.05, go.z * 0.05);
++        }
++    }
++
+     // ------------------------------------------------------------------ state
+ 
+     /** A bit for every rat still holding on. */
+@@ -373,7 +423,6 @@ public class RatKing extends BeastBoss implements Merchant {
+         setTarget(null);
+         if (asleep()) rouse();
+         else {
+-            if (hoards.isEmpty()) findHoards();
+             startMove(moves.sniff);
+         }
+         showBar(false);
+@@ -551,30 +600,6 @@ public class RatKing extends BeastBoss implements Merchant {
+         kin().forEach(SculkRat::panics);
+     }
+ 
+-    /** The standing hoard he would run into, if any. */
+-    @Nullable
+-    BlockPos hoardAhead(double reach) {
+-        Vec3 nose = gait.now.head.add(forward().scale(0.6));
+-        for (BlockPos p : hoards) if (level().getBlockState(p).is(Bosses.RAT_HOARD.get()) && Vec3.atCenterOf(p).subtract(nose).horizontalDistance() < reach && Math.abs(gap(Vec3.atCenterOf(p))) < 60) return p;
+-        return null;
+-    }
+-
+-    /** Comes down on whatever hoard is under him. */
+-    void crush() {
+-        for (BlockPos p : new ArrayList<>(hoards)) if (level().getBlockState(p).is(Bosses.RAT_HOARD.get()) && Vec3.atCenterOf(p).subtract(position()).horizontalDistance() < 2.7) smash(p);
+-    }
+-
+-    /** Runs a hoard down: rubbish everywhere, and whatever echoed in it is gone. */
+-    void smash(BlockPos hoard) {
+-        for (BlockPos p : BlockPos.betweenClosed(hoard.offset(-2, -2, -2), hoard.offset(2, 2, 2))) {
+-            if (p.getY() >= middle().y && level().getBlockState(p).is(Bosses.RAT_KING_BREAKS)) mess.set(level(), p.immutable(), Blocks.AIR.defaultBlockState());
+-        }
+-        burst(new BlockParticleOption(ParticleTypes.BLOCK, Bosses.RAT_HOARD.get().defaultBlockState()), Vec3.atCenterOf(hoard), 140, 1.1, 0.35);
+-        say(SoundEvents.SCULK_CATALYST_BREAK, 4F, 0.5F);
+-        say(SoundEvents.SCULK_BLOCK_BREAK, 3F, 0.5F);
+-        shake(true);
+-    }
+-
+     // ------------------------------------------------------------------ being hurt
+ 
+     /** Coming at you teeth first, there is nothing but teeth to hit from in front. */
+@@ -598,6 +623,7 @@ public class RatKing extends BeastBoss implements Merchant {
+         if (source.getEntity() instanceof LivingEntity l) heard = l.position();       // that was plain enough
+         if (from == null) return wounded(source, amount);
+         if (!(by instanceof Projectile)) from = from.add(0, 1.2, 0);
++        if (atBelly(source)) return soft(source, amount);
+         if (parries(from)) {
+             turnsAside(source, gait.now.head.add(gait.now.headWay.scale(1.2)));
+             return false;
+@@ -622,15 +648,40 @@ public class RatKing extends BeastBoss implements Merchant {
+         return Math.abs(Mth.wrapDegrees((float) (Mth.atan2(from.z - getZ(), from.x - getX()) * Mth.RAD_TO_DEG) - 90F - getYRot())) > 118;
+     }
+ 
+-    /** Where the tails begin he has nobody to cover him. It goes in; and sooner or later his tail comes round. */
+-    private boolean fromBehind(DamageSource source, float amount) {
++    /** The middle of his belly. */
++    private Vec3 belly() {
++        Gait.Frame f = gait.now;
++        return f.chest.lerp(f.hips, 0.45).subtract(f.hindUp.scale(0.45));
++    }
++
++    /** Does one see it now? Up on his hind feet, or well off the ground. */
++    private boolean bares() {
++        return gait.ready() && (gait.now.hindWay.y > 0.47 || (doing("leap") || doing("zigzag")) && stage() == BossMove.Stage.ACTIVE && getY() > land(getX(), getZ()) + 0.8);
++    }
++
++    /** Did that go into his belly? Only while he shows it, and only from the side it is on: nobody gets at it under his arms or his back. */
++    private boolean atBelly(DamageSource source) {
++        Entity by = source.getDirectEntity();
++        if (by == null || !bares()) return false;
++        Vec3 at = belly(), out = gait.now.hindUp.scale(-1), from = by instanceof Projectile ? at.subtract(by.getDeltaMovement().normalize()) : by.getEyePosition();
++        return from.subtract(at).normalize().dot(out) > 0.35 && meets(source, at, 1.15);
++    }
++
++    /** Where nobody covers him it goes in twice as deep, and every so often that shakes somebody off, anybody. */
++    private boolean soft(DamageSource source, float amount) {
+         if (!wounded(source, amount * 2)) return false;
+         jolted += amount;
+-        if (jolted >= 9 && !dying() && worn() > 0) {               // and every so often that shakes somebody off, anybody
++        if (jolted >= 9 && !dying() && worn() > 0) {
+             jolted = 0;
+             int skip = random.nextInt(worn());
+             for (int i = 0; i < Hide.SEATS; i++) if ((bound() >> i & 1) != 0 && skip-- == 0) loosen(i, 0.55);
+         }
++        return true;
++    }
++
++    /** Where the tails begin he has nobody to cover him. It goes in; and sooner or later his tail comes round. */
++    private boolean fromBehind(DamageSource source, float amount) {
++        if (!soft(source, amount)) return false;
+         boolean busy = doing("shed") || doing("wake") || doing("lash") || doing("dazed") || stage() == BossMove.Stage.ACTIVE && (doing("leap") || doing("zigzag"));
+         if (!dying() && !isRemoved() && !busy && tickCount > whipped + 50) {      // he cannot turn fast, but he has a tail
+             whipped = tickCount;
+@@ -688,9 +739,6 @@ public class RatKing extends BeastBoss implements Merchant {
+         tag.putInt("Bound", bound());
+         tag.putBoolean("Friend", friend());
+         if (hole != null) tag.put("Hole", NbtUtils.writeBlockPos(hole));
+-        ListTag all = new ListTag();
+-        hoards.forEach(p -> all.add(NbtUtils.writeBlockPos(p)));
+-        tag.put("Hoards", all);
+     }
+ 
+     @Override
+@@ -699,7 +747,5 @@ public class RatKing extends BeastBoss implements Merchant {
+         if (tag.contains("Bound")) entityData.set(BOUND, tag.getInt("Bound"));
+         entityData.set(FRIEND, tag.getBoolean("Friend"));
+         hole = tag.contains("Hole") ? NbtUtils.readBlockPos(tag.getCompound("Hole")) : null;
+-        hoards.clear();
+-        for (Tag t : tag.getList("Hoards", Tag.TAG_COMPOUND)) hoards.add(NbtUtils.readBlockPos((CompoundTag) t));
+     }
+ }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java b/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java
+index be3919a..9c749f9 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java
++++ b/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java
+@@ -51,12 +51,13 @@ final class RatMoves {
+         float gap = boss.gap(e.position());
+         boolean before = Math.abs(gap) < 50;
+         List<BossMove<?>> can = new ArrayList<>();
++        boolean up = boss.towers(e);                               // out of reach, they think
+         add(can, rake, far < 6.2 && before ? 7 : far < 10 ? 3 : 0);
+         add(can, leap, far > 5 && far < 16 ? 4 : 0);
+         add(can, chomp, far < 6.5 && before ? 6 : far < 9 ? 2 : 0);
+         add(can, zigzag, far > 4 && far < 17 ? 6 + phase : 0);
+         add(can, furrow, far > 3 && before ? 6 : 0);
+-        add(can, scream, phase >= 1 && far > 4 ? 4 : 0);
++        add(can, scream, up && far > 2.5 ? 26 : phase >= 1 && far > 4 ? 4 : 0);
+         add(can, lash, Math.abs(gap) > 70 && far < 6.5 ? 9 : 0);
+         return can.isEmpty() ? null : can.get(boss.getRandom().nextInt(can.size()));
+     }
+@@ -86,12 +87,12 @@ final class RatMoves {
+         }
+ 
+         void warn(Vec3 at, double radius, int ticks) {
+-            IGoByJake.quicreate.boss.entity.Field.warn(boss, new Vec3(at.x, boss.ground(at.x, at.z, boss.middle().y), at.z), radius, ticks);
++            IGoByJake.quicreate.boss.entity.Field.warn(boss, new Vec3(at.x, boss.land(at.x, at.z), at.z), radius, ticks);
+         }
+ 
+         /** A strip along the way it will come; it is off when the strip is full. */
+         void lane(Vec3 from, Vec3 way, double far, double wide, int ticks, double speed) {
+-            Vec3 a = new Vec3(from.x, boss.ground(from.x, from.z, boss.middle().y), from.z);
++            Vec3 a = new Vec3(from.x, boss.land(from.x, from.z), from.z);
+             IGoByJake.quicreate.boss.entity.Field.lane(boss, a, a.add(way.multiply(1, 0, 1).normalize().scale(far)), wide, ticks, speed);
+         }
+ 
+@@ -146,11 +147,12 @@ final class RatMoves {
+     }
+ 
+     /**
+-     * Not one leap but three. A cat's: down flat, a wriggle, and long and low onto you. A belly flop: up on his hind feet, arms wide, high over
+-     * everything, and flat as a pancake. And in bounds: one to this side, one to that, and the third is for you.
++     * Two leaps, one and then the other. A cat's: down flat, a wriggle, and long and low onto you. And a belly flop: up on his hind feet, arms
++     * wide, high over everything, and flat as a pancake.
+      */
+     private final class Leap extends Move {
+-        private Vec3 from = Vec3.ZERO, to = Vec3.ZERO, off = Vec3.ZERO;
++        private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
++        private double over;
+         private int last;
+ 
+         Leap() {
+@@ -160,7 +162,7 @@ final class RatMoves {
+         @Override
+         public void start() {
+             super.start();
+-            last = (last + 1 + boss.getRandom().nextInt(2)) % 3;
++            last = 1 - last;
+             boss.side(last);
+         }
+ 
+@@ -170,7 +172,7 @@ final class RatMoves {
+             if (t < set) {
+                 Vec3 d = prey().subtract(boss.position()).multiply(1, 0, 1);
+                 double far = Math.min(14, d.length());
+-                boss.aim(boss.inside(boss.position().add(d.normalize().scale(Math.max(3, far - 0.6))), 1));
++                boss.aim(boss.spot(boss.position().add(d.normalize().scale(Math.max(3, far - 0.6)))));
+             }
+             boss.turnTo(boss.aim(), 7);
+             boss.lookAt = boss.aim();
+@@ -185,19 +187,13 @@ final class RatMoves {
+             if (t == 0) {
+                 from = boss.position();
+                 to = boss.aim();
+-                Vec3 d = to.subtract(from).multiply(1, 0, 1);
+-                off = new Vec3(d.z, 0, -d.x).normalize().scale(Math.min(3, d.length() * 0.3) * (boss.getRandom().nextBoolean() ? 1 : -1));
++                over = boss.over(from, to);
+                 boss.setNoGravity(true);
+                 boss.noPhysics = true;
+                 springs();
+             }
+             Vec3 next = path((t + 1) / (double) RatPoses.FLIES[last]);
+             boss.setDeltaMovement(next.subtract(boss.position()));
+-            if (last == RatPoses.BOUNDS && (t == RatPoses.HOP || t == RatPoses.HOP * 2)) {
+-                springs();
+-                boss.shake(false);
+-            }
+-            if (last == RatPoses.BOUNDS) boss.turnTo(t < RatPoses.HOP * 2 - 2 ? boss.position().add(next.subtract(boss.position()).multiply(9, 0, 9)) : to, 16);
+             if (t + 1 >= RatPoses.FLIES[last]) boss.nextStage();
+         }
+ 
+@@ -209,13 +205,7 @@ final class RatMoves {
+         /** Where he is on his way there, 0 to 1. */
+         private Vec3 path(double f) {
+             f = Mth.clamp(f, 0, 1);
+-            if (last != RatPoses.BOUNDS) return from.lerp(to, f).add(0, Math.sin(f * Math.PI) * (last == RatPoses.FLOP ? 5.4 : 2.4), 0);
+-            double at = f * RatPoses.FLIES[last] / RatPoses.HOP;
+-            Vec3 a = from.lerp(to, 0.28).add(off), b = from.lerp(to, 0.56).subtract(off);
+-            if (at < 1) return from.lerp(a, at).add(0, Math.sin(at * Math.PI) * 1.3, 0);
+-            if (at < 2) return a.lerp(b, at - 1).add(0, Math.sin((at - 1) * Math.PI) * 1.3, 0);
+-            double last = (at - 2) / (RatPoses.FLIES[RatPoses.BOUNDS] / (double) RatPoses.HOP - 2);
+-            return b.lerp(to, last).add(0, Math.sin(last * Math.PI) * 3, 0);
++            return from.lerp(to, f).add(0, Math.sin(f * Math.PI) * ((last == RatPoses.FLOP ? 5.4 : 2.4) + over), 0);
+         }
+ 
+         @Override
+@@ -224,7 +214,6 @@ final class RatMoves {
+             if (t == 0) {
+                 boss.stopFlying();
+                 boss.setDeltaMovement(Vec3.ZERO);
+-                boss.crush();
+                 boss.burst(boss.soil(), boss.position(), flop ? 120 : 70, flop ? 2.4 : 1.6, 0.25);
+                 boss.say(SoundEvents.SCULK_CATALYST_BREAK, 4F, flop ? 0.35F : 0.5F);
+                 if (flop) boss.say(SoundEvents.GENERIC_EXPLODE, 2.5F, 0.8F);
+@@ -233,7 +222,7 @@ final class RatMoves {
+                     Vec3 d = e.position().subtract(flop ? boss.position() : boss.gait.now.chest).multiply(1, 0, 1);
+                     if (d.length() < (flop ? 3.6 : 2.9) && Math.abs(e.getY() - boss.getY()) < 2.5) boss.strike(e, 9, d.normalize().scale(0.9).add(0, flop ? 0.7 : 0.45, 0));
+                 }
+-                if (flop) IGoByJake.quicreate.boss.entity.Field.ripple(boss, new Vec3(boss.getX(), boss.ground(boss.getX(), boss.getZ(), boss.middle().y), boss.getZ()), 8, 18, 0x29DFEB, 4);
++                if (flop) IGoByJake.quicreate.boss.entity.Field.ripple(boss, new Vec3(boss.getX(), boss.land(boss.getX(), boss.getZ()), boss.getZ()), 8, 18, 0x29DFEB, 4);
+                 else boss.dash(boss.forward().scale(0.42));              // slides on past
+             }
+             if (flop && t == 9) boss.say(SoundEvents.WARDEN_TENDRIL_CLICKS, 3F, 0.7F);
+@@ -270,7 +259,6 @@ final class RatMoves {
+                 boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2F, 0.45F);
+             }
+             if (t != RatPoses.CUT_ONE && t != RatPoses.CUT_TWO) return;
+-            boss.burst(ParticleTypes.SWEEP_ATTACK, boss.gait.now.chest.add(boss.forward().scale(2.2)), 3, 0.7, 0);
+             cut(4.8, 0.25, 8, 0.7);
+         }
+     }
+@@ -328,7 +316,7 @@ final class RatMoves {
+                     way[r] = Gait.forward(Gait.yawOf(way[r]) + Mth.clamp(turn, -TURNS, TURNS));
+                 }
+                 at[r] = at[r].add(way[r].scale(PACE));
+-                Vec3 on = new Vec3(at[r].x, boss.ground(at[r].x, at[r].z, boss.middle().y), at[r].z);
++                Vec3 on = new Vec3(at[r].x, boss.land(at[r].x, at[r].z), at[r].z);
+                 boss.burst(boss.soil(), on.add(0, 0.2, 0), 7, 0.35, 0.12);
+                 boss.burst(new IGoByJake.quicreate.boss.entity.Mote(0x29DFEB, 2.6F, 14, IGoByJake.quicreate.boss.entity.Mote.WISP), on.add(0, 0.3, 0), 2, 0.25, 0.04);
+                 if (t % 5 == 0) boss.level().playSound(null, on.x, on.y, on.z, SoundEvents.SCULK_BLOCK_BREAK, boss.getSoundSource(), 2F, 0.6F);
+@@ -341,7 +329,7 @@ final class RatMoves {
+         }
+     }
+ 
+-    /** Everything he has heard, given back in one line. It goes through shields, but not through a hoard. */
++    /** Everything he has heard, given back in one line. It goes through shields, and up to whoever has built themselves a tower. */
+     private final class Scream extends Move {
+         Scream() {
+             super("scream", 34, 10, 30);
+@@ -378,14 +366,6 @@ final class RatMoves {
+                 e.hurt(boss.damageSources().sonicBoom(boss), 11);
+                 IGoByJake.quicreate.boss.entity.Harm.shove(e, new Vec3(way.x * 1.3, 0.4, way.z * 1.3));
+             }
+-            BlockPos hoard = hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? near(hit.getBlockPos()) : null;
+-            if (hoard != null) boss.smash(hoard);                  // it is good for one
+-        }
+-
+-        @Nullable
+-        private BlockPos near(BlockPos p) {
+-            for (BlockPos q : BlockPos.betweenClosed(p.offset(-2, -1, -2), p.offset(2, 2, 2))) if (boss.level().getBlockState(q).is(IGoByJake.quicreate.boss.Bosses.RAT_HOARD.get())) return q.immutable();
+-            return null;
+         }
+ 
+         private Vec3 mouth() {
+@@ -404,6 +384,9 @@ final class RatMoves {
+ 
+     /** The tail comes round behind him, all of it. */
+     private final class Lash extends Move {
++        private final java.util.Set<LivingEntity> hit = new java.util.HashSet<>();
++        private Vec3 behind = Vec3.ZERO;
++
+         Lash() {
+             super("lash", 14, 12, 8);
+         }
+@@ -411,24 +394,29 @@ final class RatMoves {
+         @Override
+         public void start() {
+             super.start();
++            hit.clear();
+             boss.side(boss.gap(prey()) > 0 ? 1 : -1);
+         }
+ 
+         @Override
+         public void windup(int t) {
+             Vec3 back = boss.gait.now.hindWay.multiply(1, 0, 1).normalize().scale(-1);
+-            if (t == 0) IGoByJake.quicreate.boss.entity.Field.fan(boss, new Vec3(boss.gait.now.hips.x, boss.ground(boss.gait.now.hips.x, boss.gait.now.hips.z, boss.middle().y), boss.gait.now.hips.z), back, 80, 5.4, 16).turns(-boss.side());
++            if (t == 0) behind = back;
++            if (t == 0) IGoByJake.quicreate.boss.entity.Field.fan(boss, new Vec3(boss.gait.now.hips.x, boss.land(boss.gait.now.hips.x, boss.gait.now.hips.z), boss.gait.now.hips.z), back, 80, 5.4, 16).turns(-boss.side());
+         }
+ 
+         @Override
+         public void active(int t) {
+             if (t == 1) boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2.5F, 0.6F);
+-            if (t < 2 || t > 8) return;
+-            if (t != 4) return;
+-            Vec3 back = boss.gait.now.hindWay.multiply(1, 0, 1).normalize().scale(-1), hips = boss.gait.now.hips;
++            if (t < 1 || t > 7) return;
++            Vec3 hips = boss.gait.now.hips;
++            double round = Mth.wrapDegrees(Gait.yawOf(boss.gait.now.hindWay.scale(-1)) - Gait.yawOf(behind)) * boss.side();
++            double from = round + RatPoses.tailAt(t - 0.5) - 9, to = round + RatPoses.tailAt(t + 0.5) + 9;      // where the tail is this tick
+             for (LivingEntity e : boss.challengers()) {
+                 Vec3 d = e.position().subtract(hips).multiply(1, 0, 1);
+-                if (d.length() < 5.6 && (d.length() < 0.8 || d.normalize().dot(back) > 0.1) && e.getY() < boss.getY() + 1.6 && boss.strike(e, 7, Vec3.ZERO)) boss.sends(e, boss.landing(e), 0.5);
++                double at = Mth.wrapDegrees(Gait.yawOf(d) - Gait.yawOf(behind)) * boss.side();
++                if (d.length() > 5.6 || d.length() > 0.8 && (at < from || at > to || Math.abs(at) > 84) || Math.abs(e.getY() - boss.getY()) > 2.4) continue;
++                if (hit.add(e) && boss.strike(e, 7, Vec3.ZERO)) boss.sends(e, boss.landing(e), 0.5);
+             }
+         }
+ 
+@@ -529,8 +517,8 @@ final class RatMoves {
+             Vec3 d = prey().subtract(boss.position()).multiply(1, 0, 1), f = d.lengthSqr() < 1 ? boss.forward() : d.normalize(), l = new Vec3(f.z, 0, -f.x);
+             double far = Mth.clamp(d.length(), 6, 15);
+             at[0] = boss.position();
+-            at[1] = boss.inside(at[0].add(f.scale(far * 0.22)).add(l.scale(4.6 * boss.side())), 1);
+-            at[2] = boss.inside(at[0].add(f.scale(far * 0.46)).subtract(l.scale(4.6 * boss.side())), 1);
++            at[1] = boss.spot(at[0].add(f.scale(far * 0.22)).add(l.scale(4.6 * boss.side())));
++            at[2] = boss.spot(at[0].add(f.scale(far * 0.46)).subtract(l.scale(4.6 * boss.side())));
+         }
+ 
+         private void shows(Vec3 from, Vec3 to, int ticks, double speed) {
+@@ -566,7 +554,7 @@ final class RatMoves {
+             }
+             if (t == RatPoses.ZIG[3]) {                            // both feet down, and there you are
+                 Vec3 d = boss.preyAhead(6).subtract(at[2]).multiply(1, 0, 1);
+-                at[3] = boss.inside(at[2].add((d.lengthSqr() < 1 ? boss.forward() : d.normalize()).scale(Mth.clamp(d.length() + 1.6, 4, 13))), 1);
++                at[3] = boss.spot(at[2].add((d.lengthSqr() < 1 ? boss.forward() : d.normalize()).scale(Mth.clamp(d.length() + 1.6, 4, 13))));
+                 shows(at[2], at[3], RatPoses.ZIG[4] - RatPoses.ZIG[3], at[3].subtract(at[2]).horizontalDistance() / (RatPoses.ZIG[5] - RatPoses.ZIG[4]));
+                 boss.say(SoundEvents.WARDEN_ANGRY, 3F, 1.5F);
+             }
+@@ -578,7 +566,7 @@ final class RatMoves {
+                 return;
+             }
+             double q = (t + 1.0 - begins) / (ends - begins);
+-            Vec3 next = at[k].lerp(at[k + 1], q).add(0, Math.sin(q * Math.PI) * (k == 2 ? 1.5 : 1), 0), going = next.subtract(boss.position());
++            Vec3 next = at[k].lerp(at[k + 1], q).add(0, Math.sin(q * Math.PI) * ((k == 2 ? 1.5 : 1) + boss.over(at[k], at[k + 1])), 0), going = next.subtract(boss.position());
+             boss.setDeltaMovement(going);
+             if (t % 2 == 0) boss.echo(boss.gait.now.back, 3, 0.2, 0.2);
+             if (k < 2) {
+@@ -613,7 +601,6 @@ final class RatMoves {
+         }
+ 
+         private void lands(int k) {
+-            boss.crush();
+             boss.say(SoundEvents.WARDEN_STEP, 3F, k == 2 ? 0.5F : 0.9F);
+             boss.burst(boss.soil(), boss.position(), k == 2 ? 80 : 40, 1.2, 0.2);
+             boss.shake(k == 2);
+@@ -654,7 +641,7 @@ final class RatMoves {
+                 on = boss.position().add((d.lengthSqr() < 0.5 ? boss.forward() : d.normalize()).scale(Mth.clamp(d.length(), 2.6, 5)));
+             }
+             if (t == 11) {
+-                IGoByJake.quicreate.boss.entity.Field.warn(boss, new Vec3(on.x, boss.ground(on.x, on.z, boss.middle().y), on.z), 2.2, 10 + RatPoses.CHOMP).breaks();
++                IGoByJake.quicreate.boss.entity.Field.warn(boss, new Vec3(on.x, boss.land(on.x, on.z), on.z), 2.2, 10 + RatPoses.CHOMP).breaks();
+                 boss.say(SoundEvents.WARDEN_ROAR, 2F, 1.8F);
+             }
+             if (t > 11) boss.turnTo(on, 8);
+@@ -665,7 +652,7 @@ final class RatMoves {
+             boss.turnTo(on, 8);
+             if (t < RatPoses.CHOMP) boss.dash(on.subtract(boss.position().add(boss.forward().scale(2.9))).multiply(1, 0, 1).scale(0.3));       // so that it is his teeth that come down there
+             if (t != RatPoses.CHOMP) return;
+-            Vec3 at = new Vec3(on.x, boss.ground(on.x, on.z, boss.middle().y), on.z);
++            Vec3 at = new Vec3(on.x, boss.land(on.x, on.z), on.z);
+             boss.say(SoundEvents.EVOKER_FANGS_ATTACK, 4F, 0.5F);
+             boss.say(SoundEvents.TURTLE_EGG_CRACK, 4F, 0.5F);
+             boss.shake(true);
+@@ -710,7 +697,6 @@ final class RatMoves {
+         public void active(int t) {
+             if (t != 1) return;
+             boss.say(SoundEvents.PLAYER_ATTACK_SWEEP, 2.5F, 0.5F);
+-            boss.burst(ParticleTypes.SWEEP_ATTACK, boss.gait.now.head.add(boss.forward().scale(1.2)), 5, 1.4, 0);
+             boss.echo(boss.gait.now.chest.add(0, -0.4, 0), 22, 0.9, 0.05);
+             for (LivingEntity e : boss.challengers()) {
+                 Vec3 d = e.position().subtract(boss.position()).multiply(1, 0, 1);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/RatPoses.java b/src/main/java/IGoByJake/quicreate/boss/rat/RatPoses.java
+index 586dc27..b59d658 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/rat/RatPoses.java
++++ b/src/main/java/IGoByJake/quicreate/boss/rat/RatPoses.java
+@@ -13,9 +13,9 @@ public final class RatPoses {
+     public static final int[] ZIG = {0, 8, 12, 20, 27, 36};
+     /** When his teeth come down. */
+     public static final int CHOMP = 5;
+-    /** His three leaps, how long he is in the air for each, and one bound of the last. */
+-    public static final int POUNCE = 0, FLOP = 1, BOUNDS = 2, HOP = 7;
+-    public static final int[] FLIES = {12, 21, 26};
++    /** His two leaps, and how long he is in the air for each. */
++    public static final int POUNCE = 0, FLOP = 1;
++    public static final int[] FLIES = {12, 21};
+ 
+     private RatPoses() {
+     }
+@@ -51,7 +51,7 @@ public final class RatPoses {
+             case "leap" -> {
+                 if (side == FLOP) flop(c, stage, t, p, in, age);
+                 else if (stage == 0) {                             // like a cat before it goes: flat, chin on the floor, and then the hind end cannot wait
+-                    double low = Gait.ease(t / 8), wriggle = Gait.ease((t - 8) / 5) * (side == POUNCE ? 1 : 0.4);
++                    double low = Gait.ease(t / 8), wriggle = Gait.ease((t - 8) / 5);
+                     crouch(c, 1.35 * low);
+                     c.hind = 1 - 0.1 * low + 0.07 * Math.abs(Math.sin(t * 1.5)) * wriggle;
+                     c.swing = Math.sin(t * 1.5) * 26 * wriggle;
+@@ -59,23 +59,19 @@ public final class RatPoses {
+                     c.lash = Math.sin(t * 1.5 + 1) * 4.5 * wriggle;
+                     c.tilt = Math.sin(t * 0.7) * 10 * low;
+                     c.head = new Vec3(0, -0.45 * low, 1.1);
+-                    if (side == BOUNDS) c.glance = 34 * Math.sin(t * 0.55) * low;      // this way? that way?
+                     double off = Gait.ease((t - n + 4) / 4);       // the last moment: chest up, all of him on his hind legs
+                     c.pitch = 20 * off;
+                     c.arch = 0.3 * low - 0.35 * off;
+                     c.head = c.head.add(0, 0.4 * off, 0.1 * off);
+                     if (off > 0) c.snap = 2;
+                 } else if (stage == 1) {
+-                    boolean hops = side == BOUNDS && t < HOP * 2;
+-                    double q = hops ? t % HOP / HOP : side == BOUNDS ? (t - HOP * 2) / (FLIES[BOUNDS] - HOP * 2.0) : t / FLIES[POUNCE];
++                    double q = t / FLIES[POUNCE];
+                     c.air = true;
+-                    jumps(c, q, hops ? 24 : 40);
++                    jumps(c, q, 40);
+                     c.lash = 4 * Math.sin(q * 6);
+-                    c.roll = hops ? (t < HOP ? 24 : -24) * Math.sin(q * Math.PI) : 0;
+-                    c.swing = hops ? c.roll : 0;
+                     c.head = new Vec3(0, Mth.lerp(q, 0.4, -0.15), 1.25);
+                     c.nod = 22 - 62 * q;
+-                    c.jaw = hops ? 0.4 : 1;
++                    c.jaw = 1;
+                     c.snap = 2;
+                 } else {                                           // lands on his hands, and his hind end comes round past him
+                     double skid = 1 - Gait.ease(p);
+@@ -102,8 +98,7 @@ public final class RatPoses {
+                     c.nod = 30 * up + 16 * draws;
+                     c.jaw = 0.35 * up + 1.0 * draws;
+                     c.tilt = 9 * Math.sin(t * 0.8) * up;
+-                    c.paw[0] = c.paw[1] = up;
+-                    for (int h = 0; h < 2; h++) c.reach[h] = new Vec3(0.55 + 0.5 * draws, 0.1 + 0.5 * draws + 0.1 * Math.sin(t * 1.4 + h * 3), 0.95 - 0.3 * draws);
++                    arms(c, up, 0, 0.12 * Math.sin(t * 1.4) + 0.0 * draws);
+                     c.lash = 5 * Math.sin(t * 0.9) * up;
+                     c.snap = 1.7;
+                 } else {
+@@ -114,6 +109,7 @@ public final class RatPoses {
+                     c.head = new Vec3(0.14 * Math.sin(t * 2.3) * tugs, Mth.lerp(down, 0.55, -0.95) * (stage == 2 ? in : 1), 1.15);
+                     c.nod = Mth.lerp(down, 46, -58) * (stage == 2 ? in : 1);
+                     c.jaw = stage == 1 && t < CHOMP - 1 ? 1.35 : 0.02;
++                    if (stage == 1) arms(c, 1 - Gait.ease((t - 2) / 3), down, 0);
+                     c.tilt = 20 * Math.sin(t * 2.3) * tugs;
+                     c.swing = -16 * Math.sin(t * 2.3) * tugs;
+                     c.lash = 6 * Math.sin(t * 1.6);
+@@ -149,13 +145,7 @@ public final class RatPoses {
+                     c.snap = 2.4;
+                 } else pant(c, in, age);
+             }
+-            case "lash" -> {
+-                double a = stage == 0 ? -40 * in : stage == 1 ? -40 + 90 * Gait.ease(t / 8) : 50 * in;
+-                c.swing = a * side;
+-                c.lash = (stage == 0 ? -3 * in : stage == 1 ? 6 : 1.5 * in) * side;
+-                c.glance = -a * side * 0.8;
+-                c.snap = 1.7;
+-            }
++            case "lash" -> lash(c, stage, t, in, side);
+             case "sniff" -> {
+                 double nose = stage == 0 ? Gait.ease(t / 12) : 0.25;
+                 c.fore = stage == 0 ? 1 + 0.3 * Gait.ease((t - 6) / 12) * (1 - Gait.ease((t - 34) / 10)) : 1;
+@@ -181,7 +171,8 @@ public final class RatPoses {
+                 c.fore = stage == 1 ? 0.9 : 1 + 0.22 * in;
+                 c.head = new Vec3(-turn / 80 * 0.4, -0.1, 1.05);
+                 c.jaw = 0.8 * in;
+-                c.paw[side > 0 ? 0 : 1] = stage == 2 ? 0 : 0.9 * in;
++                arms(c, 0, 0, 0);
++                c.paw[side > 0 ? 0 : 1] = stage == 2 ? 0 : in;
+                 c.rear = stage == 0 ? 0.55 * Gait.ease(t / 4) : stage == 1 ? 0.55 * (1 - Gait.ease(t / 3)) : 0;
+                 c.swing = stage == 0 ? 30 * in * side : 0;
+                 c.lash = -turn / 12;
+@@ -212,6 +203,50 @@ public final class RatPoses {
+             default -> {
+             }
+         }
++        elbows(c);
++    }
++
++    /** Low down there is no room for his arms under him: the lower his shoulders, the wider his hands stand and the further out his elbows go. */
++    private static void elbows(Gait.Cues c) {
++        if (c.curl > 0) return;
++        double sag = c.air ? 0.65 : Mth.clamp((1 - c.fore) / 0.4 + Math.max(0, -c.pitch) / 40, 0, 1);
++        c.wide = Math.max(c.wide, 1 + 0.8 * sag);
++        for (int h = 0; h < 2; h++) if (c.elbow[h] == null) c.elbow[h] = v(0.45 + 0.85 * sag, 0.4 * sag, -0.8);
++    }
++
++    /** Both arms up and out wide, palms to the front, fingers up: this far up (0 to 1), this much of it thrown forward and down. */
++    private static void arms(Gait.Cues c, double up, double over, double shake) {
++        c.level = true;
++        for (int h = 0; h < 2; h++) {
++            c.paw[h] = up;
++            c.reach[h] = v(1.55, 0.35 + shake * (h == 0 ? 1 : -1), 0.75).lerp(v(0.95, -0.9, 1.5), over);
++            c.elbow[h] = v(1, -0.35, -0.3);
++            c.point[h] = v(0.35, 0.85, 0.35).lerp(v(0.1, -0.5, 1), over);
++            c.palm[h] = v(-0.1, -0.2, 1).lerp(v(0, -1, -0.4), over);
++        }
++    }
++
++    /** Where the tail is in a lash, so many ticks after it lets go: degrees round from straight behind him, from one side to the other. */
++    public static double tailAt(double t) {
++        return -115 + 235 * Gait.ease(t / 8);
++    }
++
++    /** Coils up to one side, looks back at you over his shoulder, and all of his hind end goes across with the tail after it. */
++    private static void lash(Gait.Cues c, int stage, double t, double in, int side) {
++        double back = stage == 0 ? Gait.ease(t / 10) : 0, go = stage == 1 ? Mth.clamp(t / 8, 0, 1) : stage == 2 ? 1 : 0;
++        double a = stage == 0 ? -back : stage == 1 ? -1 + 2 * Gait.ease(t / 8) : in;
++        c.snap = stage == 1 ? 2.6 : 1.5;
++        c.jaw = 0.35 * in;
++        c.swing = 52 * a * side;
++        c.fore = 1 - 0.16 * in;
++        c.hind = 1 + (stage == 1 ? 0.14 * Math.sin(Math.PI * go) : -0.2 * in);
++        c.roll = -10 * a * side * in;
++        c.glance = -70 * a * side;
++        c.tilt = 10 * a * side;
++        c.taut = stage == 2 ? Gait.ease(in * 1.5) : in;
++        c.sweep = (stage == 0 ? tailAt(0) * back : stage == 1 ? tailAt(t) : tailAt(8)) * side;
++        c.hoist = stage == 0 ? 14 * back : -9 + 6 * go;
++        c.head = v(0, 0.1, 0.95);
+     }
+ 
+     /** Up on his hind feet with his arms out, a moment to enjoy it, and then all of his weight; and then there is getting up again. */
+@@ -224,7 +259,7 @@ public final class RatPoses {
+             c.nod = 34 * up;
+             c.tilt = 12 * Math.sin(t * 0.5) * up;
+             c.jaw = 0.5 * up;
+-            c.paw[0] = c.paw[1] = 0.8 * up + 0.3 * Math.sin(t * 0.9) * up;
++            arms(c, up, 0, 0.16 * Math.sin(t * 0.9));
+             c.lash = 2.5 * Math.sin(t * 0.6);
+             c.pitch = 12 * sink;
+             c.arch = 0.35 * sink;
+@@ -236,7 +271,14 @@ public final class RatPoses {
+             c.pitch = q < 0.45 ? 46 * (1 - Gait.ease(q / 0.45)) - 6 : -6 - 8 * Gait.ease((q - 0.45) / 0.3) + 14 * Gait.ease((q - 0.8) / 0.2);      // flat as a board by the time he comes down
+             c.arch = -0.4 * Gait.ease(q / 0.4);
+             c.roll = 9 * Math.sin(t * 0.8);
+-            c.paw[0] = c.paw[1] = 0.9;
++            c.level = true;
++            for (int h = 0; h < 2; h++) {
++                c.paw[h] = 1;
++                c.reach[h] = v(1.75, 0.1, 0.55);
++                c.elbow[h] = v(1, 0.2, -0.4);
++                c.point[h] = v(1, 0.1, 0.45);
++                c.palm[h] = v(0, -1, 0.1);
++            }
+             c.head = new Vec3(0, 0.45 - 0.5 * q, 1.1);
+             c.nod = 30 - 50 * q;
+             c.jaw = 1.1;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/trinket/TrinketItem.java b/src/main/java/IGoByJake/quicreate/boss/trinket/TrinketItem.java
+index bd77fdd..a98f941 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/trinket/TrinketItem.java
++++ b/src/main/java/IGoByJake/quicreate/boss/trinket/TrinketItem.java
+@@ -16,13 +16,47 @@ import java.util.List;
+ 
+ /** Something a boss leaves behind that does one thing, always, as long as it is worn (Curios slots). What it does is in {@link Trinkets}. */
+ public class TrinketItem extends Item {
++    /** Without Curios it is only something to look at, but the game still starts. */
++    public static Item make() {
++        return ModList.get().isLoaded("curios") ? Worn.worn(false) : new TrinketItem();
++    }
++
++    /** One that is held up and used, in either hand; it goes on the head as well, but only by putting it there. */
++    public static Item held() {
++        return ModList.get().isLoaded("curios") ? Worn.worn(true) : new TrinketItem(true);
++    }
++
++    protected final boolean isHeld() {
++        return held;
++    }
++
++    /** Does something while the use key is held down. */
++    private final boolean held;
++
+     protected TrinketItem() {
++        this(false);
++    }
++
++    protected TrinketItem(boolean held) {
+         super(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant());
++        this.held = held;
+     }
+ 
+-    /** Without Curios it is only something to look at, but the game still starts. */
+-    public static Item make() {
+-        return ModList.get().isLoaded("curios") ? Worn.worn() : new TrinketItem();
++    @Override
++    public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
++        if (!held) return super.use(level, player, hand);
++        player.startUsingItem(hand);
++        return net.minecraft.world.InteractionResultHolder.consume(player.getItemInHand(hand));
++    }
++
++    @Override
++    public int getUseDuration(ItemStack stack) {
++        return held ? 72000 : 0;
++    }
++
++    @Override
++    public net.minecraft.world.item.UseAnim getUseAnimation(ItemStack stack) {
++        return held ? net.minecraft.world.item.UseAnim.BOW : net.minecraft.world.item.UseAnim.NONE;
+     }
+ 
+     @Override
+@@ -32,13 +66,17 @@ public class TrinketItem extends Item {
+ 
+     /** A click with it in the hand puts it on. A class of its own, so that Curios is only touched when it is there. */
+     private static final class Worn extends TrinketItem implements ICurioItem {
+-        static Item worn() {
+-            return new Worn();
++        private Worn(boolean held) {
++            super(held);
++        }
++
++        static Item worn(boolean held) {
++            return new Worn(held);
+         }
+ 
+         @Override
+         public boolean canEquipFromUse(SlotContext slot, ItemStack stack) {
+-            return true;
++            return !isHeld();
+         }
+     }
+ }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/WarrenPlan.java b/src/main/java/IGoByJake/quicreate/boss/world/WarrenPlan.java
+index d32a7c8..e14333a 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/WarrenPlan.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/WarrenPlan.java
+@@ -1,27 +1,20 @@
+ package IGoByJake.quicreate.boss.world;
+ 
+-import IGoByJake.quicreate.boss.Bosses;
+-import IGoByJake.quicreate.boss.block.HoardBlock;
+ import IGoByJake.quicreate.boss.core.PhasedBoss;
+ import IGoByJake.quicreate.boss.rat.RatKing;
+ import net.minecraft.core.BlockPos;
++import net.minecraft.util.Mth;
+ import net.minecraft.world.level.ServerLevelAccessor;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+-import net.minecraft.world.level.block.LanternBlock;
+ import net.minecraft.world.level.block.state.BlockState;
+ 
+-import javax.annotation.Nullable;
+-
+ /**
+- * The Rat King's warren under the Moon: a round cave gnawed out of moon stone and grown over with sculk, six hoards of
+- * what his people have carried home, holes all round the foot of the wall, and here and there what is left of the cheese.
++ * The Rat King's warren under the Moon: a round cave gnawed out of moon stone, under a roof of amethyst that grows down in spires. Low hills
++ * of sculk all through it, and in the middle the dip he sleeps in; holes all round the foot of the wall, and here and there what is left of the cheese.
+  * Built from Ad Astra's own moon blocks where that mod is there.
+  */
+ final class WarrenPlan extends Arena {
+-    /** The six hoards: x, z. */
+-    static final int[][] HOARDS = {{13, 0}, {6, -11}, {-7, -11}, {-13, 0}, {-7, 11}, {7, 11}};
+-
+     WarrenPlan() {
+         super("warren", 28, -4, 17);
+     }
+@@ -68,7 +61,6 @@ final class WarrenPlan extends Arena {
+     @Override
+     public BlockState at(int x, int y, int z) {
+         double r = Math.sqrt(x * x + z * z), a = Math.atan2(z, x);
+-        int roll = roll(x, y, z);
+         if (y < 0) {
+             if (r > out - 1) return null;
+             if (y < -1 || r > 21) return rock(x, y, z);
+@@ -82,32 +74,38 @@ final class WarrenPlan extends Arena {
+             if (gate) return air();
+             double hole = (Math.toDegrees(a) + 360) % 24 - 12;                                     // rat holes, two high
+             if (y <= 1 && r < in + 2.6 && Math.abs(hole) * r * 0.0175 < 1.1 - y * 0.35) return air();
+-            return y == top ? moon("moon_stone", Blocks.ANDESITE) : rock(x, y, z);
+-        }
+-        if (y == top) return rock(x, y, z);
+-        for (int[] c : HOARDS) {
+-            BlockState s = heap(x - c[0], y, z - c[1]);
+-            if (s != null) return s;
+-        }
+-        for (int i = 0; i < 9; i++) {                              // lanterns someone has carried in and hung up
+-            double b = Math.PI * 2 * (i + 0.5) / 9;
+-            int lx = (int) Math.round(Math.cos(b) * 15.5), lz = (int) Math.round(Math.sin(b) * 15.5), low = 5 + i % 3;
+-            if (x == lx && z == lz && y >= low) return y == low ? Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true) : Blocks.CHAIN.defaultBlockState();
+-        }
+-        for (int i = 0; i < 14; i++) {                             // and some that fell
+-            double b = Math.PI * 2 * (i + 0.25) / 14;
+-            if (y == 0 && x == (int) Math.round(Math.cos(b) * 20) && z == (int) Math.round(Math.sin(b) * 20)) return Blocks.SOUL_LANTERN.defaultBlockState();
++            return y > 8 && r < in + 2.2 ? Blocks.AMETHYST_BLOCK.defaultBlockState() : y == top ? moon("moon_stone", Blocks.ANDESITE) : rock(x, y, z);
+         }
+-        if (y > 6 && r > in - 1.4 && roll < 2) return Blocks.AMETHYST_BLOCK.defaultBlockState();
++        if (y == top) return Blocks.AMETHYST_BLOCK.defaultBlockState();
++        if (y < hill(x, z)) return Blocks.SCULK.defaultBlockState();
++        if (y > 7 && y > roof(x, z) - spire(x, z)) return Blocks.BUDDING_AMETHYST.defaultBlockState();
+         return lit(x, y, z, 5, 15);
+     }
+ 
+-    /** One hoard: whatever they liked the look of, in a heap, with the nest that echoes on top. */
+-    @Nullable
+-    private static BlockState heap(int x, int y, int z) {
+-        int d = Math.abs(x) + Math.abs(z), far = Math.max(Math.abs(x), Math.abs(z)), roll = roll(x * 3 + 5, y, z * 7);
+-        if (y == 0 && far <= 1 || y == 1 && d <= 1 - (roll(x, 7, z) < 30 && d > 0 ? 1 : 0))
+-            return (roll < 30 ? Blocks.RAW_COPPER_BLOCK : roll < 50 ? Blocks.BARREL : roll < 65 ? Blocks.AMETHYST_BLOCK : roll < 80 ? Blocks.PACKED_MUD : Blocks.SCULK).defaultBlockState();
+-        return y == 2 && d == 0 ? Bosses.RAT_HOARD.get().defaultBlockState().setValue(HoardBlock.ECHO, false) : null;
++    /** How many blocks high the hills are here: never steeper than one can walk. Flat before the gate, along the wall, and in the dip in the middle. */
++    static int hill(int x, int z) {
++        double r = Math.sqrt(x * x + z * z), high = 1.35 + 1.55 * wave(x, 9, z, 8) + 0.8 * Math.exp(-Math.pow((r - 7) / 2.4, 2));
++        double in = Mth.clamp((r - 2.5) / 4, 0, 1), out = Mth.clamp((20.5 - r) / 4.5, 0, 1), gate = z < 0 ? 1 : Mth.clamp((Math.hypot(x, Math.max(0, 20 - z)) - 3) / 5, 0, 1);
++        return (int) Math.round(Mth.clamp(high, 0, 3) * in * out * gate);
++    }
++
++    /** How high the roof is here. */
++    private static double roof(int x, int z) {
++        double r = Math.sqrt(x * x + z * z);
++        return r < 10.4 ? 17 : 3 + 13 * Math.pow(Math.max(0, 22.6 - r) / 12.2, 1 / 1.7);
++    }
++
++    /** How far the amethyst has grown down from it here: one spire in most squares of six. */
++    private static double spire(int x, int z) {
++        int cx = Math.floorDiv(x, 6), cz = Math.floorDiv(z, 6);
++        double far = 0;
++        for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) {
++            int n = roll(cx + i, 31, cz + k);
++            if (n >= 65) continue;
++            double sx = (cx + i) * 6 + 1 + roll(cx + i, 32, cz + k) / 25.0, sz = (cz + k) * 6 + 1 + roll(cx + i, 33, cz + k) / 25.0;
++            if (Math.hypot(sx, sz) > 17) continue;
++            far = Math.max(far, (3 + n / 20.0) * (1 - Math.hypot(x - sx, z - sz) / 2.1));
++        }
++        return far;
+     }
+ }
+diff --git a/src/main/resources/META-INF/mods.toml b/src/main/resources/META-INF/mods.toml
+index bb260eb..a528405 100644
+--- a/src/main/resources/META-INF/mods.toml
++++ b/src/main/resources/META-INF/mods.toml
+@@ -201,3 +201,9 @@ mandatory=false
+ versionRange="[1.6,)"
+ ordering="AFTER"
+ side="BOTH"
++[[dependencies.${mod_id}]]
++modId="wan_ancient_beasts"
++mandatory=false
++versionRange="[0,)"
++ordering="AFTER"
++side="BOTH"
+diff --git a/src/main/resources/assets/quicreate/lang/en_us.json b/src/main/resources/assets/quicreate/lang/en_us.json
+index 9f5ea74..4eaa65b 100644
+--- a/src/main/resources/assets/quicreate/lang/en_us.json
++++ b/src/main/resources/assets/quicreate/lang/en_us.json
+@@ -213,7 +213,7 @@
+   "item.quicreate.crescent_fin": "Crescent Fin",
+   "item.quicreate.crescent_fin.desc": "Lets you glide",
+   "item.quicreate.star_nose": "Star Nose",
+-  "item.quicreate.star_nose.desc": "See ores and structures while sneaking",
++  "item.quicreate.star_nose.desc": "See ores and structures while using it, or sneaking with it on",
+   "item.quicreate.streamer_gill": "Streamer Gill",
+   "item.quicreate.streamer_gill.desc": "Regenerates 1 heart every 10 seconds",
+   "item.quicreate.pole_ring": "Pole Ring",
+diff --git a/src/main/resources/data/cataclysm/structures/desert_site.nbt b/src/main/resources/data/cataclysm/structures/desert_site.nbt
+index d8f6c502669106804871cf7d11bfa6ea16020990..89bc13adde000762fd5540b7a4aa2cf8288d2eb8 100644
+GIT binary patch
+delta 20889
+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
+F{{b43XW0M%
+
+delta 17458
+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
+ZQ}LiLCPfGP<>?A^_^HVAxkxPVe*kj-4%Pqw
+
+diff --git a/src/main/resources/data/forge/loot_modifiers/global_loot_modifiers.json b/src/main/resources/data/forge/loot_modifiers/global_loot_modifiers.json
+index aa4b10b..f65da14 100644
+--- a/src/main/resources/data/forge/loot_modifiers/global_loot_modifiers.json
++++ b/src/main/resources/data/forge/loot_modifiers/global_loot_modifiers.json
+@@ -4,6 +4,8 @@
+     "quicreate:fishing_kelpy_balls",
+     "quicreate:leaf_weaver_spider",
+     "quicreate:space_sealing_in_ancient_city",
+-    "quicreate:capacity_upgrade_in_ancient_city"
++    "quicreate:capacity_upgrade_in_ancient_city",
++    "quicreate:space_sealing_in_mars_ruins",
++    "quicreate:capacity_upgrade_in_mars_ruins"
+   ]
+-}
++}
+\ No newline at end of file
+diff --git a/src/main/resources/data/quicreate/loot_modifiers/capacity_upgrade_in_mars_ruins.json b/src/main/resources/data/quicreate/loot_modifiers/capacity_upgrade_in_mars_ruins.json
+new file mode 100644
+index 0000000..96b6a74
+--- /dev/null
++++ b/src/main/resources/data/quicreate/loot_modifiers/capacity_upgrade_in_mars_ruins.json
+@@ -0,0 +1,14 @@
++{
++  "type": "adastra_sealing:add_item",
++  "conditions": [
++    {
++      "condition": "forge:loot_table_id",
++      "loot_table_id": "wan_ancient_beasts:chests/desert_temple"
++    },
++    {
++      "condition": "minecraft:random_chance",
++      "chance": 0.08
++    }
++  ],
++  "item": "adastra_sealing:capacity_upgrade_template"
++}
+\ No newline at end of file
+diff --git a/src/main/resources/data/quicreate/loot_modifiers/space_sealing_in_mars_ruins.json b/src/main/resources/data/quicreate/loot_modifiers/space_sealing_in_mars_ruins.json
+new file mode 100644
+index 0000000..db5d981
+--- /dev/null
++++ b/src/main/resources/data/quicreate/loot_modifiers/space_sealing_in_mars_ruins.json
+@@ -0,0 +1,14 @@
++{
++  "type": "adastra_sealing:add_item",
++  "conditions": [
++    {
++      "condition": "forge:loot_table_id",
++      "loot_table_id": "wan_ancient_beasts:chests/desert_temple"
++    },
++    {
++      "condition": "minecraft:random_chance",
++      "chance": 0.12
++    }
++  ],
++  "item": "adastra_sealing:space_suit_sealing_template"
++}
+\ No newline at end of file
+diff --git a/src/main/resources/data/quicreate/recipes/crafting/ancient_metal_nugget.json b/src/main/resources/data/quicreate/recipes/crafting/ancient_metal_nugget.json
+new file mode 100644
+index 0000000..16bc09c
+--- /dev/null
++++ b/src/main/resources/data/quicreate/recipes/crafting/ancient_metal_nugget.json
+@@ -0,0 +1,34 @@
++{
++  "type": "minecraft:crafting_shapeless",
++  "category": "misc",
++  "ingredients": [
++    {
++      "item": "ad_astra:ostrum_ingot"
++    },
++    {
++      "item": "ad_astra:ostrum_ingot"
++    },
++    {
++      "item": "ad_astra:ostrum_ingot"
++    },
++    {
++      "item": "ad_astra:ostrum_ingot"
++    },
++    {
++      "item": "minecraft:netherite_scrap"
++    },
++    {
++      "item": "minecraft:netherite_scrap"
++    },
++    {
++      "item": "minecraft:netherite_scrap"
++    },
++    {
++      "item": "minecraft:netherite_scrap"
++    }
++  ],
++  "result": {
++    "item": "cataclysm:ancient_metal_nugget",
++    "count": 1
++  }
++}
+\ No newline at end of file
+diff --git a/src/main/resources/data/wan_ancient_beasts/loot_tables/archaeology/desert_temple.json b/src/main/resources/data/wan_ancient_beasts/loot_tables/archaeology/desert_temple.json
+new file mode 100644
+index 0000000..8e5ee08
+--- /dev/null
++++ b/src/main/resources/data/wan_ancient_beasts/loot_tables/archaeology/desert_temple.json
+@@ -0,0 +1,52 @@
++{
++  "type": "minecraft:archaeology",
++  "pools": [
++    {
++      "rolls": 1,
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:ice_shard",
++          "weight": 22,
++          "functions": []
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:bone",
++          "weight": 14,
++          "functions": []
++        },
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:raw_ostrum",
++          "weight": 12,
++          "functions": []
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:diamond",
++          "weight": 6,
++          "functions": []
++        },
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:ostrum_nugget",
++          "weight": 18,
++          "functions": []
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:raw_iron",
++          "weight": 16,
++          "functions": []
++        },
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:ostrum_ingot",
++          "weight": 4,
++          "functions": []
++        }
++      ]
++    }
++  ]
++}
+diff --git a/src/main/resources/data/wan_ancient_beasts/loot_tables/chests/desert_temple.json b/src/main/resources/data/wan_ancient_beasts/loot_tables/chests/desert_temple.json
+new file mode 100644
+index 0000000..5fac07e
+--- /dev/null
++++ b/src/main/resources/data/wan_ancient_beasts/loot_tables/chests/desert_temple.json
+@@ -0,0 +1,179 @@
++{
++  "type": "minecraft:chest",
++  "pools": [
++    {
++      "rolls": 1,
++      "conditions": [],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:raw_ostrum",
++          "weight": 1,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 2,
++                "max": 5
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:ostrum_ingot",
++          "weight": 1,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 1,
++                "max": 3
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.6
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:ostrum_ingot",
++          "weight": 1,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 1,
++                "max": 3
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.5
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:diamond",
++          "weight": 1,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 1,
++                "max": 3
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.5
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:ice_shard",
++          "weight": 1,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 4,
++                "max": 10
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.35
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:ostrum_plate",
++          "weight": 1,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 1,
++                "max": 3
++              }
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.25
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:ancient_debris",
++          "weight": 1,
++          "functions": []
++        }
++      ]
++    },
++    {
++      "rolls": 1,
++      "conditions": [
++        {
++          "condition": "minecraft:random_chance",
++          "chance": 0.12
++        }
++      ],
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:dune_armor_trim_smithing_template",
++          "weight": 1,
++          "functions": []
++        }
++      ]
++    }
++  ]
++}
