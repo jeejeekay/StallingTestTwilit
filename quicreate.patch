@@ -1,5 +1,5 @@
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Spy.java b/src/main/java/IGoByJake/quicreate/boss/client/Spy.java
-index 7ff5140..3ec6d9a 100644
+index 7ff5140..38b2b8f 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/client/Spy.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/Spy.java
 @@ -8,6 +8,8 @@ import net.minecraft.client.CameraType;
@@ -18,7 +18,7 @@ index 7ff5140..3ec6d9a 100644
 -/** While the Dire Mole hunts somebody from under the floor, they see themselves as the eye in the middle of the roof does. They still walk and jump as always. */
 +/**
 + * While the Dire Mole hunts somebody from under the floor, they see themselves as the eye in the middle of the roof does. They still walk and jump as always.
-+ * When it has them, that eye comes down in front of them, wherever in the room that is: from the roof there might be nothing to see but the mole's back.
++ * When it has them, storm or not, that eye comes down in front of them, wherever in the room that is: from the roof there might be nothing to see but the mole's back.
 + */
  @Mod.EventBusSubscriber(modid = Bosses.MODID, value = Dist.CLIENT)
  public final class Spy {
@@ -30,8 +30,12 @@ index 7ff5140..3ec6d9a 100644
      private static Vec3 at = Vec3.ZERO, atO = Vec3.ZERO;
      private static float in, inO;
      /** Puts a camera somewhere. The game keeps that to itself, so it is looked up by what it takes. */
-@@ -59,6 +65,7 @@ public final class Spy {
-         if (p != null && mc.level != null && PUT != null && p.isAlive()) for (DireMole m : mc.level.getEntitiesOfClass(DireMole.class, p.getBoundingBox().inflate(48))) if (m.spied() == p.getId()) mole = m;
+@@ -56,9 +62,10 @@ public final class Spy {
+         Minecraft mc = Minecraft.getInstance();
+         LocalPlayer p = mc.player;
+         DireMole mole = null;
+-        if (p != null && mc.level != null && PUT != null && p.isAlive()) for (DireMole m : mc.level.getEntitiesOfClass(DireMole.class, p.getBoundingBox().inflate(48))) if (m.spied() == p.getId()) mole = m;
++        if (p != null && mc.level != null && PUT != null && p.isAlive()) for (DireMole m : mc.level.getEntitiesOfClass(DireMole.class, p.getBoundingBox().inflate(48))) if (m.spied() == p.getId() || m.caught() == p.getId()) mole = m;
          inO = in;
          atO = at;
 +        if (eye != null) eyeO = eye;
@@ -42,7 +46,7 @@ index 7ff5140..3ec6d9a 100644
              before = mc.options.getCameraType();
              mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);        // so that you are there to be seen
              at = atO = mid;
-+            eye = eyeO = mole.eyeInRoof();
++            eye = eyeO = mole.caught() == p.getId() ? before(p, mole) : mole.eyeInRoof();
          }
 -        eye = mole.eyeInRoof();
 +        eye = mole.caught() == p.getId() ? eye.lerp(before(p, mole), 0.2) : eye.lerp(mole.eyeInRoof(), 0.35);
@@ -71,7 +75,7 @@ index 7ff5140..3ec6d9a 100644
              PUT.invoke(event.getCamera(), from);
          } catch (ReflectiveOperationException e) {
 diff --git a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
-index e5d0c3f..e474624 100644
+index e5d0c3f..4400f55 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
 @@ -307,7 +307,7 @@ public class DireMole extends Quarry {
@@ -79,7 +83,7 @@ index e5d0c3f..e474624 100644
          body.tick(position(), getYRot(), asleep() ? 0 : Mth.wrapDegrees(yHeadRot - getYRot()), this::ground);
          for (int i = 0; i < 2; i++) if ((body.dug >> i & 1) != 0) foot(i, body.now.blade(i), 0.6);
 -        if (caught() >= 0 && doing("grab") && level().getEntity(caught()) instanceof LivingEntity e) carries(e, body.now.hand[0].add(body.now.hand[1]).scale(0.5).add(body.now.chestWay.scale(0.75)));
-+        if (caught() >= 0 && doing("grab") && level().getEntity(caught()) instanceof LivingEntity e) carries(e, body.now.hand[0].add(body.now.hand[1]).scale(0.5).add(body.now.chestWay.scale(0.5)));
++        if (caught() >= 0 && doing("grab") && level().getEntity(caught()) instanceof LivingEntity e) carries(e, body.now.hand[0].add(body.now.hand[1]).scale(0.5).add(body.now.chestWay).add(0, -0.3, 0));
      }
  
      @Override
