@@ -99,7 +99,7 @@ public class Stage<T extends PhasedBoss> {
             boss.face(0);
             boss.setHealth(boss.getMaxHealth());
             if (dress != null) dress.accept(boss);
-            bait.moveTo(prey);
+            bait.moveTo(tag.equals("rat") ? new Vec3(prey.x, LairBoss.ground(boss.level(), prey.x, prey.z, prey.y + 2.4), prey.z) : prey);
             boss.setTarget(bait);
             if (!move.isEmpty()) Fight.start(boss, move);
             Demo.look(p, from, to);

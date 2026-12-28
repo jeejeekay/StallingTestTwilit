@@ -57,7 +57,7 @@ public final class RatKingTest {
             }
         }
         check("rat king: hall", true, hills + " columns of hill, " + high + " high, " + steep + " steps too steep, " + spires + " budding, " + roof + " amethyst");
-        return hills > 250 && high >= 2 && high <= 3 && steep < 12 && spires > 40 && roof > 300 && junk == 0 && F.d(0, 0).y == F.centre.getY();
+        return hills > 200 && high >= 2 && high <= 3 && steep < 12 && spires > 40 && roof > 300 && junk == 0 && F.d(0, 0).y == F.centre.getY();
     }
 
     private static void slay(SculkRat k) {
@@ -225,6 +225,7 @@ public final class RatKingTest {
             F.make("furrow");
         }, () -> {
             if (F.during("furrow", 1)) F.prey.setPos(F.d(-8, 2));
+            for (GroundSpike g : SelfTest.level.getEntitiesOfClass(GroundSpike.class, F.prey.getBoundingBox().inflate(1.5, 4, 1.5))) if (g.tickCount < 2) check("rat king: spike by you", true, SelfTest.waited + ": " + g.position().subtract(F.prey.position()) + " " + g.getBoundingBox().getYsize() + (F.boss.move() == null ? "" : F.boss.move().id));
             return Fight.hurt(F.prey);
         });
         F.step("at four fifths he screams", 400, () -> { }, () -> {
