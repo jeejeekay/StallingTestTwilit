@@ -60,7 +60,7 @@ final class BestiaryDemo {
         s.then("19_hunter", 2, p -> IGoByJake.quicreate.boss.Fight.set(DireMole.class, s.boss, "storm", 72));
         for (int i = 0; i < 12; i++) s.then("19_hunter_" + i, 7, p -> s.boss.endMove());
         s.act("19_maelstrom", 1, "maelstrom", eyed, mid8, s.d(-13, 8, 12), s.d(0, 2, 1), 30, 16, 6);
-        s.act("19_call", 1, "call", eyed, mid8, s.d(-9, 5, 16), s.d(0, 1, 6), 26, 16, 4);
+        s.act("19_call", 1, "call", eyed, mid8, s.d(-10, 5, 16), s.d(0, 2, 5), 10, 5, 9);
         s.then("19_roof", 40, p -> Demo.look(p, s.d(2, 13, 3), s.d(0, 0, 6)));
         s.act("20_rite", 1, "rite", b -> b.endMove(), s.d(0, 0, 13), s.d(-15, 9, 17), s.d(0, 3, 2), 50, 22, 6);
         s.act("20_rite_near", 2, "rite", b -> b.endMove(), s.d(0, 0, 13), s.d(-5, 3, 12), s.d(0, 3.5, 0), 60, 20, 3);

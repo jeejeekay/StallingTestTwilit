@@ -212,11 +212,45 @@ public final class MarsTest {
             fresh(M.d(0, 9));
             M.make("maelstrom");
         }, () -> M.boss.doing("maelstrom") && Fight.hurt(M.prey));
-        M.step("they come up to fight for it", 80, () -> {
+        double[] hang = new double[6];
+        M.step("it pulls them up under its hands and lets them loose together", 90, () -> {
+            fresh(M.d(0, 12));
+            M.boss.endMove();
+            M.boss.face((float) IGoByJake.quicreate.boss.body.Gait.yawOf(M.d(0, 12).subtract(M.boss.position())));
+            M.make("call");
+            java.util.Arrays.fill(hang, 0);
+        }, () -> {
+            var all = flock();
+            if (M.during("call", 1) && M.boss.stageTicks() > 2 && M.boss.stageTicks() < 25) {
+                hang[0] = Math.max(hang[0], all.size());
+                if (all.size() < hang[0] || !all.stream().allMatch(net.minecraft.world.entity.Mob::isNoAi)) hang[1]++;
+                for (var m : all) hang[2] = Math.max(hang[2], m.getY() - M.boss.middle().y);
+                for (var m : all) hang[3] = Math.max(hang[3], m.position().subtract(M.boss.position()).horizontalDistance());
+            }
+            if (M.boss.doing("call")) {
+                if (M.boss.stageTicks() < 5 || all.stream().anyMatch(net.minecraft.world.entity.Mob::isNoAi)) hang[5] = SelfTest.waited;
+                return false;
+            }
+            for (var m : all) hang[4] = Math.max(hang[4], M.d(0, 0).distanceTo(m.position()));
+            double off = all.stream().mapToDouble(m -> m.position().distanceTo(M.prey.position())).max().orElse(99);
+            SelfTest.check("dire mole: on its strings", hang[0] >= 2 && hang[1] == 0 && hang[2] > 0.5 && hang[2] < 1.2 && hang[3] < 7 && all.size() == hang[0] && all.stream().noneMatch(m -> m.isNoAi() || m.noPhysics) && off < 6.5,
+                String.format("%.0f of them, %.0f ticks wrong, %.1f high, %.1f from it at most, afterwards %d, the farthest %.1f from the prey", hang[0], hang[1], hang[2], hang[3], all.size(), off));
+            return true;
+        });
+        M.step("and if it is broken off, none is left hanging", 60, () -> {
             fresh(M.d(0, 12));
             M.boss.endMove();
             M.make("call");
-        }, () -> flock().size() >= 2 && flock().stream().noneMatch(net.minecraft.world.entity.Mob::isNoAi));
+            M.count = 0;
+        }, () -> {
+            if (M.count == 0) {
+                if (!M.during("call", 1) || M.boss.stageTicks() < 5) return false;
+                M.count = flock().size();
+                M.boss.endMove();
+                return false;
+            }
+            return flock().size() == M.count && flock().stream().noneMatch(m -> m.isNoAi() || m.noPhysics || m.getY() < M.boss.middle().y - 0.3);
+        });
         M.step("they come up and kneel, and nobody gets near", 90, () -> {
             fresh(M.d(0, 4));
             flock().forEach(net.minecraft.world.entity.Entity::discard);
