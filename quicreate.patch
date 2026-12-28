@@ -423,7 +423,7 @@ index 2df3882..c25aaed 100644
      public static double ground(Level level, double x, double z, double near) {
          BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
 diff --git a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
-index 67bdec2..969374f 100644
+index 67bdec2..5ddde94 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
 @@ -359,6 +359,7 @@ public abstract class PhasedBoss extends Monster {
@@ -438,16 +438,16 @@ index 67bdec2..969374f 100644
          who.hurtMarked = true;
          who.hasImpulse = true;
          who.fallDistance = 0;                       // the fall counts from this throw on, and coming down from it hurts like any other
-+        if (push.lengthSqr() > 0.01) thrown.put(who, new Vec3(push.x, tickCount, push.z));
++        if (push.lengthSqr() > 0.01) hurled.put(who, new Vec3(push.x, tickCount, push.z));
          Toss.falls(who, up);
      }
  
 +    /** Whoever is in the air because of it: which way, and since when (y). */
-+    private final java.util.Map<LivingEntity, Vec3> thrown = new java.util.HashMap<>();
++    private final java.util.Map<LivingEntity, Vec3> hurled = new java.util.HashMap<>();
 +
-+    /** Who was thrown against a step or a hillside goes on over it as soon as they are high enough. */
++    /** Who was hurled against a step or a hillside goes on over it as soon as they are high enough. */
 +    private void carries() {
-+        thrown.entrySet().removeIf(t -> {
++        hurled.entrySet().removeIf(t -> {
 +            LivingEntity e = t.getKey();
 +            Vec3 way = t.getValue().multiply(1, 0, 1), now = e.getDeltaMovement();
 +            double since = tickCount - t.getValue().y;
