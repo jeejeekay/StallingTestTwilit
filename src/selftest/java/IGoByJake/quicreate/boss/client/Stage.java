@@ -22,7 +22,9 @@ public class Stage<T extends PhasedBoss> {
     public final String tag;
     public final Arena arena;
     public final BlockPos centre;
-    private final Class<T> kind;
+    final Class<T> kind;
+    /** How far its room reaches. */
+    public final int out;
     public T boss;
     public Dummy bait;
     /** Leaves what stands in the room standing between acts. */
@@ -36,6 +38,16 @@ public class Stage<T extends PhasedBoss> {
         arena = fight.arena;
         centre = fight.centre;
         kind = fight.kind;
+        out = arena.out;
+    }
+
+    /** For the one that has no arena of its own kind. */
+    Stage(String tag, Class<T> kind, BlockPos centre, int out) {
+        this.tag = tag;
+        this.kind = kind;
+        this.centre = centre;
+        this.out = out;
+        arena = null;
     }
 
     public Vec3 d(double x, double y, double z) {
@@ -70,8 +82,8 @@ public class Stage<T extends PhasedBoss> {
         for (int i = 1; i <= wakes; i++) Demo.shot(tag + "_03_wakes_" + (wakes > 9 ? String.format("%02d", i) : i), wakes > 9 ? 6 : 16, p -> { });
     }
 
-    private AABB box() {
-        return AABB.ofSize(d(0, 0, 0), arena.out * 2 + 20, 90, arena.out * 2 + 20);
+    AABB box() {
+        return AABB.ofSize(d(0, 0, 0), out * 2 + 20, 90, out * 2 + 20);
     }
 
     /** In the middle facing south, in this phase, prey at this place, starting this move; then so many pictures, so far apart. */

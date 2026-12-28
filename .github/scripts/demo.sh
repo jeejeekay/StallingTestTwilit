@@ -50,6 +50,7 @@ tail -150 "$RUNNER_TEMP/demo-$W.log" > "$OUT/demo-$W.log"
 grep -nE "quicreate|Exception|ERROR|FATAL|Caused by|\[demo\]" "$RUNNER_TEMP/demo-$W.log" $C/logs/latest.log | head -200 > "$OUT/demo-$W-notable.log"
 grep -hE -A12 "Star Nose|DEMO " "$RUNNER_TEMP/demo-$W.log" | cut -c1-300 | tail -400 > "$OUT/demo-$W-said.log"
 for f in $C/screenshots/*.png; do [ -f "$f" ] && convert "$f" -quality 88 "$OUT/shots/$(basename "${f%.png}").jpg"; done
+[ -d $C/moves ] && cp -r $C/moves "$OUT/"
 for f in $C/demo-*.txt; do cp "$f" "$OUT/$(basename "${f%.txt}")-$W.txt" 2>/dev/null; done; cp $C/demo-done.txt "$OUT/" 2>/dev/null; cp $C/crash-reports/*.txt "$OUT/" 2>/dev/null
 [ -f $C/demo-done.txt ] || { echo "::warning title=screenshots::the demo ($W) did not finish (see ci-out: demo-$W.log)"; bad=1; }
 done

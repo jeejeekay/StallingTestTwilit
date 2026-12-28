@@ -46,6 +46,7 @@ public final class SpinTest {
         }, () -> {
             if (SelfTest.waited < 70 || SelfTest.waited < 1190 && speed(l[1], home.east()) == 0) return false;
             float drive = speed(l[0], far.east()), press = speed(l[1], home.east()), weighs = l[0].getBlockEntity(far.east()) instanceof VoidSpin.Motor m ? m.quicreate$weighs() : -1;
+            if (weighs <= 1 && SelfTest.waited < 1190) return false;                          // it is told once a second or so
             SelfTest.check("spin: the press turns from another world", drive != 0 && press == drive, "drive " + drive + ", press " + press);
             SelfTest.check("spin: its stress weighs on the drive", weighs > 1, weighs + " su");
             HomeTest.leave(l[0], far, 1);

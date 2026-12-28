@@ -73,18 +73,21 @@ public final class Demo {
                 all.put("trinkets", TrinketDemo::script);
                 all.put("looks", LooksDemo::script);
                 if (System.getProperty("quicreate.world", "demo").equals("homes")) all = HomeDemo.all();
+                if (Recorder.ON) all = RecordDemo.all();
                 for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) e.getValue().run();
                 at = 0;
                 ticks = 0;
             }
             Shot s = SHOTS.get(at);
             if (ticks == 0) mc.getSingleplayerServer().execute(() -> s.set.accept(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)));
-            if (++ticks >= s.hold) {
+            Recorder.tick(mc);
+            if (++ticks >= s.hold || Recorder.over() && s.hold == 400) {
                 MOVED.append(String.format("%s: %.2f sideways, %.2f in all; Distortion Effects %.1f, Damage Tilt %.1f%n", s.name, shook, tipped, mc.options.screenEffectScale().get(), mc.options.damageTiltStrength().get()));
                 shook = tipped = 0;
                 Screenshot.grab(mc.gameDirectory, s.name + ".png", mc.getMainRenderTarget(), m -> { });
                 ticks = 0;
                 if (++at >= SHOTS.size()) {
+                    if (Recorder.ON) Recorder.write(Path.of("moves"));
                     Files.writeString(Path.of("demo-done.txt"), "ok\n" + MOVED);
                     at = 0;
                     System.setProperty("quicreate.demo.over", "true");
@@ -107,6 +110,7 @@ public final class Demo {
     @SubscribeEvent
     public static void serves(TickEvent.ServerTickEvent event) throws InterruptedException {
         if (event.phase != TickEvent.Phase.START || System.getProperty("quicreate.demo") == null) return;
+        if (Recorder.ON) Recorder.serve(event.getServer().overworld());
         if (slow > 0) Thread.sleep(slow);
         if (held > 0 && MoonDemo.held instanceof IGoByJake.quicreate.boss.moon.Cratershear b && b.doing("leap") && b.stage().ordinal() == 1 && b.stageTicks() == 18) {
             Thread.sleep(held);
