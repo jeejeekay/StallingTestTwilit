@@ -2,6 +2,7 @@ package IGoByJake.quicreate.boss;
 
 import IGoByJake.quicreate.boss.entity.Field;
 import IGoByJake.quicreate.boss.entity.Shot;
+import IGoByJake.quicreate.boss.core.BossMove;
 import IGoByJake.quicreate.boss.mars.DireMole;
 import IGoByJake.quicreate.boss.world.Arenas;
 import net.minecraft.core.BlockPos;
@@ -157,6 +158,35 @@ public final class MarsTest {
             if (M.boss.spied() != -1) SelfTest.check("dire mole: looked at from the roof", false, "");
             return M.boss.doing("grab") && M.boss.spied() == -1;
         });
+        // who keeps going the way they went is caught; who turns round when the mark shows is not
+        for (int way = 0; way < 3; way++) {
+            int w = way;
+            Vec3[] go = new Vec3[2];
+            M.step(new String[]{"running on in a straight line does not get you out of its hands", "nor does walking off to the side when the mark shows", "turning back and running does"}[way], 260, () -> {
+                fresh(M.d(0, 9));
+                M.place(0, 0, 0);
+                M.make("bore");
+                go[0] = M.d(0, 9);
+                go[1] = w == 1 ? Vec3.ZERO : new Vec3(0.26, 0, 0);
+                M.count = 0;
+            }, () -> {
+                M.prey.setHealth(M.prey.getMaxHealth());
+                if (M.boss.doing("grab") && M.boss.stage() == BossMove.Stage.WINDUP && M.boss.stageTicks() == 7) go[1] = w == 0 ? go[1] : w == 1 ? new Vec3(0.2, 0, 0) : go[1].scale(-1);
+                if (M.boss.caught() < 0 && !M.during("grab", 1)) {
+                    Vec3 to = go[0].add(go[1]);
+                    if (to.subtract(M.d(0, 0)).horizontalDistance() > 17) go[1] = new Vec3(-go[1].x, 0, -go[1].z);
+                    go[0] = go[0].add(go[1]);
+                    M.bait(go[0]);
+                }
+                if (!M.during("grab", 1)) return false;
+                M.boss.feels(M.prey.position(), M.prey);
+                if (M.boss.stageTicks() < 2) return false;
+                boolean has = M.boss.caught() == M.prey.getId();
+                M.boss.endMove();
+                SelfTest.check("dire mole: " + (w == 2 ? "one can get out of it" : "one is caught"), has == (w < 2), "way " + w + ", at " + M.prey.position().subtract(M.boss.position()));
+                return true;
+            });
+        }
         M.step("it slows whoever its fingers touch, and does not go by", 200, () -> {
             fresh(M.d(0, 12));
             M.make("bore");

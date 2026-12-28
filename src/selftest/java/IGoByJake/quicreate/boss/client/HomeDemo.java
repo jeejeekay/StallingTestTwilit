@@ -214,7 +214,7 @@ final class HomeDemo {
     private static void sand() {
         for (int look = 0; look < 1; look++) for (int in = 0; in < 7; in++) {
             int n = in;
-            double away = new double[]{150, 95, 60, 38, 22, 12, 4}[in];
+            double away = new double[]{112, 85, 60, 38, 22, 12, 4}[in];
             Demo.shot("home_sand_" + look + "_" + in, look + in == 0 ? 300 : in == 0 ? 110 : 60, p -> {
                 ServerLevel mars = HomeTest.world(p.server, "mars");
                 mars.setDayTime(6000);
