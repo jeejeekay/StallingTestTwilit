@@ -330,7 +330,7 @@ public final class MarsTest {
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }
-            if (SelfTest.waited % 90 > 30) quick[now] = Math.max(quick[now], M.boss.position().subtract(M.boss.xo, M.boss.yo, M.boss.zo).horizontalDistance());
+            if (SelfTest.waited % 90 > 30) quick[now] += M.boss.position().subtract(M.boss.xo, M.boss.yo, M.boss.zo).horizontalDistance() / 59;       // on the whole: one single tick can still be the end of something else
             if (SelfTest.waited < 180) return false;
             SelfTest.check("dire mole: its last stage", quick[1] > quick[0] * 2.3, String.format("%.2f blocks a tick, %.2f before", quick[1], quick[0]));
             return true;
