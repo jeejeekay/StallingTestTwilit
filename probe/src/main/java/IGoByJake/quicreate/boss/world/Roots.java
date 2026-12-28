@@ -92,7 +92,7 @@ final class Roots {
                         double most = Math.max(fx ? 0 : slope[0], Math.max(fy ? 0 : slope[1], fz ? 0 : slope[2]));
                         if (fx && fy && fz) most = Math.min(slope[0], Math.min(slope[1], slope[2]));
                         if (off > most * (far < 7 ? 0.95 : 0.55)) continue;
-                        if (may.test(p) && level.setBlock(p, ore, Block.UPDATE_CLIENTS)) synchronized (Roots.class) { String k = System.getProperty("rooted", ""), m = mouth.toShortString().replace(" ", "") + "="; int i = k.indexOf(m), e = i < 0 ? 0 : k.indexOf(';', i); System.setProperty("rooted", i < 0 ? k + m + "1;" : k.substring(0, i) + m + (Integer.parseInt(k.substring(i + m.length(), e)) + 1) + k.substring(e)); }
+                        if (may.test(p) && level.setBlock(p, ore, Block.UPDATE_CLIENTS)) synchronized (Roots.class) { String kk = System.getProperty("rooted", ""), mm = mouth.toShortString().replace(" ", "") + "="; int ii = kk.indexOf(mm), ee = ii < 0 ? 0 : kk.indexOf(';', ii); System.setProperty("rooted", ii < 0 ? kk + mm + "1;" : kk.substring(0, ii) + mm + (Integer.parseInt(kk.substring(ii + mm.length(), ee)) + 1) + kk.substring(ee)); }
                         break;
                     }
                 }
