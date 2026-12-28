@@ -59,7 +59,7 @@ final class RecordDemo {
             for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                 String[] c = line.split("\t");
                 if (line.startsWith("#") || c.length < 4 || !c[0].equals(boss)) continue;
-                for (String m : c[3].split(",")) (m.equals("death") ? last : all).add(m);
+                for (String m : c[3].split(",")) if (!all.contains(m) && !last.contains(m)) (m.equals("death") ? last : all).add(m);
             }
         } catch (IOException e) {
             throw new IllegalStateException(e);
