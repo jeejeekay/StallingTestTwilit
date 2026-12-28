@@ -39,7 +39,7 @@ final class WaterTest {
                 if (ready[0] < 0 && l.shouldTickBlocksAt(ChunkPos.asLong(at[0].east(18)))) ready[0] = SelfTest.waited;
                 if (ready[0] < 0 || SelfTest.waited - ready[0] < 40) return false;
                 boolean bucket = !l.getFluidState(at[0]).isEmpty(), machine = !l.getFluidState(at[0].east(6)).isEmpty(), cooled = !l.getFluidState(at[0].east(12)).isEmpty(), slab = !l.getFluidState(at[0].east(18)).isEmpty();
-                SelfTest.check("water: " + (hot ? "boils away on " : "stays on ") + w, hot ? !bucket && !machine && !slab && l.getBlockState(at[0].east(18)).is(Blocks.OAK_SLAB) : bucket && machine, "left: bucket " + bucket + ", machine " + machine + ", slab " + slab);
+                SelfTest.check("water: " + (hot ? "boils away on " : "stays on ") + w, hot ? !bucket && !machine && !slab && l.getBlockState(at[0].east(18)).is(Blocks.OAK_SLAB) : bucket && machine, "left: bucket " + bucket + ", machine " + machine + ", slab " + slab + ", there " + TemperatureApi.API.getTemperature(l, at[0].east(18)) + " hot " + TemperatureApi.API.isHot(l, at[0].east(18)) + ", waiting " + l.getFluidTicks().hasScheduledTick(at[0].east(18), net.minecraft.world.level.material.Fluids.WATER) + ", time " + l.getGameTime() + " ready " + ready[0] + " of " + SelfTest.waited + " " + at[0]);
                 SelfTest.check("water: stays where it is kept cool, on " + w, cooled, l.getBlockState(at[0].east(12)) + " at " + TemperatureApi.API.getTemperature(l, at[0].east(12)));
                 var tank = (com.simibubi.create.content.fluids.tank.FluidTankBlockEntity) l.getBlockEntity(at[0].above(3));
                 tank.boiler.updateTemperature(tank);

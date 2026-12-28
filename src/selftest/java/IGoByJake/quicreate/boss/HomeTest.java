@@ -168,7 +168,7 @@ public final class HomeTest {
             n++;
             all.add(p.immutable());
         }
-        SelfTest.check("roots: out of the pit", n > 150, n + " ore outside of " + c);
+        SelfTest.check("roots: out of the pit", n > 150, n + " ore outside of " + c + ", by the roots " + System.getProperty("rooted"));
         // three places from which most of them can be seen
         List<BlockPos> stands = new ArrayList<>();
         java.util.Random r = new java.util.Random(4);
