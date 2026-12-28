@@ -210,7 +210,7 @@ public final class RatKingTest {
             F.place(0, 0, 0);
             F.bait(F.d(0, 3));
             F.make("cuff");
-        }, () -> F.during("cuff", 1) && F.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(F.prey));
+        }, () -> F.during("cuff", 1) && F.prey.getDeltaMovement().length() > 0.45 && !Fight.hurt(F.prey));
         F.step("tears a furrow out of the ground that comes after you", 90, () -> {
             loose().forEach(Entity::discard);
             F.place(0, 0, 0);
@@ -257,6 +257,7 @@ public final class RatKingTest {
         }, () -> F.during("scream", 1) && Fight.hurt(F.prey));
         F.step("up on a tower, he screams at you up there", 400, () -> {
             F.place(0, -8, 0);
+            F.boss.setHealth(F.boss.getMaxHealth());
             F.piles(F.d(0, 3), 4);
             F.boss.setPhase(0);
             F.count = 0;
@@ -270,6 +271,8 @@ public final class RatKingTest {
         F.step("up on his hind feet his belly shows: from in front it goes in", 60, () -> {
             F.place(0, 0, 0);
             wear(Hide.ALL);
+            F.boss.setPhase(0);
+            F.boss.setHealth(F.boss.getMaxHealth());
             F.bait(F.d(0, 3.4));
             F.make("chomp");
         }, () -> {

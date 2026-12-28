@@ -612,6 +612,21 @@ public final class HomeTest {
             for (int y = 0; y < 29; y++) if (free(l, h.above(y))) free++;
             var top = l.getBlockState(h.above(28));
             SelfTest.check("mars: the shaft over it is open up to the building", free >= 27, free + " of 29, under " + top);
+            int rock = 0;
+            java.util.Set<String> what = new java.util.TreeSet<>();
+            for (int y = 29; y < 66; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+                var b = l.getBlockState(h.offset(x, y, z));
+                if (b.is(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("ad_astra:mars_stone")))) rock++;
+                if (!b.isAir()) what.add(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(b.getBlock()).getPath());
+            }
+            SelfTest.check("mars: no spire of rock in the small pyramid", rock == 0, rock + " of mars stone; in the middle there is " + what);
+            for (String name : new String[]{"chests", "archaeology"}) {
+                var table = l.getServer().getLootData().getLootTable(new net.minecraft.resources.ResourceLocation("wan_ancient_beasts", name + "/desert_temple"));
+                java.util.Map<String, Integer> all = new java.util.TreeMap<>();
+                var with = new net.minecraft.world.level.storage.loot.LootParams.Builder(l).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, f.position()).create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+                for (int i = 0; i < 1000; i++) for (var s : table.getRandomItems(with)) all.merge(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
+                SelfTest.check("mars: ruins " + name, all.containsKey("ad_astra:raw_ostrum") && all.keySet().stream().noneMatch(k -> k.contains("ancient_metal") || k.contains("sherd")), "of 1000: " + all);
+            }
         });
         SelfTest.step("mars: storms still have the maze to themselves", 0, () -> {
             ServerLevel l = world(SelfTest.level.getServer(), "mars");
