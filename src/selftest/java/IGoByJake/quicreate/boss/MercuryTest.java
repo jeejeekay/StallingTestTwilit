@@ -133,14 +133,6 @@ public final class MercuryTest {
             R.bait(R.d(8, 3));
             R.make("repel");
         }, () -> R.during("repel", 1) && R.prey.getDeltaMovement().horizontalDistance() > 0.45 && !Fight.hurt(R.prey));
-        R.step("strike the second of them, and only that one flashes", 20, () -> {
-            R.boss.endMove();
-            twin().endMove();
-            R.boss.hurtTime = twin().hurtTime = 0;
-            R.was = R.boss.getHealth();
-            twin().getParts()[0].hurt(SelfTest.level.damageSources().mobAttack(R.prey), 6);
-            SelfTest.check("rams: whose flash", R.boss.hurtTime == 0 && R.boss.getHealth() < R.was, "first " + R.boss.hurtTime + ", second " + twin().hurtTime + ", health " + R.was + " to " + R.boss.getHealth());
-        }, () -> true);
         R.step("shoot the light in the middle of the storm, and down he comes", 160, () -> {
             R.boss.endMove();
             twin().endMove();
@@ -165,6 +157,14 @@ public final class MercuryTest {
             twin().endMove();
             return Fight.hurt(R.prey);
         });
+        R.step("strike the second of them, and only that one flashes", 20, () -> {
+            R.boss.endMove();
+            twin().endMove();
+            R.boss.hurtTime = twin().hurtTime = 0;
+            R.was = R.boss.getHealth();
+            twin().getParts()[0].hurt(SelfTest.level.damageSources().mobAttack(R.prey), 6);
+            SelfTest.check("rams: whose flash", R.boss.hurtTime == 0 && R.boss.getHealth() < R.was, "first " + R.boss.hurtTime + ", second " + twin().hurtTime + ", health " + R.was + " to " + R.boss.getHealth());
+        }, () -> true);
         R.step("Ferrox takes the spire for a perch, and from there everyone goes to the wall", 200, () -> {
             R.boss.endMove();
             twin().endMove();

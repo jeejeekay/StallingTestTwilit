@@ -102,8 +102,13 @@ final class HomeDemo {
             for (int i = 1; i <= 12; i++) if (FOUND.containsKey("wayin" + i)) at("home_wayin_" + i, "venus", "wayin" + i, new Vec3(9, 9, 9), new Vec3(-2, -1, -2), new Vec3(-9, 9, -9), new Vec3(2, -1, 2));
         });
         all.put("crater", () -> {
-            Demo.shot("home_crater_go", 160, p -> stand(p, "venus", Vec3.atBottomCenterOf(FOUND.get("Dredge")), new Vec3(0, 6, 30), new Vec3(60, 6, 0)));
-            Demo.shot("home_crater", 120, p -> {
+            Demo.shot("home_crater_go", 160, p -> stand(p, "venus", Vec3.atBottomCenterOf(FOUND.get("Dredge")), new Vec3(0, 6, 24), new Vec3(60, 12, 0)));
+            Demo.shot("home_crater_wide", 60, p -> {
+                p.setGameMode(GameType.CREATIVE);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+            });
+            Demo.shot("home_crater", 200, p -> {
                 var seen = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.PathfinderMob.class, p.getBoundingBox().inflate(120), e -> e.getPersistentData().getBoolean("QuicreateCraterWatcher"));
                 Demo.note("WATCHERS " + seen.size() + " " + seen.stream().map(e -> e.blockPosition().toShortString() + " on " + e.level().getBlockState(e.blockPosition().below()).getBlock().getDescriptionId()).toList());
                 if (!seen.isEmpty()) Demo.look(p, seen.get(0).position().add(7, 4, 7), seen.get(0).position().add(0, 1, 0));
