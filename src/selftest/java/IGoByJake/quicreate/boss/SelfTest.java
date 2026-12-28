@@ -334,20 +334,20 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
         step("dredge: stepping out over it wakes it", 5, () -> stand(shelf(8, 0, 0)), () -> !coil.asleep() && coil.doing("rise"));
         step("dredge: comes up through the crust", 120, () -> { }, () -> !coil.under() && holes() > 5 && coil.getY() > SHELF.getY() + 6);
         Vec3[] was = {null};
-        double[] off = new double[3];
+        double[] astray = new double[3];
         step("dredge: it comes your way as it roars", 80, () -> { }, () -> {
             Vec3 at = new Vec3(coil.getX(), coil.getY(), coil.getZ());
             if (coil.doing("rise") && coil.stage() == IGoByJake.quicreate.boss.core.BossMove.Stage.RECOVER && was[0] != null) {
                 Vec3 go = at.subtract(was[0]).multiply(1, 0, 1), to = rider.position().subtract(at).multiply(1, 0, 1);
-                if (++off[2] > 14 && off[2] < 44 && go.lengthSqr() > 1.0E-4) {
+                if (++astray[2] > 14 && astray[2] < 44 && go.lengthSqr() > 1.0E-4) {
                     double a = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, go.normalize().dot(to.normalize())))));
-                    off[0] = Math.max(off[0], a);
-                    off[1] += a / 29;
+                    astray[0] = Math.max(astray[0], a);
+                    astray[1] += a / 29;
                 }
             }
             was[0] = at;
-            if (off[2] < 45) return false;
-            check("dredge: head and body as it roars", off[0] < 110, String.format("at most %.0f degrees between where it swims and you, %.0f on average", off[0], off[1]));
+            if (astray[2] < 45) return false;
+            check("dredge: head and body as it roars", astray[0] < 110, String.format("at most %.0f degrees between where it swims and you, %.0f on average", astray[0], astray[1]));
             return true;
         });
         step("dredge: flies and fires", 200, () -> { }, () -> sees("circle") && coil.beam() == Dredge.FIRING);

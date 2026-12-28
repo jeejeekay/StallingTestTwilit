@@ -1,5 +1,5 @@
 diff --git a/src/main/java/IGoByJake/quicreate/boss/Bosses.java b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
-index bea34ca..ebdbee6 100644
+index bea34ca..a029b23 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/Bosses.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
 @@ -6,7 +6,6 @@ import IGoByJake.quicreate.boss.core.PhasedBoss;
@@ -10,7 +10,7 @@ index bea34ca..ebdbee6 100644
  import IGoByJake.quicreate.boss.entity.Mote;
  import IGoByJake.quicreate.boss.entity.Prop;
  import IGoByJake.quicreate.boss.entity.Ray;
-@@ -100,13 +99,7 @@ public final class Bosses {
+@@ -100,14 +99,6 @@ public final class Bosses {
      public static final RegistryObject<Block> RAT_HOARD = block("rat_hoard", () -> new HoardBlock(BlockBehaviour.Properties.of()
              .mapColor(MapColor.COLOR_BLACK).strength(1.5F, 6.0F).sound(SoundType.SCULK_CATALYST).lightLevel(s -> s.getValue(HoardBlock.ECHO) ? 9 : 0).noOcclusion().isValidSpawn((s, l, p, t) -> false)));
  
@@ -18,12 +18,13 @@ index bea34ca..ebdbee6 100644
 -    public static final RegistryObject<SimpleParticleType> STREAK = PARTICLES.register("boss_streak", () -> new SimpleParticleType(true));
 -    /** And in the colours of sculk. */
 -    public static final RegistryObject<SimpleParticleType> SOUL_STREAK = PARTICLES.register("boss_soul_streak", () -> new SimpleParticleType(true));
- 
+-
 -    /** And in any colour at all. */
 -    public static final RegistryObject<Hue.Type> HUE_STREAK = PARTICLES.register("boss_hue", Hue.Type::new);
- 
+-
      /** Squares of light, for everything that is not solid. */
      public static final RegistryObject<Mote.Type> MOTE = PARTICLES.register("boss_mote", Mote.Type::new);
+     public static final RegistryObject<IGoByJake.quicreate.boss.entity.Dizzy.Type> DIZZY = PARTICLES.register("boss_dizzy", IGoByJake.quicreate.boss.entity.Dizzy.Type::new);
 diff --git a/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java b/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java
 index 5b8d6ff..475ebdd 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java
