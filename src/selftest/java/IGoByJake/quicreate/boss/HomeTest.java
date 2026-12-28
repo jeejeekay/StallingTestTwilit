@@ -494,7 +494,7 @@ public final class HomeTest {
             BlockPos hole = (BlockPos) Fight.get(SculkRat.class, rat, "hole");
             FOUND.put("hole", hole);
             FOUND.put("rat", rat.blockPosition());
-            SelfTest.check("moon: the lookout", all.size() == 1 && rat.state() == SculkRat.WATCHING && (king.level().canSeeSky(hole) || king.level().canSeeSky(hole.above(50))), rat.position() + " over " + hole + ", sky " + king.level().canSeeSky(hole) + ", over it " + java.util.stream.IntStream.range(0, 90).filter(y -> !king.level().getBlockState(hole.above(y)).isAir()).mapToObj(y -> y + " " + name((ServerLevel) king.level(), hole.above(y))).toList());
+            SelfTest.check("moon: the lookout", all.size() == 1 && rat.state() == SculkRat.WATCHING && (king.level().canSeeSky(hole) || king.level().canSeeSky(hole.above(50))), rat.position() + " over " + hole + ", sky " + king.level().canSeeSky(hole) + ", over it " + java.util.stream.IntStream.range(0, 330).filter(y -> !king.level().getBlockState(hole.above(y)).isAir()).mapToObj(y -> y + " " + name((ServerLevel) king.level(), hole.above(y))).toList());
             return true;
         });
         SelfTest.step("moon: it noses about", 420, () -> crab = rat == null ? null : rat.position(), () -> rat == null || rat.position().distanceTo(crab) > 3 && rat.state() == SculkRat.WATCHING);
@@ -503,6 +503,7 @@ public final class HomeTest {
         }, () -> {
             if (rat == null) return true;
             if (!rat.isRemoved()) RatKingTest.looks(rat);
+            if (SelfTest.waited % 60 == 1 || SelfTest.waited > 690) SelfTest.check("moon: (the rat after " + SelfTest.waited + ")", true, rat.position() + " " + rat.state() + " ground " + rat.onGround() + " gone " + rat.isRemoved() + " health " + rat.getHealth() + " in " + name((ServerLevel) king.level(), rat.blockPosition()) + ", king " + king.position() + " " + Fight.get(RatKing.class, king, "hole"));
             if (!rat.isRemoved() || Fight.get(RatKing.class, king, "hole") == null) return false;
             RatKingTest.looked("moon", 14);
             return true;
