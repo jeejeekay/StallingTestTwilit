@@ -101,14 +101,12 @@ final class SpeedTest {
             }
             return true;
         });
-        for (String w : new String[]{"ad_astra:venus", "ad_astra:mars", "ad_astra:mercury", "ad_astra:moon"}) for (int go = 0; go < 6; go++) {
-            int n = go, cx = 900 + go * 300, cz = -400;
-            boolean quick = go == 0 || go == 3 || go == 4;
+        for (String w : new String[]{"ad_astra:venus", "ad_astra:mars", "ad_astra:mercury", "ad_astra:moon"}) for (int go = 0; go < 2; go++) {
+            int n = go, cx = 900 + go * 700, cz = -400;
             Sampler[] s = {null, null};
             long[] t = new long[2];
             var at = new net.minecraft.world.level.ChunkPos(cx, cz);
             SelfTest.step("arrive: " + w + " " + n, 9000000, () -> {
-                IGoByJake.quicreate.worldgen.QuickNoise.on = quick;
                 ServerLevel l = SelfTest.level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(w)));
                 s[0] = new Sampler();
                 s[0].start();
@@ -117,7 +115,7 @@ final class SpeedTest {
                 l.getChunk(cx, cz, ChunkStatus.FULL);
                 double ms = (System.nanoTime() - t[0]) / 1.0E6;
                 s[0].on = false;
-                SelfTest.check("arrive: " + w + " " + n + (quick ? " new" : " old") + " ground", true, String.format("%.0f ms until there is ground; ", ms) + s[0].says(30));
+                SelfTest.check("arrive: " + w + " " + n + " ground", true, String.format("%.0f ms until there is ground; ", ms) + s[0].says(30));
                 s[1] = new Sampler();
                 s[1].start();
             }, () -> {
@@ -135,12 +133,12 @@ final class SpeedTest {
                 double ms = (System.nanoTime() - t[0]) / 1.0E6;
                 if (near == 49 && t[1] == 0) {
                     t[1] = 1;
-                    SelfTest.check("arrive: " + w + " " + n + (quick ? " new" : " old") + " 7 x 7", true, String.format("%.0f ms", ms));
+                    SelfTest.check("arrive: " + w + " " + n + " 7 x 7", true, String.format("%.0f ms", ms));
                 }
                 if (there < 441 && ms < 150000) return false;
                 s[1].on = false;
                 l.getChunkSource().removeRegionTicket(net.minecraft.server.level.TicketType.START, at, 11, net.minecraft.util.Unit.INSTANCE);
-                SelfTest.check("arrive: " + w + " " + n + (quick ? " new" : " old") + " all round", true, String.format("%d of 441 chunks after %.0f ms; ", there, ms) + s[1].says(30));
+                SelfTest.check("arrive: " + w + " " + n + " all round", true, String.format("%d of 441 chunks after %.0f ms; ", there, ms) + s[1].says(30));
                 return true;
             });
             SelfTest.step("arrive: calm again", 9000000, () -> t[1] = System.nanoTime(), () -> System.nanoTime() - t[1] > 8_000_000_000L);
