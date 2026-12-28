@@ -494,7 +494,7 @@ public final class HomeTest {
             BlockPos hole = (BlockPos) Fight.get(SculkRat.class, rat, "hole");
             FOUND.put("hole", hole);
             FOUND.put("rat", rat.blockPosition());
-            SelfTest.check("moon: the lookout", all.size() == 1 && rat.state() == SculkRat.WATCHING && king.level().canSeeSky(hole), rat.position() + " over " + hole + ", sky " + king.level().canSeeSky(hole));
+            SelfTest.check("moon: the lookout", all.size() == 1 && rat.state() == SculkRat.WATCHING && king.level().canSeeSky(hole), rat.position() + " over " + hole + ", sky " + king.level().canSeeSky(hole) + ", over it " + java.util.stream.IntStream.range(0, 90).filter(y -> !king.level().getBlockState(hole.above(y)).isAir()).mapToObj(y -> y + " " + name((ServerLevel) king.level(), hole.above(y))).toList());
             return true;
         });
         SelfTest.step("moon: it noses about", 420, () -> crab = rat == null ? null : rat.position(), () -> rat == null || rat.position().distanceTo(crab) > 3 && rat.state() == SculkRat.WATCHING);
