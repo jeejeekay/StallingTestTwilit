@@ -130,7 +130,7 @@ def shear(cx,cy,ro,wid,a0,a1,step,tooth,seed,gum=.0,ink=True):
     return m
 S=[('1  Sickle: one saw of the jaw',shear(16,16,14.6,3.8,174,97,4.3,2.3,3)),
    ('2  Bigger teeth, thinner rock',shear(16.5,16.5,15.1,2.9,175,96,5.6,3.4,8)),
-   ('3  Broad blade, straighter',shear(24,24,24.0,4.8,167,104,4.6,2.4,5)),
+   ('3  Broad blade, straighter',shear(23.6,23.6,23.6,4.6,161,110,4.6,2.4,5)),
    ('4  With a piece of its lip',shear(16,16,14.6,3.8,174,97,4.3,2.3,11,gum=.24))]
 Rm=[('1  Claw on a rocket nozzle',im(R1)),('2  Engine held in the claw',im(R2)),('3  The claw is the nozzle',im(R3)),('4  Torn off, lying slanted',im(R4))]
 if __name__=='__main__':
