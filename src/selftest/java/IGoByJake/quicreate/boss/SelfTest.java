@@ -59,7 +59,7 @@ public final class SelfTest {
         if (!ok && LINES.stream().noneMatch(l -> l.startsWith("FAIL " + what))) check(what, false, detail);
     }
 
-    static void check(String name, boolean ok, String detail) {
+    public static void check(String name, boolean ok, String detail) {
         LINES.add((ok ? "PASS " : "FAIL ") + name + (detail.isEmpty() ? "" : "  (" + detail + ")"));
         System.out.println("[selftest] " + LINES.get(LINES.size() - 1));
     }
@@ -93,6 +93,7 @@ public final class SelfTest {
                 all.put("yard", MercuryTest::yard);
                 all.put("edge", TrinketTest::edge);
                 all.put("book", BookTest::steps);
+                all.put("satchel", () -> step("satchels are filled", 5, () -> IGoByJake.quicreate.satchel.SatchelTest.run(level), () -> true));
                 still();
                 java.util.Map<String, Runnable> homes = HomeTest.all();
                 boolean planets = server.getWorldData().overworldData().getLevelName().equals("homes");             // the other world: the sea and the planets, as the pack makes them

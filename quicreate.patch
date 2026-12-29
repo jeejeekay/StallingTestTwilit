@@ -1,182 +1,665 @@
-diff --git a/src/main/java/IGoByJake/quicreate/advancement/QuietAdvancements.java b/src/main/java/IGoByJake/quicreate/advancement/QuietAdvancements.java
+diff --git a/src/main/java/IGoByJake/quicreate/client/HideSatchelScreen.java b/src/main/java/IGoByJake/quicreate/client/HideSatchelScreen.java
 new file mode 100644
-index 0000000..2598ce9
+index 0000000..1a8d66f
 --- /dev/null
-+++ b/src/main/java/IGoByJake/quicreate/advancement/QuietAdvancements.java
-@@ -0,0 +1,37 @@
-+package IGoByJake.quicreate.advancement;
++++ b/src/main/java/IGoByJake/quicreate/client/HideSatchelScreen.java
+@@ -0,0 +1,61 @@
++package IGoByJake.quicreate.client;
 +
 +import IGoByJake.quicreate.Quicreate;
-+import com.google.gson.JsonElement;
-+import com.google.gson.JsonObject;
++import IGoByJake.quicreate.satchel.HideSatchelMenu;
++import com.mojang.blaze3d.platform.Window;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.gui.GuiGraphics;
++import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
++import net.minecraft.network.chat.Component;
 +import net.minecraft.resources.ResourceLocation;
-+import net.minecraft.server.packs.resources.ResourceManager;
-+import net.minecraft.util.GsonHelper;
-+
-+import java.io.Reader;
-+import java.util.Map;
++import net.minecraft.world.entity.player.Inventory;
 +
 +/**
-+ * Other mods' advancements that clear together with a milestone of the guide book: they still clear and stay in their own tab, but
-+ * without a second pop-up and chat line. Which ones is listed in data/quicreate/quiet_advancements.json.
++ * The inside of the Hide Satchel. It is so big that it does not fit every window at the GUI scale that is set: then the scale goes
++ * down, a step at a time, for as long as the satchel is open.
 + */
-+public final class QuietAdvancements {
-+    private static final ResourceLocation LIST = new ResourceLocation(Quicreate.MODID, "quiet_advancements.json");
++public class HideSatchelScreen extends AbstractContainerScreen<HideSatchelMenu> {
 +
-+    private QuietAdvancements() {
++    private static final ResourceLocation HIDE = new ResourceLocation(Quicreate.MODID, "textures/gui/hide_satchel.png");
++
++    public HideSatchelScreen(HideSatchelMenu menu, Inventory inv, Component title) {
++        super(menu, inv, title);
++        this.imageWidth = HideSatchelMenu.WIDTH;
++        this.imageHeight = HideSatchelMenu.HEIGHT;
++        this.titleLabelX = 12;
++        this.titleLabelY = 5;
 +    }
 +
-+    public static void quiet(Map<ResourceLocation, JsonElement> all, ResourceManager files) {
-+        var list = files.getResource(LIST);
-+        if (list.isEmpty()) return;
-+        try (Reader in = list.get().openAsReader()) {
-+            for (JsonElement name : GsonHelper.getAsJsonArray(GsonHelper.parse(in), "advancements")) {
-+                JsonElement one = all.get(new ResourceLocation(name.getAsString()));
-+                if (one == null || !one.isJsonObject() || !(one.getAsJsonObject().get("display") instanceof JsonObject display)) continue;
-+                display.addProperty("show_toast", false);
-+                display.addProperty("announce_to_chat", false);
-+            }
-+        } catch (Exception bad) {
-+            com.mojang.logging.LogUtils.getLogger().warn("Could not read {}", LIST, bad);
-+        }
++    @Override
++    protected void init() {
++        Window window = Minecraft.getInstance().getWindow();
++        while (window.getGuiScale() > 1 && (window.getGuiScaledHeight() < this.imageHeight || window.getGuiScaledWidth() < this.imageWidth)) window.setGuiScale(window.getGuiScale() - 1);
++        this.width = window.getGuiScaledWidth();
++        this.height = window.getGuiScaledHeight();
++        super.init();
++    }
++
++    @Override
++    public void removed() {
++        super.removed();
++        Minecraft mc = Minecraft.getInstance();
++        mc.getWindow().setGuiScale(mc.getWindow().calculateScale(mc.options.guiScale().get(), mc.isEnforceUnicode()));
++    }
++
++    @Override
++    protected void renderBg(GuiGraphics g, float partial, int mx, int my) {
++        g.blit(HIDE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 288);
++    }
++
++    @Override
++    protected void renderLabels(GuiGraphics g, int mx, int my) {
++        g.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 0xECE2C6, true);
++    }
++
++    @Override
++    public void render(GuiGraphics g, int mx, int my, float partial) {
++        renderBackground(g);
++        super.render(g, mx, my, partial);
++        renderTooltip(g, mx, my);
 +    }
 +}
-diff --git a/src/main/java/IGoByJake/quicreate/mixin/QuietAdvancementsMixin.java b/src/main/java/IGoByJake/quicreate/mixin/QuietAdvancementsMixin.java
-new file mode 100644
-index 0000000..cf5017b
---- /dev/null
-+++ b/src/main/java/IGoByJake/quicreate/mixin/QuietAdvancementsMixin.java
-@@ -0,0 +1,24 @@
-+package IGoByJake.quicreate.mixin;
-+
-+import IGoByJake.quicreate.advancement.QuietAdvancements;
-+import com.google.gson.JsonElement;
-+import net.minecraft.resources.ResourceLocation;
-+import net.minecraft.server.ServerAdvancementManager;
-+import net.minecraft.server.packs.resources.ResourceManager;
-+import net.minecraft.util.profiling.ProfilerFiller;
-+import org.spongepowered.asm.mixin.Mixin;
-+import org.spongepowered.asm.mixin.injection.At;
-+import org.spongepowered.asm.mixin.injection.Inject;
-+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-+
+diff --git a/src/main/java/IGoByJake/quicreate/client/QuicreateClient.java b/src/main/java/IGoByJake/quicreate/client/QuicreateClient.java
+index 3fcd32b..99e31d6 100644
+--- a/src/main/java/IGoByJake/quicreate/client/QuicreateClient.java
++++ b/src/main/java/IGoByJake/quicreate/client/QuicreateClient.java
+@@ -29,6 +29,7 @@ public final class QuicreateClient {
+     @SubscribeEvent
+     public static void onClientSetup(FMLClientSetupEvent event) {
+         event.enqueueWork(() -> {
++            net.minecraft.client.gui.screens.MenuScreens.register(IGoByJake.quicreate.satchel.SatchelContent.HIDE_SATCHEL_MENU.get(), HideSatchelScreen::new);
+             // Void Satchel: frequency row + the Void Chest network's 27 slots.
+             net.minecraft.client.gui.screens.MenuScreens.register(IGoByJake.quicreate.satchel.SatchelContent.VOID_SATCHEL_MENU.get(), VoidSatchelScreen::new);
+             // Old-combat sword block: while the gilded sword is raised, its model turns the blade sideways.
+diff --git a/src/main/java/IGoByJake/quicreate/satchel/HideSatchelItem.java b/src/main/java/IGoByJake/quicreate/satchel/HideSatchelItem.java
+index 42b0408..fdfdb15 100644
+--- a/src/main/java/IGoByJake/quicreate/satchel/HideSatchelItem.java
++++ b/src/main/java/IGoByJake/quicreate/satchel/HideSatchelItem.java
+@@ -1,5 +1,7 @@
+ package IGoByJake.quicreate.satchel;
+ 
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.nbt.Tag;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.sounds.SoundEvents;
+@@ -7,16 +9,27 @@ import net.minecraft.sounds.SoundSource;
+ import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.InteractionResultHolder;
+ import net.minecraft.world.SimpleMenuProvider;
++import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.item.Item;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.TooltipFlag;
+ import net.minecraft.world.level.Level;
++import net.minecraftforge.network.NetworkHooks;
+ import org.jetbrains.annotations.Nullable;
+ 
++import java.util.Collections;
++import java.util.LinkedHashMap;
+ import java.util.List;
 +import java.util.Map;
+ 
+-/** Right-click: opens the 27 slots stored on this satchel. */
++/**
++ * Right-click: opens the 11 x 9 slots stored on this satchel.
++ * <p>
++ * Satchels in satchels in satchels get big, and an item too big for one network message throws its owner out of the world for good.
++ * So players' games are not sent the contents of a very full satchel (the screen gets its slots anyway), only a number they are kept
++ * under here, for the creative inventory, which sends its items back as it knows them.
++ */
+ public class HideSatchelItem extends Item {
+ 
+     public HideSatchelItem(Properties properties) {
+@@ -27,12 +40,47 @@ public class HideSatchelItem extends Item {
+     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+         ItemStack stack = player.getItemInHand(hand);
+         if (player instanceof ServerPlayer sp) {
+-            sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new HideSatchelMenu(id, inv, hand), stack.getHoverName()));
++            NetworkHooks.openScreen(sp, new SimpleMenuProvider((id, inv, p) -> new HideSatchelMenu(id, inv, hand), stack.getHoverName()), buf -> buf.writeEnum(hand));
+             level.playSound(null, player.blockPosition(), SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 0.6F, 1.0F);
+         }
+         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+     }
+ 
++    private static final String ITEMS = "Items", AWAY = "ItemsAway";
++    private static final int MOST_SENT = 100_000;
++    private static final Map<Integer, Tag> SENT = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75F, true) {
++        @Override
++        protected boolean removeEldestEntry(Map.Entry<Integer, Tag> eldest) {
++            return size() > 128;
++        }
++    });
 +
-+/** See {@link QuietAdvancements}. Targets the production (SRG) name of apply, so it only applies in the built game. */
-+@Mixin(ServerAdvancementManager.class)
-+public abstract class QuietAdvancementsMixin {
-+
-+    @Inject(method = "m_5787_(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("HEAD"), remap = false, require = 0)
-+    private void quicreate$quiet(Map<ResourceLocation, JsonElement> all, ResourceManager files, ProfilerFiller profiler, CallbackInfo ci) {
-+        QuietAdvancements.quiet(all, files);
++    @Override
++    public @Nullable CompoundTag getShareTag(ItemStack stack) {
++        CompoundTag tag = stack.getTag();
++        if (tag == null || !tag.contains(ITEMS) || tag.get(ITEMS).sizeInBytes() < MOST_SENT) return tag;
++        CompoundTag small = new CompoundTag();
++        for (String key : tag.getAllKeys()) if (!key.equals(ITEMS)) small.put(key, tag.get(key));
++        int number = tag.get(ITEMS).hashCode();
++        SENT.computeIfAbsent(number, n -> tag.get(ITEMS).copy());
++        small.putInt(AWAY, number);
++        return small;
 +    }
-+}
-diff --git a/src/main/resources/data/quicreate/advancements/skyblock/cheese.json b/src/main/resources/data/quicreate/advancements/skyblock/cheese.json
-deleted file mode 100644
-index 0e5286b..0000000
---- a/src/main/resources/data/quicreate/advancements/skyblock/cheese.json
-+++ /dev/null
-@@ -1,32 +0,0 @@
--{
--  "parent": "quicreate:skyblock/root",
--  "display": {
--    "icon": {
--      "item": "ad_astra:cheese"
--    },
--    "title": {
--      "text": "Free Stuff"
--    },
--    "description": {
--      "text": ""
--    },
--    "frame": "goal",
--    "show_toast": true,
--    "announce_to_chat": false,
--    "hidden": true
--  },
--  "criteria": {
--    "task0": {
--      "trigger": "quicreate:has_items",
--      "conditions": {
--        "count": 1,
--        "item": "ad_astra:cheese"
--      }
--    }
--  },
--  "requirements": [
--    [
--      "task0"
--    ]
--  ]
--}
-diff --git a/src/main/resources/data/quicreate/quiet_advancements.json b/src/main/resources/data/quicreate/quiet_advancements.json
++
++    /** Server: a satchel that came back from the creative inventory gets its contents back. */
++    static void refill(ItemStack stack) {
++        CompoundTag tag = stack.getTag();
++        if (tag == null || !tag.contains(AWAY)) return;
++        Tag items = SENT.get(tag.getInt(AWAY));
++        if (items != null && !tag.contains(ITEMS)) tag.put(ITEMS, items.copy());
++        tag.remove(AWAY);
++    }
++
++    @Override
++    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean held) {
++        if (!level.isClientSide) refill(stack);
++    }
++
+     @Override
+     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+         tooltip.add(Component.translatable("tooltip.quicreate.hide_satchel").withStyle(net.minecraft.ChatFormatting.GRAY));
+diff --git a/src/main/java/IGoByJake/quicreate/satchel/HideSatchelMenu.java b/src/main/java/IGoByJake/quicreate/satchel/HideSatchelMenu.java
+index 0a865d5..8c0b29e 100644
+--- a/src/main/java/IGoByJake/quicreate/satchel/HideSatchelMenu.java
++++ b/src/main/java/IGoByJake/quicreate/satchel/HideSatchelMenu.java
+@@ -2,89 +2,97 @@ package IGoByJake.quicreate.satchel;
+ 
+ import net.minecraft.core.NonNullList;
+ import net.minecraft.nbt.CompoundTag;
++import net.minecraft.network.FriendlyByteBuf;
+ import net.minecraft.world.ContainerHelper;
+ import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.SimpleContainer;
+ import net.minecraft.world.entity.player.Inventory;
+ import net.minecraft.world.entity.player.Player;
+-import net.minecraft.world.inventory.ChestMenu;
++import net.minecraft.world.inventory.AbstractContainerMenu;
+ import net.minecraft.world.inventory.ClickType;
+-import net.minecraft.world.inventory.MenuType;
+-import net.minecraft.world.item.BlockItem;
++import net.minecraft.world.inventory.Slot;
+ import net.minecraft.world.item.ItemStack;
+-import net.minecraft.world.level.block.ShulkerBoxBlock;
+ 
+ /**
+- * The Hide Satchel's screen: vanilla's 3-row chest screen over the satchel's own items. The satchel in
+- * hand is locked while open, and satchels and shulker boxes can't go inside.
++ * The Hide Satchel's 11 x 9 slots, kept on the satchel itself. Anything fits, other satchels and shulker boxes too; only the very
++ * satchel that is open stays where it is. The slot places match textures/gui/hide_satchel.png (tools/satchel_gui.py).
+  */
+-public class HideSatchelMenu extends ChestMenu {
++public class HideSatchelMenu extends AbstractContainerMenu {
+ 
+-    private static final int SIZE = 27;
+-    private final int lockedSlot;
++    public static final int COLS = 11, ROWS = 9, SIZE = COLS * ROWS, WIDTH = 220, HEIGHT = 269;
++    private static final int OFFHAND = 40;
+ 
+-    public HideSatchelMenu(int id, Inventory inv, InteractionHand hand) {
+-        super(MenuType.GENERIC_9x3, id, inv, new Bag(inv.player.getItemInHand(hand), inv.player), 3);
+-        this.lockedSlot = hand == InteractionHand.MAIN_HAND ? SIZE + 27 + inv.selected : -1;
++    private final Bag bag;
++    /** The open satchel's own slot in the inventory, by number there (0 to 8, or the offhand's). */
++    private final int ownSlot;
++
++    /** Client side, from the open-screen packet. */
++    static HideSatchelMenu client(int id, Inventory inv, FriendlyByteBuf buf) {
++        return new HideSatchelMenu(id, inv, buf.readEnum(InteractionHand.class));
+     }
+ 
+-    /** Things that may go into a satchel. */
+-    public static boolean allowed(ItemStack stack) {
+-        if (stack.isEmpty()) return true;
+-        if (stack.getItem() instanceof HideSatchelItem || stack.getItem() instanceof VoidSatchelItem) return false;
+-        if (stack.getItem() instanceof BlockItem b && b.getBlock() instanceof ShulkerBoxBlock) return false;
+-        return stack.getItem().canFitInsideContainerItems();
++    public HideSatchelMenu(int id, Inventory inv, InteractionHand hand) {
++        super(SatchelContent.HIDE_SATCHEL_MENU.get(), id);
++        // The slots are filled by the server: the client's copy starts empty and must not write on the item.
++        this.bag = new Bag(inv.player.getItemInHand(hand), !inv.player.level().isClientSide);
++        this.ownSlot = hand == InteractionHand.MAIN_HAND ? inv.selected : OFFHAND;
++        for (int r = 0; r < ROWS; r++)
++            for (int c = 0; c < COLS; c++) addSlot(new Slot(this.bag, c + r * COLS, 12 + c * 18, 18 + r * 18));
++        for (int r = 0; r < 3; r++)
++            for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, 30 + c * 18, 187 + r * 18));
++        for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c, 30 + c * 18, 245));
+     }
+ 
+     @Override
+     public void clicked(int slotId, int button, ClickType type, Player player) {
+-        if (slotId == this.lockedSlot && this.lockedSlot >= 0) return;
+-        if (type == ClickType.SWAP) {
+-            if (this.lockedSlot >= 0 && button == this.lockedSlot - SIZE - 27) return;
+-            if (slotId >= 0 && slotId < SIZE && !allowed(player.getInventory().getItem(button))) return;
+-        }
+-        if (type == ClickType.QUICK_CRAFT && !allowed(getCarried())) return;
+-        if (slotId >= 0 && slotId < SIZE && !allowed(getCarried())) return;
++        if (this.ownSlot < 9 && slotId == SIZE + 27 + this.ownSlot) return;
++        if (type == ClickType.SWAP && button == this.ownSlot) return;
+         super.clicked(slotId, button, type, player);
+     }
+ 
+     @Override
+     public ItemStack quickMoveStack(Player player, int index) {
+-        if (index >= SIZE && !allowed(this.slots.get(index).getItem())) return ItemStack.EMPTY;
+-        return super.quickMoveStack(player, index);
++        Slot slot = this.slots.get(index);
++        if (!slot.hasItem()) return ItemStack.EMPTY;
++        ItemStack stack = slot.getItem(), copy = stack.copy();
++        if (index < SIZE ? !moveItemStackTo(stack, SIZE, this.slots.size(), true) : !moveItemStackTo(stack, 0, SIZE, false)) return ItemStack.EMPTY;
++        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
++        else slot.setChanged();
++        return copy;
++    }
++
++    @Override
++    public boolean stillValid(Player player) {
++        return this.bag.stillValid(player);
+     }
+ 
+     /** The satchel's items, saved back onto the satchel whenever they change. */
+     static final class Bag extends SimpleContainer {
+         private final ItemStack bag;
+-        private final Player player;
++        private final boolean keeps;
+ 
+-        Bag(ItemStack bag, Player player) {
++        Bag(ItemStack bag, boolean keeps) {
+             super(SIZE);
+             this.bag = bag;
+-            this.player = player;
++            this.keeps = keeps;
++            if (!keeps) return;
++            HideSatchelItem.refill(bag);
+             NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
+             CompoundTag tag = bag.getTag();
+             if (tag != null) ContainerHelper.loadAllItems(tag, items);
+-            for (int i = 0; i < SIZE; i++) super.setItem(i, items.get(i));
++            for (int i = 0; i < SIZE; i++) this.items.set(i, items.get(i));
+         }
+ 
+         @Override
+         public void setChanged() {
+             super.setChanged();
+-            NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
+-            for (int i = 0; i < SIZE; i++) items.set(i, getItem(i));
+-            ContainerHelper.saveAllItems(this.bag.getOrCreateTag(), items, true);
++            if (!this.keeps) return;
++            ContainerHelper.saveAllItems(this.bag.getOrCreateTag(), this.items, true);
+         }
+ 
+         @Override
+         public boolean stillValid(Player p) {
+             return p.getMainHandItem() == this.bag || p.getOffhandItem() == this.bag;
+         }
+-
+-        @Override
+-        public boolean canPlaceItem(int slot, ItemStack stack) {
+-            return allowed(stack);
+-        }
+     }
+ }
+diff --git a/src/main/java/IGoByJake/quicreate/satchel/SatchelContent.java b/src/main/java/IGoByJake/quicreate/satchel/SatchelContent.java
+index 0b3125c..de59c5c 100644
+--- a/src/main/java/IGoByJake/quicreate/satchel/SatchelContent.java
++++ b/src/main/java/IGoByJake/quicreate/satchel/SatchelContent.java
+@@ -13,7 +13,7 @@ import net.minecraftforge.registries.RegistryObject;
+ /**
+  * Satchels: bags that open straight from the hand.
+  * <ul>
+- *   <li>{@code quicreate:hide_satchel}: 27 slots kept on the item, like a shulker box you never place.</li>
++ *   <li>{@code quicreate:hide_satchel}: 11 x 9 slots kept on the item, for anything at all.</li>
+  *   <li>{@code quicreate:void_satchel}: opens a Create Utilities Void Chest network. Its two frequency
+  *   items (and public/private, like a Void Chest's owner slot) are set inside its own menu. Only with
+  *   Create Utilities installed.</li>
+@@ -28,6 +28,8 @@ public final class SatchelContent {
+             () -> new HideSatchelItem(new Item.Properties().stacksTo(1)));
+     public static RegistryObject<Item> VOID_SATCHEL;
+ 
++    public static final RegistryObject<MenuType<HideSatchelMenu>> HIDE_SATCHEL_MENU = MENUS.register("hide_satchel",
++            () -> IForgeMenuType.create(HideSatchelMenu::client));
+     public static final RegistryObject<MenuType<VoidSatchelMenu>> VOID_SATCHEL_MENU = MENUS.register("void_satchel",
+             () -> IForgeMenuType.create(VoidSatchelMenu::client));
+ 
+diff --git a/src/main/resources/assets/quicreate/lang/en_us.json b/src/main/resources/assets/quicreate/lang/en_us.json
+index ab22100..805a2ce 100644
+--- a/src/main/resources/assets/quicreate/lang/en_us.json
++++ b/src/main/resources/assets/quicreate/lang/en_us.json
+@@ -74,7 +74,7 @@
+   "item.quicreate.zinc_sheet": "Zinc Sheet",
+   "item.quicreate.overcharged_zinc": "Overcharged Zinc",
+   "item.quicreate.overcharged_zinc_sheet": "Overcharged Zinc Sheet",
+-  "tooltip.quicreate.hide_satchel": "Right-click to open. Holds 27 stacks; no satchels or shulker boxes.",
++  "tooltip.quicreate.hide_satchel": "Right-click to open. Holds 99 stacks of anything, even satchels.",
+   "tooltip.quicreate.void_satchel": "Right-click to open a Void Chest network. Set its two frequency items inside.",
+   "tooltip.quicreate.void_satchel.frequency": "Network: %s + %s",
+   "tooltip.quicreate.void_satchel.private": "Private network",
+diff --git a/src/main/resources/assets/quicreate/textures/gui/hide_satchel.png b/src/main/resources/assets/quicreate/textures/gui/hide_satchel.png
 new file mode 100644
-index 0000000..ae20f30
+index 0000000000000000000000000000000000000000..8e127b92656b18c7bb8854629628be4fbf623223
+GIT binary patch
+literal 8474
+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
+VljP4PEdT(3ilU}Mi99m!e*nwN9$o+d
+
+literal 0
+HcmV?d00001
+
+diff --git a/tools/satchel_gui.py b/tools/satchel_gui.py
+new file mode 100644
+index 0000000..c66e219
 --- /dev/null
-+++ b/src/main/resources/data/quicreate/quiet_advancements.json
-@@ -0,0 +1,53 @@
-+{
-+  "advancements": [
-+    "ad_astra:astronaut",
-+    "ad_astra:carbon_footprint",
-+    "ad_astra:cryo_freezer",
-+    "ad_astra:cryo_fuel",
-+    "ad_astra:doom_slayer",
-+    "ad_astra:energizer",
-+    "ad_astra:gravity_normalizer",
-+    "ad_astra:interstellar",
-+    "ad_astra:mars",
-+    "ad_astra:mercury",
-+    "ad_astra:moon",
-+    "ad_astra:ocean_cleanup",
-+    "ad_astra:oxygen_distributor",
-+    "ad_astra:rocket_man",
-+    "ad_astra:rocket_science",
-+    "ad_astra:smart_blasting",
-+    "ad_astra:solar_panel",
-+    "ad_astra:tier_1_rocket",
-+    "ad_astra:tier_2_rocket",
-+    "ad_astra:tier_3_rocket",
-+    "ad_astra:tier_4_rocket",
-+    "ad_astra:under_pressure",
-+    "ad_astra:venus",
-+    "alexscaves:alexscaves/neodymium_ingot",
-+    "alexscaves:alexscaves/polymer_plate",
-+    "alexscaves:alexscaves/sulfur_dust",
-+    "alexscaves:alexscaves/uranium",
-+    "alexscaves:alexscaves/uranium_rod",
-+    "cataclysm:kill_ender_guardian",
-+    "cataclysm:kill_harbinger",
-+    "cataclysm:kill_ignis",
-+    "cataclysm:kill_leviathan",
-+    "cataclysm:kill_maledictus",
-+    "cataclysm:kill_monstrosity",
-+    "cataclysm:kill_remnant",
-+    "cataclysm:kill_scylla",
-+    "create:andesite_alloy",
-+    "create:brass",
-+    "create:precision_mechanism",
-+    "create:sturdy_sheet",
-+    "create:wrench_goggles",
-+    "minecraft:end/elytra",
-+    "minecraft:end/kill_dragon",
-+    "minecraft:nether/get_wither_skull",
-+    "minecraft:story/lava_bucket",
-+    "minecraft:story/mine_diamond",
-+    "minecraft:story/mine_stone",
-+    "mowziesmobs:kill_ferrous_wroughtnaut",
-+    "mowziesmobs:kill_umvuthi"
-+  ]
-+}
-diff --git a/src/main/resources/quicreate.mixins.json b/src/main/resources/quicreate.mixins.json
-index 7d71cad..0512b14 100644
---- a/src/main/resources/quicreate.mixins.json
-+++ b/src/main/resources/quicreate.mixins.json
-@@ -16,6 +16,7 @@
-     "MachineDrainMixin",
-     "PlanetBoilerMixin",
-     "QuickSurfaceMixin",
-+    "QuietAdvancementsMixin",
-     "SkyblockIslesMixin",
-     "VoidMotorSpinMixin",
-     "VoidTankFlowMixin",
++++ b/tools/satchel_gui.py
+@@ -0,0 +1,142 @@
++"""Draws textures/gui/hide_satchel.png: the inside of the Hide Satchel, in the colours of the hide it is made from.
++Run from the repository root (needs Pillow). Slot places must match HideSatchelMenu."""
++import math
++import random
++from PIL import Image
++
++W, H = 220, 269
++COLS, ROWS = 11, 9
++BAG_X, BAG_Y = 11, 17            # left top of the first slot's cell
++INV_X, INV_Y, BAR_Y = 29, 186, 244
++C = {k: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) + (255,) for k, v in dict(
++    ink="1f0a05", dark="32120a", deep="4a190c", brown="5e200e", red="6b1c14", hide="792a10", warm="8f3510", light="a8430f", ridge="c3601a", stitch="c48a3a", bright="f0c870").items()}
++
++
++def noise(seed, cell):
++    r = random.Random(seed)
++    grid = {}
++
++    def at(i, j):
++        return grid.setdefault((i, j), r.random())
++
++    for j in range(H // cell + 3):
++        for i in range(W // cell + 3):
++            at(i, j)
++
++    def get(x, y):
++        x, y = x / cell, y / cell
++        i, j = int(x), int(y)
++        fx, fy = x - i, y - j
++        fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
++        return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy
++    return get
++
++
++def main(out):
++    big, mid, patch = noise(3, 26), noise(8, 9), noise(21, 17)
++    im = Image.new("RGBA", (256, 288))
++    p = im.load()
++
++    # the hide's uneven outline: how far in the edge is, in steps of a few pixels
++    r = random.Random(5)
++
++    def edge(n):
++        steps, out_, v = [], [], 1
++        while len(out_) < n:
++            v = max(0, min(2, v + r.choice((-1, 0, 1))))
++            out_ += [v] * r.randint(7, 19)
++        return out_[:n]
++    top, bottom, left, right = edge(W), edge(W), edge(H), edge(H)
++
++    def inside(x, y):
++        if not (left[max(0, min(H - 1, y))] <= x < W - right[max(0, min(H - 1, y))] and top[max(0, min(W - 1, x))] <= y < H - bottom[max(0, min(W - 1, x))]):
++            return False
++        cx, cy = min(x, W - 1 - x), min(y, H - 1 - y)
++        return cx + cy >= 5
++
++    def depth(x, y):
++        for d in range(1, 6):
++            if not (inside(x - d, y) and inside(x + d, y) and inside(x, y - d) and inside(x, y + d)):
++                return d
++        return 6
++
++    for y in range(H):
++        for x in range(W):
++            if not inside(x, y):
++                continue
++            n = 0.6 * big(x, y) + 0.4 * mid(x, y)
++            d = depth(x, y)
++            if d == 1:
++                c = "ink"
++            elif d == 2:
++                c = "ridge" if (y < H // 2 and x < W * 0.9) else "warm"
++            elif d == 3:
++                c = "light" if n > 0.42 else "warm"
++            else:
++                c = "warm" if n > 0.6 else "hide" if n > 0.4 else "brown"
++                if patch(x, y) > 0.72:
++                    c = "red" if patch(x, y) < 0.8 else "deep"
++            p[x, y] = C[c]
++    # creases
++    for _ in range(46):
++        x, y, a = r.uniform(4, W - 4), r.uniform(4, H - 4), r.uniform(-0.5, 0.5) + r.choice((0, math.pi / 2))
++        for _ in range(r.randint(4, 11)):
++            i, j = int(x), int(y)
++            if inside(i, j) and depth(i, j) > 3:
++                p[i, j] = C["deep"]
++                if inside(i, j + 1) and depth(i, j + 1) > 3:
++                    p[i, j + 1] = C["warm"]
++            a += r.uniform(-0.35, 0.35)
++            x, y = x + math.cos(a), y + math.sin(a)
++
++    def pocket(x0, y0, w, h):
++        """A sewn-in pocket: a seam round it and its stitches."""
++        for x in range(x0 - 2, x0 + w + 2):
++            for y in (y0 - 2, y0 + h + 1):
++                p[x, y] = C["ink"]
++        for y in range(y0 - 2, y0 + h + 2):
++            for x in (x0 - 2, x0 + w + 1):
++                p[x, y] = C["ink"]
++        for x in range(x0 - 1, x0 + w + 1):
++            p[x, y0 - 1], p[x, y0 + h] = C["dark"], C["ridge"]
++        for y in range(y0 - 1, y0 + h + 1):
++            p[x0 - 1, y], p[x0 + w, y] = C["dark"], C["ridge"]
++
++    def slot(x0, y0):
++        for y in range(18):
++            for x in range(18):
++                X, Y = x0 + x, y0 + y
++                n = 0.5 * big(X * 1.0, Y * 1.0) + 0.5 * mid(X, Y)
++                if x == 0 or y == 0:
++                    c = "ink" if x + y < 17 + 17 and not (x == 17 or y == 17) else "deep"
++                elif x == 17 or y == 17:
++                    c = "warm"
++                else:
++                    c = "brown" if n > 0.5 else "deep"
++                p[X, Y] = C[c]
++
++    pocket(BAG_X, BAG_Y, COLS * 18, ROWS * 18)
++    for j in range(ROWS):
++        for i in range(COLS):
++            slot(BAG_X + i * 18, BAG_Y + j * 18)
++    pocket(INV_X, INV_Y, 162, 54)
++    pocket(INV_X, BAR_Y, 162, 18)
++    for i in range(9):
++        for j in range(3):
++            slot(INV_X + i * 18, INV_Y + j * 18)
++        slot(INV_X + i * 18, BAR_Y)
++
++    # stitches down the sides
++    def stitch(x, y, dx, dy):
++        for k in range(3):
++            p[x + dx * k, y + dy * k] = C["stitch"] if k else C["bright"]
++            a, b = x + dx * k + dy, y + dy * k + dx
++            p[a, b] = C["ink"]
++    for y in range(22, H - 10, 6):
++        stitch(5, y, 0, 1)
++        stitch(W - 7, y, 0, 1)
++    im.save(out)
++
++
++if __name__ == "__main__":
++    main("src/main/resources/assets/quicreate/textures/gui/hide_satchel.png")
