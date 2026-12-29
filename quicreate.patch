@@ -1,3 +1,51 @@
+diff --git a/src/main/java/IGoByJake/quicreate/Quicreate.java b/src/main/java/IGoByJake/quicreate/Quicreate.java
+index dfea22b..3d774a7 100644
+--- a/src/main/java/IGoByJake/quicreate/Quicreate.java
++++ b/src/main/java/IGoByJake/quicreate/Quicreate.java
+@@ -130,6 +130,12 @@ public class Quicreate {
+       if (m.getKey().getPath().equals("air_shell")) m.remap(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(MODID, "oxsorption_plate")));
+       // Quicreate's own brass/desh/ostrum rods were removed (2026-12-20); Ore Fish Farm's tackle takes their place.
+       if (m.getKey().getPath().endsWith("_fishing_rod")) m.ignore();
++      // The two windings of the Neodymium Generator Coil were removed (2026-12-28): New Age's diamond wire takes their place.
++      if (m.getKey().getPath().endsWith("_winding")) {
++        var wire = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("create_new_age", "overcharged_diamond_wire"));
++        if (wire == null || wire == net.minecraft.world.item.Items.AIR) m.ignore();
++        else m.remap(wire);
++      }
+     }
+     for (var m : event.getMappings(net.minecraftforge.registries.ForgeRegistries.Keys.ENTITY_TYPES, MODID)) {
+       if (m.getKey().getPath().equals("lava_fishing_hook")) m.ignore();
+diff --git a/src/main/java/IGoByJake/quicreate/QuicreateTab.java b/src/main/java/IGoByJake/quicreate/QuicreateTab.java
+index e75b5e2..ff532b5 100644
+--- a/src/main/java/IGoByJake/quicreate/QuicreateTab.java
++++ b/src/main/java/IGoByJake/quicreate/QuicreateTab.java
+@@ -19,7 +19,7 @@ import java.util.Set;
+  * The Quicreate creative tab, with the Ancient Gilded Sword as its icon. Items come in category order
+  * (weapons, armour, machines, fishing, materials, circuits, food, spawn eggs); any Quicreate item not in
+  * a category still shows, at the end. Hidden: in-between process items (incomplete sequenced-assembly
+- * items, the un-energised Neodymium Winding) and the half-eaten omelette stages. JEI still lists them.
++ * items) and the half-eaten omelette stages. JEI still lists them.
+  * Items also keep the places they already had in vanilla tabs.
+  */
+ public final class QuicreateTab {
+@@ -40,7 +40,7 @@ public final class QuicreateTab {
+             // fishing
+             List.of("leaf_weaver_spider", "light_kelpy_ball", "medium_kelpy_ball", "heavy_kelpy_ball", "acid_flakes"),
+             // materials
+-            List.of("enderite_ingot", "witherite_nugget", "luminous_quartz", "polished_luminous_quartz", "zinc_sheet", "overcharged_zinc", "overcharged_zinc_sheet", "creative_alloy", "creative_sheet", "resonant_echo", "polarized_winding", "polarized_core"),
++            List.of("enderite_ingot", "witherite_nugget", "luminous_quartz", "polished_luminous_quartz", "zinc_sheet", "overcharged_zinc", "overcharged_zinc_sheet", "creative_alloy", "creative_sheet", "resonant_echo", "polarized_core"),
+             // circuits
+             List.of("emerald_wafer", "amethyst_wafer", "ancient_metal_wafer", "emerald_circuit", "amethyst_circuit", "ancient_metal_circuit"),
+             // food
+@@ -70,7 +70,7 @@ public final class QuicreateTab {
+ 
+     /** Items that only exist part-way through a process, or a half-eaten food. */
+     private static boolean hidden(String path) {
+-        return unfinished(path) || path.equals("neodymium_winding");
++        return unfinished(path);
+     }
+ 
+     /** Unfinished items: incomplete sequenced-assembly items and half-eaten omelettes (also kept out of JEI). */
 diff --git a/src/main/java/IGoByJake/quicreate/boss/Bosses.java b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
 index bea34ca..a029b23 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/Bosses.java
@@ -1215,6 +1263,21 @@ index 10fbb1c..80263ee 100644
          BlockPos post = SculkRat.post(end, sky);
          if (box.isInside(post)) SculkRat.lookout(level, post, end);
      }
+diff --git a/src/main/java/IGoByJake/quicreate/caves/CaveContent.java b/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
+index 670e516..a290972 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
++++ b/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
+@@ -49,10 +49,6 @@ public final class CaveContent {
+     public static final RegistryObject<Item> ENCHANTED_NECKLACE = ITEMS.register("enchanted_necklace_of_the_desert",
+             () -> new EnchantedNecklaceItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+     public static final RegistryObject<Item> RESONANT_ECHO = ITEMS.register("resonant_echo", () -> new Item(new Item.Properties()));
+-    /** Copper wire wound with raw neodymium, before energising. */
+-    public static final RegistryObject<Item> NEODYMIUM_WINDING = ITEMS.register("neodymium_winding", () -> new Item(new Item.Properties()));
+-    /** The energised winding the Neodymium Generator Coil is wound from. */
+-    public static final RegistryObject<Item> POLARIZED_WINDING = ITEMS.register("polarized_winding", () -> new Item(new Item.Properties()));
+     /** Heart of Iron set between scarlet and azure neodymium: the coil's core. */
+     public static final RegistryObject<Item> POLARIZED_CORE = ITEMS.register("polarized_core", () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+ 
 diff --git a/src/main/java/IGoByJake/quicreate/caves/VolcanoField.java b/src/main/java/IGoByJake/quicreate/caves/VolcanoField.java
 index bd53463..9177b3d 100644
 --- a/src/main/java/IGoByJake/quicreate/caves/VolcanoField.java
@@ -1365,10 +1428,19 @@ index 0000000..1abae2f
 +    }
 +}
 diff --git a/src/main/resources/assets/quicreate/lang/en_us.json b/src/main/resources/assets/quicreate/lang/en_us.json
-index 6bebba7..eb3b790 100644
+index 6bebba7..e254208 100644
 --- a/src/main/resources/assets/quicreate/lang/en_us.json
 +++ b/src/main/resources/assets/quicreate/lang/en_us.json
-@@ -183,7 +183,8 @@
+@@ -64,8 +64,6 @@
+   "item.quicreate.hazheat_space_pants": "Hazheat Space Pants",
+   "item.quicreate.hazheat_space_boots": "Hazheat Space Boots",
+   "item.quicreate.resonant_echo": "Resonant Echo",
+-  "item.quicreate.neodymium_winding": "Neodymium Winding",
+-  "item.quicreate.polarized_winding": "Polarized Winding",
+   "item.quicreate.polarized_core": "Polarized Core",
+   "message.quicreate.echo_relay.private": "Echo Relay: private to you",
+   "message.quicreate.echo_relay.public": "Echo Relay: public",
+@@ -183,7 +181,8 @@
    "entity.quicreate.boss_mark": "Hazard",
    "entity.quicreate.boss_beam": "Beam",
    "entity.quicreate.boss_prop": "Thing",
@@ -1378,6 +1450,32 @@ index 6bebba7..eb3b790 100644
    "advancements.quicreate.boss.root.title": "Something Bigger",
    "advancements.quicreate.boss.root.description": "Hurt something far bigger than you",
    "advancements.quicreate.boss.win.title": "Laid to Rest",
+diff --git a/src/main/resources/assets/quicreate/models/item/neodymium_winding.json b/src/main/resources/assets/quicreate/models/item/neodymium_winding.json
+deleted file mode 100644
+index 9c4d01a..0000000
+--- a/src/main/resources/assets/quicreate/models/item/neodymium_winding.json
++++ /dev/null
+@@ -1,6 +0,0 @@
+-{
+-  "parent": "minecraft:item/generated",
+-  "textures": {
+-    "layer0": "quicreate:item/neodymium_winding"
+-  }
+-}
+\ No newline at end of file
+diff --git a/src/main/resources/assets/quicreate/models/item/polarized_winding.json b/src/main/resources/assets/quicreate/models/item/polarized_winding.json
+deleted file mode 100644
+index 9292dc4..0000000
+--- a/src/main/resources/assets/quicreate/models/item/polarized_winding.json
++++ /dev/null
+@@ -1,6 +0,0 @@
+-{
+-  "parent": "minecraft:item/generated",
+-  "textures": {
+-    "layer0": "quicreate:item/polarized_winding"
+-  }
+-}
+\ No newline at end of file
 diff --git a/src/main/resources/assets/quicreate/particles/boss_hue.json b/src/main/resources/assets/quicreate/particles/boss_hue.json
 deleted file mode 100644
 index 916d465..0000000
@@ -1436,6 +1534,43 @@ index 916d465..0000000
 -    "quicreate:boss/streak"
 -  ]
 -}
+diff --git a/src/main/resources/assets/quicreate/textures/item/neodymium_winding.png b/src/main/resources/assets/quicreate/textures/item/neodymium_winding.png
+deleted file mode 100644
+index e95a786a43cb282efc0325e5ea23daf59183cf1c..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 487
+zcmV<D0T}*?P)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV00055Nkl<ZcwS>*
+zpan3H<NMDg<ntdyBeSvD#e^=XDaG@jkDG<T?c06^5DmgiY<yrEWEi@76azrEit@8D
+zaI>*8eEs*I;q}K~U~Ktr16T}X2uKaGAs8+Y<>vs)9~TN>(30Z=V{Rr!uoy_r>dQV9
+zN1zz+?cEl}YmYuLaB(s-u=2_<2=H)#@j=;auoy^g&#!L~)1ZI_-A{??vJCTYK4vg}
+zGlk*USBUvPe_Ug@_Vp8ki<BtC^=DsDv|tz@#LK}j!$FII`z;THL68Gj@r88<7%s4@
+zGQ9iz1KmDM13*AcNrA!PS1v>8);uu(@5NUP8cxy-Cy6ltWXr944;a+d_!tu81HlFa
+z>G(4+UrAtiOpE~_MX}bp4C%{)7#8U8fekqSNu8lsik0Cah6flh)4|2BAHgmVSCwZ-
+z@D60~)>CDe@u-U7_LtubAUX7OfD$DjNl&$N4Bx*0Ww@uhhG7<4F<9f@Q?D2{i2ngc
+z<;Qa$P@)oNI(T()GsB`+Zy1h$`^Zqi8;vs^ptt}AK>0!X%|C{xA`tT*{%~NB=QsdL
+d16b8l1OP8VrR8$xE`|UA002ovPDHLkV1joi))xQ(
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/polarized_winding.png b/src/main/resources/assets/quicreate/textures/item/polarized_winding.png
+deleted file mode 100644
+index 1eb95f7bbaba6e663bff657bc9ca899f4eb67d37..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 421
+zcmV;W0b2fvP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0004ONkl<ZcwVKG
+zO-lkn9LArW-PO=-B`QVHUZ_)DIwpAZ7KC2=AW<KnOP?U<8eO{h0Xzm)1Zv<-5^?Fp
+z?9jT%y7?0SSzNTS7x1|Z%>4hqd1mGrU`9#P`ZIIda5SIS_q`IUc`4Mh?*MA1$q-}i
+zq9jB1FYr+dA9&!ACIF-6dB)Hl3^1UoVIO_RgzVF&LIej9Md5IQL=^?97I&KgsKKak
+z;t4>`wxs7?4*|xIP*p6-GUUKA)X*B38pNk%2>0M_H>QlPBWIc*5Xo*9z12W8Nq~uZ
+z0kGuv;beUU@$F6Mu`rHP=P;gZ6!Il>&3EAl0)Rx#Mx~0{?E|hJZ}^-RS^XcN)pd9?
+zLAGLHT&H$D2hK<BZwC#>LG}j+?Z*A@uRu8{+P3FlFPla(y~FKWuXS`@?u0N2cR)Ef
+zts6L`y((1{HcEWgR{4VGfSz((Lbk~T1&A_0I!he!vEO-{nuD1?)6Dt;etn7!V2oPv
+P00000NkvXXu0mjflvTWp
+
 diff --git a/src/main/resources/assets/quicreate/textures/particle/boss/drop.png b/src/main/resources/assets/quicreate/textures/particle/boss/drop.png
 deleted file mode 100644
 index 098633875f9f4bed93a576d8c3ffc3054ecbd4c9..0000000000000000000000000000000000000000
@@ -1800,6 +1935,84 @@ index 0000000..3454cb0
 +  "max": 2,
 +  "radius": 48
 +}
+diff --git a/src/main/resources/data/quicreate/recipes/compat/alexscaves/neodymium_generator_coil.json b/src/main/resources/data/quicreate/recipes/compat/alexscaves/neodymium_generator_coil.json
+index 4511f20..232d43d 100644
+--- a/src/main/resources/data/quicreate/recipes/compat/alexscaves/neodymium_generator_coil.json
++++ b/src/main/resources/data/quicreate/recipes/compat/alexscaves/neodymium_generator_coil.json
+@@ -30,7 +30,7 @@
+       "item": "alexscaves:azure_neodymium_ingot"
+     },
+     "X": {
+-      "item": "quicreate:polarized_winding"
++      "item": "create_new_age:overcharged_diamond_wire"
+     },
+     "P": {
+       "item": "create_new_age:overcharged_iron"
+diff --git a/src/main/resources/data/quicreate/recipes/compat/alexscaves/neodymium_winding.json b/src/main/resources/data/quicreate/recipes/compat/alexscaves/neodymium_winding.json
+deleted file mode 100644
+index 12e15b4..0000000
+--- a/src/main/resources/data/quicreate/recipes/compat/alexscaves/neodymium_winding.json
++++ /dev/null
+@@ -1,31 +0,0 @@
+-{
+-  "conditions": [
+-    {
+-      "type": "forge:mod_loaded",
+-      "modid": "alexscaves"
+-    },
+-    {
+-      "type": "forge:mod_loaded",
+-      "modid": "create_new_age"
+-    }
+-  ],
+-  "type": "minecraft:crafting_shapeless",
+-  "ingredients": [
+-    {
+-      "item": "create_new_age:copper_wire"
+-    },
+-    {
+-      "item": "create_new_age:copper_wire"
+-    },
+-    {
+-      "item": "alexscaves:raw_scarlet_neodymium"
+-    },
+-    {
+-      "item": "alexscaves:raw_azure_neodymium"
+-    }
+-  ],
+-  "result": {
+-    "item": "quicreate:neodymium_winding",
+-    "count": 2
+-  }
+-}
+\ No newline at end of file
+diff --git a/src/main/resources/data/quicreate/recipes/compat/alexscaves/polarized_winding.json b/src/main/resources/data/quicreate/recipes/compat/alexscaves/polarized_winding.json
+deleted file mode 100644
+index 96621c5..0000000
+--- a/src/main/resources/data/quicreate/recipes/compat/alexscaves/polarized_winding.json
++++ /dev/null
+@@ -1,20 +0,0 @@
+-{
+-  "conditions": [
+-    {
+-      "type": "forge:mod_loaded",
+-      "modid": "create_new_age"
+-    }
+-  ],
+-  "type": "create_new_age:energising",
+-  "energy_needed": 8000,
+-  "ingredients": [
+-    {
+-      "item": "quicreate:neodymium_winding"
+-    }
+-  ],
+-  "results": [
+-    {
+-      "item": "quicreate:polarized_winding"
+-    }
+-  ]
+-}
+\ No newline at end of file
 diff --git a/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json b/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json
 index 7f051b1..7450968 100644
 --- a/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json
