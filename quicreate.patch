@@ -102,6 +102,10 @@ zcmeAS@N?(olHy`uVBq!ia0y~yU=RRd4mJh`2Kmqb6B!s7EIeHtLn`8u6C}PoIP(9$
 zdPmulRsZ+@6J9$bCg9^k?YFv;ObV~g89z#H`={{g+-7T&%~SO_d;c*o#N~@{m+!sd
 R&cMLH;OXk;vd$@?2>|XPD9r!>
 
+diff --git a/src/main/resources/data/create_new_age/tags/items/nuclear/energy_57600.json b/src/main/resources/data/create_new_age/tags/items/nuclear/energy_144000.json
+similarity index 100%
+rename from src/main/resources/data/create_new_age/tags/items/nuclear/energy_57600.json
+rename to src/main/resources/data/create_new_age/tags/items/nuclear/energy_144000.json
 diff --git a/src/main/resources/data/quicreate/recipes/compat/alexscaves/echo_relay.json b/src/main/resources/data/quicreate/recipes/compat/alexscaves/echo_relay.json
 index 2664b88..7b96cc4 100644
 --- a/src/main/resources/data/quicreate/recipes/compat/alexscaves/echo_relay.json
