@@ -1,0 +1,75 @@
+diff --git a/src/main/resources/data/quicreate/recipes/blasting/rubber_ball_from_mud_blob.json b/src/main/resources/data/quicreate/recipes/blasting/rubber_ball_from_mud_blob.json
+new file mode 100644
+index 0000000..f2c5e91
+--- /dev/null
++++ b/src/main/resources/data/quicreate/recipes/blasting/rubber_ball_from_mud_blob.json
+@@ -0,0 +1,20 @@
++{
++  "conditions": [
++    {
++      "type": "forge:mod_loaded",
++      "modid": "cards"
++    },
++    {
++      "type": "forge:mod_loaded",
++      "modid": "orefishfarm"
++    }
++  ],
++  "type": "minecraft:blasting",
++  "category": "misc",
++  "ingredient": {
++    "item": "orefishfarm:mud_blob"
++  },
++  "result": "cards:rubber_ball",
++  "experience": 0.1,
++  "cookingtime": 100
++}
+diff --git a/src/main/resources/data/quicreate/recipes/extruding/venus_cobblestone.json b/src/main/resources/data/quicreate/recipes/extruding/venus_cobblestone.json
+new file mode 100644
+index 0000000..09fc4c6
+--- /dev/null
++++ b/src/main/resources/data/quicreate/recipes/extruding/venus_cobblestone.json
+@@ -0,0 +1,21 @@
++{
++  "type": "create_mechanical_extruder:extruding",
++  "catalyst": {
++    "item": "ad_astra:venus_cobblestone"
++  },
++  "ingredients": [
++    {
++      "amount": 1000,
++      "fluid": "minecraft:lava",
++      "nbt": {}
++    },
++    {
++      "amount": 1000,
++      "fluid": "minecraft:water",
++      "nbt": {}
++    }
++  ],
++  "result": {
++    "item": "ad_astra:venus_cobblestone"
++  }
++}
+\ No newline at end of file
+diff --git a/src/main/resources/data/quicreate/recipes/milling/venus_sand_from_venus_cobblestone.json b/src/main/resources/data/quicreate/recipes/milling/venus_sand_from_venus_cobblestone.json
+new file mode 100644
+index 0000000..37b2f8e
+--- /dev/null
++++ b/src/main/resources/data/quicreate/recipes/milling/venus_sand_from_venus_cobblestone.json
+@@ -0,0 +1,14 @@
++{
++  "type": "create:milling",
++  "ingredients": [
++    {
++      "item": "ad_astra:venus_cobblestone"
++    }
++  ],
++  "processingTime": 250,
++  "results": [
++    {
++      "item": "ad_astra:venus_sand"
++    }
++  ]
++}
+\ No newline at end of file
