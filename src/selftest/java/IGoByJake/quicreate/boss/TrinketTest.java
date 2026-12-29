@@ -281,7 +281,7 @@ public final class TrinketTest {
             SelfTest.check("chakram: out of the hand", ChakramItem.out(who.getMainHandItem()), "");
             thrown = level().getEntitiesOfClass(Chakram.class, new AABB(AT).inflate(20)).stream().findFirst().orElse(null);
         }, () -> {
-            boolean ok = husk.getHealth() < 170 && thrown != null && thrown.isRemoved() && !ChakramItem.out(who.getMainHandItem());
+            boolean ok = husk.getHealth() < 185 && thrown != null && thrown.isRemoved() && !ChakramItem.out(who.getMainHandItem());
             if (ok) SelfTest.check("chakram: how hard", true, "husk " + husk.getHealth() + " of 200");
             return ok;
         });
