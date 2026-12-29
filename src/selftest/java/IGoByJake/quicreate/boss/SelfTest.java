@@ -92,6 +92,7 @@ public final class SelfTest {
                 all.put("trinkets", TrinketTest::steps);
                 all.put("yard", MercuryTest::yard);
                 all.put("edge", TrinketTest::edge);
+                all.put("book", BookTest::steps);
                 still();
                 java.util.Map<String, Runnable> homes = HomeTest.all();
                 boolean planets = server.getWorldData().overworldData().getLevelName().equals("homes");             // the other world: the sea and the planets, as the pack makes them
