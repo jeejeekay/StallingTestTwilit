@@ -132,6 +132,13 @@ final class TrinketDemo {
                 if (n == 0) p.getMainHandItem().use(p.serverLevel(), p, InteractionHand.MAIN_HAND);
             });
         }
+        Demo.shot("94b_far", 60, p -> husk.moveTo(at(0, 0, 40)));      // far enough off to see it come home
+        for (int i = 0; i < 46; i++) {
+            int n = i;
+            Demo.shot("94b_home_" + String.format("%02d", i), 1, p -> {
+                if (n == 0) p.getMainHandItem().use(p.serverLevel(), p, InteractionHand.MAIN_HAND);
+            });
+        }
         Demo.shot("95_chakram_side", 40, p -> {
             husk.discard();
             place(p, at(-2.5, 0, 0), -30, 8);

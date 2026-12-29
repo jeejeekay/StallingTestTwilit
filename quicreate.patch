@@ -21,10 +21,10 @@ index 3dc0ff9..edf5498 100644
          float big = 0.23F * grown(how);
          if (big < 0.004F) {
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
-index 51d62a6..d260472 100644
+index 51d62a6..337cce3 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
-@@ -14,10 +14,17 @@ import net.minecraft.resources.ResourceLocation;
+@@ -14,10 +14,19 @@ import net.minecraft.resources.ResourceLocation;
  import net.minecraft.util.Mth;
  import net.minecraft.world.item.ItemDisplayContext;
  import net.minecraft.world.item.ItemStack;
@@ -41,10 +41,12 @@ index 51d62a6..d260472 100644
 +    static final ResourceLocation[] BLADES = {Bosses.id("item/moon_chakram_blade"), Bosses.id("item/moon_chakram_echo_1"), Bosses.id("item/moon_chakram_echo_2"), Bosses.id("item/moon_chakram_echo_3")};
 +    /** How far each blade goes out from its place, against the size of the picture; how far it turns in a tick; how many ticks lie between two echoes. */
 +    private static final float APART = 0.23F, TURNS = 52, LATE = 0.45F;
++    /** Every echo stands that much wider than the one before it: whoever threw it sees it from straight ahead, and would see none of them otherwise. */
++    private static final float WIDER = 0.4F;
      private final ItemStack stack = new ItemStack(Bosses.MOON_CHAKRAM.get());
  
      public ChakramRenderer(EntityRendererProvider.Context context) {
-@@ -32,14 +39,34 @@ public class ChakramRenderer extends LooseRenderer<Chakram> {
+@@ -32,14 +41,34 @@ public class ChakramRenderer extends LooseRenderer<Chakram> {
      @Override
      public void render(Chakram e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
          super.render(e, yaw, partial, pose, buffers, light);
@@ -56,7 +58,7 @@ index 51d62a6..d260472 100644
 +        int lit = LightTexture.pack(Math.max(12, LightTexture.block(light)), LightTexture.sky(light));
 +        if (!e.moon()) for (int i = BLADES.length - 1; i > 0; i--) {
 +            Vec3 back = e.getDeltaMovement().scale(-LATE * i);
-+            if (e.homeward() > LATE * i) blades(e, BLADES[i], back, age - LATE * i, partial, open, pose, buffers, LightTexture.FULL_BRIGHT);
++            if (e.homeward() > LATE * i) blades(e, BLADES[i], back, age - LATE * i, partial, open * (1 + WIDER * i), pose, buffers, LightTexture.FULL_BRIGHT);
 +        }
 +        blades(e, BLADES[0], Vec3.ZERO, age, partial, open, pose, buffers, lit);
 +    }
@@ -97,7 +99,7 @@ index 40eae75..8f6164b 100644
          }
  
 diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java b/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java
-index 7f66aa9..1dec06f 100644
+index 7f66aa9..2434a98 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java
 @@ -30,7 +30,7 @@ import java.util.Map;
@@ -138,16 +140,7 @@ index 7f66aa9..1dec06f 100644
              return;
          }
          if (owner == null || !owner.isAlive() || owner.isRemoved() || owner.level() != level() || tickCount > 380) {
-@@ -167,6 +180,8 @@ public class Chakram extends Entity {
-         Vec3 m = middle(), d = owner.position().add(0, owner.getBbHeight() * 0.6, 0).subtract(m);
-         homing = Math.min(3.4, homing + 0.22);
-         if (d.length() < homing + 0.8) {
-+            Vec3 hand = owner.position().add(0, owner.getBbHeight() * 0.55, 0).add(d.normalize().scale(-0.9));
-+            Harm.burst(level(), new Mote(0x29DFEB, 0.8F, 8, Mote.BLOOM), hand, 1, 0, 0);          // the last echo, as they close on the grip
-             level().playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8F, 1.5F);
-             gone();
-             return;
-@@ -223,7 +238,7 @@ public class Chakram extends Entity {
+@@ -223,7 +236,7 @@ public class Chakram extends Entity {
          return Math.sqrt(x * x + y * y + z * z);
      }
  
