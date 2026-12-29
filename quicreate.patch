@@ -111,10 +111,10 @@ index 0e5286b..0000000
 -}
 diff --git a/src/main/resources/data/quicreate/quiet_advancements.json b/src/main/resources/data/quicreate/quiet_advancements.json
 new file mode 100644
-index 0000000..0dcb5c3
+index 0000000..ae20f30
 --- /dev/null
 +++ b/src/main/resources/data/quicreate/quiet_advancements.json
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,53 @@
 +{
 +  "advancements": [
 +    "ad_astra:astronaut",
@@ -158,11 +158,16 @@ index 0000000..0dcb5c3
 +    "create:precision_mechanism",
 +    "create:sturdy_sheet",
 +    "create:wrench_goggles",
++    "minecraft:end/elytra",
++    "minecraft:end/kill_dragon",
++    "minecraft:nether/get_wither_skull",
++    "minecraft:story/lava_bucket",
++    "minecraft:story/mine_diamond",
++    "minecraft:story/mine_stone",
 +    "mowziesmobs:kill_ferrous_wroughtnaut",
 +    "mowziesmobs:kill_umvuthi"
 +  ]
 +}
-\ No newline at end of file
 diff --git a/src/main/resources/quicreate.mixins.json b/src/main/resources/quicreate.mixins.json
 index 7d71cad..0512b14 100644
 --- a/src/main/resources/quicreate.mixins.json

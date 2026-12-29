@@ -24,6 +24,8 @@ public final class BookTest {
     private static final List<String> WRONG = new ArrayList<>();
     private static final Set<String> AWAY = new TreeSet<>();
     private static int seen;
+    /** These name a milestone's creature but clear at another moment, or mean more than it does. */
+    private static final Set<String> FINE = Set.of("minecraft:adventure/kill_all_mobs", "minecraft:adventure/kill_a_mob", "minecraft:adventure/spyglass_at_dragon", "minecraft:end/respawn_dragon", "cataclysm:kill_all_bosses");
 
     private BookTest() {
     }
@@ -122,8 +124,8 @@ public final class BookTest {
                 String i = BuiltInRegistries.ITEM.getKey(h.value()).toString();
                 if (ours.contains(i)) hit.add("#" + i);
             }
-            if (!hit.isEmpty()) loud.add(a.getId() + " \"" + a.getDisplay().getTitle().getString() + "\" " + c.keySet().size() + "c " + hit);
+            if (!hit.isEmpty() && !FINE.contains(a.getId().toString())) loud.add(a.getId() + " \"" + a.getDisplay().getTitle().getString() + "\" " + c.keySet().size() + "c " + hit);
         }
-        SelfTest.check("other mods' advancements keep quiet where a milestone pops up", quiet > 30, quiet + " quiet; still loud: " + loud);
+        SelfTest.check("other mods' advancements keep quiet where a milestone pops up", quiet > 30 && loud.isEmpty(), quiet + " quiet; still loud: " + loud);
     }
 }
