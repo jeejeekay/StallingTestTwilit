@@ -168,10 +168,10 @@ index 42b0408..fdfdb15 100644
      public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
          tooltip.add(Component.translatable("tooltip.quicreate.hide_satchel").withStyle(net.minecraft.ChatFormatting.GRAY));
 diff --git a/src/main/java/IGoByJake/quicreate/satchel/HideSatchelMenu.java b/src/main/java/IGoByJake/quicreate/satchel/HideSatchelMenu.java
-index 0a865d5..8c0b29e 100644
+index 0a865d5..2d12408 100644
 --- a/src/main/java/IGoByJake/quicreate/satchel/HideSatchelMenu.java
 +++ b/src/main/java/IGoByJake/quicreate/satchel/HideSatchelMenu.java
-@@ -2,89 +2,97 @@ package IGoByJake.quicreate.satchel;
+@@ -2,76 +2,91 @@ package IGoByJake.quicreate.satchel;
  
  import net.minecraft.core.NonNullList;
  import net.minecraft.nbt.CompoundTag;
@@ -270,34 +270,31 @@ index 0a865d5..8c0b29e 100644
      static final class Bag extends SimpleContainer {
          private final ItemStack bag;
 -        private final Player player;
-+        private final boolean keeps;
++        private boolean keeps;
  
 -        Bag(ItemStack bag, Player player) {
 +        Bag(ItemStack bag, boolean keeps) {
              super(SIZE);
              this.bag = bag;
 -            this.player = player;
-+            this.keeps = keeps;
 +            if (!keeps) return;
 +            HideSatchelItem.refill(bag);
              NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
              CompoundTag tag = bag.getTag();
              if (tag != null) ContainerHelper.loadAllItems(tag, items);
 -            for (int i = 0; i < SIZE; i++) super.setItem(i, items.get(i));
-+            for (int i = 0; i < SIZE; i++) this.items.set(i, items.get(i));
++            for (int i = 0; i < SIZE; i++) setItem(i, items.get(i));
++            this.keeps = true;                                 // from here on every change goes back onto the satchel
          }
  
          @Override
          public void setChanged() {
              super.setChanged();
--            NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
--            for (int i = 0; i < SIZE; i++) items.set(i, getItem(i));
--            ContainerHelper.saveAllItems(this.bag.getOrCreateTag(), items, true);
 +            if (!this.keeps) return;
-+            ContainerHelper.saveAllItems(this.bag.getOrCreateTag(), this.items, true);
-         }
- 
-         @Override
+             NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
+             for (int i = 0; i < SIZE; i++) items.set(i, getItem(i));
+             ContainerHelper.saveAllItems(this.bag.getOrCreateTag(), items, true);
+@@ -81,10 +96,5 @@ public class HideSatchelMenu extends ChestMenu {
          public boolean stillValid(Player p) {
              return p.getMainHandItem() == this.bag || p.getOffhandItem() == this.bag;
          }
