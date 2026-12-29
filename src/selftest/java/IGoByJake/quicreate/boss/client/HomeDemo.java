@@ -101,6 +101,13 @@ final class HomeDemo {
         all.put("volcano", () -> {
             for (int i = 1; i <= 12; i++) if (FOUND.containsKey("wayin" + i)) at("home_wayin_" + i, "venus", "wayin" + i, new Vec3(9, 9, 9), new Vec3(-2, -1, -2), new Vec3(-9, 9, -9), new Vec3(2, -1, 2));
         });
+        all.put("holes", () -> {
+            for (String[] w : new String[][]{{"mars", "DireMole", "shrine"}, {"venus", "Toxolotl", "pit"}, {"mercury", "Ram", "lodeyard"}}) {
+                int out = IGoByJake.quicreate.boss.world.Arenas.get(w[2]).out + 21;
+                at("home_hole_" + w[2], w[0], w[1], new Vec3(2, 3, out + 12), new Vec3(0, 14, out), new Vec3(3, 9, out + 14), new Vec3(0, 2, out - 21));
+            }
+            at("home_hole_top", "mercury", "Ram", new Vec3(0, 74, IGoByJake.quicreate.boss.world.Arenas.get("lodeyard").out + 44), new Vec3(0, 44, IGoByJake.quicreate.boss.world.Arenas.get("lodeyard").out + 21));
+        });
         all.put("crater", () -> {
             Demo.shot("home_crater_go", 160, p -> stand(p, "venus", Vec3.atBottomCenterOf(FOUND.get("Dredge")), new Vec3(0, 6, 24), new Vec3(60, 12, 0)));
             Demo.shot("home_crater_wide", 60, p -> {
