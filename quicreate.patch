@@ -1,0 +1,432 @@
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/ChakramInHand.java b/src/main/java/IGoByJake/quicreate/boss/client/ChakramInHand.java
+index 3dc0ff9..edf5498 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/ChakramInHand.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/ChakramInHand.java
+@@ -29,7 +29,7 @@ import java.util.WeakHashMap;
+ 
+ /**
+  * The Moon Chakram in somebody's hand, and only there (models/item/moon_chakram.json asks for this in the four ways a hand holds it): the
+- * flat ring, and its little moon turning in the middle, which pops up when the ring has come into view. Everywhere else, and while it is out, it is its flat picture.
++ * two blades as they lie together, and its little moon turning in the middle, which pops up when they have come into view. Everywhere else, and while it is out, it is its flat picture.
+  */
+ public final class ChakramInHand extends BlockEntityWithoutLevelRenderer {
+     static final ResourceLocation HELD = Bosses.id("item/moon_chakram_held");
+@@ -116,7 +116,7 @@ public final class ChakramInHand extends BlockEntityWithoutLevelRenderer {
+     public void renderByItem(ItemStack stack, ItemDisplayContext how, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+         Minecraft mc = Minecraft.getInstance();
+         pose.pushPose();
+-        pose.translate(0.5, 0.5, 0.5);                             // the ring has no way of being held of its own: that is done already
++        pose.translate(0.5, 0.5, 0.5);                             // the blades have no way of being held of its own: that is done already
+         mc.getItemRenderer().render(stack, ItemDisplayContext.NONE, false, pose, buffers, light, overlay, mc.getModelManager().getModel(HELD));
+         float big = 0.23F * grown(how);
+         if (big < 0.004F) {
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
+index 51d62a6..d260472 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
+@@ -14,10 +14,17 @@ import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.util.Mth;
+ import net.minecraft.world.item.ItemDisplayContext;
+ import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.phys.Vec3;
+ 
+-/** The ring spins flat in the way it flies, with the little moon hanging still in its middle. */
++/**
++ * Its two blades, one on either side of the little moon, spinning flat in the way it flies; the grip stays in the hand. They come apart as they
++ * leave it, and draw together again as they come home, with echoes of themselves behind them.
++ */
+ public class ChakramRenderer extends LooseRenderer<Chakram> {
+-    static final ResourceLocation RING = Bosses.id("item/moon_chakram_ring");
++    /** One blade as it lies in the whole thing, the upper left one; the other is the same turned half round. Then its echoes, each fainter. */
++    static final ResourceLocation[] BLADES = {Bosses.id("item/moon_chakram_blade"), Bosses.id("item/moon_chakram_echo_1"), Bosses.id("item/moon_chakram_echo_2"), Bosses.id("item/moon_chakram_echo_3")};
++    /** How far each blade goes out from its place, against the size of the picture; how far it turns in a tick; how many ticks lie between two echoes. */
++    private static final float APART = 0.23F, TURNS = 52, LATE = 0.45F;
+     private final ItemStack stack = new ItemStack(Bosses.MOON_CHAKRAM.get());
+ 
+     public ChakramRenderer(EntityRendererProvider.Context context) {
+@@ -32,14 +39,34 @@ public class ChakramRenderer extends LooseRenderer<Chakram> {
+     @Override
+     public void render(Chakram e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+         super.render(e, yaw, partial, pose, buffers, light);
++        float age = e.tickCount + partial, open;
++        if (e.moon()) {                                             // out they go, a little too far, and settle
++            float x = Math.min(1, age / 5) - 1;
++            open = 1 + 2.4F * x * x * x + 1.4F * x * x;
++        } else open = Mth.clamp((float) (e.home(partial) - 1.5) / 9, 0, 1);
++        int lit = LightTexture.pack(Math.max(12, LightTexture.block(light)), LightTexture.sky(light));
++        if (!e.moon()) for (int i = BLADES.length - 1; i > 0; i--) {
++            Vec3 back = e.getDeltaMovement().scale(-LATE * i);
++            if (e.homeward() > LATE * i) blades(e, BLADES[i], back, age - LATE * i, partial, open, pose, buffers, LightTexture.FULL_BRIGHT);
++        }
++        blades(e, BLADES[0], Vec3.ZERO, age, partial, open, pose, buffers, lit);
++    }
++
++    private void blades(Chakram e, ResourceLocation which, Vec3 off, float age, float partial, float open, PoseStack pose, MultiBufferSource buffers, int light) {
+         Minecraft mc = Minecraft.getInstance();
+         pose.pushPose();
+-        pose.translate(0, e.getBbHeight() / 2, 0);
++        pose.translate(off.x, off.y + e.getBbHeight() / 2, off.z);
+         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, e.yRotO, e.getYRot())));
+         pose.mulPose(Axis.XP.rotationDegrees(90 + Mth.lerp(partial, e.xRotO, e.getXRot())));
+-        pose.mulPose(Axis.ZP.rotationDegrees((e.tickCount + partial) * 52));
+-        pose.scale(1.7F, 1.7F, 1.7F);
+-        mc.getItemRenderer().render(stack, ItemDisplayContext.NONE, false, pose, buffers, LightTexture.pack(Math.max(12, LightTexture.block(light)), LightTexture.sky(light)), OverlayTexture.NO_OVERLAY, mc.getModelManager().getModel(RING));
++        pose.mulPose(Axis.ZP.rotationDegrees(age * TURNS));
++        pose.scale(1.25F, 1.25F, 1.25F);
++        for (int i = 0; i < 2; i++) {
++            pose.pushPose();
++            pose.mulPose(Axis.ZP.rotationDegrees(180 * i));
++            pose.translate(-APART * open, APART * open, 0);
++            mc.getItemRenderer().render(stack, ItemDisplayContext.NONE, false, pose, buffers, light, OverlayTexture.NO_OVERLAY, mc.getModelManager().getModel(which));
++            pose.popPose();
++        }
+         pose.popPose();
+     }
+ }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/TrinketClient.java b/src/main/java/IGoByJake/quicreate/boss/client/TrinketClient.java
+index 40eae75..8f6164b 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/TrinketClient.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/TrinketClient.java
+@@ -26,7 +26,7 @@ public final class TrinketClient {
+ 
+         @SubscribeEvent
+         public static void models(ModelEvent.RegisterAdditional event) {
+-            event.register(ChakramRenderer.RING);
++            for (var blade : ChakramRenderer.BLADES) event.register(blade);
+             event.register(ChakramInHand.HELD);
+         }
+ 
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java b/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java
+index 7f66aa9..1dec06f 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java
+@@ -30,7 +30,7 @@ import java.util.Map;
+ 
+ /**
+  * The Moon Chakram in the air. It flies straight and far; every wall, floor or roof it glances off gives it more way to go. The
+- * little moon in its middle goes off on whatever it hits, or where it has no way left, and the empty ring comes back through
++ * little moon between its blades goes off on whatever it hits, or where it has no way left, and the two of them come back through
+  * anything. No block is ever hurt.
+  */
+ public class Chakram extends Entity {
+@@ -68,6 +68,19 @@ public class Chakram extends Entity {
+         return c;
+     }
+ 
++    /** For the client: since how many ticks it has been on its way home. */
++    private int homeward;
++
++    public int homeward() {
++        return homeward;
++    }
++
++    /** How far it still has to go to whoever threw it. */
++    public double home(float partial) {
++        Entity who = level().getEntity(entityData.get(WHOSE));
++        return who == null ? 99 : who.getPosition(partial).add(0, who.getBbHeight() * 0.6, 0).distanceTo(getPosition(partial).add(0, getBbHeight() / 2, 0));
++    }
++
+     /** The little moon is still in it, so it is on its way out. */
+     public boolean moon() {
+         return entityData.get(MOON);
+@@ -88,7 +101,7 @@ public class Chakram extends Entity {
+         if (level().isClientSide) {
+             Vec3 v = getDeltaMovement(), m = middle();
+             if (moon()) trails(m, v);
+-            else level().addParticle(new Mote(0xD6F6FF, 1.5F, 6, Mote.EXACT), true, m.x, m.y, m.z, 0, 0, 0);
++            else homeward++;
+             return;
+         }
+         if (owner == null || !owner.isAlive() || owner.isRemoved() || owner.level() != level() || tickCount > 380) {
+@@ -167,6 +180,8 @@ public class Chakram extends Entity {
+         Vec3 m = middle(), d = owner.position().add(0, owner.getBbHeight() * 0.6, 0).subtract(m);
+         homing = Math.min(3.4, homing + 0.22);
+         if (d.length() < homing + 0.8) {
++            Vec3 hand = owner.position().add(0, owner.getBbHeight() * 0.55, 0).add(d.normalize().scale(-0.9));
++            Harm.burst(level(), new Mote(0x29DFEB, 0.8F, 8, Mote.BLOOM), hand, 1, 0, 0);          // the last echo, as they close on the grip
+             level().playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8F, 1.5F);
+             gone();
+             return;
+@@ -223,7 +238,7 @@ public class Chakram extends Entity {
+         return Math.sqrt(x * x + y * y + z * z);
+     }
+ 
+-    /** Only the little moon; the ring round it is drawn by its renderer. */
++    /** Only the little moon; the blades round it are drawn by its renderer. */
+     public void draw(float partial, float age, Pieces.Sink out) {
+         if (!moon()) return;
+         double a = age * 0.3;
+diff --git a/src/main/resources/assets/quicreate/models/item/moon_chakram_ring.json b/src/main/resources/assets/quicreate/models/item/moon_chakram_blade.json
+similarity index 56%
+rename from src/main/resources/assets/quicreate/models/item/moon_chakram_ring.json
+rename to src/main/resources/assets/quicreate/models/item/moon_chakram_blade.json
+index 655858f..c39426e 100644
+--- a/src/main/resources/assets/quicreate/models/item/moon_chakram_ring.json
++++ b/src/main/resources/assets/quicreate/models/item/moon_chakram_blade.json
+@@ -1,6 +1,6 @@
+ {
+   "parent": "minecraft:item/generated",
+   "textures": {
+-    "layer0": "quicreate:item/moon_chakram_ring"
++    "layer0": "quicreate:item/moon_chakram_blade"
+   }
+ }
+diff --git a/src/main/resources/assets/quicreate/models/item/moon_chakram_echo_1.json b/src/main/resources/assets/quicreate/models/item/moon_chakram_echo_1.json
+new file mode 100644
+index 0000000..0677128
+--- /dev/null
++++ b/src/main/resources/assets/quicreate/models/item/moon_chakram_echo_1.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "quicreate:item/moon_chakram_echo_1"
++  }
++}
+diff --git a/src/main/resources/assets/quicreate/models/item/moon_chakram_echo_2.json b/src/main/resources/assets/quicreate/models/item/moon_chakram_echo_2.json
+new file mode 100644
+index 0000000..abe6376
+--- /dev/null
++++ b/src/main/resources/assets/quicreate/models/item/moon_chakram_echo_2.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "quicreate:item/moon_chakram_echo_2"
++  }
++}
+diff --git a/src/main/resources/assets/quicreate/models/item/moon_chakram_echo_3.json b/src/main/resources/assets/quicreate/models/item/moon_chakram_echo_3.json
+new file mode 100644
+index 0000000..c7396f3
+--- /dev/null
++++ b/src/main/resources/assets/quicreate/models/item/moon_chakram_echo_3.json
+@@ -0,0 +1,6 @@
++{
++  "parent": "minecraft:item/generated",
++  "textures": {
++    "layer0": "quicreate:item/moon_chakram_echo_3"
++  }
++}
+diff --git a/src/main/resources/assets/quicreate/textures/item/moon_chakram.png b/src/main/resources/assets/quicreate/textures/item/moon_chakram.png
+index 0853708b59c9afdca18556874fba4d7f2046bb69..7d6029c2478b87c8daefa16d5768b15e38b42e46 100644
+GIT binary patch
+delta 399
+zcmV;A0dW4D1gHa$BYy#JNkl<Zc-oayze@sf6#sm`rw7t;aElJo;8b$lprcLx0YV5)
+zZV`@6LC_*i?Tr!yL6acu4MLzpgAUeIp#4zL#gGH#$a@X-z3$HM4ZZR4KA+F~d>)TM
+zQVVxYvcAq07VgDlz=5+w6mgh@$-pzmL2}9g0JU-v0Pr;EGk+N=+faW0iUb<z49&+w
+zCbb~IVc=xskh!-50I>4~7y!-3LniF-g}WxPwkW^q!~Gks&hIckIfmBjLToT_mRPuJ
+z;$kp4<*1d58!K0ubpSy9W7iWft(<oyj)*eS8M5;Q#LX-O$x-!Eewxn8Cc!!xIdpsd
+zLh(|Sl;S?cOMg`|(i!rrcb-3~v$82*!5jDutXVk&*R}$_WyNK|Rho75A762rJqUnJ
+zD@To18?%)AN1$_sS!yESTkCakadQ~l%okizRbi<K=v-k;7G78t02;0KPh&d<At)t?
+t0?tydr|f?$Cc8@1GljuYg8#nrH`a;DB!U|(3;+NC00>D%PDHLkV1n$Cxa$A_
+
+delta 515
+zcmV+e0{s1`1DphqBYyw^b5ch_0olnce*gdg1ZP1_K>z@;j|==^1poj5AY({UO#lFT
+zCIA3{ga82g0001h=l}q9FaQARU;qF*m;eA5aGbhPJOBUy24YJ`L;yhmNB~v&ShIxy
+z000SaNLh0L01FcU01FcV0GgZ_00007bV*G`2kHzP1~@k5OMm(c0004CNkl<ZILnn&
+z!Ab&A6g@MJWCVsYF@;hfwox}CG%aQbhBkw^m}M9WeU(cW;XWv$O$1>JYtts&1cE`J
+z2HBXkXzI3lI**x2yUX|9x#!$-?gK)~A(!f-Az@AlVHfq$kQ(JGChubaz{CAb;9Dt-
+zz4`VE08o<|c7IHNHS$T<42zR*mTDBu6)BNQ)4#z05VI?kNTn&7E7Ep$hd2+sk{jhJ
+zZd(_e%!p}|*ze(IeG7ZbaXfW9c<kH>oMD<_1u{oWn<U*LX?LHz<1iH>V_k`>fy|P+
+z20>Qfwl4$C69G)4;^H}|lJGHxJ9xp@Y10Rm6=l{SNPITB&p>nu-&ZFbSTih|I0GD=
+z9rKHnFX*HuGr0bAAohD8c>`|i+y`dB!_@@hf;79&7xZb)F}vb3Q!^~8kA~!s8@>lD
+zXR}nJMZrFESUj8QEC7Jb>ysSz7d#6>Ubln53)Q^2e*uKoxDMcncS-;N002ovPDHLk
+FV1oac$!-7u
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/moon_chakram_blade.png b/src/main/resources/assets/quicreate/textures/item/moon_chakram_blade.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..88a52cb4fbbff7ca9f437bcf3d7d7a2f09d95053
+GIT binary patch
+literal 188
+zcmV;t07L(YP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0001kNkl<Zc-muR
+zzydz~`}-f8I3E);Bf1z1HjS5meP_UBFuEa(*fhWT^@~C5B@+V!0|P@^kRt;F0|Ud=
+z%jX%f8On%Z^W#56X~ggXOf#_>VSwq=zrX)s&V~VEHN*XW^v9R~M{j@ludQqNpMgZc
+q#6T&4xquwosp|rY4Ph7sWCH-vm|i<U`Myj50000<MNUMnLSTX>ze(T#
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/moon_chakram_echo_1.png b/src/main/resources/assets/quicreate/textures/item/moon_chakram_echo_1.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..e30639e6c3b645d1e245570fe74719ee97063c5d
+GIT binary patch
+literal 194
+zcmV;z06qVSP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0001qNkl<Zc-mtW
+zO37qE2XeEg&11j<9;Id_p^Gsh8vxVz?>7Thz{HAa2n#mN|9&DAyzcK}U|?Wi`2FZX
+z5;j9waA_u_5yJ&A&BSVidrNNiw0Y>xCRQ^80|NsSGUs)F7fG5i3?K(EQDQrFT|kcQ
+w3=9kmOpj8tl9*V@cL5`|yf83fFkl7%04mZ%PcbHE4FCWD07*qoM6N<$f*0>Wga7~l
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/moon_chakram_echo_2.png b/src/main/resources/assets/quicreate/textures/item/moon_chakram_echo_2.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..851b7d6e6f56167b75ceb981d5b0a6bbd5530772
+GIT binary patch
+literal 193
+zcmV;y06zbTP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0001pNkl<Zc-qC2
+zu?>JA5Jf*1UBCgHP6}lc8!KpB&d@S}F)>!CfiohS_&W&i-G>BGH7&x_qfuaDWv9bE
+zaTa)RUBHIQSW<BCIv)qz&;tM#J84c@T)}r>)WE~3;C`)oG%Bo}3IhP07jEbu!I2;*
+v^k(|E4RWRf09n~-D)So%?l1iF2EPe55(h<2F(Tcg00000NkvXXu0mjfs+L6p
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/moon_chakram_echo_3.png b/src/main/resources/assets/quicreate/textures/item/moon_chakram_echo_3.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..b81d1b2a9967497506117df3a3a308872b3fb897
+GIT binary patch
+literal 194
+zcmeAS@N?(olHy`uVBq!ia0y~yU=RRd4mJh`2Kmqb6B!s7Iz3$+Ln>}1i+G((abPdn
+zy!@t70%L#BX1>MUhDy>5mw&uBXAV1Xq$`ty+wAQBIwg@k@7^aRBqSvK`1|5uVouwp
+z2bX+2l-sxyW_4cW_&)8<o6K!5&Z&hNGcz+Y3mZKztrz#4WyqtzZV;GcT^j4q_m+o;
+uhsOtGf$_#k@0r|kDiae9B^=;kU^toMX5xL)y_JE1fx*+&&t;ucLK6Tb5JnaN
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/moon_chakram_held.png b/src/main/resources/assets/quicreate/textures/item/moon_chakram_held.png
+index c26c77ef10cc93372ea6521178deca1436497d35..91a7085bf914e1f07234076700c05028379fdd5d 100644
+GIT binary patch
+delta 248
+zcmV<U00;lP1C#=gB!AmUL_t(|+ND!F3WGopeY1*SV`-|KKrB3hSMU%XDu+mpkjgrR
+zq_Rw<MUX{MBswX=iqRETobti@%rK9j895HD!#!cq60>#0yl=53yc8iFx$1lPr2qh=
+zNelpZ<`2?|(#rYuF(R&_WnIHrQF9PR9E1^@Z~#EaabOi&jd6)<-nWqBz(N6jDUc?y
+z5qX|a;OMCRP4-sqSy6M=HT<{2;RJi!Z}L4QusvbX*6VH^&UYMyjtfs%WPI_<_5K6S
+yHbTdpx<RJI>NHNy^J0<iCR=4%lC=VR>-+_8E}Tsv02t-~0000<MNUMnLSTYa0&`LT
+
+delta 418
+zcmV;T0bTx-0=xr|B!2;OQb$4o*~u(_00004XF*Lt006O%3;baP0000WV@Og>004R>
+z004l5008;`004mK004C`008P>0026e000+ooVrmw00006VoOIv06_pq09E-|vxNWv
+z010qNS#tmY3ljhU3ljkVnw%H_000McNliru>I@qOItz~#)PI-&0096=L_t(I%av0x
+zZo)tioQvop5g8<kAPS2#h$c;FpmB#R{{Yz%B`<R6!r})Mc|g)64Gl`e3*rLfK!-F`
+zD{#28xhZdVc4lvP0Rsx280Q&L17!-tdB!9NaXkD105<DSZEnM)zTEEs0G;Q)JhQ6M
+zjrGxFTC(r?5q~{DqSJM0P5xi#W$?yQ3u1Y>-ysP?e0{tt*g#aPlua%k03ZoMJT^P_
+z%2Gf^WrJ3`eJNmr(PYYF@r(H?EeD3LV|sqXI&z$6jPr~IPc$x)i9BDWm_0dYs)kzV
+zlANwfSs0zNs8-&BjHl-g007djDA(S?_UBt&@4o!DjvIXUlIg4q&Ujys0GLw#qyPW_
+M07*qoM6N<$f{1~humAu6
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/moon_chakram_out.png b/src/main/resources/assets/quicreate/textures/item/moon_chakram_out.png
+index e243589dde6ccc4e9fbdc247d116c0dbdad05466..109f76ceb3b41f991cc184906ded8eae9efefc57 100644
+GIT binary patch
+delta 301
+zcmV+|0n+}61IGf8BYy!7Nkl<Zc-muRzyi1`TI#Whf9t4eWWWcwDq8AsX~rjq*H(fW
+zacRb;QBYd(KT!rC^PfHV^<Pk0@xP$7;(u1(=>IT7*uzum32J6wU|`s==+6HQi|+hq
+zm^Af2vJ2S5Q|j5nQ|g(}H6w?#ptR!u(A5z0>Yr#ZAZz})a(_-E0|NsC6RvO(lve!z
+z#mI_*Ra=t*W=LN29Nhkg(a#?I`oCe(o&T)9(f^qp15o^p;&&(;!v)&b>I@7F3=FG7
+z8yT2*xEXlP9b<U^^gbglmoj1Vd+6$VhVxe*GE`|Mp=d_-J63NXN0p$o;{W=xy;z-&
+zjgK?2z@iIX9VSi#2x%m!nUF?wIYv@!z!rc23RjB0t7s6&00000NkvXXu0mjf9paMk
+
+delta 366
+zcmV-!0g?X40*C{UBYyw^b5ch_0olnce*gdg1ZP1_K>z@;j|==^1poj5AY({UO#lFT
+zCIA3{ga82g0001h=l}q9FaQARU;qF*m;eA5aGbhPJOBUy24YJ`L;wQ-K>$#s(08l=
+z000SaNLh0L01FcU01FcV0GgZ_00007bV*G`2kHzP1|lv-3V)b}0002YNkl<ZILl*T
+zpb#+Pl3;cWXh7!w-M^uMC=;0-0~*jZ6AcJyWYseIPqt=`fT;h1(u)7l4PheEW&i))
+zy20>CO`qZSwR4Ol+0N`3@Snxn<3EeJ^M5q&G!S$Fvtz)27BLY9Mj>H_KPUHMjWHHn
+znpq-Z|1;cw#%J*76$8WH{TpybHxn+K8SX!0U|?m(s~M-WS+$J*v)Fk3#}l0mSY5!X
+zW%Qr#)<p(pH4TP8N47DNm6-4*7Bt&QHMjwrW=3Ld`hD$O0|PAp0MgV#9Q=5pH~;_u
+M07*qoM6N<$g39BI1poj5
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/moon_chakram_ring.png b/src/main/resources/assets/quicreate/textures/item/moon_chakram_ring.png
+deleted file mode 100644
+index 2728e173521538ffbaf144639dcab71d97e62faa..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 617
+zcmV-v0+#)WP)<h;3K|Lk000e1NJLTq000;O000;W1^@s6;CDUv00001b5ch_0olnc
+ze*gdg1ZP1_K>z@;j|==^1poj5AY({UO#lFTCIA3{ga82g0001h=l}q9FaQARU;qF*
+zm;eA5aGbhPJOBUy24YJ`L;$Y<@&NAo#@qP-000SaNLh0L01FcU01FcV0GgZ_00007
+zbV*G`2kHzP2L(2cVc3EI00FH@L_t(Y$E{YsYr;Sj{!SB=7Ke0jFd*2aQ*m^yo3mj5
+z0GDq53*vuJy16)Zu;5ncP-xdche{@w76QrO&<v$TiE<svh0En~Ueq@w+<V`9?|VP)
+z08ZMS9&LAe6i1W-|8x6zA3MqeV%ZI9*$t@;;eY1ah=%JGM%_LD;N|HdKEJqZB>)z#
+zLwE=5yLwhloFy`77ENN6${5Zji6|I&&90+n*HaEd|C7k{0l>&gdpMgQXnC<B0}gyI
+zl>v)f)R8)97ESW{`%S}56dN$f0vDxb*D-dUX^JA1=z;^lU^@P<O{uKsAP=~*O<5<&
+z6jk7SQ3um8EW?CVDx+C6i8O<76XEXqCRMOqyzk6_&B3A6u;`@}@zLvmi}akIR$_2v
+z7wJ-?q9@^CzK!U|&-X#mTZSojAabuG{Q8h_ucRn%=VV0>00kC(p5ls|m0vSE2W=l}
+zl#|T3=c7LsH~<(|Cl$hsRfZxsUnj=@d>c_^kpthuyZeUa*HR07;W}jDI)vST$~h2=
+z%3p)*EbzU|^)c%95w2I6%ToIi&l2_`(Q>e_$eula)K%@Ntxy|I00000NkvXXu0mjf
+DDlPzA
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/polished_luminous_quartz.png b/src/main/resources/assets/quicreate/textures/item/polished_luminous_quartz.png
+index 20e7f42fb16e27d4b3ec3d0bfec4a5de3326d0b2..1c7bf9b7888bb23473b134bd871061882021c191 100644
+GIT binary patch
+delta 280
+zcmV+z0q6eO1D*qra|w6=Q2;mPBJuf=d?0@v0RsRwXUX#b0081iL_t(I%VS^|@_><$
+zf+@+m|6%N$xtB52vk=mhU0?_ofAWs&f5-Zhj96WOqN&;!!ub7}f#KIj6vHd)ZZaSn
+z!U)rxJ#`xc!<YRK(Vy=a7=FGY$`B?71_p-1mwqrX{J6uwz~cx}!7jwWz%B-1v+{p3
+zFtG8X7|=eylOfzx^*`Kzm8WkrM!2RiF#NcS-4F%_1_mZp1_s$A1_s$AhEE?qV2_1x
+zQ`P?~cF$&D;7~?*heeKofsuvb)5i}CX~BhXwJT5GX2cqea6_1wA)11UFf<WN2QdHP
+e(liQC0RUzsR0s9>wC?}_002ovPDBK*LSTZ>J$;Y>
+
+delta 340
+zcmV-a0jvI=1KI<Sa|!<d`~c5{A}MB(d?0@o02Bd|AdtlX00ACJL_t(I%iWSOOTz#V
+zg}>COEg~Wa4xQ_!2vUl;I_cD@bx}|k$tXfsM|b@V;vc9uDF}jyAe{=WIM_+5v1&=$
+zrg;tlA=Q{!Z#j;;@A0@h`14`J4IFOG3gEKha&lAqHgCp(*6tzz7QhA?6fq*f{UU#K
+z-k@U#4SC@ADQ;ecoEU?!b+8u{?qiU<ZE&05eLx}wGdmQQ*1kl{5PVbyrvm+FFekuk
+z!Eh3cG^AI-pQiU-{bdJk9a3}P+=AbO(J`2u2X6|TC!m4+kr0vyRdT_-htvWLC1HFS
+z+I}ExbU_`~SGIq=1^}gePR-h}^m;%cd3RFlTxwlQ_L&OVj0)L|VjrWF&q?;F<X0uT
+m919vzA^;DKmuS2HCq4nHHiwg#zwm|t0000<MNUMnLSTZX!j#|u
+
+diff --git a/src/main/resources/assets/quicreate/textures/particle/boss/dizzy.png b/src/main/resources/assets/quicreate/textures/particle/boss/dizzy.png
+index df4547a81d10c9894614addbdff85bf419d207a9..0ae0a3b32d1510f01d08ca5eb33f0883303803c5 100644
+GIT binary patch
+delta 444
+zcmV;t0Ym<Y0@eeNB!2;OQb$4o*~u(_00004XF*Lt006O%3;baP0000WV@Og>004R>
+z004l5008;`004mK004C`008P>0026e000+ooVrmw00006VoOIv0Qdmt0C;#P*!2Ja
+z010qNS#tmY3ljhU3ljkVnw%H_000McNliru>I@wL79RWE5`TmM00A0FL_t(I%e7N6
+zP6I&<9Fr47G-*@u0VF!AJcG}qqK>E$5>>vyBao2t0N#M21hL_i-MwAg6qgNq$=ww}
+zxZL%4#`YNa@6cVG3<jX7PFv1dADD>1?x~lg$e0>IM9?^g1be6`{SyEbiRnl|obN!q
+zFW91xiu54<8Gkf5ZzgdCu!mpWgPno6FR(XYXKID2S`ZN>6=Cy$!NmxGLPem_LaGuH
+zEHrwkR2W^qBn2SKbmc{ANf8npG;Sfm;qvNn4{Xffuy@{m{<a_<5-cRz2J6up6TADE
+z*5uVUhT|F78gNxYeA&8*#ugHIIG*KfFz<I@Z?IlW(ly|^-Ih65^S||CqN}&tZbxbs
+mU3Ol+-t=1f&o^=MRsI0cE&?@`2?nD80000<MNUMnLSTYJD6uX8
+
+delta 237
+zcmV<J022S!1Bn8VB!AFJL_t(|USqV9;b5QyFcHxFpMe34aRPh>{6Bg+p8<sN8G_3I
+zux1#*X9x?L+weLU$t8?1eT>jR1Z#xbDw2sX_sw($hWp!5?6D5J1=kO90g7`m0Gej7
+zMXS^p9v*qd5H;z`e^3}OTANP9)OgyD0gSN#sAiB1Bg_k6|7O9xfW=l20BHn)s7Vmb
+zU;-^6{RcS@m#yfUL4Z&~La`YeAZP&0*|-3DI)DR08essd0Z8$T0+!|RU^oOl5W%ql
+n3t=n(Lk?RQz>_H!fFTC};~z;-b={NU00000NkvXXu0mjf_e5Wy
+
+diff --git a/src/main/resources/data/quicreate/recipes/mechanical_crafting/moon_chakram.json b/src/main/resources/data/quicreate/recipes/mechanical_crafting/moon_chakram.json
+index 87a82be..d57bad8 100644
+--- a/src/main/resources/data/quicreate/recipes/mechanical_crafting/moon_chakram.json
++++ b/src/main/resources/data/quicreate/recipes/mechanical_crafting/moon_chakram.json
+@@ -2,28 +2,20 @@
+   "type": "create:mechanical_crafting",
+   "acceptMirrored": false,
+   "key": {
+-    "D": {
+-      "item": "ad_astra:desh_plate"
+-    },
+-    "A": {
+-      "item": "quicreate:amethyst_circuit"
+-    },
+     "S": {
+       "item": "quicreate:shear_edge"
+     },
+-    "P": {
+-      "item": "create:precision_mechanism"
+-    },
+     "E": {
+-      "item": "ad_astra:etrionic_core"
++      "item": "minecraft:echo_shard"
++    },
++    "P": {
++      "item": "cards:platinum_ingot"
+     }
+   },
+   "pattern": [
+-    " DDD ",
+-    "DASAD",
+-    "DPEPD",
+-    "DASAD",
+-    " DDD "
++    "SPE",
++    "PEP",
++    "EPS"
+   ],
+   "result": {
+     "count": 1,
