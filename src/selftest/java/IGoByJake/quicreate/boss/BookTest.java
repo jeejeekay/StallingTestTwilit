@@ -72,6 +72,7 @@ public final class BookTest {
             WRONG.add(bad.toString());
         }
         SelfTest.check("everything in the guide book is in the game", WRONG.isEmpty(), seen + " looked up, " + WRONG + ", mods not here " + AWAY);
+        twice();
         var table = SelfTest.level.getServer().getLootData().getLootTable(new ResourceLocation(Bosses.MODID, "kelpy_ball_medium"));
         int got = 0, rolls = 0;
         for (int i = 0; i < 20000; i++) for (var s : table.getRandomItems(new LootParams.Builder(SelfTest.level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST))) {
@@ -92,5 +93,37 @@ public final class BookTest {
     private static void quest(String where, String id) {
         seen++;
         if (SelfTest.level.getServer().getAdvancements().getAdvancement(new ResourceLocation(id)) == null) WRONG.add(where + " quest " + id);
+    }
+
+    /** Other mods' advancements that pop up for a thing one of our milestones pops up for too. */
+    private static void twice() {
+        var ids = java.util.regex.Pattern.compile("\"([a-z_0-9]+:[a-z_0-9/]+)\"");
+        Set<String> ours = new TreeSet<>();
+        List<net.minecraft.advancements.Advancement> others = new ArrayList<>();
+        for (var a : SelfTest.level.getServer().getAdvancements().getAllAdvancements()) {
+            if (a.getDisplay() == null) continue;
+            if (a.getId().getNamespace().equals(Bosses.MODID)) {
+                var m = ids.matcher(a.deconstruct().serializeToJson().getAsJsonObject("criteria").toString());
+                if (a.getDisplay().shouldShowToast()) while (m.find()) ours.add(m.group(1));
+            } else others.add(a);
+        }
+        ours.removeIf(x -> x.startsWith("quicreate:has_") || x.startsWith("minecraft:player_killed") || x.equals("minecraft:location") || x.equals("minecraft:changed_dimension") || x.equals("minecraft:entity_properties"));
+        int quiet = 0;
+        List<String> loud = new ArrayList<>();
+        for (var a : others) {
+            if (!a.getDisplay().shouldShowToast() && !a.getDisplay().shouldAnnounceChat()) quiet++;
+            if (!a.getDisplay().shouldShowToast()) continue;
+            JsonObject c = a.deconstruct().serializeToJson().getAsJsonObject("criteria");
+            Set<String> hit = new TreeSet<>();
+            var m = ids.matcher(c.toString());
+            while (m.find()) if (ours.contains(m.group(1))) hit.add(m.group(1));
+            var t = java.util.regex.Pattern.compile("\"tag\":\"([^\"]+)\"").matcher(c.toString());
+            while (t.find()) for (var h : BuiltInRegistries.ITEM.getTagOrEmpty(net.minecraft.tags.ItemTags.create(new ResourceLocation(t.group(1))))) {
+                String i = BuiltInRegistries.ITEM.getKey(h.value()).toString();
+                if (ours.contains(i)) hit.add("#" + i);
+            }
+            if (!hit.isEmpty()) loud.add(a.getId() + " \"" + a.getDisplay().getTitle().getString() + "\" " + c.keySet().size() + "c " + hit);
+        }
+        SelfTest.check("other mods' advancements keep quiet where a milestone pops up", quiet > 30, quiet + " quiet; still loud: " + loud);
     }
 }
