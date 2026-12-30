@@ -1,634 +1,109 @@
-diff --git a/src/main/java/IGoByJake/quicreate/fabricator/CircuitFabricatorRenderer.java b/src/main/java/IGoByJake/quicreate/fabricator/CircuitFabricatorRenderer.java
-index ad4b6f8..429da92 100644
---- a/src/main/java/IGoByJake/quicreate/fabricator/CircuitFabricatorRenderer.java
-+++ b/src/main/java/IGoByJake/quicreate/fabricator/CircuitFabricatorRenderer.java
-@@ -27,8 +27,8 @@ import org.joml.Matrix4f;
-  *   <li>the press: a block on a rod under the head that comes down onto the item at the end of every step
-  *   ({@link #pressDrop});</li>
-  *   <li>while working, its lamps at full brightness: {@code block/circuit_fabricator/lights} is an animated texture
-- *   laid over the front faces with the same layout as {@code block/circuit_fabricator/front}, so a lamp pixel sits on
-- *   the lamp it lights.</li>
-+ *   laid over the front faces by their place in the block, so a lamp pixel sits on the lamp it lights ({@code LAMPS} in
-+ *   tools/fabricator_art.py).</li>
-  * </ul>
-  * All coordinates are for a north-facing machine, in sixteenths, then turned to the block's facing.
-  */
-@@ -72,8 +72,8 @@ public class CircuitFabricatorRenderer implements BlockEntityRenderer<CircuitFab
-         float bottom = UP - (UP - touch) * drop;
-         TextureAtlasSprite press = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(PRESS);
-         VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
--        box(ms, solid, press, PX0, bottom, PZ0, PX1, bottom + PH, PZ1, light);
--        if (bottom + PH < HEAD - 0.01F) box(ms, solid, press, 7.5F, bottom + PH, 7F, 8.5F, HEAD, 8F, light);
-+        box(ms, solid, press, PX0, bottom, PZ0, PX1, bottom + PH, PZ1, light, 0, 2, 5);
-+        if (bottom + PH < HEAD - 0.01F) box(ms, solid, press, 7.5F, bottom + PH, 7F, 8.5F, HEAD, 8F, light, 10, 0, 0);
- 
-         // Lamps, lit while it works (the texture itself blinks).
-         if (running) {
-@@ -126,21 +126,24 @@ public class CircuitFabricatorRenderer implements BlockEntityRenderer<CircuitFab
-                 16 - x1, 16 - y0, 16 - x0, 16 - y1);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/Bosses.java b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
+index a029b23..b7e71aa 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/Bosses.java
++++ b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
+@@ -206,6 +206,10 @@ public final class Bosses {
+         MinecraftForge.EVENT_BUS.addListener(IGoByJake.quicreate.boss.earth.Drifting::tick);
+         MinecraftForge.EVENT_BUS.addListener(IGoByJake.quicreate.boss.earth.Drifting::slept);
+         MinecraftForge.EVENT_BUS.addListener(Bosses::intrudes);
++        MinecraftForge.EVENT_BUS.addListener(Bosses::landsAtNight);
++        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.PlayerSpawnPhantomsEvent e) -> {
++            if (e.getEntity().level() instanceof net.minecraft.server.level.ServerLevel l && IGoByJake.quicreate.boss.world.Isles.calm(l, e.getEntity().blockPosition())) e.setResult(Event.Result.DENY);
++        });
+         MinecraftForge.EVENT_BUS.addListener(IGoByJake.quicreate.boss.entity.Enters::tick);
      }
  
--    /** A textured box (sixteenths), all six faces. */
-+    /**
-+     * A textured box (sixteenths), all six faces. On the texture its four sides are at {@code u}, 0; its top is at {@code u},
-+     * {@code below} and its bottom as far down, {@code right} more to the right.
-+     */
-     private static void box(PoseStack ms, VertexConsumer vc, TextureAtlasSprite s,
--                            float x0, float y0, float z0, float x1, float y1, float z1, int light) {
-+                            float x0, float y0, float z0, float x1, float y1, float z1, int light, float u, float below, float right) {
-         Matrix4f m = ms.last().pose();
-         Matrix3f n = ms.last().normal();
-         float w = x1 - x0, h = y1 - y0, d = z1 - z0;
-         // north / south
--        quad(vc, m, n, s, light, 0, 0, -1, new float[]{x1, y0, z0}, new float[]{x0, y0, z0}, new float[]{x0, y1, z0}, new float[]{x1, y1, z0}, 0, h, w, 0);
--        quad(vc, m, n, s, light, 0, 0, 1, new float[]{x0, y0, z1}, new float[]{x1, y0, z1}, new float[]{x1, y1, z1}, new float[]{x0, y1, z1}, 0, h, w, 0);
-+        quad(vc, m, n, s, light, 0, 0, -1, new float[]{x1, y0, z0}, new float[]{x0, y0, z0}, new float[]{x0, y1, z0}, new float[]{x1, y1, z0}, u, h, u + w, 0);
-+        quad(vc, m, n, s, light, 0, 0, 1, new float[]{x0, y0, z1}, new float[]{x1, y0, z1}, new float[]{x1, y1, z1}, new float[]{x0, y1, z1}, u, h, u + w, 0);
-         // west / east
--        quad(vc, m, n, s, light, -1, 0, 0, new float[]{x0, y0, z0}, new float[]{x0, y0, z1}, new float[]{x0, y1, z1}, new float[]{x0, y1, z0}, 0, h, d, 0);
--        quad(vc, m, n, s, light, 1, 0, 0, new float[]{x1, y0, z1}, new float[]{x1, y0, z0}, new float[]{x1, y1, z0}, new float[]{x1, y1, z1}, 0, h, d, 0);
-+        quad(vc, m, n, s, light, -1, 0, 0, new float[]{x0, y0, z0}, new float[]{x0, y0, z1}, new float[]{x0, y1, z1}, new float[]{x0, y1, z0}, u, h, u + d, 0);
-+        quad(vc, m, n, s, light, 1, 0, 0, new float[]{x1, y0, z1}, new float[]{x1, y0, z0}, new float[]{x1, y1, z0}, new float[]{x1, y1, z1}, u, h, u + d, 0);
-         // down / up
--        quad(vc, m, n, s, light, 0, -1, 0, new float[]{x0, y0, z0}, new float[]{x1, y0, z0}, new float[]{x1, y0, z1}, new float[]{x0, y0, z1}, 0, 0, w, d);
--        quad(vc, m, n, s, light, 0, 1, 0, new float[]{x0, y1, z1}, new float[]{x1, y1, z1}, new float[]{x1, y1, z0}, new float[]{x0, y1, z0}, 0, 0, w, d);
-+        quad(vc, m, n, s, light, 0, -1, 0, new float[]{x0, y0, z0}, new float[]{x1, y0, z0}, new float[]{x1, y0, z1}, new float[]{x0, y0, z1}, u + right, below, u + right + w, below + d);
-+        quad(vc, m, n, s, light, 0, 1, 0, new float[]{x0, y1, z1}, new float[]{x1, y1, z1}, new float[]{x1, y1, z0}, new float[]{x0, y1, z0}, u, below, u + w, below + d);
+@@ -235,6 +239,12 @@ public final class Bosses {
+         }
      }
  
-     /**
-diff --git a/src/main/resources/assets/quicreate/models/block/circuit_fabricator.json b/src/main/resources/assets/quicreate/models/block/circuit_fabricator.json
-index eb2fa87..86137e9 100644
---- a/src/main/resources/assets/quicreate/models/block/circuit_fabricator.json
-+++ b/src/main/resources/assets/quicreate/models/block/circuit_fabricator.json
-@@ -2,191 +2,166 @@
-   "parent": "block/block",
-   "ambientocclusion": false,
-   "textures": {
--    "particle": "quicreate:block/circuit_fabricator/side",
--    "front": "quicreate:block/circuit_fabricator/front",
--    "side": "quicreate:block/circuit_fabricator/side",
--    "top": "quicreate:block/circuit_fabricator/top",
--    "fixture": "quicreate:block/circuit_fabricator/fixture",
--    "inner": "quicreate:block/circuit_fabricator/inner",
--    "press": "quicreate:block/circuit_fabricator/press",
--    "bottom": "quicreate:block/circuit_fabricator/bottom"
-+    "particle": "quicreate:block/circuit_fabricator/machine",
-+    "machine": "quicreate:block/circuit_fabricator/machine"
-   },
-   "elements": [
-     {
-       "name": "cabinet",
--      "from": [
--        1,
--        0,
--        1
--      ],
--      "to": [
--        15,
--        3,
--        15
--      ],
-+      "from": [1, 0, 1],
-+      "to": [15, 3, 15],
-       "faces": {
-         "north": {
--          "texture": "#front"
-+          "uv": [4.0, 9.5, 7.5, 10.25],
-+          "texture": "#machine"
-         },
-         "south": {
--          "texture": "#side"
-+          "uv": [8.0, 9.5, 11.5, 10.25],
-+          "texture": "#machine"
-         },
-         "east": {
--          "texture": "#side"
-+          "uv": [12.0, 9.5, 15.5, 10.25],
-+          "texture": "#machine"
-         },
-         "west": {
--          "texture": "#side"
-+          "uv": [0.25, 11.25, 3.75, 12.0],
-+          "texture": "#machine"
-         },
-         "up": {
--          "texture": "#top"
-+          "uv": [0.25, 0.25, 3.75, 3.75],
-+          "texture": "#machine"
-         },
-         "down": {
--          "texture": "#bottom",
-+          "uv": [4.25, 0.25, 7.75, 3.75],
-+          "texture": "#machine",
-           "cullface": "down"
-         }
-       }
-     },
-     {
-       "name": "shelf",
--      "from": [
--        2,
--        3,
--        2
--      ],
--      "to": [
--        14,
--        5,
--        13
--      ],
-+      "from": [2, 3, 2],
-+      "to": [14, 5, 13],
-       "faces": {
-         "north": {
--          "texture": "#front"
-+          "uv": [4.25, 11.25, 7.25, 11.75],
-+          "texture": "#machine"
-         },
-         "south": {
--          "texture": "#fixture"
-+          "uv": [7.75, 11.25, 10.75, 11.75],
-+          "texture": "#machine"
-         },
-         "east": {
--          "texture": "#fixture"
-+          "uv": [11.25, 11.25, 14.0, 11.75],
-+          "texture": "#machine"
-         },
-         "west": {
--          "texture": "#fixture"
-+          "uv": [0.25, 12.5, 3.0, 13.0],
-+          "texture": "#machine"
-         },
-         "up": {
--          "texture": "#fixture"
-+          "uv": [0.25, 4.25, 3.25, 7.0],
-+          "texture": "#machine"
-         }
-       }
-     },
-     {
-       "name": "back column",
--      "from": [
--        1,
--        3,
--        13
--      ],
--      "to": [
--        15,
--        11,
--        15
--      ],
-+      "from": [1, 3, 13],
-+      "to": [15, 11, 15],
-       "faces": {
-         "north": {
--          "texture": "#inner"
-+          "uv": [3.75, 4.25, 7.25, 6.25],
-+          "texture": "#machine"
-         },
-         "south": {
--          "texture": "#side"
-+          "uv": [7.75, 4.25, 11.25, 6.25],
-+          "texture": "#machine"
-         },
-         "east": {
--          "texture": "#side"
-+          "uv": [11.75, 4.25, 12.25, 6.25],
-+          "texture": "#machine"
-         },
-         "west": {
--          "texture": "#side"
-+          "uv": [12.75, 4.25, 13.25, 6.25],
-+          "texture": "#machine"
-         }
-       }
-     },
-     {
-       "name": "head",
--      "from": [
--        1,
--        11,
--        2
--      ],
--      "to": [
--        15,
--        16,
--        15
--      ],
-+      "from": [1, 11, 2],
-+      "to": [15, 16, 15],
-       "faces": {
-         "north": {
--          "texture": "#front"
-+          "uv": [4.0, 7.5, 7.5, 8.75],
-+          "texture": "#machine"
-         },
-         "south": {
--          "texture": "#side"
-+          "uv": [8.0, 7.5, 11.5, 8.75],
-+          "texture": "#machine"
-         },
-         "east": {
--          "texture": "#side"
-+          "uv": [12.0, 7.5, 15.25, 8.75],
-+          "texture": "#machine"
-         },
-         "west": {
--          "texture": "#side"
-+          "uv": [0.25, 9.5, 3.5, 10.75],
-+          "texture": "#machine"
-         },
-         "up": {
--          "texture": "#top"
-+          "uv": [8.25, 0.25, 11.75, 3.5],
-+          "texture": "#machine"
-         },
-         "down": {
--          "texture": "#bottom"
-+          "uv": [12.25, 0.25, 15.75, 3.5],
-+          "texture": "#machine"
-         }
-       }
-     },
-     {
-       "name": "guide rod left",
--      "from": [
--        4,
--        5,
--        6
--      ],
--      "to": [
--        5,
--        11,
--        7
--      ],
-+      "from": [4, 5, 6],
-+      "to": [5, 11, 7],
-       "faces": {
-         "north": {
--          "texture": "#press"
-+          "uv": [13.75, 4.25, 14.0, 5.75],
-+          "texture": "#machine"
-         },
-         "south": {
--          "texture": "#press"
-+          "uv": [14.5, 4.25, 14.75, 5.75],
-+          "texture": "#machine"
-         },
-         "east": {
--          "texture": "#press"
-+          "uv": [15.25, 4.25, 15.5, 5.75],
-+          "texture": "#machine"
-         },
-         "west": {
--          "texture": "#press"
-+          "uv": [0.25, 7.5, 0.5, 9.0],
-+          "texture": "#machine"
-         }
-       }
-     },
-     {
-       "name": "guide rod right",
--      "from": [
--        11,
--        5,
--        6
--      ],
--      "to": [
--        12,
--        11,
--        7
--      ],
-+      "from": [11, 5, 6],
-+      "to": [12, 11, 7],
-       "faces": {
-         "north": {
--          "texture": "#press"
-+          "uv": [1.0, 7.5, 1.25, 9.0],
-+          "texture": "#machine"
-         },
-         "south": {
--          "texture": "#press"
-+          "uv": [1.75, 7.5, 2.0, 9.0],
-+          "texture": "#machine"
-         },
-         "east": {
--          "texture": "#press"
-+          "uv": [2.5, 7.5, 2.75, 9.0],
-+          "texture": "#machine"
-         },
-         "west": {
--          "texture": "#press"
-+          "uv": [3.25, 7.5, 3.5, 9.0],
-+          "texture": "#machine"
-         }
-       }
-     }
-diff --git a/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/bottom.png b/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/bottom.png
-deleted file mode 100644
-index 45cdb1167171ff2db627cc4e44001e58ffd77f42..0000000000000000000000000000000000000000
-GIT binary patch
-literal 0
-HcmV?d00001
-
-literal 245
-zcmV<R01E$!P)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0002INkl<Zc$}q^
-z(F(#a3`J*2zCrPI;EVtNU!rV#XhBIe-EEfE!7gmjv^~AK-A?1}{vHk}$ScNJ3dEcr
-zlvmR|Brj$j&ezLk62Y<t$FIk81<-F27g*t3im7fPH8#tso`|Uippb5%2-Hjh4lKRj
-zM)VzcLRZZUdc9j$-3&x~0<ALGW7|Tj42b!!?G`vFt#@TTaA`rv-Z$Xg0M;@tFP`Sy
-v$}-Jx+Si4xsbg_jekKfNJ#Bj%TGKrrtu}i1Wmc9z00000NkvXXu0mjfKs9Dq
-
-diff --git a/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/fixture.png b/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/fixture.png
-deleted file mode 100644
-index 6aec7b2f43c96f9374dbe73ad2f0e163ea0ac11c..0000000000000000000000000000000000000000
-GIT binary patch
-literal 0
-HcmV?d00001
-
-literal 278
-zcmV+x0qOpUP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0002pNkl<Zc${NY
-zR@45^KmlN4pb)UY7^|!F8FCi91hcugIT^lv{m$_F_iqMPR#p@ZAhDULG7O<@7r}f+
-zm=_dP6&XH$_yksf3;g;0hk=C^V&~@%pHRK<4Qe9{pxX>~E>ts7VelJ=OVABwBBTN2
-zY<vbY;d3%BXCoWRM97JR3}r%h8nJ%IFn|?F0lL4D4F<_!^}>_{aRx3fE(Q@%VFo^a
-zJ}?_(C<uetFwDut$*?G272zEQD7bL)EyK%aFQ9&exaJR<cR=DGu?r_T;bQQVNG_l_
-cGf`{+01VPrizDWbW&i*H07*qoM6N<$f`jR59smFU
-
-diff --git a/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/front.png b/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/front.png
-deleted file mode 100644
-index 42244afc1afbaf75c9be025f251d870a8cbb854d..0000000000000000000000000000000000000000
-GIT binary patch
-literal 0
-HcmV?d00001
-
-literal 377
-zcmV-<0fzpGP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0003%Nkl<Zc${OL
-zm+AhWfq{X+z+9L?Q(K4u1~?QH!1Rv?4;awF^{ej~E}VP|X0w1af&fUfbLn*kE^bbS
-zZ(qNIlrjAN{TnRD%E}6+L3|K<N`g4tFcz3eFa>X3e`EOm^*h7&Z{HZyO0600U3<as
-zXX{-CPA)D6PHs*N*D%2tNz?Ab1wjh=1o*+4K|n}U7_RyIx9=!w8RZn!{v$h+1xo*c
-zIv<x9%zG>_jWB?$2%i{C9}@$GfN9hK1{PQttgg~$$XW0bDJ3GJ3OS}gVlz`^7(&}F
-zLZXoY3P36H<ugda!4~f@agf-BlZX__0<swdKzU)#^*?Z1(9;J<j9-8c?7GM#RdD75
-z8vx6Jpd9w?+c&UAkYbqgLHXjhqa*|4t`~4I<lM-JoSi`c?l-7&VKmGY8|qEqUIsA$
-X9&4Pj#^~EO00000NkvXXu0mjfmSUaI
-
-diff --git a/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/inner.png b/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/inner.png
-deleted file mode 100644
-index 764327348d3a8f955cadb7d8c4f20a71e0e3774a..0000000000000000000000000000000000000000
-GIT binary patch
-literal 0
-HcmV?d00001
-
-literal 206
-zcmV;<05SiGP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0001$Nkl<Zc%0o*
-zK?;B%5HwjoQ1pVJOaK2^Q5_VDCCA()yLbp%NO0Dfok^QvoDNe_wubyC0q^}|lbjP@
-zUf>WfE;a#TACz$3#~DJi?K^Rx<mwU*W?#2E0u}7(N>d#rj)m1H5>F}#Bc9a`Fa?uJ
-z5l|Lt0Ob_vfW<XNi4=cI?kK+n#uh(|I4mfxQRjQZ!1?|upJ5ABTf|&~`~Uy|07*qo
-IM6N<$g7g7P+5i9m
-
-diff --git a/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/machine.png b/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/machine.png
-new file mode 100644
-index 0000000000000000000000000000000000000000..ab8e44daaaf8ff955b138c472d6d08e7b0c7b023
-GIT binary patch
-literal 2368
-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
-
-literal 0
-HcmV?d00001
-
-diff --git a/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/press.png b/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/press.png
-index 61958ccbbd97a512d13a2e5b233ecf5073e26f90..9175e387114428610191d9cfb0a603f17ae87ac8 100644
-GIT binary patch
-delta 166
-zcmV;X09pU^0m1>0B!7uXL_t(|USmABAnL!Swh#jhT)+B`A!*uuI3EVMxVRX;efx$X
-z&S+p}`5z<+1K1RS04@Vq=4B~jn0n#lTMV%|*Z*LMfdC7LNT2-#E;%z*2F&g|@eVFl
-zWP$J^I$*+TED3;O1HfK@IU5<^b2c&n#{w}f#uW=hdjVJU5+7{<E--2U!ypI)05>xy
-U)EQa5djJ3c07*qoM6N<$f<E6qZvX%Q
-
-delta 216
-zcmV;}04M*#0rUZoB!9a}L_t(|oMSw<AnL!Swh#jhT)+B`A!*uu24VrDftlrhR#sMq
-z-@ku@1^)d0!@$DILbL%aAOd6nvLU1ZCJ+JA2*MykKrSE!upnz7%LOcG{#}%>3a0an
-z`QTzO_Pi`b?19LD1VluI8Q#2p%fQ9O#qjOhH?SCt4U<E00Z{`Efb1Q7USmQR`1bWX
-zPQ}>dn9v2dxH-WzC`Moa#)iq^H6Th3;#>>%cW^Nn8zzT05J?40B<mP{1^@t|%SC#m
-SH~t#{0000<MNUMnLSTZ4wq4@@
-
-diff --git a/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/side.png b/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/side.png
-deleted file mode 100644
-index e8795dcb49354261f5959fe67624ea226f678a06..0000000000000000000000000000000000000000
-GIT binary patch
-literal 0
-HcmV?d00001
-
-literal 394
-zcmV;50d@X~P)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0003|Nkl<Zc${@p
-zy-LJD5T2~NU?Nx;>_lQCsEwTuU}0-*DOmUb*Xv6N*Bo{}fKMTa*c>UnUQgt}oRE0R
-zO#C);+4X~EXD2h?Oy(yUU7q|95gi`ow0E#Uz-m#*{WY0TALaO+o*$+nTXtly^YNe*
-zxvpz+uB2=&m3Q?y_j<<gV#||RFo|JR$?cpI8E-~YH)Nd+vM~_OZ(h7|UbPW5*qMp>
-zXxn6aXIE;#A3EbsZvN7S9&h}P2_v=6YzSjb7}%#-CPKcM2SwA7bcU>(eau>dMy2@n
-zIu%1WX=oi66n=)&;{$`3Gk`2~H%u%7qVyeO<hJ{Tboqmd5+g@pO+Sh*)_)l-z8Ahr
-z7VNR%(bI>Ub!MgOe)4pCCWC}sX!l?_3*Aa?_5D>L3nj$ZKvwA4j}?rwWSerl?zb_~
-o>&!U4ehkK1PvqTTUt|#c0(VTfcsr~+B>(^b07*qoM6N<$g2R-qbN~PV
-
-diff --git a/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/top.png b/src/main/resources/assets/quicreate/textures/block/circuit_fabricator/top.png
-deleted file mode 100644
-index 969b498b3d402f396c3a523749190cdc4b189c13..0000000000000000000000000000000000000000
-GIT binary patch
-literal 0
-HcmV?d00001
-
-literal 358
-zcmV-s0h#`ZP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0003kNkl<Zc${NY
-zR@45^KmlL@5v!~888o$p7@SM5g9U&8{>{M3%8H^8B*rhm$MEgzcZR*)nhe*kzGDb&
-zy9hDh!pXN_MIZ?n;80Ki(?1?Oz_1mh8K#E?L>QP0gI%B=whL@C3)uD}41a$AMmUv~
-z70d^@WJA3Psuwi1g&1_A_cO@I%QA3rbAp`-QV4T80&s#Yi0r<`u)I`@fno0xhygGg
-zK;X@5h|{ovKfnJ#X@sFn2uX<ZkO6u?varJK!!!T{&<#N6g8(9o&<tQfvkm54WQ{OG
-zae4t+GswBfUclxWxB=I%z5}}erU9lIn<j|itb_ycH;w=W8IIKp3{cb2{SM>93`CcQ
-zCuLB62xvTmWD_Li!Pv;I1f@ijqznVdNt9T?NNIKk0AA3W$fS$U9{>OV07*qoM6N<$
-Eg2aZEa{vGU
-
-diff --git a/tools/fabricator-mockups/README.md b/tools/fabricator-mockups/README.md
-index 87c0366..7ea4a27 100644
---- a/tools/fabricator-mockups/README.md
-+++ b/tools/fabricator-mockups/README.md
-@@ -17,3 +17,5 @@ The calm sets have no shaft holes because the Circuit Fabricator runs on FE.
- [Block views](preview_block.png) show the press raised at idle and mid-stroke with lights frame 0. The shelf is empty to show the fixture. [Texture sheet](preview_sheet.png) shows each face and all four lamp frames at 12×. The checkerboard marks transparency.
++    /** The bosses' islands at sea are quiet at night: nothing hostile turns up there by itself but the boss. */
++    private static void landsAtNight(MobSpawnEvent.PositionCheck event) {
++        if (event.getSpawnType() != MobSpawnType.NATURAL && event.getSpawnType() != MobSpawnType.PATROL || !(event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy)) return;
++        if (IGoByJake.quicreate.boss.world.Isles.calm(event.getLevel().getLevel(), BlockPos.containing(event.getX(), event.getY(), event.getZ()))) event.setResult(Event.Result.DENY);
++    }
++
+     /** Cheese, anywhere near him, and it is all over. */
+     private static void placed(BlockEvent.EntityPlaceEvent event) {
+         if (!event.getPlacedBlock().is(RAT_KING_CHEESE) || event.getLevel().isClientSide()) return;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/earth/Drifting.java b/src/main/java/IGoByJake/quicreate/boss/earth/Drifting.java
+index 7ac27dc..ca511b0 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/earth/Drifting.java
++++ b/src/main/java/IGoByJake/quicreate/boss/earth/Drifting.java
+@@ -63,6 +63,8 @@ public final class Drifting extends SavedData {
+     /** Where the sandbank was put into a world that was there before it. */
+     @Nullable
+     private BlockPos bank;
++    /** Islands that stay for good, because what they were has been beaten. */
++    private final java.util.Set<BlockPos> stay = new java.util.HashSet<>();
  
- To regenerate, run `python tools/fabricator-mockups/gen_variants.py` from the repository root with Pillow installed. Edit the palette, pixel rows or lamp cycles in the script to tweak the designs. It reads the model and animation timing from the project and writes only here.
+     public static Drifting of(ServerLevel l) {
+         return l.getDataStorage().computeIfAbsent(Drifting::read, Drifting::new, "quicreate_drifting_isle");
+@@ -96,6 +98,23 @@ public final class Drifting extends SavedData {
+         return spot(l, Arenas.ISLE, of(l).bank);
+     }
+ 
++    /** This island is here for good. */
++    public void stays(BlockPos c) {
++        stay.add(c.immutable());
++        setDirty();
++    }
 +
-+**In the mod now (2026-12-29):** none of these as they are. `tools/fabricator_art.py` draws the machine (v8's colours, copper corner posts between brass bands) with a place on the sheet for every face, so the variant folders here no longer fit the model.
-diff --git a/tools/fabricator_art.py b/tools/fabricator_art.py
-new file mode 100644
-index 0000000..401d1f5
---- /dev/null
-+++ b/tools/fabricator_art.py
-@@ -0,0 +1,126 @@
-+"""Draws the Circuit Fabricator: textures/block/circuit_fabricator/machine.png (one sheet, a place for every face), press.png, and
-+the block model with the matching UVs. Every texel gets its colour from where it sits on the machine, so what goes round a corner fits.
-+Run from the repository root (needs Pillow). lights.png is made for the lamp places here (LAMPS)."""
-+import json
-+import math
-+from PIL import Image
++    /** Is this on one of the islands it looks after, or no farther than that from its shore? */
++    public boolean near(BlockPos p, int by) {
++        if (at != null && near(p, at, Arenas.ISLE.out + by) || bank != null && near(p, bank, Arenas.SHOALS.out + by)) return true;
++        for (BlockPos c : stay) if (near(p, c, Arenas.ISLE.out + by)) return true;
++        return false;
++    }
 +
-+OUT = "src/main/resources/assets/quicreate/"
-+# i..r: sturdy casing, dark to worn edge. b..f: copper to brass glint. g, h: the lamps, off.
-+INK = {k: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) + (255,) for k, v in dict(
-+    k="23262b", j="1e2126", l="272b30", n="2c3135", o="303639", p="353b3e", q="3a4043", r="444b4c",
-+    b="724731", c="9e6947", d="cea05a", e="f7cb6c", f="ffeb8c", g="226c49", h="449661").items()}
-+PARTS = {
-+    "cabinet": ((1, 0, 1), (15, 3, 15), "north south east west up down"),
-+    "shelf": ((2, 3, 2), (14, 5, 13), "north south east west up"),
-+    "back column": ((1, 3, 13), (15, 11, 15), "north south east west"),
-+    "head": ((1, 11, 2), (15, 16, 15), "north south east west up down"),
-+    "guide rod left": ((4, 5, 6), (5, 11, 7), "north south east west"),
-+    "guide rod right": ((11, 5, 6), (12, 11, 7), "north south east west"),
-+}
-+LAMPS = {("head", "north"): {(6, 2): "h", (7, 2): "h", (6, 3): "g", (7, 3): "g", (5, 2): "k", (4, 2): "k", (8, 2): "k", (9, 2): "k", (5, 3): "k", (8, 3): "k"},
-+         ("cabinet", "north"): {(8, 1): "g"}}
++    private static boolean near(BlockPos p, BlockPos c, int by) {
++        return Math.hypot(p.getX() - c.getX(), p.getZ() - c.getZ()) < by;
++    }
 +
+     public void looks(ServerLevel l) {
+         long now = l.getGameTime();
+         if (until < 0) wait(l, 0.4, 0.5);
+@@ -148,6 +167,7 @@ public final class Drifting extends SavedData {
+         var beasts = l.getEntitiesOfClass(Driftback.class, all, b -> !b.dying());
+         if (beasts.isEmpty()) {                                    // beaten: what is left is only an island
+             holds(l, at, false);
++            stays(at);
+             at = null;
+             wait(l, 4, 6);
+             return;
+@@ -269,6 +289,7 @@ public final class Drifting extends SavedData {
+         d.shoals = tag.getBoolean("Shoals");
+         d.next = tag.contains("Next") ? NbtUtils.readBlockPos(tag.getCompound("Next")) : null;
+         d.bank = tag.contains("Bank") ? NbtUtils.readBlockPos(tag.getCompound("Bank")) : null;
++        for (long c : tag.getLongArray("Stay")) d.stay.add(BlockPos.of(c));
+         return d;
+     }
+ 
+@@ -277,6 +298,7 @@ public final class Drifting extends SavedData {
+         if (at != null) tag.put("At", NbtUtils.writeBlockPos(at));
+         if (next != null) tag.put("Next", NbtUtils.writeBlockPos(next));      // the land it has asked for stays fetched until it has said what comes of it
+         if (bank != null) tag.put("Bank", NbtUtils.writeBlockPos(bank));
++        tag.putLongArray("Stay", stay.stream().mapToLong(BlockPos::asLong).toArray());
+         tag.putLong("Until", until);
+         tag.putBoolean("Shoals", shoals);
+         return tag;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/Isles.java b/src/main/java/IGoByJake/quicreate/boss/world/Isles.java
+index fb12bb5..f3760fc 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/Isles.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/Isles.java
+@@ -56,6 +56,15 @@ public final class Isles {
+         return least;
+     }
+ 
++    /** How far off the shore of a boss's island nothing hostile turns up by itself. The drowned come ashore at night, so the sea round it counts too. */
++    private static final int CALM = 24;
 +
-+def size(a, b, face):
-+    x, y, z = (q - p for p, q in zip(a, b))
-+    return (x, y) if face in ("north", "south") else (z, y) if face in ("east", "west") else (x, z)
++    /** Is this on an island at sea where a boss lives or lived, or close to one? Whatever stands high over it or lies deep under it is not. */
++    public static boolean calm(ServerLevel l, BlockPos at) {
++        if (l.dimension() != net.minecraft.world.level.Level.OVERWORLD || Math.abs(at.getY() - l.getSeaLevel()) > 32) return false;
++        return IGoByJake.quicreate.boss.earth.Drifting.of(l).near(at, CALM) || off(l, at, true) < Arenas.SHOALS.out + CALM;
++    }
 +
-+
-+def place(a, b, face, u, v):
-+    """The middle of texel u, v of a face, seen from outside."""
-+    u, v = u + 0.5, v + 0.5
-+    return {"north": (b[0] - u, b[1] - v, a[2]), "south": (a[0] + u, b[1] - v, b[2]), "west": (a[0], b[1] - v, a[2] + u),
-+            "east": (b[0], b[1] - v, b[2] - u), "up": (a[0] + u, b[1], a[2] + v), "down": (a[0] + u, a[1], b[2] - v)}[face]
-+
-+
-+def wear(p, salt=0):
-+    v = math.sin(p[0] * 12.9898 + p[1] * 78.233 + p[2] * 37.719 + salt * 4.1) * 43758.5453
-+    return v - math.floor(v)
-+
-+
-+def plate(p):
-+    v = wear(p)
-+    return "n" if v < 0.08 else "o" if v < 0.7 else "p" if v < 0.93 else "q"
-+
-+
-+def paint(part, face, u, v, w, h, p):
-+    eu, ev = min(u, w - 1 - u), min(v, h - 1 - v)                     # texels in from the nearer edge
-+    if part.startswith("guide rod"):
-+        return "c" if ev == 0 else {"north": "r", "west": "p", "east": "q"}.get(face, "o")
-+    if part == "back column":
-+        if face == "north":
-+            return "j" if ev == 0 else "k" if eu < 1 else "l" if eu < 2 or v == 1 else plate(p) if wear(p, 3) < 0.5 else "n"
-+        if face == "south":
-+            return "l" if eu == 0 else "k" if ev == 0 else "q" if v == 1 and wear(p) < 0.7 else plate(p)
-+        return "l" if (u == 0) == (face == "east") or ev == 0 else "o"
-+    if part == "shelf":
-+        corner = eu == 0 and p[2] < 3
-+        if face == "up":
-+            return "d" if corner and v == 0 else "q" if v == 0 else "p" if eu == 0 else "k" if v == h - 1 else plate(p)
-+        front = eu == 0 and (face == "north" or face != "south" and p[2] < 3)
-+        return "d" if front and v == 0 else "c" if front else "q" if v == 0 else "l"
-+    head = part == "head"
-+    if face == "up":
-+        m = min(eu, ev)
-+        return "c" if eu + ev == 0 else "d" if m == 0 else "k" if head and m == 1 else plate(p)
-+    if face == "down":
-+        return "b" if eu + ev == 0 else "k" if min(eu, ev) == 0 else "n"
-+    if eu == 0:
-+        return "b" if v == h - 1 else "c"
-+    if v == 0:
-+        return "f" if head and face == "north" and u == w // 2 - 1 else "e"
-+    if v == h - 1:
-+        return "d" if head else "k"
-+    return "k" if head and eu == 1 else plate(p)
-+
-+
-+def main():
-+    side = 64
-+    sheet = Image.new("RGBA", (side, side))
-+    for y in range(side):
-+        for x in range(side):
-+            sheet.putpixel((x, y), INK[plate((x, y, 3))])             # breaking particles may come from anywhere on it
-+    faces = sorted(((name, f) + size(a, b, f) for name, (a, b, fs) in PARTS.items() for f in fs.split()), key=lambda t: (-t[3], -t[2]))
-+    x = y = row = 0
-+    where = {}
-+    for name, f, w, h in faces:
-+        if x + w + 2 > side:
-+            x, y, row = 0, y + row, 0
-+        assert y + h + 2 <= side
-+        a, b, _ = PARTS[name]
-+        art = [[LAMPS.get((name, f), {}).get((u, v)) or paint(name, f, u, v, w, h, place(a, b, f, u, v)) for u in range(w)] for v in range(h)]
-+        for v in range(-1, h + 1):                                    # one more texel all round, so nothing else shines through from afar
-+            for u in range(-1, w + 1):
-+                sheet.putpixel((x + 1 + u, y + 1 + v), INK[art[max(0, min(h - 1, v))][max(0, min(w - 1, u))]])
-+        where[name, f] = [n * 16 / side for n in (x + 1, y + 1, x + 1 + w, y + 1 + h)]
-+        x, row = x + w + 2, max(row, h + 2)
-+    sheet.save(OUT + "textures/block/circuit_fabricator/machine.png")
-+
-+    # The moving press, drawn by CircuitFabricatorRenderer: sides at 0,0 (5x2), top at 0,2 (5x5), bottom at 5,2 (5x5), its rod at 10,0.
-+    press = Image.new("RGBA", (16, 16), INK["o"])
-+    for u in range(5):
-+        for v in range(2):
-+            press.putpixel((u, v), INK["de"[0 < u < 4] if v == 0 else "oq"[0 < u < 4]])
-+        for v in range(5):
-+            rim = u in (0, 4) or v in (0, 4)
-+            press.putpixel((u, 2 + v), INK["d" if rim else "p"])
-+            press.putpixel((5 + u, 2 + v), INK["c" if rim else "n"])
-+    for v in range(8):
-+        press.putpixel((10, v), INK["q"])
-+    press.save(OUT + "textures/block/circuit_fabricator/press.png")
-+
-+    model = {"parent": "block/block", "ambientocclusion": False,
-+             "textures": {"particle": "quicreate:block/circuit_fabricator/machine", "machine": "quicreate:block/circuit_fabricator/machine"},
-+             "elements": [{"name": n, "from": list(a), "to": list(b), "faces": {
-+                 f: dict(uv=where[n, f], texture="#machine", **({"cullface": "down"} if (n, f) == ("cabinet", "down") else {})) for f in fs.split()}}
-+                 for n, (a, b, fs) in PARTS.items()]}
-+    text = json.dumps(model, indent=2)
-+    import re
-+    text = re.sub(r"\[\s+([-\d., \n]+?)\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m[1]) + "]", text)
-+    with open(OUT + "models/block/circuit_fabricator.json", "w", newline="\n") as out:
-+        out.write(text + "\n")
-+
-+
-+if __name__ == "__main__":
-+    main()
+     /** How many chunks this is from the middle of the world, which is where a skyblock begins. */
+     static double out(ChunkPos p) {
+         return Math.hypot(p.x, p.z);
