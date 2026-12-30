@@ -47,7 +47,7 @@ public final class MoonTest {
     }
 
     /** How it goes from tick to tick, for 2 stretches of 1300 ticks: where it stands still for a moment on its way. */
-    private static <T extends IGoByJake.quicreate.boss.core.PhasedBoss> void flows(String who, Fight<T> f, java.util.function.Function<T, Vec3> head) {
+    private static <T extends IGoByJake.quicreate.boss.core.LairBoss> void flows(String who, Fight<T> f, java.util.function.Function<T, Vec3> head) {
         List<Double> goes = new java.util.ArrayList<>();
         List<String> does = new java.util.ArrayList<>();
         Vec3[] was = new Vec3[1];
