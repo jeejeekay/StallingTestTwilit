@@ -1,5 +1,5 @@
 diff --git a/src/main/java/IGoByJake/quicreate/caves/ChasmFeature.java b/src/main/java/IGoByJake/quicreate/caves/ChasmFeature.java
-index c0a45ed..69b4cab 100644
+index c0a45ed..fa65b4c 100644
 --- a/src/main/java/IGoByJake/quicreate/caves/ChasmFeature.java
 +++ b/src/main/java/IGoByJake/quicreate/caves/ChasmFeature.java
 @@ -2,12 +2,8 @@ package IGoByJake.quicreate.caves;
@@ -36,7 +36,7 @@ index c0a45ed..69b4cab 100644
 - * @param floor        blocks above the bottom of the world it stops (left as rock)
 + * Cuts an abyssal chasm (where: {@link ChasmField}) out of a planet without oceans, open to the sky from end to end: a broken shoulder, cliffs
 + * down into the water, a ledge not far under it, and then the drop to the floor. Every column has one height and nothing hangs over it, so
-+ * nothing is left standing in the air, and caves that lie behind its walls under the water are closed with rock, so that no water stands
++ * nothing is left standing in the air, and the caves in its walls and under its floor are closed with rock, so that no water stands
 + * beside an empty hole.
 + * <p>Placed with no placement modifiers in the chasm's biome (raw generation), so it runs once for each of its chunks and writes only there.
   */
@@ -135,7 +135,7 @@ index c0a45ed..69b4cab 100644
 +            double bed = bottom + cfg.floor() + 2.5 + ROUGH.getValue(x / 30.0, z / 30.0) * 2.5;
 +            int now = Mth.clamp((int) Math.round(ground(in, was, water, bed)), bottom + 1, was);
 +            for (int y = Math.max(was, water); y > now; y--) w.set(lx, y, lz, y > water ? air : sea);
-+            for (int y = Math.min(now, water + 2), low = Math.max(bottom + 1, y - 26); y >= low; y--) {
++            for (int y = now; y > bottom; y--) {
 +                BlockState b = w.get(lx, y, lz);
 +                if (b.isAir() || !b.getFluidState().isEmpty()) w.set(lx, y, lz, cfg.rock());
              }
