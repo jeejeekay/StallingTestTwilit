@@ -1,123 +1,104 @@
-diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Beams.java b/src/main/java/IGoByJake/quicreate/boss/client/Beams.java
-index 8f3e3e1..bca0533 100644
---- a/src/main/java/IGoByJake/quicreate/boss/client/Beams.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/client/Beams.java
-@@ -49,6 +49,32 @@ public final class Beams {
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/ThingRenderers.java b/src/main/java/IGoByJake/quicreate/boss/client/ThingRenderers.java
+index 8012fec..597c1c1 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/ThingRenderers.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/ThingRenderers.java
+@@ -71,7 +71,7 @@ public final class ThingRenderers {
          }
      }
  
-+    /**
-+     * What warns of something that comes through the air in a straight line: loose dashes that wind in on it and fall into place one after the
-+     * other, white, then pale red. When all of them lie in one hot line, it comes.
-+     *
-+     * @param eye  where it is looked at from, measured like the ends
-+     * @param done 0 as they appear, 1 as it comes
-+     */
-+    static void strands(PoseStack pose, MultiBufferSource buffers, Vec3 a, Vec3 b, Vec3 eye, float done, int seed) {
-+        Vec3 d = b.subtract(a);
-+        double l = d.length();
-+        if (l < 0.5) return;
-+        Vec3 w = d.scale(1 / l), side = w.cross(Math.abs(w.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize(), up = side.cross(w);
-+        VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
-+        java.util.Random random = new java.util.Random(seed * 7919L);
-+        int n = (int) Mth.clamp(l * 3.3, 8, 130);
-+        double comes = Math.min(1, done * 8);
-+        for (int i = 0; i < n; i++) {
-+            double turn = random.nextDouble() * Math.PI * 2, far = 0.7 + random.nextDouble() * 1.7, late = random.nextDouble() * 0.35;
-+            double in = Mth.clamp((done - late) / (0.95 - late), 0, 1), x = in * in * (3 - 2 * in), r = far * (1 - x), at = turn + (1 - x) * 2.2, c = Math.cos(at), s = Math.sin(at);
-+            Vec3 m = a.add(w.scale((i + 0.5) * l / n)).add(side.scale(c * r)).add(up.scale(s * r));
-+            Vec3 along = w.add(side.scale(-s * r * 0.35)).add(up.scale(c * r * 0.35)).normalize(), flat = along.cross(m.subtract(eye));
-+            if (flat.lengthSqr() < 1.0E-6) continue;
-+            face(out, pose, m, flat.normalize().scale((0.05 + 0.03 * x) * comes), along.scale(0.22 * comes), x > 0.97 ? 0xFFE8D4 : x > 0.6 ? 0xFF7A5E : 0xFFFFFF, 1, 1);
-+        }
-+    }
-+
-     /** One smooth beam: a white core in a shell of colour that breathes a little. */
-     static void beam(PoseStack pose, MultiBufferSource buffers, Vec3 a, Vec3 b, double wide, int colour, float age) {
-         Vec3 d = b.subtract(a);
-diff --git a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
-index 0b429a0..8a73a21 100644
---- a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
-@@ -64,6 +64,8 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
-                     (float) Math.toDegrees(Math.atan2(-way.x, way.z)), (float) -Math.asin(Mth.clamp(way.y, -1, 1)), size, overlay, heat);
-         }
-         if (e.beam() == Dredge.FIRING) Beams.rope(pose, buffers, centre.subtract(origin).add(e.getViewVector(partial).scale(1.5)), e.beamEnd().subtract(origin), 0.5, 0xFF3A14, 0xFFC24A, age, 0);
-+        float aimed = e.aimed(partial);
-+        if (aimed >= 0) Beams.strands(pose, buffers, centre.subtract(origin).add(e.getViewVector(partial).scale(1.5)), e.aimsAt(partial).subtract(origin), entityRenderDispatcher.camera.getPosition().subtract(origin), aimed, e.getId());
-         double orb = e.orbSize(partial);
-         if (orb > 0) Beams.orb(pose, buffers, centre.subtract(origin).add(e.getViewVector(partial).scale(1.7 + 0.35 * orb)), 0.75 * orb * (1 + 0.05 * Mth.sin(age * 1.4F)), 0xFF5A14, 0xFFC24A, age);
-         float jaw = jaw(e, partial, age);
-diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
-index 8dc81df..3d29a32 100644
---- a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
-@@ -252,8 +252,13 @@ public class Dredge extends PhasedBoss {
-         if (noseAt != null && c.distanceToSqr(noseAt) > 0.003) nose = turned(nose, c.subtract(noseAt), 48);
-         noseAt = c;
-         follows = Mth.clamp(follows + (entityData.get(EYES) || doing("thrash") || doing("death") ? -0.2F : 0.25F), 0, 1);
--        if (level().isClientSide && beam() == AIMING) {
--            sparks(beamStart(), beamEnd(), !firesNow());
-+        if (level().isClientSide) {
-+            aims = beam() == AIMING ? aims + 1 : 0;
-+            if (aims > 0) {
-+                Vec3 end = beamEnd();
-+                aimO = aims == 1 ? end : aimN;
-+                aimN = end;
+-    /** See {@link Beams}. Before it burns there is nothing to draw. */
++    /** See {@link Beams}. Before it burns there is nothing to draw but the strands that some of them have. */
+     public static class Rays extends EntityRenderer<Ray> {
+         public Rays(EntityRendererProvider.Context context) {
+             super(context);
+@@ -84,8 +84,12 @@ public final class ThingRenderers {
+ 
+         @Override
+         public void render(Ray e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+-            if (!e.hot() && !e.beam()) return;
++            if (!e.hot() && !e.beam() && !e.stranded()) return;
+             Vec3 from = e.getPosition(partial), to = e.endO.lerp(e.endN, partial).subtract(from);
++            if (!e.hot() && e.stranded()) {
++                Beams.strands(pose, buffers, Vec3.ZERO, to, entityRenderDispatcher.camera.getPosition().subtract(from), Math.min(1, e.warmth(partial)), e.getId());
++                return;
 +            }
-         }
-         if (doing("thrash") && stage() == BossMove.Stage.ACTIVE) body.coil(c, c, floorHere(), tickCount, 1);
-         else body.follow(c);
-@@ -526,10 +531,6 @@ public class Dredge extends PhasedBoss {
-         return entityData.get(BEAM);
-     }
- 
--    private boolean firesNow() {
--        return beam() == FIRING;
--    }
--
-     private Vec3 beamStart() {
-         return centre().add(getLookAngle().scale(1.5));
-     }
-@@ -541,15 +542,19 @@ public class Dredge extends PhasedBoss {
-         return level().clip(new ClipContext(from, to.add(way.normalize().scale(2)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this)).getLocation();
-     }
- 
--    /** What you see of it: a few embers along the line while it takes aim, then a solid jet of them. */
--    private void sparks(Vec3 from, Vec3 to, boolean aiming) {
--        Vec3 d = to.subtract(from);
--        double l = d.length(), every = aiming ? 0.7 : 0.24;
--        for (double at = random.nextDouble() * every; at < l; at += every) {
--            Vec3 p = from.add(d.scale(at / l));
--            double off = aiming ? 0.02 : 0.12;
--            level().addParticle(new Mote(aiming ? 0xFFFFFF : random.nextInt(4) == 0 ? 0xFF8A70 : 0xFF1E14, aiming ? 1.0F : 2.6F, aiming ? 3 : 5), p.x + random.nextGaussian() * off, p.y + random.nextGaussian() * off, p.z + random.nextGaussian() * off, 0, 0, 0);
--        }
-+    /** So many ticks it aims before the beam comes; the strands that warn of it are pulled tight by then. */
-+    static final int AIMS = 17;
-+    /** Client: how long it has been aiming, and where at a tick ago. */
-+    private int aims;
-+    private Vec3 aimO = Vec3.ZERO, aimN = Vec3.ZERO;
-+
-+    /** How far along with its aim, 0 to 1; below 0 when it is not aiming. */
-+    public float aimed(float partial) {
-+        return beam() != AIMING || aims == 0 ? -1 : Math.min(1, (aims - 1 + partial) / AIMS);
-+    }
-+
-+    public Vec3 aimsAt(float partial) {
-+        return aimO.lerp(aimN, partial);
-     }
- 
-     /** Hurts whoever is in the beam. */
+             if (e.beam()) {                                         // reaches out, thin; then it swells, and that is when it burns
+                 double there = Math.min(1, e.warmth(partial)), over = Mth.clamp(e.left(partial) / 4, 0, 1), much = e.hot() ? Mth.clamp((e.warmth(partial) - 1) * e.warns() / 3 + 0.35, 0, 1) : 0.35;
+                 Beams.beam(pose, buffers, Vec3.ZERO, to.scale(there * there * (3 - 2 * there)), e.width() * much * over, e.colour(), e.tickCount + partial);
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-index ea56a0b..6fb33a8 100644
+index 6fb33a8..1e2ed49 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-@@ -230,7 +230,7 @@ final class DredgeMoves {
+@@ -679,10 +679,8 @@ final class DredgeMoves {
+             }
+             if (t == LOCKS) IGoByJake.quicreate.boss.entity.Field.fan(boss, boss.at(boss.spot, 0), new Vec3(Math.cos(base), 0, Math.sin(base)), 70, Math.min(26, far + 1), length(Stage.WINDUP) - LOCKS).turns(1);
+             if (t > LOCKS) angle = base - SIDE * Mth.clamp(IGoByJake.quicreate.boss.body.Gait.ease(Mth.clamp((t - LOCKS) / (double) (AWAY - LOCKS), 0, 1)), 0, 1);
+-            if (t == AWAY - 6) {
+-                boss.say(SoundEvents.WARDEN_SONIC_CHARGE, 4F, 1.5F);
+-                IGoByJake.quicreate.boss.entity.Ray.cast(boss, () -> !boss.doing("spin") || boss.stage() == Stage.RECOVER ? null : new Vec3[]{boss.orb(), end()}, 0.6, length(Stage.WINDUP) - AWAY + 6, TAKES * (back() ? 2 : 1) + (back() ? 8 : 0), 0xFF3A14, 10).and(0xFFC24A);
+-            }
++            if (t == AWAY - 6) boss.say(SoundEvents.WARDEN_SONIC_CHARGE, 4F, 1.5F);
++            if (t == AWAY - 9) IGoByJake.quicreate.boss.entity.Ray.cast(boss, () -> !boss.doing("spin") || boss.stage() == Stage.RECOVER ? null : new Vec3[]{boss.orb(), end()}, 0.6, length(Stage.WINDUP) - AWAY + 9, TAKES * (back() ? 2 : 1) + (back() ? 8 : 0), 0xFF3A14, 10).and(0xFFC24A).strands();
+             if (t > AWAY - 6) boss.burst(new IGoByJake.quicreate.boss.entity.Mote(0xFFC05A, 2.4F, 8), boss.orb(), 3, 0.2, 0.05);
+             stands(t);
+         }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java b/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
+index 7294271..78ea985 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
++++ b/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
+@@ -1048,7 +1048,7 @@ public class Wreckhermit extends Quarry {
+             for (int i = 0; i < 2; i++) {
+                 int arm = i;
+                 warn(out(arm), WIDE, 32);
+-                Ray.cast(boss, () -> !boss.doing("lamp") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{CrabBody.lantern(boss.body.now), out(arm)}, 1.3, 32, LAMPED, glow, 7).and(0xFFF3B0).through();
++                Ray.cast(boss, () -> !boss.doing("lamp") || boss.stage() == BossMove.Stage.RECOVER ? null : new Vec3[]{CrabBody.lantern(boss.body.now), out(arm)}, 1.3, 32, LAMPED, glow, 7).and(0xFFF3B0).through().strands();
+             }
+         }
  
-     /** Round overhead, weaving. Once a round it stops its aim where you are going, and one quick beam comes down there. */
-     private final class Circle extends Move {
--        private static final int LOOKS = 20, LOCKS = 32, FIRES = 37, DONE = 43;
-+        private static final int LOOKS = 20, LOCKS = 32, FIRES = LOOKS + Dredge.AIMS, DONE = 43;
-         private double angle;
-         private Vec3 aim = Vec3.ZERO;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Ray.java b/src/main/java/IGoByJake/quicreate/boss/entity/Ray.java
+index 3eee3f7..85684b2 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Ray.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Ray.java
+@@ -25,7 +25,7 @@ import java.util.function.Supplier;
  
+ /**
+  * A straight line that burns. Before it does there is nothing of it to be seen: what warns of it is the red mark on the floor, as with everything
+- * else. Only light between two crystals ({@link #plain}) is seen on its way from one to the other.
++ * else, and for some of them {@link #strands}. Only light between two crystals ({@link #plain}) is seen on its way from one to the other.
+  */
+ public class Ray extends Entity {
+     private static final EntityDataAccessor<Vector3f> END = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.VECTOR3);
+@@ -35,6 +35,8 @@ public class Ray extends Entity {
+     private static final EntityDataAccessor<Float> WIDTH = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.FLOAT);
+     /** The other of its two colours; -1 = it is a jet, of water or the like; -2 = one plain beam. */
+     private static final EntityDataAccessor<Integer> SECOND = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.INT);
++    /** Loose strands wind in on it while it warns. */
++    private static final EntityDataAccessor<Boolean> STRANDS = SynchedEntityData.defineId(Ray.class, EntityDataSerializers.BOOLEAN);
+     @Nullable
+     private LivingEntity owner;
+     /** Where from and where to, asked again every tick; null when it should go out. */
+@@ -93,6 +95,16 @@ public class Ray extends Entity {
+         return this;
+     }
+ 
++    /** Before it burns, strands wind in on its line and are pulled tight. */
++    public Ray strands() {
++        entityData.set(STRANDS, true);
++        return this;
++    }
++
++    public boolean stranded() {
++        return entityData.get(STRANDS);
++    }
++
+     public boolean beam() {
+         return entityData.get(SECOND) == -2;
+     }
+@@ -236,6 +248,7 @@ public class Ray extends Entity {
+         entityData.define(COLOUR, 0xFFFFFF);
+         entityData.define(WIDTH, 0.4F);
+         entityData.define(SECOND, 0xFFFFFF);
++        entityData.define(STRANDS, false);
+     }
+ 
+     @Override

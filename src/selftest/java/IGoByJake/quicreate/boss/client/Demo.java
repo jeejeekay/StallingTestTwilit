@@ -291,11 +291,11 @@ public final class Demo {
         });
         shot("44b_wake", 22, p -> { });
         shot("45_breach_or_near", 34, p -> { });
-        shot("46_spin", 22, p -> {
+        shot("46_spin", 18, p -> {
             coil.startMove(coilMove("spin"));
             look(p, coil.position().add(-13, 9, -15), coil.position().add(-2, 1, -1));
         });
-        for (int i = 0; i < 5; i++) shot("46_spin_" + i, 8, p -> { });
+        for (int i = 0; i < 12; i++) shot("46_spin_" + i, 2, p -> { });
         shot("46b_ball", 40, p -> {
             coil.startMove(coilMove("launch"));
             look(p, s(2, 5, 20), s(0, 6, 0));

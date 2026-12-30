@@ -92,6 +92,7 @@ final class EarthDemo {
             s.boss.setPhase(2);
             Demo.look(p, s.d(6, 8, 9), s.d(-8, 1, -8));
         });
+        s.act("22_lampwarn", -1, "lamp", null, s.d(6, 0, 8), s.d(-13, 10, 18), s.d(0, 4, 2), 5, 4, 10);
         s.act("22_lamp", -1, "lamp", null, s.d(6, 0, 8), s.d(-13, 14, 18), s.d(0, 1, 2), 40, 12, 8);
         s.act("22_lampnear", -1, "lamp", null, s.d(2, 0, 9), s.d(-3, 3.4, 13), s.d(2, 0.6, 6), 70, 9, 8);
         s.act("23_horn", -1, "horn", null, s.d(0, 0, 8), s.d(-9, 6, 11), mid, 24, 8, 3);
