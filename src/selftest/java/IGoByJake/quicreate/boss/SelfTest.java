@@ -94,7 +94,6 @@ public final class SelfTest {
                 all.put("edge", TrinketTest::edge);
                 all.put("book", BookTest::steps);
                 all.put("satchel", () -> step("satchels are filled", 5, () -> IGoByJake.quicreate.satchel.SatchelTest.run(level), () -> true));
-                all.put("calm", () -> step("a night on the islands", 5, CalmTest::run, () -> true));
                 still();
                 java.util.Map<String, Runnable> homes = HomeTest.all();
                 boolean planets = server.getWorldData().overworldData().getLevelName().equals("homes");             // the other world: the sea and the planets, as the pack makes them

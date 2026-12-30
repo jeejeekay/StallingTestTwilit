@@ -1,109 +1,604 @@
 diff --git a/src/main/java/IGoByJake/quicreate/boss/Bosses.java b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
-index a029b23..b7e71aa 100644
+index b7e71aa..519ba4a 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/Bosses.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
-@@ -206,6 +206,10 @@ public final class Bosses {
+@@ -206,9 +206,8 @@ public final class Bosses {
          MinecraftForge.EVENT_BUS.addListener(IGoByJake.quicreate.boss.earth.Drifting::tick);
          MinecraftForge.EVENT_BUS.addListener(IGoByJake.quicreate.boss.earth.Drifting::slept);
          MinecraftForge.EVENT_BUS.addListener(Bosses::intrudes);
-+        MinecraftForge.EVENT_BUS.addListener(Bosses::landsAtNight);
-+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.PlayerSpawnPhantomsEvent e) -> {
-+            if (e.getEntity().level() instanceof net.minecraft.server.level.ServerLevel l && IGoByJake.quicreate.boss.world.Isles.calm(l, e.getEntity().blockPosition())) e.setResult(Event.Result.DENY);
-+        });
+-        MinecraftForge.EVENT_BUS.addListener(Bosses::landsAtNight);
+         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.PlayerSpawnPhantomsEvent e) -> {
+-            if (e.getEntity().level() instanceof net.minecraft.server.level.ServerLevel l && IGoByJake.quicreate.boss.world.Isles.calm(l, e.getEntity().blockPosition())) e.setResult(Event.Result.DENY);
++            if (e.getEntity().level() instanceof net.minecraft.server.level.ServerLevel l && IGoByJake.quicreate.boss.world.Quiet.at(l, e.getEntity().blockPosition())) e.setResult(Event.Result.DENY);
+         });
          MinecraftForge.EVENT_BUS.addListener(IGoByJake.quicreate.boss.entity.Enters::tick);
      }
- 
-@@ -235,6 +239,12 @@ public final class Bosses {
-         }
+@@ -229,20 +228,10 @@ public final class Bosses {
+         event.put(DREDGE.get(), Dredge.attributes().build());
      }
  
-+    /** The bosses' islands at sea are quiet at night: nothing hostile turns up there by itself but the boss. */
-+    private static void landsAtNight(MobSpawnEvent.PositionCheck event) {
-+        if (event.getSpawnType() != MobSpawnType.NATURAL && event.getSpawnType() != MobSpawnType.PATROL || !(event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy)) return;
-+        if (IGoByJake.quicreate.boss.world.Isles.calm(event.getLevel().getLevel(), BlockPos.containing(event.getX(), event.getY(), event.getZ()))) event.setResult(Event.Result.DENY);
-+    }
-+
+-    /** Nothing turns up by itself in a boss's room, even where the building over it has creatures of its own. */
++    /** Nothing hostile turns up by itself in a boss's home for as long as the boss lives. */
+     private static void intrudes(MobSpawnEvent.PositionCheck event) {
+-        if (event.getSpawnType() != MobSpawnType.NATURAL) return;
+-        BlockPos at = BlockPos.containing(event.getX(), event.getY(), event.getZ());
+-        var structures = event.getLevel().getLevel().structureManager();
+-        for (var e : structures.getAllStructuresAt(at).keySet()) if (e instanceof LairBelowStructure || e instanceof IGoByJake.quicreate.caves.OutsideHoodooStructure) {
+-            for (var piece : structures.getStructureAt(at, e).getPieces()) if (piece instanceof ArenaPiece && piece.getBoundingBox().isInside(at)) event.setResult(Event.Result.DENY);
+-        }
+-    }
+-
+-    /** The bosses' islands at sea are quiet at night: nothing hostile turns up there by itself but the boss. */
+-    private static void landsAtNight(MobSpawnEvent.PositionCheck event) {
+         if (event.getSpawnType() != MobSpawnType.NATURAL && event.getSpawnType() != MobSpawnType.PATROL || !(event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy)) return;
+-        if (IGoByJake.quicreate.boss.world.Isles.calm(event.getLevel().getLevel(), BlockPos.containing(event.getX(), event.getY(), event.getZ()))) event.setResult(Event.Result.DENY);
++        if (IGoByJake.quicreate.boss.world.Quiet.at(event.getLevel().getLevel(), BlockPos.containing(event.getX(), event.getY(), event.getZ()))) event.setResult(Event.Result.DENY);
+     }
+ 
      /** Cheese, anywhere near him, and it is all over. */
-     private static void placed(BlockEvent.EntityPlaceEvent event) {
-         if (!event.getPlacedBlock().is(RAT_KING_CHEESE) || event.getLevel().isClientSide()) return;
 diff --git a/src/main/java/IGoByJake/quicreate/boss/earth/Drifting.java b/src/main/java/IGoByJake/quicreate/boss/earth/Drifting.java
-index 7ac27dc..ca511b0 100644
+index ca511b0..abad610 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/earth/Drifting.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/earth/Drifting.java
-@@ -63,6 +63,8 @@ public final class Drifting extends SavedData {
+@@ -63,8 +63,6 @@ public final class Drifting extends SavedData {
      /** Where the sandbank was put into a world that was there before it. */
      @Nullable
      private BlockPos bank;
-+    /** Islands that stay for good, because what they were has been beaten. */
-+    private final java.util.Set<BlockPos> stay = new java.util.HashSet<>();
+-    /** Islands that stay for good, because what they were has been beaten. */
+-    private final java.util.Set<BlockPos> stay = new java.util.HashSet<>();
  
      public static Drifting of(ServerLevel l) {
          return l.getDataStorage().computeIfAbsent(Drifting::read, Drifting::new, "quicreate_drifting_isle");
-@@ -96,6 +98,23 @@ public final class Drifting extends SavedData {
+@@ -98,17 +96,9 @@ public final class Drifting extends SavedData {
          return spot(l, Arenas.ISLE, of(l).bank);
      }
  
-+    /** This island is here for good. */
-+    public void stays(BlockPos c) {
-+        stay.add(c.immutable());
-+        setDirty();
-+    }
-+
-+    /** Is this on one of the islands it looks after, or no farther than that from its shore? */
-+    public boolean near(BlockPos p, int by) {
-+        if (at != null && near(p, at, Arenas.ISLE.out + by) || bank != null && near(p, bank, Arenas.SHOALS.out + by)) return true;
-+        for (BlockPos c : stay) if (near(p, c, Arenas.ISLE.out + by)) return true;
-+        return false;
-+    }
-+
-+    private static boolean near(BlockPos p, BlockPos c, int by) {
-+        return Math.hypot(p.getX() - c.getX(), p.getZ() - c.getZ()) < by;
-+    }
-+
-     public void looks(ServerLevel l) {
-         long now = l.getGameTime();
-         if (until < 0) wait(l, 0.4, 0.5);
-@@ -148,6 +167,7 @@ public final class Drifting extends SavedData {
+-    /** This island is here for good. */
+-    public void stays(BlockPos c) {
+-        stay.add(c.immutable());
+-        setDirty();
+-    }
+-
+-    /** Is this on one of the islands it looks after, or no farther than that from its shore? */
+-    public boolean near(BlockPos p, int by) {
+-        if (at != null && near(p, at, Arenas.ISLE.out + by) || bank != null && near(p, bank, Arenas.SHOALS.out + by)) return true;
+-        for (BlockPos c : stay) if (near(p, c, Arenas.ISLE.out + by)) return true;
+-        return false;
++    /** Is this on one of the islands it looks after, or no farther than that from its shore, and nobody can tell just now whether its boss lives? */
++    public boolean unknown(ServerLevel l, BlockPos p, int by) {
++        return at != null && near(p, at, Arenas.ISLE.out + by) && IGoByJake.quicreate.boss.world.Quiet.unknown(l, at) || bank != null && near(p, bank, Arenas.SHOALS.out + by) && IGoByJake.quicreate.boss.world.Quiet.unknown(l, bank);
+     }
+ 
+     private static boolean near(BlockPos p, BlockPos c, int by) {
+@@ -167,7 +157,6 @@ public final class Drifting extends SavedData {
          var beasts = l.getEntitiesOfClass(Driftback.class, all, b -> !b.dying());
          if (beasts.isEmpty()) {                                    // beaten: what is left is only an island
              holds(l, at, false);
-+            stays(at);
+-            stays(at);
              at = null;
              wait(l, 4, 6);
              return;
-@@ -269,6 +289,7 @@ public final class Drifting extends SavedData {
+@@ -289,7 +278,6 @@ public final class Drifting extends SavedData {
          d.shoals = tag.getBoolean("Shoals");
          d.next = tag.contains("Next") ? NbtUtils.readBlockPos(tag.getCompound("Next")) : null;
          d.bank = tag.contains("Bank") ? NbtUtils.readBlockPos(tag.getCompound("Bank")) : null;
-+        for (long c : tag.getLongArray("Stay")) d.stay.add(BlockPos.of(c));
+-        for (long c : tag.getLongArray("Stay")) d.stay.add(BlockPos.of(c));
          return d;
      }
  
-@@ -277,6 +298,7 @@ public final class Drifting extends SavedData {
+@@ -298,7 +286,6 @@ public final class Drifting extends SavedData {
          if (at != null) tag.put("At", NbtUtils.writeBlockPos(at));
          if (next != null) tag.put("Next", NbtUtils.writeBlockPos(next));      // the land it has asked for stays fetched until it has said what comes of it
          if (bank != null) tag.put("Bank", NbtUtils.writeBlockPos(bank));
-+        tag.putLongArray("Stay", stay.stream().mapToLong(BlockPos::asLong).toArray());
+-        tag.putLongArray("Stay", stay.stream().mapToLong(BlockPos::asLong).toArray());
          tag.putLong("Until", until);
          tag.putBoolean("Shoals", shoals);
          return tag;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
+index b6dfc4f..d45f842 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
++++ b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
+@@ -210,6 +210,20 @@ public class FossilBoss extends BeastBoss {
+         gate(false);
+     }
+ 
++    /** Looked after once, before anybody wakes it: a sinkhole used to be able to go right through its hall. */
++    private boolean mended;
++
++    @Override
++    protected void customServerAiStep() {
++        super.customServerAiStep();
++        if (mended || !asleep() || tickCount < 40 || tickCount % 20 != 0 || home == null || !(level() instanceof net.minecraft.server.level.ServerLevel l)) return;
++        int out = IGoByJake.quicreate.boss.world.Arenas.BONEYARD.out;
++        for (int x = home.getX() - out >> 4; x <= home.getX() + out >> 4; x++) for (int z = home.getZ() - out >> 4; z <= home.getZ() + out >> 4; z++) if (l.getChunkSource().getChunkNow(x, z) == null) return;
++        mended = true;
++        IGoByJake.quicreate.boss.world.Arenas.BONEYARD.mends(l, home);
++        if (Math.abs(getY() - home.getY()) > 2) moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, getYRot(), 0);      // it had gone down it
++    }
++
+     @Override
+     protected void settled() {
+         gate(true);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/Arena.java b/src/main/java/IGoByJake/quicreate/boss/world/Arena.java
+index 599a4e9..5dacb95 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/Arena.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/Arena.java
+@@ -80,6 +80,22 @@ public abstract class Arena {
+         return set;
+     }
+ 
++    /**
++     * A floor that something has gone through while the land was made, a sinkhole say, or the boss would fall down it. Only a hole as big as
++     * that, and only the floor: what people have dug stays, and so does another way in through the roof. How many blocks it took.
++     */
++    public final int mends(ServerLevel level, BlockPos centre) {
++        java.util.List<BlockPos> gone = new java.util.ArrayList<>();
++        for (int y = deep; y < 0; y++) for (int x = -out; x <= out; x++) for (int z = -out; z <= out; z++) {
++            BlockPos p = centre.offset(x, y, z);
++            BlockState be = at(x, y, z), is = level.getBlockState(p);
++            if (be != null && be.canOcclude() && (is.isAir() || !is.getFluidState().isEmpty())) gone.add(p);
++        }
++        if (gone.size() < 60) return 0;
++        for (BlockPos p : gone) level.setBlock(p, firm(level, p, at(p.getX() - centre.getX(), p.getY() - centre.getY(), p.getZ() - centre.getZ())), Block.UPDATE_CLIENTS);
++        return gone.size();
++    }
++
+     /** For places that lie in the sea, put somewhere by command: a bowl of stone to keep the sea in, up to this height. */
+     protected final void basin(ServerLevel level, BlockPos centre, int sea) {
+         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/ArenaPiece.java b/src/main/java/IGoByJake/quicreate/boss/world/ArenaPiece.java
+index 9601e20..dd4aab0 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/ArenaPiece.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/ArenaPiece.java
+@@ -29,6 +29,15 @@ public class ArenaPiece extends LairPiece {
+         centre = NbtUtils.readBlockPos(tag.getCompound("Centre"));
+     }
+ 
++    /** The middle of its floor. */
++    public BlockPos centre() {
++        return centre;
++    }
++
++    public Arena arena() {
++        return arena;
++    }
++
+     boolean at(BlockPos middle) {
+         return centre.equals(middle);
+     }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
+index bfb2faf..43e5675 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/ArenaStructure.java
+@@ -112,7 +112,7 @@ public class ArenaStructure extends Structure {
+             int x = c.chunkPos().getMiddleBlockX() + t[0], z = c.chunkPos().getMiddleBlockZ() + t[1];
+             for (int k = 0; k < (to > at ? HEIGHTS : 1); k++) {
+                 int y = at + Math.floorMod(first - at + k * (to - at) / HEIGHTS, to - at + 1);        // from the height it was given on, and round again from the bottom
+-                if (where == Where.BELOW && !fits(c, x, y, z)) continue;   // the cheapest question first
++                if (where == Where.BELOW && (!fits(c, x, y, z) || cuts(c, x, y, z))) continue;   // the cheapest question first
+                 GenerationStub s = switch (where) {
+                     case BELOW -> below(c, x, y, z, seen, tops);
+                     case GROUND -> ground(c, x, z);
+@@ -150,6 +150,21 @@ public class ArenaStructure extends Structure {
+         return false;
+     }
+ 
++    private static final net.minecraft.resources.ResourceLocation PYRAMIDS = Bosses.id("desert_sites");
++    /** How far the middle of the hall under one of those lies from where the building begins, and how deep under the ground that hall goes: both at most. */
++    private static final int ASIDE = 34, UNDER = 56;
++
++    /** Would it cut into the hall of the Captive Fossil? That one belongs to the building over it, so it is asked for by itself. */
++    private boolean cuts(GenerationContext c, int x, int y, int z) {
++        var set = c.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(PYRAMIDS);
++        if (set == null || !(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement p) || !has(c, "martian_wastelands")) return false;
++        for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) {
++            ChunkPos at = p.getPotentialStructureChunk(c.seed(), (x >> 4) + i * p.spacing(), (z >> 4) + k * p.spacing());
++            if (Math.hypot(at.getMinBlockX() - x, at.getMinBlockZ() - z) < arena.out + Arenas.BONEYARD.out + ASIDE && y + arena.top + 4 > height(c, at.getMinBlockX(), at.getMinBlockZ()) - UNDER) return true;
++        }
++        return false;
++    }
++
+     /** Lowest and highest ground over it, or under it. */
+     private int[] lie(GenerationContext c, int x, int z) {
+         int r = arena.out * 2 / 3, low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+@@ -174,6 +189,7 @@ public class ArenaStructure extends Structure {
+             if (Math.abs(centre.getX() - c.chunkPos().getMiddleBlockX()) > STRAY || Math.abs(centre.getZ() - c.chunkPos().getMiddleBlockZ()) > STRAY) continue;
+             if (centre.getY() + arena.deep <= c.heightAccessor().getMinBuildHeight() + 4 || !fits(c, end.getX(), end.getY(), end.getZ()) || centre.getY() + arena.top + 5 > lie(c, centre.getX(), centre.getZ())[0]) continue;
+             if (!clear(c, centre.getX(), centre.getZ())) return null;
++            if (cuts(c, centre.getX(), centre.getY(), centre.getZ())) continue;
+             return new GenerationStub(end, pieces -> {
+                 pieces.addPiece(new ArenaPiece(arena, centre));
+                 pieces.addPiece(new WayPiece(arena, gate, end, WayPiece.MOUTH));
 diff --git a/src/main/java/IGoByJake/quicreate/boss/world/Isles.java b/src/main/java/IGoByJake/quicreate/boss/world/Isles.java
-index fb12bb5..f3760fc 100644
+index f3760fc..fb12bb5 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/world/Isles.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/world/Isles.java
-@@ -56,6 +56,15 @@ public final class Isles {
+@@ -56,15 +56,6 @@ public final class Isles {
          return least;
      }
  
-+    /** How far off the shore of a boss's island nothing hostile turns up by itself. The drowned come ashore at night, so the sea round it counts too. */
-+    private static final int CALM = 24;
-+
-+    /** Is this on an island at sea where a boss lives or lived, or close to one? Whatever stands high over it or lies deep under it is not. */
-+    public static boolean calm(ServerLevel l, BlockPos at) {
-+        if (l.dimension() != net.minecraft.world.level.Level.OVERWORLD || Math.abs(at.getY() - l.getSeaLevel()) > 32) return false;
-+        return IGoByJake.quicreate.boss.earth.Drifting.of(l).near(at, CALM) || off(l, at, true) < Arenas.SHOALS.out + CALM;
-+    }
-+
+-    /** How far off the shore of a boss's island nothing hostile turns up by itself. The drowned come ashore at night, so the sea round it counts too. */
+-    private static final int CALM = 24;
+-
+-    /** Is this on an island at sea where a boss lives or lived, or close to one? Whatever stands high over it or lies deep under it is not. */
+-    public static boolean calm(ServerLevel l, BlockPos at) {
+-        if (l.dimension() != net.minecraft.world.level.Level.OVERWORLD || Math.abs(at.getY() - l.getSeaLevel()) > 32) return false;
+-        return IGoByJake.quicreate.boss.earth.Drifting.of(l).near(at, CALM) || off(l, at, true) < Arenas.SHOALS.out + CALM;
+-    }
+-
      /** How many chunks this is from the middle of the world, which is where a skyblock begins. */
      static double out(ChunkPos p) {
          return Math.hypot(p.x, p.z);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/Quiet.java b/src/main/java/IGoByJake/quicreate/boss/world/Quiet.java
+new file mode 100644
+index 0000000..109f572
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/boss/world/Quiet.java
+@@ -0,0 +1,54 @@
++package IGoByJake.quicreate.boss.world;
++
++import IGoByJake.quicreate.boss.core.PhasedBoss;
++import IGoByJake.quicreate.boss.earth.Driftback;
++import IGoByJake.quicreate.boss.earth.Drifting;
++import IGoByJake.quicreate.boss.earth.Wreckhermit;
++import net.minecraft.core.BlockPos;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.world.level.ChunkPos;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.phys.AABB;
++
++/**
++ * The general rule for every boss's home: as long as the boss lives, nothing hostile turns up there by itself. Once it is beaten the
++ * place is like any other, and what lives round it moves in.
++ */
++public final class Quiet {
++    /** How far off the shore of an island this goes. The drowned come ashore at night, so the sea round it counts too. */
++    private static final int SHORE = 24;
++
++    private Quiet() {
++    }
++
++    public static boolean at(ServerLevel l, BlockPos at) {
++        var structures = l.structureManager();
++        for (var e : structures.getAllStructuresAt(at).keySet()) {
++            boolean whole = e instanceof ArenaStructure;           // with its ways in and its sinkhole; of a building with one under it only the hall
++            if (!whole && !(e instanceof LairBelowStructure) && !(e instanceof IGoByJake.quicreate.caves.OutsideHoodooStructure)) continue;
++            var start = structures.getStructureAt(at, e);
++            if (!start.isValid()) continue;
++            for (var piece : start.getPieces()) if (piece instanceof ArenaPiece a && (whole || a.getBoundingBox().isInside(at)) && lives(l, a)) return true;
++        }
++        return l.dimension() == Level.OVERWORLD && island(l, at);
++    }
++
++    /** The islands at sea. Some of them came later, and no structure tells of those. */
++    private static boolean island(ServerLevel l, BlockPos at) {
++        if (Math.abs(at.getY() - l.getSeaLevel()) > 32) return false;
++        int most = Math.max(Arenas.SHOALS.out, Arenas.ISLE.out) + SHORE;
++        for (PhasedBoss b : l.getEntitiesOfClass(PhasedBoss.class, new AABB(at).inflate(most, 48, most), b -> b.isAlive() && (b instanceof Driftback || b instanceof Wreckhermit)))
++            if (Math.hypot(b.getX() - at.getX(), b.getZ() - at.getZ()) < (b instanceof Driftback ? Arenas.ISLE : Arenas.SHOALS).out + SHORE) return true;
++        return Drifting.of(l).unknown(l, at, SHORE);
++    }
++
++    /** Is the boss of this one still alive? While nobody can tell, because its land is not there, it is. */
++    private static boolean lives(ServerLevel l, ArenaPiece a) {
++        return unknown(l, a.centre()) || !l.getEntitiesOfClass(PhasedBoss.class, new AABB(a.centre()).inflate(a.arena().out + 32, 48, a.arena().out + 32), PhasedBoss::isAlive).isEmpty();
++    }
++
++    /** Is the land at the middle of it not there, or not yet what lives on it? */
++    public static boolean unknown(ServerLevel l, BlockPos centre) {
++        return l.getChunkSource().getChunkNow(centre.getX() >> 4, centre.getZ() >> 4) == null || !l.areEntitiesLoaded(ChunkPos.asLong(centre));
++    }
++}
+diff --git a/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java b/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
+index 80263ee..a60c689 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
++++ b/src/main/java/IGoByJake/quicreate/boss/world/WayPiece.java
+@@ -87,7 +87,7 @@ public class WayPiece extends LairPiece {
+             case "pit" -> Arena.other("ad_astra:venus_stone", Blocks.STONE);
+             default -> arena.bed(0, arena.deep, 0);
+         };
+-        SinkholeFeature.dig(level, hole(end), HOLE, wall == null ? Blocks.STONE.defaultBlockState() : wall, sky, end.getY(), box);
++        SinkholeFeature.dig(level, hole(end), HOLE, wall == null ? Blocks.STONE.defaultBlockState() : wall, sky, end.getY(), box, p -> others.stream().noneMatch(a -> a.near(p, 5)));
+         if (!arena.id.equals("warren")) return;
+         BlockPos post = SculkRat.post(end, sky);
+         if (box.isInside(post)) SculkRat.lookout(level, post, end);
+diff --git a/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java b/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java
+index 4c4b113..639b854 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java
++++ b/src/main/java/IGoByJake/quicreate/caves/SandstormEntity.java
+@@ -470,6 +470,14 @@ public class SandstormEntity extends Entity {
+     // ---- client particles ----------------------------------------------------------------------------------
+ 
+     private static BlockState marsSand;
++    /** How high the dark column in the middle stands, in heights of the cloud. */
++    private static final double TALL = 1.55;
++    /** Set by the client: how far one sees in the sand just now. */
++    public static float sight = 1000;
++
++    private static boolean near(double x, double y, double z, double by) {
++        return x * x + y * y + z * z < by * by;
++    }
+ 
+     /** A random point on (shell 1) or inside the cloud's egg shape, as {x, y, z, unit dx, unit dz}. */
+     private double[] pointIn(double shell, double minUp) {
+@@ -497,21 +505,24 @@ public class SandstormEntity extends Entity {
+         // The body: puffs packed toward the middle so its shape reads clearly, thinning out to the edge,
+         // plus small flecks of grit through all of it.
+         // Its middle is a dark column that stands higher than the walls and widens upward: that is what one sees coming.
+-        for (int i = 0; i < 22; i++) {
++        // Whatever lies behind what one can see from inside a storm is not made at all, and the small grit only where it can be told apart.
++        double ox = player.getX(), oy = player.getEyeY(), oz = player.getZ(), sees = sight + 10;
++        for (int i = 0; i < 12; i++) {
+             if (random.nextFloat() > fade) continue;
+             double up = Math.pow(random.nextDouble(), 1.3), a = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble()) * (10 + 16 * up);
+-            whirl(CaveContent.SAND_BILLOW.get(), getX() + Math.cos(a) * r, ground + 1 + up * height() * 2.4, getZ() + Math.sin(a) * r, 0.5);
++            double x = getX() + Math.cos(a) * r, y = ground + 1 + up * height() * TALL, z = getZ() + Math.sin(a) * r;
++            if (near(x - ox, y - oy, z - oz, sees)) whirl(CaveContent.SAND_BILLOW.get(), x, y, z, 0.5);
+         }
+-        for (int i = 0; i < 34; i++) {
++        for (int i = 0; i < 16; i++) {
+             if (random.nextFloat() > fade) continue;
+             double[] p = pointIn(0.6 * Math.pow(random.nextDouble(), 1.5), -0.05);  // puffs stay in the core
+-            if (p[1] < ground) continue;
++            if (p[1] < ground || !near(p[0] - ox, p[1] - oy, p[2] - oz, sees)) continue;
+             puff(p[0], p[1], p[2], 0.35);
+         }
+-        for (int i = 0; i < 95; i++) {
++        for (int i = 0; i < 40; i++) {
+             if (random.nextFloat() > fade) continue;
+             double[] p = pointIn(Math.pow(random.nextDouble(), 1.1), -0.05);         // grit fills the whole cloud
+-            if (p[1] < ground) continue;
++            if (p[1] < ground || !near(p[0] - ox, p[1] - oy, p[2] - oz, Math.min(sees, 90))) continue;
+             double dx = p[0] - getX(), dz = p[2] - getZ(), d = Math.sqrt(dx * dx + dz * dz) + 1e-3;
+             level().addParticle(CaveContent.SAND_GRIT.get(), p[0], p[1], p[2], -dz / d * 0.7, 0.01, dx / d * 0.7);
+         }
+@@ -522,7 +533,7 @@ public class SandstormEntity extends Entity {
+         if (inside > 1.3) return;
+         // The closer to the middle, the more of them, the closer round one, and the more of them large.
+         double core = Mth.clamp(1 - inside / 0.42, 0, 1), wide = Mth.lerp(Math.min(1, core * 1.4), 48, 15);
+-        for (int i = 0, n = (int) (24 + 90 * core); i < n; i++) {
++        for (int i = 0, n = (int) (16 + 44 * core); i < n; i++) {
+             if (random.nextFloat() > fade) continue;
+             double x = px + (random.nextDouble() - 0.5) * wide, y = py + (random.nextDouble() - 0.3) * wide / 3, z = pz + (random.nextDouble() - 0.5) * wide;
+             double ex = (x - getX()) / radius(), ey = (y - getY()) / height(), ez = (z - getZ()) / radius();
+diff --git a/src/main/java/IGoByJake/quicreate/caves/SinkholeFeature.java b/src/main/java/IGoByJake/quicreate/caves/SinkholeFeature.java
+index ef4257c..cce7a02 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/SinkholeFeature.java
++++ b/src/main/java/IGoByJake/quicreate/caves/SinkholeFeature.java
+@@ -83,6 +83,11 @@ public class SinkholeFeature extends Feature<SinkholeConfiguration> {
+      * shaft whichever part is dug first, so a structure can build one piece by piece too.
+      */
+     public static void dig(WorldGenLevel level, SinkholeField.Sink sink, SinkholeConfiguration cfg, BlockState wall, int top, int bottom, BoundingBox box) {
++        dig(level, sink, cfg, wall, top, bottom, box, p -> true);
++    }
++
++    /** The same, only where it may. */
++    public static void dig(WorldGenLevel level, SinkholeField.Sink sink, SinkholeConfiguration cfg, BlockState wall, int top, int bottom, BoundingBox box, java.util.function.Predicate<BlockPos> may) {
+         RandomSource rand = RandomSource.create(sink.seed());
+         BlockPos o = BlockPos.containing(sink.x(), top, sink.z());
+         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+@@ -121,7 +126,7 @@ public class SinkholeFeature extends Feature<SinkholeConfiguration> {
+                     double d2 = u * u + v * v;
+                     if (d2 > s2) continue;
+                     m.set(Mth.floor(cx) + dx, y, Mth.floor(cz) + dz);
+-                    if (!box.isInside(m)) continue;
++                    if (!box.isInside(m) || !may.test(m)) continue;
+                     BlockState s = level.getBlockState(m);
+                     if (s.isAir() || s.is(Blocks.BEDROCK) || s.is(BlockTags.FEATURES_CANNOT_REPLACE) || s.hasBlockEntity()) continue;
+                     if (d2 > r2) {
+diff --git a/src/main/java/IGoByJake/quicreate/client/SandParticle.java b/src/main/java/IGoByJake/quicreate/client/SandParticle.java
+index 04d2d95..d51e071 100644
+--- a/src/main/java/IGoByJake/quicreate/client/SandParticle.java
++++ b/src/main/java/IGoByJake/quicreate/client/SandParticle.java
+@@ -73,6 +73,7 @@ public class SandParticle extends TextureSheetParticle {
+     @Override
+     public void tick() {
+         super.tick();
++        if (age % 10 == 0) light = -1;
+         float life = (float) age / lifetime;
+         // Snappy fades: in over the first 6% of its life, out over the last fifth.
+         alpha = peakAlpha * Math.min(1, Math.min(life * 16, (1 - life) * 5));
+@@ -103,10 +104,16 @@ public class SandParticle extends TextureSheetParticle {
+         return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+     }
+ 
++    /** Looked up now and then only: there are a thousand of them, and it is asked for every one in every picture. */
++    private int light = -1;
++
+     @Override
+     protected int getLightColor(float partial) {
+-        int light = super.getLightColor(partial);
+-        return LightTexture.pack(Math.max(LightTexture.block(light), 12), Math.max(LightTexture.sky(light), 8));
++        if (light < 0) {
++            int here = super.getLightColor(partial);
++            light = LightTexture.pack(Math.max(LightTexture.block(here), 12), Math.max(LightTexture.sky(here), 8));
++        }
++        return light;
+     }
+ 
+     public record Provider(SpriteSet sprites, Kind kind) implements ParticleProvider<SimpleParticleType> {
+diff --git a/src/main/java/IGoByJake/quicreate/client/SandstormFog.java b/src/main/java/IGoByJake/quicreate/client/SandstormFog.java
+index 41ac905..5c5815d 100644
+--- a/src/main/java/IGoByJake/quicreate/client/SandstormFog.java
++++ b/src/main/java/IGoByJake/quicreate/client/SandstormFog.java
+@@ -59,6 +59,7 @@ public final class SandstormFog {
+         float out = out(event.getCamera());
+         close = Mth.clamp(1 - out / CORE, 0, 1);
+         float far = sight(out);
++        SandstormEntity.sight = Math.min(far, 1000);
+         if (far >= event.getFarPlaneDistance()) return;
+         event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), far * Mth.lerp(close, 0.1F, 0.45F)));      // in the thick of it the sand right in front of one stays sharp
+         event.setFarPlaneDistance(far);
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/OutsideArenaFilter.java b/src/main/java/IGoByJake/quicreate/worldgen/OutsideArenaFilter.java
+index f4f8ee8..3cd754d 100644
+--- a/src/main/java/IGoByJake/quicreate/worldgen/OutsideArenaFilter.java
++++ b/src/main/java/IGoByJake/quicreate/worldgen/OutsideArenaFilter.java
+@@ -39,7 +39,8 @@ public class OutsideArenaFilter extends PlacementFilter {
+         java.util.List<ArenaPiece> out = new java.util.ArrayList<>();
+         if (!(level instanceof WorldGenRegion region) || !region.hasChunk(chunk.x, chunk.z)) return out;
+         for (var e : region.getChunk(chunk.x, chunk.z, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences().entrySet()) {
+-            if (e.getKey().type() != IGoByJake.quicreate.boss.Bosses.ARENA.get()) continue;
++            // the Captive Fossil's hall belongs to the small pyramid over it, which is wrapped in turn to keep it out of the mazes
++            if (!(e.getKey() instanceof IGoByJake.quicreate.boss.world.ArenaStructure || e.getKey() instanceof IGoByJake.quicreate.boss.world.LairBelowStructure || e.getKey() instanceof IGoByJake.quicreate.caves.OutsideHoodooStructure)) continue;
+             for (long at : e.getValue()) {
+                 int x = ChunkPos.getX(at), z = ChunkPos.getZ(at);
+                 if (!region.hasChunk(x, z)) continue;
+diff --git a/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json b/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json
+index 7450968..6a9eca0 100644
+--- a/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json
++++ b/src/main/resources/data/quicreate/tags/worldgen/structure_set/no_sinkhole_warren.json
+@@ -48,6 +48,10 @@
+     {
+       "id": "mowziesmobs:umvuthana_groves",
+       "required": false
++    },
++    {
++      "id": "quicreate:desert_sites",
++      "required": false
+     }
+   ]
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/drift_isle.json b/src/main/resources/data/quicreate/worldgen/structure/drift_isle.json
+index 047b77f..de02591 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/drift_isle.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/drift_isle.json
+@@ -2,12 +2,7 @@
+   "type": "quicreate:boss_arena",
+   "biomes": "#minecraft:is_overworld",
+   "step": "surface_structures",
+-  "spawn_overrides": {
+-    "monster": {
+-      "bounding_box": "full",
+-      "spawns": []
+-    }
+-  },
++  "spawn_overrides": {},
+   "terrain_adaptation": "none",
+   "arena": "isle",
+   "where": "sea",
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json b/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json
+index feb6f82..678481e 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/glow_pit.json
+@@ -2,12 +2,7 @@
+   "type": "quicreate:boss_arena",
+   "biomes": "alexscaves:toxic_caves",
+   "step": "top_layer_modification",
+-  "spawn_overrides": {
+-    "monster": {
+-      "bounding_box": "full",
+-      "spawns": []
+-    }
+-  },
++  "spawn_overrides": {},
+   "terrain_adaptation": "none",
+   "arena": "pit",
+   "where": "below",
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json b/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json
+index e8dc9a5..b357ed9 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/lode_yard.json
+@@ -2,12 +2,7 @@
+   "type": "quicreate:boss_arena",
+   "biomes": "alexscaves:magnetic_caves",
+   "step": "top_layer_modification",
+-  "spawn_overrides": {
+-    "monster": {
+-      "bounding_box": "full",
+-      "spawns": []
+-    }
+-  },
++  "spawn_overrides": {},
+   "terrain_adaptation": "none",
+   "arena": "lodeyard",
+   "where": "below",
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json b/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json
+index 6ade7ea..ce24f20 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/sculk_warren.json
+@@ -2,12 +2,7 @@
+   "type": "quicreate:boss_arena",
+   "biomes": "minecraft:deep_dark",
+   "step": "top_layer_modification",
+-  "spawn_overrides": {
+-    "monster": {
+-      "bounding_box": "full",
+-      "spawns": []
+-    }
+-  },
++  "spawn_overrides": {},
+   "terrain_adaptation": "none",
+   "arena": "warren",
+   "where": "below",
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/still_crater.json b/src/main/resources/data/quicreate/worldgen/structure/still_crater.json
+index d1e0244..51908fa 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/still_crater.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/still_crater.json
+@@ -5,12 +5,7 @@
+     "quicreate:lunar_cratered_maria"
+   ],
+   "step": "top_layer_modification",
+-  "spawn_overrides": {
+-    "monster": {
+-      "bounding_box": "full",
+-      "spawns": []
+-    }
+-  },
++  "spawn_overrides": {},
+   "terrain_adaptation": "none",
+   "arena": "crater",
+   "where": "ground",
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json b/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json
+index 70dcc75..3f8d4ba 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/sunken_shrine.json
+@@ -2,12 +2,7 @@
+   "type": "quicreate:boss_arena",
+   "biomes": "alexscaves:forlorn_hollows",
+   "step": "top_layer_modification",
+-  "spawn_overrides": {
+-    "monster": {
+-      "bounding_box": "full",
+-      "spawns": []
+-    }
+-  },
++  "spawn_overrides": {},
+   "terrain_adaptation": "none",
+   "arena": "shrine",
+   "where": "below",
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/wreck_shoals.json b/src/main/resources/data/quicreate/worldgen/structure/wreck_shoals.json
+index dd8f2ee..a0be12b 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/wreck_shoals.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/wreck_shoals.json
+@@ -2,12 +2,7 @@
+   "type": "quicreate:boss_arena",
+   "biomes": "#minecraft:is_overworld",
+   "step": "surface_structures",
+-  "spawn_overrides": {
+-    "monster": {
+-      "bounding_box": "full",
+-      "spawns": []
+-    }
+-  },
++  "spawn_overrides": {},
+   "terrain_adaptation": "none",
+   "arena": "shoals",
+   "where": "sea",
+diff --git a/src/main/resources/data/quicreate/worldgen/structure/wreck_shoals_near.json b/src/main/resources/data/quicreate/worldgen/structure/wreck_shoals_near.json
+index d59a6cb..de6baf2 100644
+--- a/src/main/resources/data/quicreate/worldgen/structure/wreck_shoals_near.json
++++ b/src/main/resources/data/quicreate/worldgen/structure/wreck_shoals_near.json
+@@ -2,12 +2,7 @@
+   "type": "quicreate:boss_arena",
+   "biomes": "#minecraft:is_overworld",
+   "step": "surface_structures",
+-  "spawn_overrides": {
+-    "monster": {
+-      "bounding_box": "full",
+-      "spawns": []
+-    }
+-  },
++  "spawn_overrides": {},
+   "terrain_adaptation": "none",
+   "arena": "shoals",
+   "where": "sea",
