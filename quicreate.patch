@@ -1480,7 +1480,7 @@ index 0000000..c2061a0
 +    }
 +}
 diff --git a/src/main/java/IGoByJake/quicreate/spawn/MobLimits.java b/src/main/java/IGoByJake/quicreate/spawn/MobLimits.java
-index edada62..89c5bc3 100644
+index edada62..9d55c60 100644
 --- a/src/main/java/IGoByJake/quicreate/spawn/MobLimits.java
 +++ b/src/main/java/IGoByJake/quicreate/spawn/MobLimits.java
 @@ -5,12 +5,14 @@ import com.google.gson.Gson;
@@ -1498,7 +1498,7 @@ index edada62..89c5bc3 100644
  import net.minecraft.world.entity.EntityType;
  import net.minecraft.world.entity.MobSpawnType;
  import net.minecraft.world.entity.monster.Drowned;
-@@ -91,6 +93,60 @@ public final class MobLimits extends SimpleJsonResourceReloadListener {
+@@ -91,6 +93,38 @@ public final class MobLimits extends SimpleJsonResourceReloadListener {
          event.addListener(INSTANCE);
      }
  
@@ -1527,46 +1527,20 @@ index edada62..89c5bc3 100644
 +        return false;
 +    }
 +
-+    /** Where animals were put while land was being made. Those are in no world yet, so the ones in the chunk next door could not be counted. */
-+    private static final Map<ResourceLocation, Map<EntityType<?>, java.util.ArrayDeque<BlockPos>>> SETTLED = new HashMap<>();
-+    private static final int REMEMBERED = 512;
-+
-+    /** @param add to remember this one; otherwise: are there already too many round here? */
-+    private static boolean settled(ResourceLocation dim, EntityType<?> type, BlockPos at, Limit limit, boolean add) {
-+        synchronized (SETTLED) {
-+            var spots = SETTLED.computeIfAbsent(dim, d -> new HashMap<>()).computeIfAbsent(type, t -> new java.util.ArrayDeque<>());
-+            if (add) {
-+                if (spots.size() >= REMEMBERED) spots.removeFirst();
-+                spots.addLast(at.immutable());
-+                return false;
-+            }
-+            int n = 0;
-+            for (BlockPos p : spots) if (Math.abs(p.getX() - at.getX()) <= limit.radius() && Math.abs(p.getY() - at.getY()) <= limit.radius() && Math.abs(p.getZ() - at.getZ()) <= limit.radius() && ++n >= limit.max()) return true;
-+            return false;
-+        }
-+    }
-+
 +    /** Lets go of the world when the server stops. */
 +    @SubscribeEvent
 +    public static void onStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
 +        seen = null;
 +        ALIVE.clear();
-+        synchronized (SETTLED) {
-+            SETTLED.clear();
-+        }
 +    }
 +
      @SubscribeEvent(priority = EventPriority.LOW)
      public static void onSpawnPlacement(MobSpawnEvent.SpawnPlacementCheck event) {
          MobSpawnType reason = event.getSpawnType();
-@@ -111,6 +167,14 @@ public final class MobLimits extends SimpleJsonResourceReloadListener {
+@@ -111,6 +145,10 @@ public final class MobLimits extends SimpleJsonResourceReloadListener {
                  event.setResult(Event.Result.DENY);
                  return;
              }
-+            if (reason == MobSpawnType.CHUNK_GENERATION && settled(dim, event.getEntityType(), event.getPos(), limit, false)) {
-+                event.setResult(Event.Result.DENY);
-+                return;
-+            }
 +            if (crowded(level, event.getEntityType(), event.getPos(), limit)) {
 +                event.setResult(Event.Result.DENY);
 +                return;
@@ -1574,14 +1548,6 @@ index edada62..89c5bc3 100644
              AABB box = new AABB(event.getPos()).inflate(limit.radius());
              int count = level.getEntities(event.getEntityType(), box, e -> e.isAlive()).size();
              if (count >= limit.max()) {
-@@ -118,6 +182,7 @@ public final class MobLimits extends SimpleJsonResourceReloadListener {
-                 return;
-             }
-         }
-+        if (reason == MobSpawnType.CHUNK_GENERATION && event.getResult() != Event.Result.DENY && (event.getDefaultResult() || event.getResult() == Event.Result.ALLOW)) settled(dim, event.getEntityType(), event.getPos(), list.get(0), true);
-     }
- 
-     /**
 diff --git a/src/main/java/IGoByJake/quicreate/worldgen/Land.java b/src/main/java/IGoByJake/quicreate/worldgen/Land.java
 index 44b34cb..83a457a 100644
 --- a/src/main/java/IGoByJake/quicreate/worldgen/Land.java
@@ -1965,13 +1931,13 @@ index 0000000..aa80ad4
 +}
 diff --git a/src/main/resources/data/quicreate/mob_limits/glacian_ram.json b/src/main/resources/data/quicreate/mob_limits/glacian_ram.json
 new file mode 100644
-index 0000000..c11a199
+index 0000000..860c8a2
 --- /dev/null
 +++ b/src/main/resources/data/quicreate/mob_limits/glacian_ram.json
 @@ -0,0 +1,5 @@
 +{
 +  "entity": "ad_astra:glacian_ram",
-+  "max": 10,
++  "max": 6,
 +  "radius": 128
 +}
 diff --git a/src/main/resources/data/quicreate/mob_limits/glider.json b/src/main/resources/data/quicreate/mob_limits/glider.json
@@ -2064,13 +2030,13 @@ index 0000000..d934464
 +}
 diff --git a/src/main/resources/data/quicreate/mob_limits/subterranodon.json b/src/main/resources/data/quicreate/mob_limits/subterranodon.json
 new file mode 100644
-index 0000000..0cefae3
+index 0000000..e7a57de
 --- /dev/null
 +++ b/src/main/resources/data/quicreate/mob_limits/subterranodon.json
 @@ -0,0 +1,5 @@
 +{
 +  "entity": "alexscaves:subterranodon",
-+  "max": 8,
++  "max": 6,
 +  "radius": 128
 +}
 diff --git a/src/main/resources/data/quicreate/mob_limits/tremorsaurus.json b/src/main/resources/data/quicreate/mob_limits/tremorsaurus.json
@@ -2130,7 +2096,7 @@ index 349ff25..8bbc8e5 100644
      ],
      [
 diff --git a/src/main/resources/quicreate.mixins.json b/src/main/resources/quicreate.mixins.json
-index 07b07cc..3124385 100644
+index 1f7ae39..08edaad 100644
 --- a/src/main/resources/quicreate.mixins.json
 +++ b/src/main/resources/quicreate.mixins.json
 @@ -8,8 +8,11 @@
