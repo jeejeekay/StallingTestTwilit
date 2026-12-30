@@ -17,10 +17,10 @@ index 498d07b..0b429a0 100644
  
      /** The petals close to a point and spin when it is going through something. */
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java b/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java
-index 5566a94..e74a73b 100644
+index 5566a94..7e8d646 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java
-@@ -61,11 +61,24 @@ public class MoteParticle extends TextureSheetParticle {
+@@ -61,11 +61,23 @@ public class MoteParticle extends TextureSheetParticle {
                  blooms(m, level, x, y, z);
                  return null;
              }
@@ -37,8 +37,7 @@ index 5566a94..e74a73b 100644
 +        private void rays(Mote m, ClientLevel level, double x, double y, double z, double lift) {
 +            for (int i = 0; i < m.life(); i++) {
 +                double a = Math.PI * 2 * (i + level.random.nextDouble() * 0.7) / m.life(), up = lift * (0.3 + level.random.nextDouble()), s = m.size() * (0.7 + level.random.nextDouble() * 0.6);
-+                StreakParticle p = new StreakParticle(level, x, y, z, Math.cos(a) * s, up * s, Math.sin(a) * s, m.colour());
-+                p.setSprite(sprites.get(10, 10));
++                StreakParticle p = new StreakParticle(level, x, y, z, Math.cos(a) * s, up * s, Math.sin(a) * s, m.colour(), sprites.get(10, 10));
 +                net.minecraft.client.Minecraft.getInstance().particleEngine.add(p);
 +            }
 +        }
@@ -48,10 +47,10 @@ index 5566a94..e74a73b 100644
              int n = net.minecraft.util.Mth.clamp((int) (14 + m.size() * 20), 20, 130);
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/StreakParticle.java b/src/main/java/IGoByJake/quicreate/boss/client/StreakParticle.java
 new file mode 100644
-index 0000000..1177d4a
+index 0000000..c11b185
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/StreakParticle.java
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,59 @@
 +package IGoByJake.quicreate.boss.client;
 +
 +import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -67,8 +66,9 @@ index 0000000..1177d4a
 +public class StreakParticle extends TextureSheetParticle {
 +    private final int hue;
 +
-+    protected StreakParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, int hue) {
++    protected StreakParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, int hue, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
 +        super(level, x, y, z);
++        setSprite(sprite);
 +        this.hue = hue;
 +        xd = vx;
 +        yd = vy;
