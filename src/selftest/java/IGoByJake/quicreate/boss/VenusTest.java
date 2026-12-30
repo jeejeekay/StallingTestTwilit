@@ -59,6 +59,7 @@ public final class VenusTest {
         H.step("it leaves the floor for the wall by itself", 900, () -> { }, () -> {
             H.bait(H.d(0, 6));
             Vec3 now = H.boss.position();
+            if (H.boss.move() != null) climbed = null;
             if (climbed != null && now.distanceTo(climbed) > most) most = now.distanceTo(climbed);
             climbed = now;
             if (H.boss.grip() == Toxolotl.WALL) onWall++;

@@ -128,7 +128,7 @@ public final class TrinketTest {
             if (struck.getHealth() < left) blows.add(SelfTest.waited + ": " + (left - struck.getHealth()));
             left = struck.getHealth();
             if (SelfTest.waited < 30) return false;
-            SelfTest.check("echo bow: two blows, 7 ticks apart", blows.size() == 2, blows.toString());
+            SelfTest.check("echo bow: two blows, 12 ticks apart", blows.size() == 2, blows.toString());
             struck.discard();
             return true;
         });

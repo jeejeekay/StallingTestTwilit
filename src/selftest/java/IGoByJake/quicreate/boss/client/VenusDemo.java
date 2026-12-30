@@ -36,7 +36,11 @@ final class VenusDemo {
             s.bait.moveTo(s.d(0, 0, 5));
             up(s.boss);
         });
-        for (int i = 1; i < 12; i++) s.then("17_up_" + i, 14, p -> Demo.look(p, s.d(-1, 5, -1), s.boss.position()));
+        for (int i = 0; i < 46; i++) s.then("17_up_" + (i + 10), 3, p -> {
+            Vec3 b = s.boss.position(), in = b.subtract(s.d(0, 0, 0)).multiply(1, 0, 1);
+            double r = Math.max(1, in.horizontalDistance());
+            Demo.look(p, s.d(in.x / r * 5 - in.z / r * 6, 4, in.z / r * 5 + in.x / r * 6), b.add(0, 0.5, 0));
+        });
         s.then("18_drop_0", 16, p -> {
             s.boss.endMove();
             if (s.boss.grip() == Toxolotl.CEILING) IGoByJake.quicreate.boss.Fight.start(s.boss, "drop");

@@ -180,7 +180,7 @@ public final class SpeedTest {
                 SelfTest.check("speed: " + w + " " + cx + " " + net.minecraft.core.registries.BuiltInRegistries.CHUNK_STATUS.getKey(e.getKey()).getPath() + " in", true, s.n + " samples: " + who);
             }
         }
-        SelfTest.check("speed: " + w + " " + cx, true, String.format("%.1f ms a chunk: ", sum) + all + "height " + l.getHeight());
+        SelfTest.check("speed: " + w + " " + cx, true, "(" + IGoByJake.quicreate.worldgen.QuickBiomes.plain + " chunks by their own rules only) " + String.format("%.1f ms a chunk: ", sum) + all + "height " + l.getHeight());
     }
 
     /** Looks every few ms what all the threads that make land are doing. */

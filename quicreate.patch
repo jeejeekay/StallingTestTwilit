@@ -553,7 +553,7 @@ index d45f842..66f6046 100644
          if (!struck) return true;
          say(SoundEvents.AMETHYST_BLOCK_HIT, 2F, 0.7F);
 diff --git a/src/main/java/IGoByJake/quicreate/boss/item/EchoBowItem.java b/src/main/java/IGoByJake/quicreate/boss/item/EchoBowItem.java
-index 66587c5..4172d85 100644
+index 66587c5..dbd6cb7 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/item/EchoBowItem.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/item/EchoBowItem.java
 @@ -34,7 +34,7 @@ import java.util.List;
@@ -570,7 +570,7 @@ index 66587c5..4172d85 100644
      public static final double REACH = 3;
      public static final float HARM = 8;
 +    /** So many ticks the rings take until they are open. It hurts then, a second time, and is heard then. */
-+    public static final int OPENS = 7;
++    public static final int OPENS = 12;
  
      /** An arrow under way: where it was drawn last. */
      private static final class Flight {
@@ -1182,7 +1182,7 @@ index 06160f9..ab03d08 100644
              if (t == 4) boss.say(SoundEvents.AXOLOTL_DEATH, 4F, 0.3F);
          }
 diff --git a/src/main/java/IGoByJake/quicreate/mixin/AcidPitMixin.java b/src/main/java/IGoByJake/quicreate/mixin/AcidPitMixin.java
-index f0ff6c2..4a1969a 100644
+index f0ff6c2..a6424c8 100644
 --- a/src/main/java/IGoByJake/quicreate/mixin/AcidPitMixin.java
 +++ b/src/main/java/IGoByJake/quicreate/mixin/AcidPitMixin.java
 @@ -2,10 +2,18 @@ package IGoByJake.quicreate.mixin;
@@ -1212,7 +1212,7 @@ index f0ff6c2..4a1969a 100644
 +    private void quicreate$allOut(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos at, CallbackInfo ci) {
 +        CanyonPieceMixin piece = (CanyonPieceMixin) this;
 +        double r = piece.quicreate$radius();
-+        if (QuickNoise.past(piece.quicreate$corner(), piece.quicreate$middle(), r * r * 1.06 + 1)) ci.cancel();
++        if (QuickNoise.past(piece.quicreate$corner(), piece.quicreate$middle(), r * r * QuickNoise.PIT + 1)) ci.cancel();
 +    }
 +
      @Redirect(method = "m_213694_", at = @At(value = "INVOKE", target = "Lcom/github/alexmodguy/alexscaves/server/misc/ACMath;sampleNoise3D(IIIF)F", ordinal = 0, remap = false), remap = false, require = 0)
@@ -1220,7 +1220,7 @@ index f0ff6c2..4a1969a 100644
          CanyonPieceMixin piece = (CanyonPieceMixin) this;
          BlockPos middle = piece.quicreate$middle();
 +        double r = piece.quicreate$radius(), dx = x - middle.getX(), dz = z - middle.getZ();
-+        if (dx * dx + dz * dz > r * r * 1.06 + 1) return 0;                                       // no pit is wider than that at any height
++        if (dx * dx + dz * dz > r * r * QuickNoise.PIT + 1) return 0;                                       // no pit is wider than that at any height
          float high = QuickNoise.noise(x + 440, 0, z - 440, 20) * 0.5F + 0.5F;                  // the game asks for this one next: kept for it
          return QuickNoise.pastPit(x - middle.getX(), y - middle.getY(), z - middle.getZ(), piece.quicreate$radius(), piece.quicreate$height(), high) ? 0 : QuickNoise.noise(x, y, z, rate);
      }
@@ -1238,6 +1238,43 @@ index cb980cc..1c5a088 100644
      @Accessor(value = "height", remap = false)
      int quicreate$height();
  
+diff --git a/src/main/java/IGoByJake/quicreate/mixin/CaveRulesMixin.java b/src/main/java/IGoByJake/quicreate/mixin/CaveRulesMixin.java
+new file mode 100644
+index 0000000..aa86c0f
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/mixin/CaveRulesMixin.java
+@@ -0,0 +1,31 @@
++package IGoByJake.quicreate.mixin;
++
++import IGoByJake.quicreate.worldgen.QuickBiomes;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Pseudo;
++import org.spongepowered.asm.mixin.gen.Accessor;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++import java.util.function.Function;
++
++/**
++ * Citadel asks for every block of ground of every world whether it lies in one of Alex's Caves' biomes, one after the other, before the world's
++ * own rules have their turn. A chunk with none of them in or beside it goes by its own rules at once: they would have had the last word anyway.
++ */
++@Pseudo
++@Mixin(targets = "com.github.alexthe666.citadel.server.generation.CitadelSurfaceRuleWrapper", remap = false)
++public abstract class CaveRulesMixin {
++
++    @Inject(method = "apply(Ljava/lang/Object;)Ljava/lang/Object;", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
++    @SuppressWarnings("unchecked")
++    private void quicreate$own(Object context, CallbackInfoReturnable<Object> cir) {
++        QuickBiomes here = QuickBiomes.NOW.get();
++        Object own = quicreate$rules();
++        if (here != null && own != null && !here.caves()) cir.setReturnValue(((Function<Object, Object>) own).apply(context));
++    }
++
++    @Accessor(value = "vanillaRules", remap = false)
++    abstract net.minecraft.world.level.levelgen.SurfaceRules.RuleSource quicreate$rules();
++}
 diff --git a/src/main/java/IGoByJake/quicreate/mixin/DinoBowlMixin.java b/src/main/java/IGoByJake/quicreate/mixin/DinoBowlMixin.java
 new file mode 100644
 index 0000000..eee9c98
@@ -1317,6 +1354,94 @@ index 0000000..fa33202
 +        if (QuickHeights.prime(chunk, types)) ci.cancel();
 +    }
 +}
+diff --git a/src/main/java/IGoByJake/quicreate/mixin/QuickSurfaceMixin.java b/src/main/java/IGoByJake/quicreate/mixin/QuickSurfaceMixin.java
+index 49861c2..a562e0b 100644
+--- a/src/main/java/IGoByJake/quicreate/mixin/QuickSurfaceMixin.java
++++ b/src/main/java/IGoByJake/quicreate/mixin/QuickSurfaceMixin.java
+@@ -35,11 +35,19 @@ public abstract class QuickSurfaceMixin {
+         QUICREATE$BIOMES.set(biomes);
+     }
+ 
++    @Inject(method = "(Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/biome/BiomeManager;Lnet/minecraft/core/Registry;ZLnet/minecraft/world/level/levelgen/WorldGenerationContext;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/NoiseChunk;Lnet/minecraft/world/level/levelgen/SurfaceRules$RuleSource;)V", at = @At("RETURN"), remap = false, require = 0)
++    private void quicreate$done(RandomState random, BiomeManager biomes, Registry<Biome> all, boolean legacy, WorldGenerationContext context, ChunkAccess chunk, NoiseChunk noise, SurfaceRules.RuleSource rules, CallbackInfo ci) {
++        QuickBiomes.NOW.remove();
++    }
++
+     @ModifyArg(method = "(Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/biome/BiomeManager;Lnet/minecraft/core/Registry;ZLnet/minecraft/world/level/levelgen/WorldGenerationContext;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/NoiseChunk;Lnet/minecraft/world/level/levelgen/SurfaceRules$RuleSource;)V", index = 4, remap = false, require = 0,
+             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/SurfaceRules$Context;<init>(Lnet/minecraft/world/level/levelgen/SurfaceSystem;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/NoiseChunk;Ljava/util/function/Function;Lnet/minecraft/core/Registry;Lnet/minecraft/world/level/levelgen/WorldGenerationContext;)V", remap = false))
+     private Function<BlockPos, Holder<Biome>> quicreate$sooner(SurfaceSystem system, RandomState random, ChunkAccess chunk, NoiseChunk noise, Function<BlockPos, Holder<Biome>> game, Registry<Biome> all, WorldGenerationContext context) {
+         BiomeManager biomes = QUICREATE$BIOMES.get();
+         QUICREATE$BIOMES.remove();
+-        return biomes == null ? game : new QuickBiomes(game, biomes::getNoiseBiomeAtQuart, chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ(), chunk.getMinBuildHeight(), chunk.getHeight());
++        if (biomes == null) return game;
++        QuickBiomes quick = new QuickBiomes(game, biomes::getNoiseBiomeAtQuart, chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ(), chunk.getMinBuildHeight(), chunk.getHeight());
++        QuickBiomes.NOW.set(quick);
++        return quick;
+     }
+ }
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/Land.java b/src/main/java/IGoByJake/quicreate/worldgen/Land.java
+index 44b34cb..83a457a 100644
+--- a/src/main/java/IGoByJake/quicreate/worldgen/Land.java
++++ b/src/main/java/IGoByJake/quicreate/worldgen/Land.java
+@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
+  */
+ public final class Land {
+     /** No planet's land is higher, nor its surface lower. */
+-    public static final int LOW = -32, HIGH = 208;
++    public static final int LOW = -32, HIGH = 144;
+     private static final int MOST = 60000;
+     private static final Map<RandomState, Map<Long, Integer>> KNOWN = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+ 
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/QuickBiomes.java b/src/main/java/IGoByJake/quicreate/worldgen/QuickBiomes.java
+index 59cddbf..5ca8118 100644
+--- a/src/main/java/IGoByJake/quicreate/worldgen/QuickBiomes.java
++++ b/src/main/java/IGoByJake/quicreate/worldgen/QuickBiomes.java
+@@ -20,6 +20,45 @@ public final class QuickBiomes implements Function<BlockPos, Holder<Biome>> {
+         Holder<Biome> at(int x, int y, int z);
+     }
+ 
++    /** The one for the chunk whose ground is being laid on this thread just now. */
++    public static final ThreadLocal<QuickBiomes> NOW = new ThreadLocal<>();
++    /** How many chunks have none of Alex's Caves' biomes in or beside them; for the tests. */
++    public static volatile int plain;
++    private Boolean caves;
++    /** Whether Citadel holds the rules of Alex's Caves' six biomes and nobody else's. */
++    private static final boolean ALONE = alone();
++
++    private static boolean alone() {
++        try {
++            var all = Class.forName("com.github.alexthe666.citadel.server.generation.SurfaceRulesManager").getDeclaredField("OVERWORLD_REGISTRY");
++            all.setAccessible(true);
++            return ((java.util.List<?>) all.get(null)).size() <= 6;
++        } catch (ReflectiveOperationException e) {
++            return false;
++        }
++    }
++
++    /** Can any block of the chunk lie in one of Alex's Caves' biomes? */
++    public boolean caves() {
++        if (caves == null) {
++            Holder<Biome> last = null;
++            boolean any = !ALONE;
++            int high = known.length / 25;
++            for (int y = 0; y <= high && !any; y++) for (int z = 0; z < 6 && !any; z++) for (int x = 0; x < 6; x++) {
++                Holder<Biome> b = cells.at(x + x0, y + y0, z + z0);
++                if (b == last) continue;
++                last = b;
++                if (b.unwrapKey().map(k -> k.location().getNamespace().equals("alexscaves")).orElse(true)) {
++                    any = true;
++                    break;
++                }
++            }
++            caves = any;
++            if (!any) plain++;
++        }
++        return caves;
++    }
++
+     /** How many chunks have used it; for the tests. */
+     public static volatile int chunks;
+ 
 diff --git a/src/main/java/IGoByJake/quicreate/worldgen/QuickHeights.java b/src/main/java/IGoByJake/quicreate/worldgen/QuickHeights.java
 new file mode 100644
 index 0000000..3aa881e
@@ -1375,13 +1500,24 @@ index 0000000..3aa881e
 +    }
 +}
 diff --git a/src/main/java/IGoByJake/quicreate/worldgen/QuickNoise.java b/src/main/java/IGoByJake/quicreate/worldgen/QuickNoise.java
-index ac8bbd3..961e98e 100644
+index ac8bbd3..e026134 100644
 --- a/src/main/java/IGoByJake/quicreate/worldgen/QuickNoise.java
 +++ b/src/main/java/IGoByJake/quicreate/worldgen/QuickNoise.java
-@@ -43,6 +43,21 @@ public final class QuickNoise {
-         return down > 0 && (double) dx * dx + (double) dz * dz > Math.min(down, 0.7) * 1.5 * radius * radius + 1;
+@@ -36,11 +36,29 @@ public final class QuickNoise {
+         }
      }
  
++    /** How much farther than its own size an acid pit can reach, squared: a little over what its noise ever comes to. */
++    public static final double PIT = 1.2;
++
+     /** Whether a block is farther from the middle of an acid pit than the pit could reach there, however wide its noise makes it. */
+     public static boolean pastPit(int dx, int dy, int dz, int radius, int height, float high) {
+         if (high <= 0) return false;
+         float down = 1 - Math.abs(dy) / (height * high);
+-        return down > 0 && (double) dx * dx + (double) dz * dz > Math.min(down, 0.7) * 1.5 * radius * radius + 1;
++        return down > 0 && (double) dx * dx + (double) dz * dz > Math.min(down, 0.7) / 0.7 * PIT * radius * radius + 1;
++    }
++
 +    /** Whether all of a piece of 16 by 16 blocks lies farther from a cave's middle, seen from above, than the square root of this. */
 +    public static boolean past(net.minecraft.core.BlockPos corner, net.minecraft.core.BlockPos middle, double reach) {
 +        double dx = Math.max(0, Math.max(corner.getX() - middle.getX(), middle.getX() - corner.getX() - 15)), dz = Math.max(0, Math.max(corner.getZ() - middle.getZ(), middle.getZ() - corner.getZ() - 15));
@@ -1395,11 +1531,9 @@ index ac8bbd3..961e98e 100644
 +        value = noise(x, layer, z, rate);
 +        keep(x, z, key, true, value);
 +        return value;
-+    }
-+
-     private QuickNoise() {
-         Arrays.fill(values, Float.NaN);
      }
+ 
+     private QuickNoise() {
 diff --git a/src/main/resources/data/ad_astra/worldgen/biome/mercury_deltas.json b/src/main/resources/data/ad_astra/worldgen/biome/mercury_deltas.json
 index 4422884..7ffc20b 100644
 --- a/src/main/resources/data/ad_astra/worldgen/biome/mercury_deltas.json
@@ -1412,6 +1546,32 @@ index 4422884..7ffc20b 100644
        "minecraft:blackstone_blobs"
      ],
      [
+diff --git a/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json b/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json
+index eed7d69..ded40f6 100644
+--- a/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json
++++ b/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json
+@@ -12,7 +12,7 @@
+   },
+   "noise": {
+     "min_y": -64,
+-    "height": 272,
++    "height": 208,
+     "size_horizontal": 1,
+     "size_vertical": 2
+   },
+diff --git a/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json b/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json
+index dd28a18..9b50493 100644
+--- a/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json
++++ b/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json
+@@ -12,7 +12,7 @@
+   },
+   "noise": {
+     "min_y": -64,
+-    "height": 272,
++    "height": 208,
+     "size_horizontal": 1,
+     "size_vertical": 2
+   },
 diff --git a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json b/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
 index 4bc5e37..2b8d362 100644
 --- a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
@@ -1437,18 +1597,21 @@ index 349ff25..8bbc8e5 100644
      ],
      [
 diff --git a/src/main/resources/quicreate.mixins.json b/src/main/resources/quicreate.mixins.json
-index 431416e..e68f065 100644
+index 431416e..841e0d5 100644
 --- a/src/main/resources/quicreate.mixins.json
 +++ b/src/main/resources/quicreate.mixins.json
-@@ -10,6 +10,7 @@
+@@ -8,8 +8,10 @@
+     "CanyonPieceMixin",
+     "CaveVinesAnchorMixin",
      "CaveNoiseMixin",
++    "CaveRulesMixin",
      "ChasmKeepsClearMixin",
      "CrescentGlideMixin",
 +    "DinoBowlMixin",
      "FerrocaveMixin",
      "FerrocavePieceMixin",
      "ForlornCanyonMixin",
-@@ -17,6 +18,7 @@
+@@ -17,6 +19,7 @@
      "LanderSoftLandingMixin",
      "MachineDrainMixin",
      "PlanetBoilerMixin",

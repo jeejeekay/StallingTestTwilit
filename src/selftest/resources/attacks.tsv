@@ -93,7 +93,6 @@ toxolotl	RA9	Acid stream	spray
 toxolotl	RA10	Split	split
 toxolotl	RA12	Slip	slip
 toxolotl	state	Wakes	wake
-toxolotl	state	Leaps onto the wall	mount
 toxolotl	state	Stunned	stunned
 toxolotl	state	Dies	death
 rams	FA1	Wall circuit	circuit
