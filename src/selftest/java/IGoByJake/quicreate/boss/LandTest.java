@@ -149,6 +149,7 @@ final class LandTest {
                         } else {
                             float w = Math.min((float) noise.invoke(null, p.getX(), p.getY(), p.getZ(), (float) wide) - 0.5F, 1) * 0.94F, h = (float) noise.invoke(null, p.getX() + 440, 0, p.getZ() - 440, 20F) * 0.5F + 0.5F;
                             slow = far <= (double) (float) smin.invoke(null, 1 - Math.abs(m.getY() - p.getY()) / (high * h), 0.7F, 0.3F) * (wide + w * wide) * wide;
+                            if (1 - Math.abs(m.getY() - p.getY()) / (high * h) < 0 && w < -1) slow = false;     // both negative: a stray block far outside
                             if (slow && (far > (double) wide * wide * IGoByJake.quicreate.worldgen.QuickNoise.PIT + 1 || IGoByJake.quicreate.worldgen.QuickNoise.pastPit((int) dx, p.getY() - m.getY(), (int) dz, wide, high, h))) wrong++;
                         }
                         if (slow) in++;
