@@ -67,7 +67,7 @@ final class FlowTest {
                 return SelfTest.waited >= 2600;
             });
         }
-        SelfTest.step("flow: what it came to", 0, () -> { }, () -> {
+        SelfTest.step("flow: what it came to", 0, () -> {
             Map<String, List<double[]>> joins = new TreeMap<>();
             int still = 0, falters = 0, all = 0;
             String example = "";
