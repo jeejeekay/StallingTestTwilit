@@ -1070,6 +1070,19 @@ public final class HomeTest {
                 for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) low = Math.min(low, l.getHeight(Heightmap.Types.WORLD_SURFACE, b.getX() + x, b.getZ() + z));
                 rim = l.getHeight(Heightmap.Types.WORLD_SURFACE, b.getX() + 22, b.getZ());
                 s.append(" ").append(b.getX()).append(' ').append(b.getZ()).append(": ").append(rim).append(" down to ").append(low);
+                if (rim - low > 9 && i < 6) {
+                    int[] deep = new int[6], own = new int[6];
+                    var wall = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(cfg.wall());
+                    for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) for (int y = low; y < rim; y++) {
+                        BlockPos q = new BlockPos(b.getX() + x, y, b.getZ() + z);
+                        if (l.getBlockState(q).isAir() || !(l.getBlockState(q.north()).isAir() || l.getBlockState(q.south()).isAir() || l.getBlockState(q.east()).isAir() || l.getBlockState(q.west()).isAir())) continue;
+                        int part = (rim - 1 - y) * 6 / (rim - low);
+                        if (l.getBlockState(q).is(wall)) own[part]++;
+                        String n = String.valueOf(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(l.getBlockState(q).getBlock()));
+                        if (n.matches(".*(moon_deepslate|guanostone|radrock|galena|limestone)")) deep[part]++;
+                    }
+                    s.append(" {own ").append(java.util.Arrays.toString(own)).append(" deeper rock ").append(java.util.Arrays.toString(deep)).append("}");
+                }
                 if (rim - low > 9) {
                     open++;
                     if (rim - low > best && rim > 0) {

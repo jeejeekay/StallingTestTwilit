@@ -95,6 +95,8 @@ final class LandTest {
                     sum += d / 12.0;
                 }
                 wide[Math.min(7, (int) (sum / 5))]++;
+                var yard = l.structureManager().getStructureWithPieceAt(p, net.minecraft.tags.TagKey.create(Registries.STRUCTURE, IGoByJake.quicreate.worldgen.ShapedFeature.AVOIDED.location()));
+                if (yard.isValid()) continue;
                 if (sum > best && sum < 14) {
                     best = sum;
                     view = p;
