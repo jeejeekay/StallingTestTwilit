@@ -753,7 +753,7 @@ index 6aff24f..e5fc7f3 100644
          if (!dying() && !isRemoved() && !busy && tickCount > whipped + 50) {      // he cannot turn fast, but he has a tail
              whipped = tickCount;
 diff --git a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
-index 06160f9..ab03d08 100644
+index 06160f9..9407352 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
 @@ -1,9 +1,11 @@
@@ -895,7 +895,7 @@ index 06160f9..ab03d08 100644
 +        foot = Double.NaN;
 +    }
 +
-+        private Bend edges;
++    private Bend edges;
 +
 +    private Bend edges() {
 +        if (edges == null || edges.middle.distanceToSqr(middle()) > 0.01) edges = new Bend(middle(), GlowPit.WALL, GlowPit.ROOF);
@@ -1327,6 +1327,54 @@ index 0000000..eee9c98
 +        return QuickNoise.layer(x, layer, z, rate);
 +    }
 +}
+diff --git a/src/main/java/IGoByJake/quicreate/mixin/PlanetHandlerMixin.java b/src/main/java/IGoByJake/quicreate/mixin/PlanetHandlerMixin.java
+new file mode 100644
+index 0000000..e8a831b
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/mixin/PlanetHandlerMixin.java
+@@ -0,0 +1,42 @@
++package IGoByJake.quicreate.mixin;
++
++import net.minecraft.server.level.ServerLevel;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Pseudo;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++import java.lang.ref.WeakReference;
++
++/**
++ * Ad Astra looks a world's air, warmth and gravity up in the world's saved files for every creature and for some blocks of every chunk, each
++ * tick. There is only ever one such list for a world, so the last one found is kept.
++ */
++@Pseudo
++@Mixin(targets = "earth.terrarium.adastra.common.handlers.PlanetHandler", remap = false)
++public abstract class PlanetHandlerMixin {
++    @Unique
++    private static volatile Kept quicreate$kept;
++
++    @Unique
++    private record Kept(WeakReference<ServerLevel> level, WeakReference<Object> list) {
++    }
++
++    @Inject(method = "read(Lnet/minecraft/server/level/ServerLevel;)Learth/terrarium/adastra/common/handlers/PlanetHandler;", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
++    @SuppressWarnings({"unchecked", "rawtypes"})
++    private static void quicreate$known(ServerLevel level, CallbackInfoReturnable cir) {
++        Kept k = quicreate$kept;
++        if (k == null || !k.level.refersTo(level)) return;
++        Object list = k.list.get();
++        if (list != null) cir.setReturnValue(list);
++    }
++
++    @Inject(method = "read(Lnet/minecraft/server/level/ServerLevel;)Learth/terrarium/adastra/common/handlers/PlanetHandler;", at = @At("RETURN"), remap = false, require = 0)
++    @SuppressWarnings("rawtypes")
++    private static void quicreate$keep(ServerLevel level, CallbackInfoReturnable cir) {
++        Kept k = quicreate$kept;
++        if (k == null || !k.level.refersTo(level)) quicreate$kept = new Kept(new WeakReference<>(level), new WeakReference<>(cir.getReturnValue()));
++    }
++}
 diff --git a/src/main/java/IGoByJake/quicreate/mixin/QuickHeightsMixin.java b/src/main/java/IGoByJake/quicreate/mixin/QuickHeightsMixin.java
 new file mode 100644
 index 0000000..fa33202
@@ -1534,15 +1582,15 @@ index 0000000..3aa881e
 +    }
 +}
 diff --git a/src/main/java/IGoByJake/quicreate/worldgen/QuickNoise.java b/src/main/java/IGoByJake/quicreate/worldgen/QuickNoise.java
-index ac8bbd3..e026134 100644
+index ac8bbd3..c16abb9 100644
 --- a/src/main/java/IGoByJake/quicreate/worldgen/QuickNoise.java
 +++ b/src/main/java/IGoByJake/quicreate/worldgen/QuickNoise.java
 @@ -36,11 +36,29 @@ public final class QuickNoise {
          }
      }
  
-+    /** How much farther than its own size an acid pit can reach, squared: a little over what its noise ever comes to. */
-+    public static final double PIT = 1.2;
++    /** How much farther than its own size an acid pit can reach, squared: 0.7 times 1.94, the most its sums can come to. */
++    public static final double PIT = 1.36;
 +
      /** Whether a block is farther from the middle of an acid pit than the pit could reach there, however wide its noise makes it. */
      public static boolean pastPit(int dx, int dy, int dz, int radius, int height, float high) {
@@ -1597,8 +1645,450 @@ index 4422884..7ffc20b 100644
        "minecraft:blackstone_blobs"
      ],
      [
+diff --git a/src/main/resources/data/ad_astra/worldgen/noise_settings/glacio.json b/src/main/resources/data/ad_astra/worldgen/noise_settings/glacio.json
+index 83452d4..581132d 100644
+--- a/src/main/resources/data/ad_astra/worldgen/noise_settings/glacio.json
++++ b/src/main/resources/data/ad_astra/worldgen/noise_settings/glacio.json
+@@ -344,230 +344,239 @@
+         "if_true": {
+           "type": "minecraft:biome",
+           "biome_is": [
+-            "alexscaves:abyssal_chasm"
+-          ]
+-        },
+-        "then_run": {
+-          "type": "minecraft:block",
+-          "result_state": {
+-            "Name": "alexscaves:abyssmarine"
+-          }
+-        }
+-      },
+-      {
+-        "type": "minecraft:condition",
+-        "if_true": {
+-          "type": "minecraft:biome",
+-          "biome_is": [
++            "alexscaves:abyssal_chasm",
+             "alexscaves:primordial_caves"
+           ]
+         },
+         "then_run": {
+-          "type": "minecraft:block",
+-          "result_state": {
+-            "Name": "alexscaves:limestone"
+-          }
++          "type": "minecraft:sequence",
++          "sequence": [
++            {
++              "type": "minecraft:condition",
++              "if_true": {
++                "type": "minecraft:biome",
++                "biome_is": [
++                  "alexscaves:abyssal_chasm"
++                ]
++              },
++              "then_run": {
++                "type": "minecraft:block",
++                "result_state": {
++                  "Name": "alexscaves:abyssmarine"
++                }
++              }
++            },
++            {
++              "type": "minecraft:condition",
++              "if_true": {
++                "type": "minecraft:biome",
++                "biome_is": [
++                  "alexscaves:primordial_caves"
++                ]
++              },
++              "then_run": {
++                "type": "minecraft:block",
++                "result_state": {
++                  "Name": "alexscaves:limestone"
++                }
++              }
++            }
++          ]
+         }
+       },
+       {
+         "type": "minecraft:condition",
+         "if_true": {
+-          "type": "minecraft:biome",
+-          "biome_is": [
+-            "quicreate:glacio_wild_jungle"
+-          ]
++          "type": "minecraft:y_above",
++          "anchor": {
++            "absolute": 55
++          },
++          "surface_depth_multiplier": 2,
++          "add_stone_depth": false
+         },
+         "then_run": {
+-          "type": "minecraft:condition",
+-          "if_true": {
+-            "type": "minecraft:y_above",
+-            "anchor": {
+-              "absolute": 55
+-            },
+-            "surface_depth_multiplier": 2,
+-            "add_stone_depth": false
+-          },
+-          "then_run": {
+-            "type": "minecraft:condition",
+-            "if_true": {
+-              "type": "minecraft:water",
+-              "offset": -2,
+-              "surface_depth_multiplier": 0,
+-              "add_stone_depth": false
+-            },
+-            "then_run": {
+-              "type": "minecraft:sequence",
+-              "sequence": [
+-                {
+-                  "type": "minecraft:condition",
+-                  "if_true": {
+-                    "type": "minecraft:stone_depth",
+-                    "offset": 0,
+-                    "surface_type": "floor",
+-                    "add_surface_depth": false,
+-                    "secondary_depth_range": 0
+-                  },
+-                  "then_run": {
+-                    "type": "minecraft:sequence",
+-                    "sequence": [
+-                      {
+-                        "type": "minecraft:condition",
+-                        "if_true": {
+-                          "type": "minecraft:noise_threshold",
+-                          "noise": "minecraft:ice",
+-                          "min_threshold": 0.55,
+-                          "max_threshold": 10
+-                        },
+-                        "then_run": {
+-                          "type": "minecraft:block",
+-                          "result_state": {
+-                            "Name": "minecraft:packed_ice"
+-                          }
+-                        }
++          "type": "minecraft:sequence",
++          "sequence": [
++            {
++              "type": "minecraft:condition",
++              "if_true": {
++                "type": "minecraft:biome",
++                "biome_is": [
++                  "quicreate:glacio_wild_jungle"
++                ]
++              },
++              "then_run": {
++                "type": "minecraft:condition",
++                "if_true": {
++                  "type": "minecraft:water",
++                  "offset": -2,
++                  "surface_depth_multiplier": 0,
++                  "add_stone_depth": false
++                },
++                "then_run": {
++                  "type": "minecraft:sequence",
++                  "sequence": [
++                    {
++                      "type": "minecraft:condition",
++                      "if_true": {
++                        "type": "minecraft:stone_depth",
++                        "offset": 0,
++                        "surface_type": "floor",
++                        "add_surface_depth": false,
++                        "secondary_depth_range": 0
+                       },
+-                      {
+-                        "type": "minecraft:condition",
+-                        "if_true": {
+-                          "type": "minecraft:noise_threshold",
+-                          "noise": "minecraft:surface",
+-                          "min_threshold": 0.35,
+-                          "max_threshold": 10
+-                        },
+-                        "then_run": {
+-                          "type": "minecraft:block",
+-                          "result_state": {
+-                            "Name": "minecraft:podzol",
+-                            "Properties": {
+-                              "snowy": "false"
++                      "then_run": {
++                        "type": "minecraft:sequence",
++                        "sequence": [
++                          {
++                            "type": "minecraft:condition",
++                            "if_true": {
++                              "type": "minecraft:noise_threshold",
++                              "noise": "minecraft:ice",
++                              "min_threshold": 0.55,
++                              "max_threshold": 10
++                            },
++                            "then_run": {
++                              "type": "minecraft:block",
++                              "result_state": {
++                                "Name": "minecraft:packed_ice"
++                              }
++                            }
++                          },
++                          {
++                            "type": "minecraft:condition",
++                            "if_true": {
++                              "type": "minecraft:noise_threshold",
++                              "noise": "minecraft:surface",
++                              "min_threshold": 0.35,
++                              "max_threshold": 10
++                            },
++                            "then_run": {
++                              "type": "minecraft:block",
++                              "result_state": {
++                                "Name": "minecraft:podzol",
++                                "Properties": {
++                                  "snowy": "false"
++                                }
++                              }
++                            }
++                          },
++                          {
++                            "type": "minecraft:condition",
++                            "if_true": {
++                              "type": "minecraft:noise_threshold",
++                              "noise": "minecraft:surface",
++                              "min_threshold": -10,
++                              "max_threshold": -0.45
++                            },
++                            "then_run": {
++                              "type": "minecraft:block",
++                              "result_state": {
++                                "Name": "minecraft:moss_block"
++                              }
++                            }
++                          },
++                          {
++                            "type": "minecraft:block",
++                            "result_state": {
++                              "Name": "minecraft:grass_block",
++                              "Properties": {
++                                "snowy": "false"
++                              }
+                             }
+                           }
+-                        }
+-                      },
+-                      {
+-                        "type": "minecraft:condition",
+-                        "if_true": {
+-                          "type": "minecraft:noise_threshold",
+-                          "noise": "minecraft:surface",
+-                          "min_threshold": -10,
+-                          "max_threshold": -0.45
+-                        },
+-                        "then_run": {
+-                          "type": "minecraft:block",
+-                          "result_state": {
+-                            "Name": "minecraft:moss_block"
+-                          }
+-                        }
++                        ]
++                      }
++                    },
++                    {
++                      "type": "minecraft:condition",
++                      "if_true": {
++                        "type": "minecraft:stone_depth",
++                        "offset": 0,
++                        "surface_type": "floor",
++                        "add_surface_depth": true,
++                        "secondary_depth_range": 0
+                       },
+-                      {
++                      "then_run": {
+                         "type": "minecraft:block",
+                         "result_state": {
+-                          "Name": "minecraft:grass_block",
+-                          "Properties": {
+-                            "snowy": "false"
+-                          }
++                          "Name": "minecraft:dirt"
+                         }
+                       }
+-                    ]
+-                  }
+-                },
+-                {
+-                  "type": "minecraft:condition",
+-                  "if_true": {
+-                    "type": "minecraft:stone_depth",
+-                    "offset": 0,
+-                    "surface_type": "floor",
+-                    "add_surface_depth": true,
+-                    "secondary_depth_range": 0
+-                  },
+-                  "then_run": {
+-                    "type": "minecraft:block",
+-                    "result_state": {
+-                      "Name": "minecraft:dirt"
++                    },
++                    {
++                      "type": "minecraft:block",
++                      "result_state": {
++                        "Name": "ad_astra:permafrost"
++                      }
+                     }
+-                  }
+-                },
+-                {
+-                  "type": "minecraft:block",
+-                  "result_state": {
+-                    "Name": "ad_astra:permafrost"
+-                  }
++                  ]
+                 }
+-              ]
+-            }
+-          }
+-        }
+-      },
+-      {
+-        "type": "minecraft:condition",
+-        "if_true": {
+-          "type": "minecraft:biome",
+-          "biome_is": [
+-            "ad_astra:glacio_snowy_barrens",
+-            "ad_astra:glacio_ice_peaks",
+-            "quicreate:glacio_helix_spires"
+-          ]
+-        },
+-        "then_run": {
+-          "type": "minecraft:condition",
+-          "if_true": {
+-            "type": "minecraft:y_above",
+-            "anchor": {
+-              "absolute": 55
+-            },
+-            "surface_depth_multiplier": 2,
+-            "add_stone_depth": false
+-          },
+-          "then_run": {
+-            "type": "minecraft:condition",
+-            "if_true": {
+-              "type": "minecraft:water",
+-              "offset": -2,
+-              "surface_depth_multiplier": 0,
+-              "add_stone_depth": false
++              }
+             },
+-            "then_run": {
+-              "type": "minecraft:sequence",
+-              "sequence": [
+-                {
+-                  "type": "minecraft:condition",
+-                  "if_true": {
+-                    "type": "minecraft:noise_threshold",
+-                    "noise": "minecraft:powder_snow",
+-                    "min_threshold": 0.35,
+-                    "max_threshold": 0.6
+-                  },
+-                  "then_run": {
+-                    "type": "minecraft:block",
+-                    "result_state": {
+-                      "Name": "minecraft:powder_snow"
+-                    }
+-                  }
++            {
++              "type": "minecraft:condition",
++              "if_true": {
++                "type": "minecraft:biome",
++                "biome_is": [
++                  "ad_astra:glacio_snowy_barrens",
++                  "ad_astra:glacio_ice_peaks",
++                  "quicreate:glacio_helix_spires"
++                ]
++              },
++              "then_run": {
++                "type": "minecraft:condition",
++                "if_true": {
++                  "type": "minecraft:water",
++                  "offset": -2,
++                  "surface_depth_multiplier": 0,
++                  "add_stone_depth": false
+                 },
+-                {
+-                  "type": "minecraft:condition",
+-                  "if_true": {
+-                    "type": "minecraft:stone_depth",
+-                    "offset": 1,
+-                    "surface_type": "floor",
+-                    "add_surface_depth": false,
+-                    "secondary_depth_range": 0
+-                  },
+-                  "then_run": {
+-                    "type": "minecraft:block",
+-                    "result_state": {
+-                      "Name": "minecraft:snow_block"
++                "then_run": {
++                  "type": "minecraft:sequence",
++                  "sequence": [
++                    {
++                      "type": "minecraft:condition",
++                      "if_true": {
++                        "type": "minecraft:noise_threshold",
++                        "noise": "minecraft:powder_snow",
++                        "min_threshold": 0.35,
++                        "max_threshold": 0.6
++                      },
++                      "then_run": {
++                        "type": "minecraft:block",
++                        "result_state": {
++                          "Name": "minecraft:powder_snow"
++                        }
++                      }
++                    },
++                    {
++                      "type": "minecraft:condition",
++                      "if_true": {
++                        "type": "minecraft:stone_depth",
++                        "offset": 1,
++                        "surface_type": "floor",
++                        "add_surface_depth": false,
++                        "secondary_depth_range": 0
++                      },
++                      "then_run": {
++                        "type": "minecraft:block",
++                        "result_state": {
++                          "Name": "minecraft:snow_block"
++                        }
++                      }
++                    },
++                    {
++                      "type": "minecraft:block",
++                      "result_state": {
++                        "Name": "ad_astra:permafrost"
++                      }
+                     }
+-                  }
+-                },
+-                {
+-                  "type": "minecraft:block",
+-                  "result_state": {
+-                    "Name": "ad_astra:permafrost"
+-                  }
++                  ]
+                 }
+-              ]
++              }
+             }
+-          }
++          ]
+         }
+       },
+       {
 diff --git a/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json b/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json
-index eed7d69..ded40f6 100644
+index eed7d69..a40a4c7 100644
 --- a/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json
 +++ b/src/main/resources/data/ad_astra/worldgen/noise_settings/mars.json
 @@ -12,7 +12,7 @@
@@ -1610,8 +2100,146 @@ index eed7d69..ded40f6 100644
      "size_horizontal": 1,
      "size_vertical": 2
    },
+@@ -356,74 +356,68 @@
+       {
+         "type": "minecraft:condition",
+         "if_true": {
+-          "type": "minecraft:biome",
+-          "biome_is": [
+-            "ad_astra:martian_wastelands",
+-            "ad_astra:martian_canyon_creek"
+-          ]
+-        },
+-        "then_run": {
+-          "type": "minecraft:condition",
+-          "if_true": {
+-            "type": "minecraft:y_above",
+-            "anchor": {
+-              "absolute": 87
+-            },
+-            "surface_depth_multiplier": 2,
+-            "add_stone_depth": false
++          "type": "minecraft:y_above",
++          "anchor": {
++            "absolute": 87
+           },
+-          "then_run": {
+-            "type": "minecraft:condition",
+-            "if_true": {
+-              "type": "minecraft:stone_depth",
+-              "offset": 4,
+-              "surface_type": "floor",
+-              "add_surface_depth": false,
+-              "secondary_depth_range": 0
+-            },
+-            "then_run": {
+-              "type": "minecraft:block",
+-              "result_state": {
+-                "Name": "ad_astra:mars_sand"
+-              }
+-            }
+-          }
+-        }
+-      },
+-      {
+-        "type": "minecraft:condition",
+-        "if_true": {
+-          "type": "minecraft:biome",
+-          "biome_is": [
+-            "ad_astra:martian_polar_caps"
+-          ]
++          "surface_depth_multiplier": 2,
++          "add_stone_depth": false
+         },
+         "then_run": {
+-          "type": "minecraft:condition",
+-          "if_true": {
+-            "type": "minecraft:y_above",
+-            "anchor": {
+-              "absolute": 87
+-            },
+-            "surface_depth_multiplier": 2,
+-            "add_stone_depth": false
+-          },
+-          "then_run": {
+-            "type": "minecraft:condition",
+-            "if_true": {
+-              "type": "minecraft:stone_depth",
+-              "offset": 4,
+-              "surface_type": "floor",
+-              "add_surface_depth": false,
+-              "secondary_depth_range": 0
++          "type": "minecraft:sequence",
++          "sequence": [
++            {
++              "type": "minecraft:condition",
++              "if_true": {
++                "type": "minecraft:biome",
++                "biome_is": [
++                  "ad_astra:martian_wastelands",
++                  "ad_astra:martian_canyon_creek"
++                ]
++              },
++              "then_run": {
++                "type": "minecraft:condition",
++                "if_true": {
++                  "type": "minecraft:stone_depth",
++                  "offset": 4,
++                  "surface_type": "floor",
++                  "add_surface_depth": false,
++                  "secondary_depth_range": 0
++                },
++                "then_run": {
++                  "type": "minecraft:block",
++                  "result_state": {
++                    "Name": "ad_astra:mars_sand"
++                  }
++                }
++              }
+             },
+-            "then_run": {
+-              "type": "minecraft:block",
+-              "result_state": {
+-                "Name": "minecraft:snow_block"
++            {
++              "type": "minecraft:condition",
++              "if_true": {
++                "type": "minecraft:biome",
++                "biome_is": [
++                  "ad_astra:martian_polar_caps"
++                ]
++              },
++              "then_run": {
++                "type": "minecraft:condition",
++                "if_true": {
++                  "type": "minecraft:stone_depth",
++                  "offset": 4,
++                  "surface_type": "floor",
++                  "add_surface_depth": false,
++                  "secondary_depth_range": 0
++                },
++                "then_run": {
++                  "type": "minecraft:block",
++                  "result_state": {
++                    "Name": "minecraft:snow_block"
++                  }
++                }
+               }
+             }
+-          }
++          ]
+         }
+       }
+     ]
+@@ -478,4 +472,4 @@
+       ]
+     }
+   ]
+-}
+\ No newline at end of file
++}
 diff --git a/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json b/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json
-index dd28a18..9b50493 100644
+index dd28a18..85bdf68 100644
 --- a/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json
 +++ b/src/main/resources/data/ad_astra/worldgen/noise_settings/venus.json
 @@ -12,7 +12,7 @@
@@ -1623,6 +2251,246 @@ index dd28a18..9b50493 100644
      "size_horizontal": 1,
      "size_vertical": 2
    },
+@@ -356,22 +356,22 @@
+       {
+         "type": "minecraft:condition",
+         "if_true": {
+-          "type": "minecraft:biome",
+-          "biome_is": [
+-            "ad_astra:venus_wastelands",
+-            "quicreate:venus_sandstone_dunes",
+-            "quicreate:venus_fungal_forest"
+-          ]
++          "type": "minecraft:y_above",
++          "anchor": {
++            "absolute": 87
++          },
++          "surface_depth_multiplier": 2,
++          "add_stone_depth": false
+         },
+         "then_run": {
+           "type": "minecraft:condition",
+           "if_true": {
+-            "type": "minecraft:y_above",
+-            "anchor": {
+-              "absolute": 87
+-            },
+-            "surface_depth_multiplier": 2,
+-            "add_stone_depth": false
++            "type": "minecraft:biome",
++            "biome_is": [
++              "ad_astra:venus_wastelands",
++              "quicreate:venus_sandstone_dunes",
++              "quicreate:venus_fungal_forest"
++            ]
+           },
+           "then_run": {
+             "type": "minecraft:condition",
+@@ -414,113 +414,117 @@
+       {
+         "type": "minecraft:condition",
+         "if_true": {
+-          "type": "minecraft:biome",
+-          "biome_is": [
+-            "ad_astra:infernal_venus_barrens"
+-          ]
++          "type": "minecraft:stone_depth",
++          "offset": 0,
++          "surface_type": "ceiling",
++          "add_surface_depth": true,
++          "secondary_depth_range": 0
+         },
+         "then_run": {
+-          "type": "minecraft:sequence",
+-          "sequence": [
+-            {
+-              "type": "minecraft:condition",
+-              "if_true": {
+-                "type": "minecraft:stone_depth",
+-                "offset": 0,
+-                "surface_type": "ceiling",
+-                "add_surface_depth": true,
+-                "secondary_depth_range": 0
+-              },
+-              "then_run": {
+-                "type": "minecraft:block",
+-                "result_state": {
+-                  "Name": "minecraft:basalt",
+-                  "Properties": {
+-                    "axis": "y"
+-                  }
+-                }
++          "type": "minecraft:condition",
++          "if_true": {
++            "type": "minecraft:biome",
++            "biome_is": [
++              "ad_astra:infernal_venus_barrens"
++            ]
++          },
++          "then_run": {
++            "type": "minecraft:block",
++            "result_state": {
++              "Name": "minecraft:basalt",
++              "Properties": {
++                "axis": "y"
+               }
+-            },
+-            {
+-              "type": "minecraft:condition",
+-              "if_true": {
+-                "type": "minecraft:stone_depth",
+-                "offset": 0,
+-                "surface_type": "floor",
+-                "add_surface_depth": true,
+-                "secondary_depth_range": 0
+-              },
+-              "then_run": {
+-                "type": "minecraft:sequence",
+-                "sequence": [
+-                  {
++            }
++          }
++        }
++      },
++      {
++        "type": "minecraft:condition",
++        "if_true": {
++          "type": "minecraft:stone_depth",
++          "offset": 0,
++          "surface_type": "floor",
++          "add_surface_depth": true,
++          "secondary_depth_range": 0
++        },
++        "then_run": {
++          "type": "minecraft:condition",
++          "if_true": {
++            "type": "minecraft:biome",
++            "biome_is": [
++              "ad_astra:infernal_venus_barrens"
++            ]
++          },
++          "then_run": {
++            "type": "minecraft:sequence",
++            "sequence": [
++              {
++                "type": "minecraft:condition",
++                "if_true": {
++                  "type": "minecraft:noise_threshold",
++                  "noise": "minecraft:patch",
++                  "min_threshold": -0.012,
++                  "max_threshold": 1.7976931348623157e+308
++                },
++                "then_run": {
++                  "type": "minecraft:condition",
++                  "if_true": {
++                    "type": "minecraft:y_above",
++                    "anchor": {
++                      "absolute": 30
++                    },
++                    "surface_depth_multiplier": 0,
++                    "add_stone_depth": true
++                  },
++                  "then_run": {
+                     "type": "minecraft:condition",
+                     "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "noise": "minecraft:patch",
+-                      "min_threshold": -0.012,
+-                      "max_threshold": 1.7976931348623157e+308
+-                    },
+-                    "then_run": {
+-                      "type": "minecraft:condition",
+-                      "if_true": {
++                      "type": "minecraft:not",
++                      "invert": {
+                         "type": "minecraft:y_above",
+                         "anchor": {
+-                          "absolute": 30
++                          "absolute": 35
+                         },
+                         "surface_depth_multiplier": 0,
+                         "add_stone_depth": true
+-                      },
+-                      "then_run": {
+-                        "type": "minecraft:condition",
+-                        "if_true": {
+-                          "type": "minecraft:not",
+-                          "invert": {
+-                            "type": "minecraft:y_above",
+-                            "anchor": {
+-                              "absolute": 35
+-                            },
+-                            "surface_depth_multiplier": 0,
+-                            "add_stone_depth": true
+-                          }
+-                        },
+-                        "then_run": {
+-                          "type": "minecraft:block",
+-                          "result_state": {
+-                            "Name": "minecraft:gravel"
+-                          }
+-                        }
+                       }
+-                    }
+-                  },
+-                  {
+-                    "type": "minecraft:condition",
+-                    "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "noise": "minecraft:nether_state_selector",
+-                      "min_threshold": 0,
+-                      "max_threshold": 1.7976931348623157e+308
+                     },
+                     "then_run": {
+                       "type": "minecraft:block",
+                       "result_state": {
+-                        "Name": "minecraft:basalt",
+-                        "Properties": {
+-                          "axis": "y"
+-                        }
++                        "Name": "minecraft:gravel"
+                       }
+                     }
+-                  },
+-                  {
+-                    "type": "minecraft:block",
+-                    "result_state": {
+-                      "Name": "minecraft:blackstone"
++                  }
++                }
++              },
++              {
++                "type": "minecraft:condition",
++                "if_true": {
++                  "type": "minecraft:noise_threshold",
++                  "noise": "minecraft:nether_state_selector",
++                  "min_threshold": 0,
++                  "max_threshold": 1.7976931348623157e+308
++                },
++                "then_run": {
++                  "type": "minecraft:block",
++                  "result_state": {
++                    "Name": "minecraft:basalt",
++                    "Properties": {
++                      "axis": "y"
+                     }
+                   }
+-                ]
++                }
++              },
++              {
++                "type": "minecraft:block",
++                "result_state": {
++                  "Name": "minecraft:blackstone"
++                }
+               }
+-            }
+-          ]
++            ]
++          }
+         }
+       }
+     ]
 diff --git a/src/main/resources/data/alexscaves/worldgen/biome/abyssal_chasm.json b/src/main/resources/data/alexscaves/worldgen/biome/abyssal_chasm.json
 index d6c64ce..bfdf83f 100644
 --- a/src/main/resources/data/alexscaves/worldgen/biome/abyssal_chasm.json
@@ -1949,21 +2817,22 @@ index 349ff25..8bbc8e5 100644
      ],
      [
 diff --git a/src/main/resources/quicreate.mixins.json b/src/main/resources/quicreate.mixins.json
-index 431416e..841e0d5 100644
+index 431416e..64e5824 100644
 --- a/src/main/resources/quicreate.mixins.json
 +++ b/src/main/resources/quicreate.mixins.json
-@@ -8,8 +8,10 @@
+@@ -8,8 +8,11 @@
      "CanyonPieceMixin",
      "CaveVinesAnchorMixin",
      "CaveNoiseMixin",
 +    "CaveRulesMixin",
++    "PlanetHandlerMixin",
      "ChasmKeepsClearMixin",
      "CrescentGlideMixin",
 +    "DinoBowlMixin",
      "FerrocaveMixin",
      "FerrocavePieceMixin",
      "ForlornCanyonMixin",
-@@ -17,6 +19,7 @@
+@@ -17,6 +20,7 @@
      "LanderSoftLandingMixin",
      "MachineDrainMixin",
      "PlanetBoilerMixin",

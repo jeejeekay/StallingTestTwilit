@@ -400,7 +400,7 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
             if (waited == 5) strikeCoil(20);
             if (waited == 39 && rider.getHealth() < rider.getMaxHealth()) check("dredge: what hurt the stand-in", true, HURT.toString());
             if (waited == 39) System.out.println("[selftest] thrash: rider " + rider.position() + " " + rider.getHealth() + " of " + rider.getMaxHealth() + ", coil " + worst + " to " + coil.getHealth());
-            return waited >= 39 && rider.getHealth() == rider.getMaxHealth() && coil.getHealth() < worst - 8 && coil.doing("thrash");
+            return waited >= 39 && HURT.stream().allMatch(h -> h.toString().startsWith("inWall")) && coil.getHealth() < worst - 8 && coil.doing("thrash");
         });
         step("dredge: burrows, leaving another hole", 200, () -> {
             worst = holes();

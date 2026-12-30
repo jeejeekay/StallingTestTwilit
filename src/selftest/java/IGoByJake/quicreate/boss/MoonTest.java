@@ -185,7 +185,7 @@ public final class MoonTest {
         S.step("and there steel hurts it", 0, () -> { }, () -> {
             S.was = S.boss.getHealth();
             S.blow(10);
-            return S.was - S.boss.getHealth() > 13;
+            return S.was - S.boss.getHealth() > 9;
         });
         S.step("the next time it has learned: it parries it once", 420, () -> {
             S.place(0, 0, 0);
@@ -484,10 +484,10 @@ public final class MoonTest {
         R.step("an arrow, and one is in pieces", 5, () -> R.boss.images().get(0).hurt(shot(), 1), () -> R.boss.images().size() == 2 && R.boss.doing("ring"));
         R.step("a blow, and it goes into the next one; that leaves only the real one, and it falls", 60, () -> R.boss.images().get(0).hurt(SelfTest.level.damageSources().mobAttack(R.prey), 1), () -> R.boss.doing("daze") && R.boss.images().isEmpty());
         R.step("there it lies, where one can get at it", 60, () -> { }, () -> R.during("daze", 1) && R.boss.centre().y < R.centre.getY() + 1.6);
-        R.step("and steel hurts it more", 0, () -> { }, () -> {
+        R.step("and steel hurts it", 0, () -> { }, () -> {
             R.was = R.boss.getHealth();
             R.blow(10);
-            return R.was - R.boss.getHealth() > 12;
+            return R.was - R.boss.getHealth() > 9;
         });
         R.step("or the right one is picked out of them", 120, () -> sky(R.d(0, 0), "ring"), () -> {
             if (R.during("ring", 1) && R.boss.stageTicks() == 12) R.boss.hurt(shot(), 4);

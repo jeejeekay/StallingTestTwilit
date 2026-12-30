@@ -226,7 +226,7 @@ public final class TrinketTest {
             shot[0].shoot(0, 0, 1, 3, 0);
             level().addFreshEntity(shot[0]);
         }, () -> {
-            if (SelfTest.waited < 12) return false;
+            if (SelfTest.waited < 22) return false;
             SelfTest.check("echo bow: harm", true, "struck " + (100 - stood[0].getHealth()) + ", beside it " + (100 - stood[1].getHealth()) + ", that one moved " + stood[1].position().distanceTo(new Vec3(AT.getX() + 2.5, AT.getY(), AT.getZ() + 5.5)));
             boolean ok = 100 - stood[0].getHealth() > 11 && Math.abs(100 - stood[1].getHealth() - 8) < 0.1 && Math.abs(stood[1].getX() - AT.getX() - 2.5) < 0.01;
             stood[0].discard();

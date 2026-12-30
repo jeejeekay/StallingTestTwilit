@@ -432,7 +432,7 @@ public final class EarthTest {
             W.boss.endMove();
             W.boss.setPhase(1);
         }, () -> W.boss.naked() && W.during("house", 0));
-        W.step("soft behind", 0, () -> W.bait(W.round(0, 12)), () -> at(W, 2, 8) > 13);
+        W.step("no softer behind than elsewhere", 0, () -> W.bait(W.round(0, 12)), () -> Math.abs(at(W, 2, 8) - 8) < 0.1);
         W.step("a whaler", 200, () -> { }, () -> W.boss.hull() == CrabBody.WHALER && W.boss.move() == null);
         W.step("harpoons you, up in an arc, and down into its claw", 120, () -> {
             W.place(0, 0, 0);

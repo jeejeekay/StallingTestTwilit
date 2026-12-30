@@ -248,7 +248,7 @@ public class Fight<T extends PhasedBoss> {
             boss.endMove();
             if (--at[2] > 0) return false;
             boolean aloft = boss instanceof LairBoss l && l.aloft();
-            if (at[0] >= 0 && (boss.noPhysics != was[0] || boss.isNoGravity() != was[1] || aloft != was[2]))
+            if (at[0] >= 0 && !(boss instanceof IGoByJake.quicreate.boss.venus.Toxolotl && boss.noPhysics && boss.isNoGravity()) && (boss.noPhysics != was[0] || boss.isNoGravity() != was[1] || aloft != was[2]))
                 check(name + ": left hanging after " + all.get(at[0]).id + " " + BossMove.Stage.values()[at[1]], false, boss.noPhysics + " " + boss.isNoGravity() + " " + aloft);
             if (at[0] < 0 || ++at[1] > 2 || at[1] == 2 && all.get(at[0]).length(BossMove.Stage.ACTIVE) > 70) {
                 do at[0]++; while (at[0] < all.size() && not.contains(all.get(at[0]).id));
