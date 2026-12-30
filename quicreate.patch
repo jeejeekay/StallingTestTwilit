@@ -1329,12 +1329,13 @@ index 0000000..eee9c98
 +}
 diff --git a/src/main/java/IGoByJake/quicreate/mixin/PlanetHandlerMixin.java b/src/main/java/IGoByJake/quicreate/mixin/PlanetHandlerMixin.java
 new file mode 100644
-index 0000000..e8a831b
+index 0000000..dc00b4c
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/mixin/PlanetHandlerMixin.java
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,34 @@
 +package IGoByJake.quicreate.mixin;
 +
++import IGoByJake.quicreate.planet.PlanetList;
 +import net.minecraft.server.level.ServerLevel;
 +import org.spongepowered.asm.mixin.Mixin;
 +import org.spongepowered.asm.mixin.Pseudo;
@@ -1342,8 +1343,6 @@ index 0000000..e8a831b
 +import org.spongepowered.asm.mixin.injection.At;
 +import org.spongepowered.asm.mixin.injection.Inject;
 +import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-+
-+import java.lang.ref.WeakReference;
 +
 +/**
 + * Ad Astra looks a world's air, warmth and gravity up in the world's saved files for every creature and for some blocks of every chunk, each
@@ -1353,26 +1352,19 @@ index 0000000..e8a831b
 +@Mixin(targets = "earth.terrarium.adastra.common.handlers.PlanetHandler", remap = false)
 +public abstract class PlanetHandlerMixin {
 +    @Unique
-+    private static volatile Kept quicreate$kept;
++    private static final String READ = "read(Lnet/minecraft/server/level/ServerLevel;)Learth/terrarium/adastra/common/handlers/PlanetHandler;";
 +
-+    @Unique
-+    private record Kept(WeakReference<ServerLevel> level, WeakReference<Object> list) {
-+    }
-+
-+    @Inject(method = "read(Lnet/minecraft/server/level/ServerLevel;)Learth/terrarium/adastra/common/handlers/PlanetHandler;", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
++    @Inject(method = READ, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
 +    @SuppressWarnings({"unchecked", "rawtypes"})
 +    private static void quicreate$known(ServerLevel level, CallbackInfoReturnable cir) {
-+        Kept k = quicreate$kept;
-+        if (k == null || !k.level.refersTo(level)) return;
-+        Object list = k.list.get();
++        Object list = PlanetList.of(level);
 +        if (list != null) cir.setReturnValue(list);
 +    }
 +
-+    @Inject(method = "read(Lnet/minecraft/server/level/ServerLevel;)Learth/terrarium/adastra/common/handlers/PlanetHandler;", at = @At("RETURN"), remap = false, require = 0)
++    @Inject(method = READ, at = @At("RETURN"), remap = false, require = 0)
 +    @SuppressWarnings("rawtypes")
 +    private static void quicreate$keep(ServerLevel level, CallbackInfoReturnable cir) {
-+        Kept k = quicreate$kept;
-+        if (k == null || !k.level.refersTo(level)) quicreate$kept = new Kept(new WeakReference<>(level), new WeakReference<>(cir.getReturnValue()));
++        if (PlanetList.of(level) == null) PlanetList.keep(level, cir.getReturnValue());
 +    }
 +}
 diff --git a/src/main/java/IGoByJake/quicreate/mixin/QuickHeightsMixin.java b/src/main/java/IGoByJake/quicreate/mixin/QuickHeightsMixin.java
@@ -1459,6 +1451,32 @@ index 0000000..8cd5415
 +        ServerLevel clock = level.getServer().overworld();
 +        clock.setDayTime(event.getNewTime());
 +        if (clock.isRaining() && clock.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_WEATHER_CYCLE)) clock.setWeatherParameters(6000, 0, false, false);
++    }
++}
+diff --git a/src/main/java/IGoByJake/quicreate/planet/PlanetList.java b/src/main/java/IGoByJake/quicreate/planet/PlanetList.java
+new file mode 100644
+index 0000000..c2061a0
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/planet/PlanetList.java
+@@ -0,0 +1,20 @@
++package IGoByJake.quicreate.planet;
++
++import net.minecraft.server.level.ServerLevel;
++
++import java.lang.ref.WeakReference;
++
++/** Ad Astra's list of a world's air, warmth and gravity, as last found. See mixin/PlanetHandlerMixin. */
++public record PlanetList(WeakReference<ServerLevel> level, WeakReference<Object> list) {
++    private static volatile PlanetList last;
++
++    /** The list of this world, or null if another one was asked for last. */
++    public static Object of(ServerLevel level) {
++        PlanetList k = last;
++        return k != null && k.level.refersTo(level) ? k.list.get() : null;
++    }
++
++    public static void keep(ServerLevel level, Object list) {
++        last = new PlanetList(new WeakReference<>(level), new WeakReference<>(list));
 +    }
 +}
 diff --git a/src/main/java/IGoByJake/quicreate/worldgen/Land.java b/src/main/java/IGoByJake/quicreate/worldgen/Land.java

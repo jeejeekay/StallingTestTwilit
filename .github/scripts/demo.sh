@@ -33,7 +33,7 @@ damageTiltStrength:0.0
 maxFps:30
 P
 echo 'earlyWindowControl = false' > $C/config/fml.toml
-timeout ${LIMIT:-1700} portablemc --main-dir $PWD/mc --work-dir $C start forge:1.20.1-47.4.0 --jvm "$(which java)" --jvm-args "-Xmx5G -Dquicreate.demo=${ONLY:-all} -Dquicreate.world=$W" --resolution 1280x720 -u Tester > "$RUNNER_TEMP/demo-$W.log" 2>&1 &
+timeout ${LIMIT:-1700} portablemc --main-dir $PWD/mc --work-dir $C start forge:1.20.1-47.4.0 --jvm "$(which java)" --jvm-args "-Xmx6G -Dquicreate.demo=${ONLY:-all} -Dquicreate.world=$W" --resolution 1280x720 -u Tester > "$RUNNER_TEMP/demo-$W.log" 2>&1 &
 pid=$!
 last=0; still=0
 for i in $(seq 1 175); do
