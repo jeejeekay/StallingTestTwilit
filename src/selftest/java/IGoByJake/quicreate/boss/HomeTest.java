@@ -64,6 +64,7 @@ public final class HomeTest {
         all.put("spin", SpinTest::steps);
         all.put("throws", ThrowTest::steps);
         all.put("calm", CalmTest::steps);
+        all.put("chasm", ChasmTest::steps);
         return all;
     }
 

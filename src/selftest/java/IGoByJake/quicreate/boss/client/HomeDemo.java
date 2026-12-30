@@ -163,6 +163,14 @@ final class HomeDemo {
             for (String w : new String[]{"mars", "venus", "mercury"}) for (int i = 0; i < 2; i++) if (FOUND.containsKey("mouth_" + w + i))
                 at("home_mouth_" + w + i, w, "mouth_" + w + i, new Vec3(0, 1.6, 0), Vec3.atLowerCornerOf(FOUND.get("mouthto_" + w + i).subtract(FOUND.get("mouth_" + w + i))));
         });
+        all.put("chasm", () -> {
+            for (int i = 0; i < 2; i++) if (FOUND.containsKey("chasmrim" + i)) {
+                BlockPos c = FOUND.get("chasm" + i), r = FOUND.get("chasmrim" + i);
+                Vec3 off = Vec3.atLowerCornerOf(r.subtract(c)), out = off.multiply(1, 0, 1).normalize();
+                Vec3 side = new Vec3(-out.z, 0, out.x);
+                at("home_chasm" + i, "glacio", "chasm" + i, new Vec3(1, 118, 1), new Vec3(0, 0, 0), off.add(out.scale(3)).add(0, 4, 0), side.scale(30), side.scale(70).add(0, 45, 0).add(out.scale(20)), side.scale(-60), new Vec3(0, 3, 0), off.add(side.scale(20)), new Vec3(0, -12, 0), side.scale(30).add(0, -60, 0));
+            }
+        });
         all.put("sinkholes", () -> {
             for (String w : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) at("home_sinkhole_" + w, w, "sinkhole_" + w, new Vec3(17, 15, 17), new Vec3(0, -6, 0), new Vec3(1, 12, 1), new Vec3(0, -30, 0));
         });
