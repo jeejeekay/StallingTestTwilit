@@ -12,6 +12,48 @@ final class MoonDemo {
     private MoonDemo() {
     }
 
+    private static final StringBuilder HEADS = new StringBuilder();
+
+    /** What the client shows of its head, tick for tick. */
+    static void heads(net.minecraft.client.Minecraft mc) throws java.io.IOException {
+        if (!System.getProperty("quicreate.demo", "").contains("flowshear")) return;
+        for (var b : mc.level.getEntitiesOfClass(IGoByJake.quicreate.boss.moon.Cratershear.class, mc.player.getBoundingBox().inflate(80))) if (b.move() != null && b.body.ready())
+            HEADS.append(String.format(java.util.Locale.ROOT, "%d %s/%d %d %.2f %.2f %.2f%n", b.tickCount, b.move().id, b.stage().ordinal(), b.stageTicks(), b.body.now.head().x, b.body.now.head().y, b.body.now.head().z));
+        java.nio.file.Files.writeString(java.nio.file.Path.of("demo-heads.txt"), HEADS);
+    }
+
+    /** Eight leaps, one after the other. */
+    static void leaps() {
+        var s = new Stage<>("shearleap", IGoByJake.quicreate.boss.MoonTest.S);
+        Demo.shot("shearleap_place", 140, p -> {
+            p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.Dummy.class, s.box()).forEach(net.minecraft.world.entity.Entity::discard);
+            s.arena.build(p.serverLevel(), s.centre);
+            Demo.look(p, s.d(-9, 9, 15), s.d(0, 1.5, 0));
+        });
+        Demo.shot("shearleap_awake", 200, p -> {
+            s.boss = p.serverLevel().getEntitiesOfClass(s.kind, s.box()).get(0);
+            s.bait = new IGoByJake.quicreate.boss.Dummy(p.level());
+            s.bait.setNoAi(true);
+            s.bait.setInvulnerable(true);
+            var at = s.d(0, 0, 8);
+            s.bait.moveTo(at.x, at.y, at.z);
+            p.level().addFreshEntity(s.bait);
+            s.boss.setTarget(s.bait);
+            s.boss.rouse();
+        });
+        for (int i = 0; i < 8; i++) {
+            int k = i;
+            Demo.shot("shearleap_" + i, 105, p -> {
+                s.boss.endMove();
+                var at = s.d(Math.sin(k) * 11, 0, Math.cos(k) * 11);
+                s.bait.moveTo(at.x, at.y, at.z);
+                s.bait.setHealth(s.bait.getMaxHealth());
+                IGoByJake.quicreate.boss.Fight.start(s.boss, "leap");
+            });
+        }
+    }
+
     static void cratershear() {
         Cratershear.meal = "minecraft:ravager";
         Stage<Cratershear> s = new Stage<>("shear", MoonTest.S);

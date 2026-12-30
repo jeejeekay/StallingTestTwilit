@@ -20,11 +20,11 @@ final class AuditTest {
     }
 
     static void steps() {
-        for (String planet : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) for (int a = 0; a < 3; a++) {
+        for (String planet : new String[]{"mercury"}) for (int a = 0; a < 3; a++) {
             int n = a;
             BlockPos c = new BlockPos(new int[]{1200, -1700, 300}[a], 0, new int[]{900, 1500, -2100}[a]);
             SelfTest.step("audit " + planet + " " + n + " made", 200, () -> HomeTest.fetch(HomeTest.world(SelfTest.level.getServer(), planet), c, 8), () -> SelfTest.waited > 20);
-            SelfTest.step("audit " + planet + " " + n, 0, () -> { if (Boolean.getBoolean("x")) look(planet, n, c); roofs(planet, n, c); HomeTest.leave(HomeTest.world(SelfTest.level.getServer(), planet), c, 8); }, () -> true);
+            SelfTest.step("audit " + planet + " " + n, 0, () -> { lava(planet, n, c); HomeTest.leave(HomeTest.world(SelfTest.level.getServer(), planet), c, 8); }, () -> true);
         }
     }
 
@@ -55,6 +55,38 @@ final class AuditTest {
         for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) for (var e : l.getChunk((c.getX() >> 4) + x, (c.getZ() >> 4) + z).getAllStarts().entrySet()) if (e.getValue().isValid()) built.append(' ').append(names.getKey(e.getKey()).getPath());
         SelfTest.check("audit " + planet + " " + n + " stone lies", true, stone + "; buildings" + built);
         SelfTest.check("audit " + planet + " " + n + " roofs", true, edge + " of " + roofs + " roof blocks of high caves lie on the edge of a biome; heights " + heights);
+    }
+
+    /** Every pool or stream of lava that runs: how much, how high, in which biome, and what is round where it comes from. */
+    private static void lava(String planet, int n, BlockPos c) {
+        ServerLevel l = HomeTest.world(SelfTest.level.getServer(), planet);
+        Map<String, Integer> runs = new TreeMap<>(), springs = new TreeMap<>();
+        StringBuilder at = new StringBuilder();
+        int r = 104, all = 0;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(), q = new BlockPos.MutableBlockPos();
+        for (int x = c.getX() - r; x <= c.getX() + r; x++) for (int z = c.getZ() - r; z <= c.getZ() + r; z++) for (int y = l.getMinBuildHeight(); y < 110; y++) {
+            BlockState b = l.getBlockState(p.set(x, y, z));
+            if (!b.is(net.minecraft.world.level.block.Blocks.LAVA)) continue;
+            String biome = l.getBiome(p).unwrapKey().map(k -> k.location().getPath()).orElse("") + " y" + Math.floorDiv(y, 16) * 16;
+            if (!b.getFluidState().isSource()) {
+                all++;
+                runs.merge(biome, 1, Integer::sum);
+                continue;
+            }
+            int beside = 0, sources = 0;
+            String rock = "";
+            for (Direction d : Direction.values()) {
+                BlockState o = l.getBlockState(q.setWithOffset(p, d));
+                if (o.is(net.minecraft.world.level.block.Blocks.LAVA)) {
+                    if (o.getFluidState().isSource()) sources++;
+                    else beside++;
+                } else if (!o.isAir()) rock = BuiltInRegistries.BLOCK.getKey(o.getBlock()).getPath();
+            }
+            if (beside == 0) continue;
+            springs.merge((sources == 0 ? "spring " : "pool ") + biome + " " + rock, 1, Integer::sum);
+            if (at.length() < 300) at.append(' ').append(x).append(' ').append(y).append(' ').append(z);
+        }
+        SelfTest.check("audit " + planet + " " + n + " running lava", true, all + " blocks " + runs + "; out of " + springs + ";" + at);
     }
 
     private static void look(String planet, int n, BlockPos c) {

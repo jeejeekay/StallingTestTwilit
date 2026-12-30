@@ -54,6 +54,7 @@ public final class Demo {
             }
             if (mc.screen != null && !(mc.screen instanceof TrinketDemo.Tips)) mc.setScreen(null);
             MoonDemo.watches();
+            MoonDemo.heads(mc);
             VenusDemo.watches();
             if (at < 0) {
                 if (++ticks < 100) return;
@@ -62,6 +63,7 @@ public final class Demo {
                 all.put("dredge", Demo::dredge);
                 all.put("cratershear", MoonDemo::cratershear);
                 all.put("ray", MoonDemo::ray);
+                all.put("flowshear", MoonDemo::leaps);
                 all.put("rat", RatKingDemo::script);
                 all.put("fossil", FossilDemo::script);
                 all.put("mole", BestiaryDemo::mole);
