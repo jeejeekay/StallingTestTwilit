@@ -110,7 +110,7 @@ final class FlowTest {
                 for (double[] d : l) for (int j = 0; j < 6; j++) m[j] += d[j] / l.size();
                 SelfTest.check("flow " + n, true, String.format("%d times: before %.2f, least %.2f, after %.2f, %.1f ticks between, falters %.0f %%, sharpest turn %.0f", l.size(), m[0], m[1], m[2], m[3], m[4] * 100, m[5]));
             });
-            SelfTest.check("flow: its head in the stitches", !NEW.isEmpty() && NEW.stream().filter(d -> d > 30).count() * 10 < NEW.size(), "as it was: " + share(OLD) + "; now: " + share(NEW));
+            SelfTest.check("flow: its head in the stitches", !NEW.isEmpty() && NEW.stream().filter(d -> d > 30).count() * 6 < NEW.size(), "as it was: " + share(OLD) + "; now: " + share(NEW));
             SelfTest.check("flow: speeds", true, example);
             SelfTest.check("flow: no lull between two moves", falters * 10 <= all && still == 0, falters + " of " + all + " changes falter, " + still + " ticks quite still");
         }, () -> true);

@@ -153,12 +153,15 @@ public final class Scurry {
         } else {
             double u = (q - d) / (1 - d), e = u * u * (3 - 2 * u);
             Vec3 to = next[i] != null ? next[i] : goes(g.before, g.now, i, p, 1 - q, d, ground);
-            double high = Math.sin(Math.PI * Math.pow(u, 0.75)) * style.lift * one * (0.7 + 0.3 * fast);
-            foot = from.lerp(to, 0.25 * u + 0.75 * e).add(0, high + 0.12 * one * (1 - u) * (1 - u), 0).add(out.scale(Math.sin(Math.PI * u) * 0.3 * one));
-            pitch = u < 0.45 ? Mth.lerp(u / 0.45, 0.95, 0.75) : Mth.lerp(Gait.ease((u - 0.45) / 0.5), 0.75, -0.35);
+            double high = Math.pow(Math.sin(Math.PI * Math.pow(u, 0.85)), 1.35) * style.lift * one * (0.7 + 0.3 * fast);
+            foot = from.lerp(to, e).add(0, high + 0.12 * one * (1 - u) * (1 - u), 0).add(out.scale(Math.pow(Math.sin(Math.PI * u), 2) * 0.3 * one));
+            pitch = u < 0.45 ? 0.95 : Mth.lerp(Gait.ease((u - 0.45) / 0.55), 0.95, -0.35);
         }
-        foot = f.foot[i].lerp(foot, k);
         double joint = front ? b.joint() : b.hip(), a = front ? b.arm() : b.thigh(), c = front ? b.forearm() : b.shin();
+        // turning on the spot the body comes over its own foot: that keeps to its side, or the leg would fold up under it and over
+        double beside = foot.subtract(front ? f.chest : f.hips).dot(out) - joint, least = 0.55 * one;
+        if (beside < least) foot = foot.add(out.scale((least - beside) * Gait.ease((least - beside) / (0.4 * one)) ));
+        foot = f.foot[i].lerp(foot, k);
         // the shoulder blade, or the hip, goes with the foot a little
         Vec3 top = (front ? f.chest : f.hips).add(l.scale(s * joint)).add(up.scale(-0.08)).add(flat.scale((front ? 0.12 : 0) + Mth.clamp(foot.subtract(front ? f.chest : f.hips).dot(flat), -1, 1) * 0.13 * one));
         Vec3 ankle = foot.add(flat.scale(-0.1 * one)).add(0, (front ? b.wrist() : b.heelUp()) + 0.1 * one * Math.max(0, pitch), 0);
@@ -169,7 +172,9 @@ public final class Scurry {
             ankle = ankle.add(shift);
             foot = foot.add(shift);
         }
-        Vec3 bend = Gait.joint(top, ankle, a, c, out.scale(0.75).add(0, 0.95, 0).add(flat.scale(front ? -0.45 : 0.45)));     // elbows and knees out and up, like a lizard's
+        Vec3 elbow = flat.cross(ankle.subtract(top)).scale(s).normalize();      // square to the leg, on its outer side whichever way it hangs
+        if (flat.cross(new Vec3(0, -1, 0)).scale(s).dot(out) < 0) elbow = elbow.scale(-1);
+        Vec3 bend = Gait.joint(top, ankle, a, c, elbow.scale(0.8).add(out.scale(0.7)).add(0, 0.9, 0).add(flat.scale(front ? -0.4 : 0.4)));     // elbows and knees out and up, like a lizard's
         f.top[i] = top;
         f.bend[i] = f.bend[i] == null ? bend : top.add(f.bend[i].subtract(top).lerp(bend.subtract(top), k).normalize().scale(a));
         f.ankle[i] = ankle;
