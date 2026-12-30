@@ -16,7 +16,7 @@ final class MoonDemo {
 
     /** What the client shows of its head, tick for tick. */
     static void heads(net.minecraft.client.Minecraft mc) throws java.io.IOException {
-        if (!System.getProperty("quicreate.demo", "").contains("flowshear")) return;
+        if (!System.getProperty("quicreate.demo", "").contains("shear")) return;
         for (var b : mc.level.getEntitiesOfClass(IGoByJake.quicreate.boss.moon.Cratershear.class, mc.player.getBoundingBox().inflate(80))) if (b.move() != null && b.body.ready())
             HEADS.append(String.format(java.util.Locale.ROOT, "%d %s/%d %d %.2f %.2f %.2f%n", b.tickCount, b.move().id, b.stage().ordinal(), b.stageTicks(), b.body.now.head().x, b.body.now.head().y, b.body.now.head().z));
         java.nio.file.Files.writeString(java.nio.file.Path.of("demo-heads.txt"), HEADS);

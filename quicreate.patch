@@ -1,7 +1,16 @@
 diff --git a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
-index 246af98..776387e 100644
+index 246af98..cd5bea7 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
+@@ -42,7 +42,7 @@ public abstract class PhasedBoss extends Monster {
+     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(PhasedBoss.class, EntityDataSerializers.INT);
+     /** serial << 12 | stage << 8 | move index + 1; the serial makes the same move twice in a row look new. */
+     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(PhasedBoss.class, EntityDataSerializers.INT);
+-    /** How far into the stage the server is: see {@link #AHEAD}. */
++    /** How far into the stage the server is: see {@link #ahead}. */
+     private static final EntityDataAccessor<Integer> CLOCK = SynchedEntityData.defineId(PhasedBoss.class, EntityDataSerializers.INT);
+ 
+     private List<BossPhase<?>> phases;
 @@ -218,7 +218,10 @@ public abstract class PhasedBoss extends Monster {
       * show a blow that has not been dealt yet, from where the boss no longer is by the time it is dealt. So it is told the time every other
       * tick, goes no further than this many ticks past what it has heard, and puts its own count right if that is off.
@@ -23,17 +32,18 @@ index 246af98..776387e 100644
      }
  
      private void hearsTime() {
-@@ -236,7 +239,7 @@ public abstract class PhasedBoss extends Monster {
+@@ -236,7 +239,8 @@ public abstract class PhasedBoss extends Monster {
          int c = entityData.get(CLOCK), m = entityData.get(MOVE), t = c & 0x3FFFF, mine = tickCount - seenAt;
          if ((c >> 20 & 0x3FF) != (m >> 12 & 0x3FF) || (c >> 18 & 3) != (m >> 8 & 3)) return;           // of a stage that is over
          heard = t;
 -        if (mine < t - 1 || mine > t + 2) seenAt = tickCount - t;
-+        if (mine < t - 1 || mine > t + ahead() - 1) seenAt = tickCount - t;
++        if (mine < t - 1) seenAt = tickCount - t;
++        else if (mine > t + 2) seenAt = tickCount - t - (ahead() - 3) * 2;      // with a tick more to spare it waits there, and never goes back
      }
  
      /** The scene it dies in. Once that has begun nothing else does, whatever was still under way. */
 diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java b/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
-index dc1c4c7..7ba472e 100644
+index dc1c4c7..06e25c9 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
 @@ -158,6 +158,12 @@ public class Cratershear extends Quarry {
@@ -43,7 +53,7 @@ index dc1c4c7..7ba472e 100644
 +    /** One tick of its leap is two to three blocks: where frames come unevenly, 3 is too few, and it would stop and then jump. */
 +    @Override
 +    protected int ahead() {
-+        return 5;
++        return 4;
 +    }
 +
      @Override
