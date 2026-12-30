@@ -81,6 +81,8 @@ public final class SelfTest {
                 all.put("dredge", SelfTest::dredge);
                 all.put("cratershear", MoonTest::cratershear);
                 all.put("ray", MoonTest::ray);
+                all.put("flowshear", MoonTest::flowShear);
+                all.put("flowray", MoonTest::flowRay);
                 all.put("rat", RatKingTest::steps);
                 all.put("fossil", FossilTest::steps);
                 all.put("mole", MarsTest::mole);

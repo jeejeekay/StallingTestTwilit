@@ -46,6 +46,62 @@ public final class MoonTest {
         return S.around(net.minecraft.world.entity.Entity.class).stream().filter(e -> e instanceof IGoByJake.quicreate.boss.entity.Field || e instanceof Ray || e instanceof Shot).map(e -> e.getClass().getSimpleName() + (e instanceof Shot s ? " " + s.kind() + " of " + s.owner() : "") + " " + e.tickCount + " ticks old").toList().toString();
     }
 
+    /** How it goes from tick to tick, for 2 stretches of 1300 ticks: where it stands still for a moment on its way. */
+    private static <T extends IGoByJake.quicreate.boss.core.PhasedBoss> void flows(String who, Fight<T> f, java.util.function.Function<T, Vec3> head) {
+        List<Double> goes = new java.util.ArrayList<>();
+        List<String> does = new java.util.ArrayList<>();
+        Vec3[] was = new Vec3[1];
+        for (int k = 0; k < 2; k++) {
+            int phase = k;
+            f.step("flow " + phase, 1400, () -> f.boss.setPhase(phase), () -> {
+                double a = SelfTest.waited * 0.012;
+                f.bait(f.d(Math.cos(a) * 11, Math.sin(a * 1.7) * 11));
+                f.prey.setHealth(f.prey.getMaxHealth());
+                f.boss.setHealth(f.boss.getMaxHealth() * (phase == 0 ? 0.95F : 0.45F));
+                Vec3 now = head.apply(f.boss);
+                if (was[0] != null) {
+                    goes.add(now.distanceTo(was[0]));
+                    does.add(f.boss.asleep() ? "asleep" : f.boss.move() == null ? "-" : f.boss.move().id + "/" + f.boss.stage().ordinal());
+                }
+                was[0] = now;
+                return SelfTest.waited > 1300;
+            });
+        }
+        f.step("flow: what it came to", 5, () -> {
+            java.util.Map<String, Integer> stops = new java.util.TreeMap<>();
+            StringBuilder e = new StringBuilder();
+            int n = 0;
+            for (int i = 6; i < goes.size() - 14; i++) {
+                double before = (goes.get(i - 1) + goes.get(i - 2) + goes.get(i - 3)) / 3;
+                if (before < 0.2 || goes.get(i) > before * 0.35) continue;
+                int j = i;
+                while (j < i + 9 && goes.get(j) < before * 0.35) j++;
+                double after = (goes.get(j + 1) + goes.get(j + 2) + goes.get(j + 3)) / 3;
+                if (j < i + 9 && after > 0.2) {
+                    n++;
+                    stops.merge(does.get(i - 1) + ">" + does.get(j), 1, Integer::sum);
+                    if (e.length() < 900) {
+                        e.append(" [").append(does.get(i - 1)).append(" ").append(does.get(j)).append(":");
+                        for (int m = i - 3; m < j + 4; m++) e.append(String.format(" %.2f", goes.get(m)));
+                        e.append("]");
+                    }
+                }
+                i = j;
+            }
+            SelfTest.check("flow " + who, true, n + " short stops in " + goes.size() + " ticks " + stops + e);
+        }, () -> true);
+    }
+
+    static void flowShear() {
+        S.builds();
+        flows("cratershear", S, b -> b.body.now.head());
+    }
+
+    static void flowRay() {
+        R.builds();
+        flows("crescent ray", R, b -> b.position());
+    }
+
     static void cratershear() {
         Cratershear.meal = "minecraft:ravager";                        // Cataclysm is not here; anything will do to be eaten
         S.builds();
