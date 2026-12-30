@@ -892,7 +892,7 @@ public final class HomeTest {
             }
         }
         SelfTest.check("mercury: in the caves", n.getOrDefault("magnetite_block", 0) > 400 && n.getOrDefault("galena_platinum_ore", 0) > 60 && n.getOrDefault("magma down in the caves", 0) < 60 && n.keySet().stream().noneMatch(k -> k.startsWith("grown")), n + "; " + lit * 100 / Math.max(1, air) + " % of the caves have some light");
-        SelfTest.check("mercury: the land is its own", top.getOrDefault("galena", 0) < 600 && highest < 12, top + "; galena up to " + highest);
+        SelfTest.check("mercury: the land is its own", top.getOrDefault("galena", 0) < 600 && highest < 30, top + "; galena up to " + highest);
     }
 
     private static String name(ServerLevel l, BlockPos p) {

@@ -1,0 +1,5 @@
+r.json
+out/
+model.js
+three.min.js
+__pycache__/
