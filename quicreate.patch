@@ -1,186 +1,123 @@
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Beams.java b/src/main/java/IGoByJake/quicreate/boss/client/Beams.java
+index 8f3e3e1..bca0533 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/Beams.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/Beams.java
+@@ -49,6 +49,32 @@ public final class Beams {
+         }
+     }
+ 
++    /**
++     * What warns of something that comes through the air in a straight line: loose dashes that wind in on it and fall into place one after the
++     * other, white, then pale red. When all of them lie in one hot line, it comes.
++     *
++     * @param eye  where it is looked at from, measured like the ends
++     * @param done 0 as they appear, 1 as it comes
++     */
++    static void strands(PoseStack pose, MultiBufferSource buffers, Vec3 a, Vec3 b, Vec3 eye, float done, int seed) {
++        Vec3 d = b.subtract(a);
++        double l = d.length();
++        if (l < 0.5) return;
++        Vec3 w = d.scale(1 / l), side = w.cross(Math.abs(w.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize(), up = side.cross(w);
++        VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
++        java.util.Random random = new java.util.Random(seed * 7919L);
++        int n = (int) Mth.clamp(l * 3.3, 8, 130);
++        double comes = Math.min(1, done * 8);
++        for (int i = 0; i < n; i++) {
++            double turn = random.nextDouble() * Math.PI * 2, far = 0.7 + random.nextDouble() * 1.7, late = random.nextDouble() * 0.35;
++            double in = Mth.clamp((done - late) / (0.95 - late), 0, 1), x = in * in * (3 - 2 * in), r = far * (1 - x), at = turn + (1 - x) * 2.2, c = Math.cos(at), s = Math.sin(at);
++            Vec3 m = a.add(w.scale((i + 0.5) * l / n)).add(side.scale(c * r)).add(up.scale(s * r));
++            Vec3 along = w.add(side.scale(-s * r * 0.35)).add(up.scale(c * r * 0.35)).normalize(), flat = along.cross(m.subtract(eye));
++            if (flat.lengthSqr() < 1.0E-6) continue;
++            face(out, pose, m, flat.normalize().scale((0.05 + 0.03 * x) * comes), along.scale(0.22 * comes), x > 0.97 ? 0xFFE8D4 : x > 0.6 ? 0xFF7A5E : 0xFFFFFF, 1, 1);
++        }
++    }
++
+     /** One smooth beam: a white core in a shell of colour that breathes a little. */
+     static void beam(PoseStack pose, MultiBufferSource buffers, Vec3 a, Vec3 b, double wide, int colour, float age) {
+         Vec3 d = b.subtract(a);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
+index 0b429a0..8a73a21 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
+@@ -64,6 +64,8 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
+                     (float) Math.toDegrees(Math.atan2(-way.x, way.z)), (float) -Math.asin(Mth.clamp(way.y, -1, 1)), size, overlay, heat);
+         }
+         if (e.beam() == Dredge.FIRING) Beams.rope(pose, buffers, centre.subtract(origin).add(e.getViewVector(partial).scale(1.5)), e.beamEnd().subtract(origin), 0.5, 0xFF3A14, 0xFFC24A, age, 0);
++        float aimed = e.aimed(partial);
++        if (aimed >= 0) Beams.strands(pose, buffers, centre.subtract(origin).add(e.getViewVector(partial).scale(1.5)), e.aimsAt(partial).subtract(origin), entityRenderDispatcher.camera.getPosition().subtract(origin), aimed, e.getId());
+         double orb = e.orbSize(partial);
+         if (orb > 0) Beams.orb(pose, buffers, centre.subtract(origin).add(e.getViewVector(partial).scale(1.7 + 0.35 * orb)), 0.75 * orb * (1 + 0.05 * Mth.sin(age * 1.4F)), 0xFF5A14, 0xFFC24A, age);
+         float jaw = jaw(e, partial, age);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
+index 8dc81df..3d29a32 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
++++ b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
+@@ -252,8 +252,13 @@ public class Dredge extends PhasedBoss {
+         if (noseAt != null && c.distanceToSqr(noseAt) > 0.003) nose = turned(nose, c.subtract(noseAt), 48);
+         noseAt = c;
+         follows = Mth.clamp(follows + (entityData.get(EYES) || doing("thrash") || doing("death") ? -0.2F : 0.25F), 0, 1);
+-        if (level().isClientSide && beam() == AIMING) {
+-            sparks(beamStart(), beamEnd(), !firesNow());
++        if (level().isClientSide) {
++            aims = beam() == AIMING ? aims + 1 : 0;
++            if (aims > 0) {
++                Vec3 end = beamEnd();
++                aimO = aims == 1 ? end : aimN;
++                aimN = end;
++            }
+         }
+         if (doing("thrash") && stage() == BossMove.Stage.ACTIVE) body.coil(c, c, floorHere(), tickCount, 1);
+         else body.follow(c);
+@@ -526,10 +531,6 @@ public class Dredge extends PhasedBoss {
+         return entityData.get(BEAM);
+     }
+ 
+-    private boolean firesNow() {
+-        return beam() == FIRING;
+-    }
+-
+     private Vec3 beamStart() {
+         return centre().add(getLookAngle().scale(1.5));
+     }
+@@ -541,15 +542,19 @@ public class Dredge extends PhasedBoss {
+         return level().clip(new ClipContext(from, to.add(way.normalize().scale(2)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this)).getLocation();
+     }
+ 
+-    /** What you see of it: a few embers along the line while it takes aim, then a solid jet of them. */
+-    private void sparks(Vec3 from, Vec3 to, boolean aiming) {
+-        Vec3 d = to.subtract(from);
+-        double l = d.length(), every = aiming ? 0.7 : 0.24;
+-        for (double at = random.nextDouble() * every; at < l; at += every) {
+-            Vec3 p = from.add(d.scale(at / l));
+-            double off = aiming ? 0.02 : 0.12;
+-            level().addParticle(new Mote(aiming ? 0xFFFFFF : random.nextInt(4) == 0 ? 0xFF8A70 : 0xFF1E14, aiming ? 1.0F : 2.6F, aiming ? 3 : 5), p.x + random.nextGaussian() * off, p.y + random.nextGaussian() * off, p.z + random.nextGaussian() * off, 0, 0, 0);
+-        }
++    /** So many ticks it aims before the beam comes; the strands that warn of it are pulled tight by then. */
++    static final int AIMS = 17;
++    /** Client: how long it has been aiming, and where at a tick ago. */
++    private int aims;
++    private Vec3 aimO = Vec3.ZERO, aimN = Vec3.ZERO;
++
++    /** How far along with its aim, 0 to 1; below 0 when it is not aiming. */
++    public float aimed(float partial) {
++        return beam() != AIMING || aims == 0 ? -1 : Math.min(1, (aims - 1 + partial) / AIMS);
++    }
++
++    public Vec3 aimsAt(float partial) {
++        return aimO.lerp(aimN, partial);
+     }
+ 
+     /** Hurts whoever is in the beam. */
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-index 5059a35..ea56a0b 100644
+index ea56a0b..6fb33a8 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-@@ -317,7 +317,6 @@ final class DredgeMoves {
-             }
-             if (t >= AIMS) {
-                 if (t <= LOCKS) aim = aheadOrMiddle(length(Stage.WINDUP) - t + 6);
--                boss.beam(Dredge.AIMING, aim.add(0, 0.4, 0));
-                 boss.lookAt = aim.add(0, 0.4, 0);
-             }
-             if (t == LOCKS) {
-@@ -332,7 +331,6 @@ final class DredgeMoves {
-             boss.lookAt = aim;
-             boss.swim(boss.centre().subtract(aim.subtract(boss.centre()).normalize().scale(3)).add(0, 1, 0), 0.05, 1, 0);
-             if (t != 0) return;
--            boss.beam(Dredge.NO_BEAM, null);
-             Vec3 from = boss.orb(), to = boss.at(aim, 0.1), d = to.subtract(from);
-             IGoByJake.quicreate.boss.entity.Shot.fire(boss, IGoByJake.quicreate.boss.entity.Shot.Kind.COMET, from, d.scale(1 / Math.max(5, d.length() / 2.6)), 6).lives(40).lands((s, on) -> boss.crater(s.middle()));
-             boss.say(SoundEvents.WARDEN_SONIC_BOOM, 5F, 0.8F);
-diff --git a/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeConfiguration.java b/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeConfiguration.java
-index ca7e444..68144db 100644
---- a/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeConfiguration.java
-+++ b/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeConfiguration.java
-@@ -22,10 +22,11 @@ import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvi
-  * @param spread      cluster: how far extra spikes sit from the first; ring: ring radius
-  * @param arrangement cluster = spikes leaning in random directions; ring = evenly spaced around a circle, leaning outward
-  * @param blocks      spike blocks
-+ * @param round       0 = a triangle across, 1 = a circle (width is then its diameter); between them a triangle with full, rounded sides
-  * @param others      cluster: how large the spikes round the first are, against it
-  */
- public record PrismSpikeConfiguration(IntProvider length, FloatProvider width, float taper, FloatProvider tilt, float sink,
--                                      IntProvider count, float spread, Arrangement arrangement, BlockStateProvider blocks, float others)
-+                                      IntProvider count, float spread, Arrangement arrangement, BlockStateProvider blocks, float others, float round)
-         implements FeatureConfiguration {
+@@ -230,7 +230,7 @@ final class DredgeMoves {
  
-     public enum Arrangement implements StringRepresentable {
-@@ -56,6 +57,7 @@ public record PrismSpikeConfiguration(IntProvider length, FloatProvider width, f
-             Codec.floatRange(0.0F, 24.0F).optionalFieldOf("spread", 8.0F).forGetter(PrismSpikeConfiguration::spread),
-             Arrangement.CODEC.optionalFieldOf("arrangement", Arrangement.CLUSTER).forGetter(PrismSpikeConfiguration::arrangement),
-             BlockStateProvider.CODEC.fieldOf("blocks").forGetter(PrismSpikeConfiguration::blocks),
--            Codec.floatRange(0.1F, 1.0F).optionalFieldOf("others", 1.0F).forGetter(PrismSpikeConfiguration::others)
-+            Codec.floatRange(0.1F, 1.0F).optionalFieldOf("others", 1.0F).forGetter(PrismSpikeConfiguration::others),
-+            Codec.floatRange(0.0F, 1.0F).optionalFieldOf("round", 0.0F).forGetter(PrismSpikeConfiguration::round)
-     ).apply(instance, PrismSpikeConfiguration::new));
- }
-diff --git a/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeFeature.java b/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeFeature.java
-index f371967..1d64e3b 100644
---- a/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeFeature.java
-+++ b/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeFeature.java
-@@ -52,11 +52,11 @@ public class PrismSpikeFeature extends ShapedFeature<PrismSpikeConfiguration> {
-         double width = config.width().sample(random) * scale;
-         double tilt = Math.toRadians(config.tilt().sample(random));
-         double roll = random.nextDouble() * Mth.TWO_PI;
--        double circumradius = width / Math.sqrt(3.0);
-+        double corner = width / Math.sqrt(3.0), circumradius = Mth.lerp(config.round(), corner, width / 2);
+     /** Round overhead, weaving. Once a round it stops its aim where you are going, and one quick beam comes down there. */
+     private final class Circle extends Move {
+-        private static final int LOOKS = 20, LOCKS = 32, FIRES = 37, DONE = 43;
++        private static final int LOOKS = 20, LOCKS = 32, FIRES = LOOKS + Dredge.AIMS, DONE = 43;
+         private double angle;
+         private Vec3 aim = Vec3.ZERO;
  
-         // A long spike leaning far reaches past what worldgen can write; stand it up just enough to fit
-         // rather than cutting it off, so the tallest spikes lean the least.
--        double maxLean = MAX_SPAN - 2 * circumradius - 2;
-+        double maxLean = MAX_SPAN - (config.round() > 0 ? 2 - config.taper() : 2) * circumradius - 2;
-         if (length * Math.sin(tilt) > maxLean) {
-             tilt = Math.asin(Mth.clamp(maxLean / length, 0.0, 1.0));
-         }
-@@ -87,6 +87,8 @@ public class PrismSpikeFeature extends ShapedFeature<PrismSpikeConfiguration> {
- 
-         // Base where the axis meets the ground, then pushed back along the axis by the sunk length.
-         double sunk = config.sink() * length;
-+        if (config.round() > 0) sunk = Math.max(sunk, circumradius * Math.tan(tilt) + 2);          // so that the foot of a broad one does not stand clear of the ground on the side it leans away from
-+
-         double ox = bx - dx * sunk;
-         double oy = ground.at((int) Math.round(bx), (int) Math.round(bz)) + 0.5 - dy * sunk;
-         double oz = bz - dz * sunk;
-@@ -112,17 +114,19 @@ public class PrismSpikeFeature extends ShapedFeature<PrismSpikeConfiguration> {
-                     if (along < 0 || along > length) {
-                         continue;
-                     }
--                    double radius = circumradius * (1.0 - config.taper() * along / length);
--                    if (radius < 0.3) {
-+                    double left = 1.0 - config.taper() * along / length, radius = corner * left;
-+                    if (circumradius * left < 0.3) {
-                         continue;
-                     }
-                     double u = vx * e1x + vy * e1y + vz * e1z;
-                     double w = vx * e2x + vy * e2y + vz * e2z;
-                     double inradius = radius * 0.5;
--                    boolean inside = true;
--                    for (int j = 0; j < 3 && inside; j++) {
--                        inside = u * normalCos[j] + w * normalSin[j] <= inradius;
-+                    double far = Math.sqrt(u * u + w * w), side = 0;
-+                    for (int j = 0; j < 3; j++) {
-+                        side = Math.max(side, u * normalCos[j] + w * normalSin[j]);
-                     }
-+                    // How far it is to the rim in this direction: of the triangle, of the circle, or between the two.
-+                    boolean inside = config.round() <= 0 ? side <= inradius : far < 0.5 || far <= Mth.lerp(config.round(), side < 1.0E-6 ? radius : inradius * far / side, width / 2 * left);
-                     if (inside) {
-                         shape.set(x, y, z, config.blocks(), Shape.Mode.FORCE);
-                     }
-diff --git a/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_lone_spike.json b/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_lone_spike.json
-index ff3fa1f..d2aa4a7 100644
---- a/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_lone_spike.json
-+++ b/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_lone_spike.json
-@@ -4,23 +4,23 @@
-     "length": {
-       "type": "minecraft:uniform",
-       "value": {
--        "min_inclusive": 20,
--        "max_inclusive": 34
-+        "min_inclusive": 22,
-+        "max_inclusive": 36
-       }
-     },
-     "width": {
-       "type": "minecraft:uniform",
-       "value": {
--        "min_inclusive": 10.0,
--        "max_exclusive": 15.0
-+        "min_inclusive": 13.0,
-+        "max_exclusive": 19.0
-       }
-     },
--    "taper": 0.8,
-+    "taper": 0.88,
-     "tilt": {
-       "type": "minecraft:uniform",
-       "value": {
--        "min_inclusive": 8.0,
--        "max_exclusive": 18.0
-+        "min_inclusive": 16.0,
-+        "max_exclusive": 30.0
-       }
-     },
-     "sink": 0.15,
-@@ -47,6 +47,7 @@
-           "weight": 1
-         }
-       ]
--    }
-+    },
-+    "round": 0.8
-   }
- }
-diff --git a/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_spike_cluster.json b/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_spike_cluster.json
-index f3a3710..db1682a 100644
---- a/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_spike_cluster.json
-+++ b/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_spike_cluster.json
-@@ -4,23 +4,23 @@
-     "length": {
-       "type": "minecraft:uniform",
-       "value": {
--        "min_inclusive": 28,
--        "max_inclusive": 52
-+        "min_inclusive": 40,
-+        "max_inclusive": 60
-       }
-     },
-     "width": {
-       "type": "minecraft:uniform",
-       "value": {
--        "min_inclusive": 18.0,
--        "max_exclusive": 26.0
-+        "min_inclusive": 22.0,
-+        "max_exclusive": 30.0
-       }
-     },
--    "taper": 0.86,
-+    "taper": 0.9,
-     "tilt": {
-       "type": "minecraft:uniform",
-       "value": {
--        "min_inclusive": 9.0,
--        "max_exclusive": 17.0
-+        "min_inclusive": 22.0,
-+        "max_exclusive": 34.0
-       }
-     },
-     "sink": 0.1,
-@@ -56,6 +56,7 @@
-         }
-       ]
-     },
--    "others": 0.6
-+    "others": 0.6,
-+    "round": 0.8
-   }
- }

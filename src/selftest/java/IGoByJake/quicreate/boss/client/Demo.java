@@ -269,7 +269,8 @@ public final class Demo {
         shot("33_out", 14, p -> { });
         shot("34_roar", 30, p -> look(p, s(12, 5, 14), s(0, 8, 0)));
         shot("35_flying", 60, p -> look(p, s(0, 3, 24), s(0, 8, 0)));
-        for (int i = 0; i < 4; i++) shot("36_beam_" + i, 14, p -> { });
+        shot("36_beam_go", 24, p -> coil.startMove(coilMove("circle")));
+        for (int i = 0; i < 12; i++) shot("36_beam_" + i, 2, p -> { });
         shot("37_bomb", 40, p -> {
             coil.startMove(coilMove("bomb"));
             look(p, s(-3, 4, 17), s(7, 4, 4));
