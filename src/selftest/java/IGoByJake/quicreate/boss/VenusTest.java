@@ -144,6 +144,19 @@ public final class VenusTest {
             H.bait(H.d(12, 9));
             H.make("slip");
         }, () -> H.boss.doing("stunned") && SelfTest.level.getBlockState(H.centre.offset(8, 0, 6)).isAir());
+        H.step("lying beside a heap of waste it neither thinks of slipping nor sets it off", 60, () -> {
+            H.boss.endMove();
+            H.boss.moveTo(H.d(0, 0).x, H.d(0, 0).y, H.d(0, 0).z);
+            for (int i = 0; i < 2; i++) SelfTest.level.setBlockAndUpdate(H.centre.offset(2, i, 0), IGoByJake.quicreate.boss.venus.GlowPit.waste());
+            H.bait(H.d(0, 9));
+            H.make("slip");
+        }, () -> {
+            if (SelfTest.waited < 26) return false;
+            boolean there = SelfTest.level.getBlockState(H.centre.offset(2, 0, 0)).is(IGoByJake.quicreate.boss.venus.GlowPit.waste().getBlock());
+            for (int i = 0; i < 2; i++) SelfTest.level.setBlockAndUpdate(H.centre.offset(2, i, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            H.boss.endMove();
+            return there;
+        });
         H.step("waste somebody has put back goes up like any other", 90, () -> {
             H.boss.endMove();
             H.around(Field.class).forEach(net.minecraft.world.entity.Entity::discard);

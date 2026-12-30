@@ -163,6 +163,18 @@ final class HomeDemo {
             for (String w : new String[]{"mars", "venus", "mercury"}) for (int i = 0; i < 2; i++) if (FOUND.containsKey("mouth_" + w + i))
                 at("home_mouth_" + w + i, w, "mouth_" + w + i, new Vec3(0, 1.6, 0), Vec3.atLowerCornerOf(FOUND.get("mouthto_" + w + i).subtract(FOUND.get("mouth_" + w + i))));
         });
+        all.put("looks", () -> {
+            for (int i = 0; i < 3; i++) at("home_spire" + i, "mercury", "spire" + i, new Vec3(62, 26, 40), new Vec3(0, 14, 0), new Vec3(24, 6, -22), new Vec3(0, 22, 0));
+            if (FOUND.containsKey("springat")) {
+                Vec3 w = Vec3.atLowerCornerOf(FOUND.get("springat").subtract(FOUND.get("spring")));
+                at("home_spring", "mercury", "spring", w.multiply(-0.8, 0, -0.8).add(0.5, 2, 0.5), w.add(0, -3, 0));
+            }
+            Demo.shot("home_magnetic_go", 260, p -> stand(p, "mercury", Vec3.atBottomCenterOf(FOUND.get("magnetic")), new Vec3(0, 1, 0), new Vec3(8, 1, 3)));
+            for (int i = 0; i < 4; i++) {
+                double a = i * Math.PI / 2;
+                Demo.shot("home_magnetic_" + i, 50, p -> stand(p, "mercury", Vec3.atBottomCenterOf(FOUND.get("magnetic")), new Vec3(0, 1, 0), new Vec3(Math.cos(a) * 8, 1.5, Math.sin(a) * 8)));
+            }
+        });
         all.put("chasm", () -> {
             for (int i = 0; i < 2; i++) if (FOUND.containsKey("chasmrim" + i)) {
                 BlockPos c = FOUND.get("chasm" + i), r = FOUND.get("chasmrim" + i);

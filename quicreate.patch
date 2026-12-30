@@ -1,59 +1,533 @@
-diff --git a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
-index cd5bea7..ef171a7 100644
---- a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
-@@ -42,7 +42,7 @@ public abstract class PhasedBoss extends Monster {
-     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(PhasedBoss.class, EntityDataSerializers.INT);
-     /** serial << 12 | stage << 8 | move index + 1; the serial makes the same move twice in a row look new. */
-     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(PhasedBoss.class, EntityDataSerializers.INT);
--    /** How far into the stage the server is: see {@link #ahead}. */
-+    /** How far into the stage the server is: see {@link #AHEAD}. */
-     private static final EntityDataAccessor<Integer> CLOCK = SynchedEntityData.defineId(PhasedBoss.class, EntityDataSerializers.INT);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
+index c0997e3..c02b73f 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
++++ b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
+@@ -470,6 +470,16 @@ public class Toxolotl extends Paired {
+         return null;
+     }
  
-     private List<BossPhase<?>> phases;
-@@ -218,9 +218,7 @@ public abstract class PhasedBoss extends Monster {
-      * show a blow that has not been dealt yet, from where the boss no longer is by the time it is dealt. So it is told the time every other
-      * tick, goes no further than this many ticks past what it has heard, and puts its own count right if that is off.
-      */
--    protected int ahead() {
--        return 3;
++    /** Is there room to set off that way? Not from beside a heap of waste, or with one right before its nose: it would go up at once, and nobody would know why. */
++    private boolean clear(Vec3 way) {
++        if (loose()) return true;
++        Vec3 to = way.multiply(1, 0, 1);
++        to = to.lengthSqr() < 0.01 ? forward() : to.normalize();
++        for (double d = -2.5; d <= 5.1; d += 1.25) if (waste(position().add(to.scale(d)).add(0, 0.5, 0), 2.6) != null) return false;
++        for (Vec3 p : new Vec3[]{body.now.chest, body.now.hips, body.now.tail[4]}) if (p != null && waste(new Vec3(p.x, getY() + 0.5, p.z), 2.6) != null) return false;
++        return true;
++    }
++
+     /** On its back. That does it no harm by itself: it is the moment to hit it. */
+     private void upset() {
+         if (dying() || doing("split") || doing("wake")) return;
+@@ -541,7 +551,7 @@ public class Toxolotl extends Paired {
+         may(tail, behind ? 12 : 6);
+         may(snap, far < 8 && !behind ? 8 : 1);
+         may(spit, far > 5 ? 4 : 1);
+-        may(slip, far > 5 ? 7 : 3);
++        may(slip, !clear(prey().subtract(position())) ? 0 : far > 5 ? 7 : 3);
+         may(pulse, 4);
+         return pick();
+     }
+@@ -761,7 +771,7 @@ public class Toxolotl extends Paired {
+     private final LairMove<Toxolotl> slip = new LairMove<>(this, "slip", 22, 220, 12, 8) {
+         /** What it is at: gliding, coming round, or gathering itself for the next one. Goes to the players as {@link #side()}. */
+         private static final int GLIDES = 1, SLIDES = -1, GATHERS = 2;
+-        private Vec3 way = Vec3.ZERO, end = Vec3.ZERO, laid = Vec3.ZERO;
++        private Vec3 way = Vec3.ZERO, end = Vec3.ZERO, laid = Vec3.ZERO, from = Vec3.ZERO;
+         private int legs, since;
+         private double round;
+         private final java.util.Set<LivingEntity> met = new java.util.HashSet<>();
+@@ -772,6 +782,7 @@ public class Toxolotl extends Paired {
+             for (int i = 0; i < (loose() ? 11 : 44) && (loose() || end.add(way).subtract(boss.middle()).horizontalDistance() < GlowPit.WALL - 1); i++) end = end.add(way);
+             lane(boss.position().add(way.scale(1.5)), end, 1.9, ticks, 1.4);
+             met.clear();
++            from = boss.position();
+         }
+ 
+         private void does(int what) {
+@@ -808,14 +819,20 @@ public class Toxolotl extends Paired {
+             boss.dash(Vec3.ZERO);
+             if (since < 8) boss.turnTo(prey(), 9);
+             else boss.turnTo(boss.position().add(way.scale(5)), 24);
+-            if (since == 8) aims(14);
++            if (since == 8) {
++                aims(14);
++                if (!clear(way)) {                                  // it has come to lie beside a heap: that was it
++                    boss.nextStage();
++                    return;
++                }
++            }
+             if (since == 9) boss.say(SoundEvents.AXOLOTL_ATTACK, 3F, 0.5F);
+             if (since >= 22) does(GLIDES);
+         }
+ 
+         /** Is any of it up against the waste? */
+         private boolean bumps() {
+-            if (loose()) return false;
++            if (loose() || boss.position().distanceTo(from) < 2.5) return false;       // what it lay beside when it set off it leaves alone
+             Gait.Frame b = boss.body.now;
+             for (Vec3 p : new Vec3[]{boss.position().add(way.scale(1.8)), boss.position().add(way.scale(0.6)), b.chest, b.hips, b.tail[4]}) {
+                 BlockPos d = waste(new Vec3(p.x, boss.getY() + 0.5, p.z), 1.7);
+diff --git a/src/main/java/IGoByJake/quicreate/caves/GalenaLight.java b/src/main/java/IGoByJake/quicreate/caves/GalenaLight.java
+index 9dbb035..6720d74 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/GalenaLight.java
++++ b/src/main/java/IGoByJake/quicreate/caves/GalenaLight.java
+@@ -10,11 +10,11 @@ import java.lang.reflect.Field;
+ import java.lang.reflect.Modifier;
+ 
+ /**
+- * The energized galena of Alex's Caves lights up the magnetic caves: brighter than that mod has it, so that nothing else has to be put there
+- * to see by. A block's light is a number kept in each of its states; it is changed there once, while the game starts.
++ * The energized galena of Alex's Caves lights up the magnetic caves: a little brighter than that mod has it. A block's light is a number kept in each of its states; it is changed there once, while the game starts.
+  */
+ public final class GalenaLight {
+-    private static final int LIGHT = 12;
++    /** So much more than it has of its own. */
++    private static final int MORE = 2;
+ 
+     private GalenaLight() {
+     }
+@@ -31,7 +31,7 @@ public final class GalenaLight {
+             for (String kind : new String[]{"neutral", "scarlet", "azure"}) {
+                 Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("alexscaves", "energized_galena_" + kind));
+                 if (b == null || b == net.minecraft.world.level.block.Blocks.AIR) continue;
+-                for (BlockState s : b.getStateDefinition().getPossibleStates()) if (light.getInt(s) < LIGHT) light.setInt(s, LIGHT);
++                for (BlockState s : b.getStateDefinition().getPossibleStates()) light.setInt(s, Math.min(15, light.getInt(s) + MORE));
+             }
+         } catch (ReflectiveOperationException | RuntimeException e) {
+             IGoByJake.quicreate.Quicreate.LOGGER.warn("Quicreate: energized galena keeps its own light: {}", e.toString());
+diff --git a/src/main/java/IGoByJake/quicreate/caves/SinkholeFeature.java b/src/main/java/IGoByJake/quicreate/caves/SinkholeFeature.java
+index cce7a02..ad83335 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/SinkholeFeature.java
++++ b/src/main/java/IGoByJake/quicreate/caves/SinkholeFeature.java
+@@ -78,6 +78,26 @@ public class SinkholeFeature extends Feature<SinkholeConfiguration> {
+         return true;
+     }
+ 
++    /** The rock of a planet's caves, by the rock of its ground. */
++    private static final java.util.Map<String, String> DEEPER = java.util.Map.of("ad_astra:moon_stone", "ad_astra:moon_deepslate", "ad_astra:mars_stone", "alexscaves:guanostone",
++            "ad_astra:venus_stone", "alexscaves:radrock", "ad_astra:mercury_stone", "alexscaves:galena", "ad_astra:glacio_stone", "alexscaves:limestone");
++
++    @javax.annotation.Nullable
++    private static BlockState deeper(BlockState wall) {
++        var id = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(wall.getBlock());
++        String to = id == null ? null : DEEPER.get(id.toString());
++        var rock = to == null ? null : net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation(to));
++        return rock == null || rock == Blocks.AIR ? null : rock.defaultBlockState();
++    }
++
++    private static final net.minecraft.world.level.levelgen.synth.SimplexNoise PATCHES = new net.minecraft.world.level.levelgen.synth.SimplexNoise(new net.minecraft.world.level.levelgen.LegacyRandomSource(0x51A4L));
++
++    /** From a sixth of the way down on, in patches that grow together: all of it from a little over half way. */
++    private static boolean turns(BlockPos at, int top, int bottom) {
++        double down = (top - at.getY()) / (double) Math.max(1, top - bottom);
++        return PATCHES.getValue(at.getX() / 7.0, at.getY() / 5.0, at.getZ() / 7.0) * 0.8 + 0.2 * PATCHES.getValue(at.getX() / 2.0, at.getY() / 2.0, at.getZ() / 2.0) < (down - 0.36) * 5;
++    }
++
+     /**
+      * Digs the part of the shaft that lies in the box: from bottom up to top, and clear above that. The same sink gives the same
+      * shaft whichever part is dug first, so a structure can build one piece by piece too.
+@@ -99,6 +119,7 @@ public class SinkholeFeature extends Feature<SinkholeConfiguration> {
+         // overhangs and the other slopes back; plus a slow wander and bulges so no wall runs straight.
+         double tiltX = sink.tiltX(), tiltZ = sink.tiltZ();
+         double wx = 0, wz = 0;
++        BlockState below = deeper(wall);
+ 
+         for (int y = top + 40; y >= bottom; y--) {
+             boolean above = y > top + 2;   // over the hole: only clear what stands there (spires, pillars, lava)
+@@ -130,8 +151,12 @@ public class SinkholeFeature extends Feature<SinkholeConfiguration> {
+                     BlockState s = level.getBlockState(m);
+                     if (s.isAir() || s.is(Blocks.BEDROCK) || s.is(BlockTags.FEATURES_CANNOT_REPLACE) || s.hasBlockEntity()) continue;
+                     if (d2 > r2) {
+-                        // The wall: fluids next to the shaft are walled off.
+-                        if (!above && !s.getFluidState().isEmpty()) level.setBlock(m, wall, 2);
++                        // The wall: fluids next to the shaft are walled off, and the farther down, the more of it is the rock of the caves it leads to.
++                        if (above) continue;
++                        boolean wet = !s.getFluidState().isEmpty();
++                        if (!wet && !s.is(wall.getBlock())) continue;
++                        BlockState rock = below != null && turns(m, top, bottom) ? below : wall;
++                        if (wet || rock != wall) level.setBlock(m, rock, 2);
+                         continue;
+                     }
+                     level.setBlock(m, Blocks.AIR.defaultBlockState(), 2);
+diff --git a/src/main/java/IGoByJake/quicreate/mixin/FerrocavePieceMixin.java b/src/main/java/IGoByJake/quicreate/mixin/FerrocavePieceMixin.java
+new file mode 100644
+index 0000000..639e2d7
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/mixin/FerrocavePieceMixin.java
+@@ -0,0 +1,20 @@
++package IGoByJake.quicreate.mixin;
++
++import IGoByJake.quicreate.worldgen.Burrows;
++import net.minecraft.core.BlockPos;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Pseudo;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** The magnetic caves are passages and chambers ({@link Burrows}), not halls two hundred blocks wide with a few thin walls in them. */
++@Pseudo
++@Mixin(targets = "com.github.alexmodguy.alexscaves.server.level.structure.piece.FerrocaveStructurePiece", remap = false)
++public abstract class FerrocavePieceMixin {
++
++    @Inject(method = "inCircle", at = @At("RETURN"), cancellable = true, remap = false, require = 0)
++    private void quicreate$closer(BlockPos at, CallbackInfoReturnable<Boolean> cir) {
++        if (cir.getReturnValueZ() && !Burrows.open(at.getX(), at.getY(), at.getZ())) cir.setReturnValue(false);
++    }
++}
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/Burrows.java b/src/main/java/IGoByJake/quicreate/worldgen/Burrows.java
+new file mode 100644
+index 0000000..d4c553c
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/worldgen/Burrows.java
+@@ -0,0 +1,24 @@
++package IGoByJake.quicreate.worldgen;
++
++import net.minecraft.world.level.levelgen.LegacyRandomSource;
++import net.minecraft.world.level.levelgen.synth.SimplexNoise;
++
++/** Winding passages some ten blocks across that run into each other, with a chamber here and there: what of a huge cavern stays open. */
++public final class Burrows {
++    private static final SimplexNoise ONE = new SimplexNoise(new LegacyRandomSource(0xB0770L)), TWO = new SimplexNoise(new LegacyRandomSource(0xB0771L)), WIDE = new SimplexNoise(new LegacyRandomSource(0xB0772L));
++    /** How far it is from one bend to the next, and how much flatter than wide they are. */
++    private static final double LONG = 62, FLAT = 1.5;
++    private static final double PASSAGE = 0.085, CHAMBER = 0.5;
++
++    private Burrows() {
++    }
++
++    public static boolean open(int x, int y, int z) {
++        double h = y * FLAT, a = ONE.getValue(x / LONG, h / LONG, z / LONG);
++        if (a * a < PASSAGE) {
++            double b = TWO.getValue(x / LONG, h / LONG, z / LONG);
++            if (a * a + b * b < PASSAGE) return true;
++        }
++        return WIDE.getValue(x / 80.0, h / 60.0, z / 80.0) > CHAMBER;
++    }
++}
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeConfiguration.java b/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeConfiguration.java
+index 347b1cb..ca7e444 100644
+--- a/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeConfiguration.java
++++ b/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeConfiguration.java
+@@ -22,9 +22,10 @@ import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvi
+  * @param spread      cluster: how far extra spikes sit from the first; ring: ring radius
+  * @param arrangement cluster = spikes leaning in random directions; ring = evenly spaced around a circle, leaning outward
+  * @param blocks      spike blocks
++ * @param others      cluster: how large the spikes round the first are, against it
+  */
+ public record PrismSpikeConfiguration(IntProvider length, FloatProvider width, float taper, FloatProvider tilt, float sink,
+-                                      IntProvider count, float spread, Arrangement arrangement, BlockStateProvider blocks)
++                                      IntProvider count, float spread, Arrangement arrangement, BlockStateProvider blocks, float others)
+         implements FeatureConfiguration {
+ 
+     public enum Arrangement implements StringRepresentable {
+@@ -47,13 +48,14 @@ public record PrismSpikeConfiguration(IntProvider length, FloatProvider width, f
+ 
+     public static final Codec<PrismSpikeConfiguration> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+             IntProvider.codec(1, 128).fieldOf("length").forGetter(PrismSpikeConfiguration::length),
+-            FloatProvider.codec(1.0F, 24.0F).fieldOf("width").forGetter(PrismSpikeConfiguration::width),
++            FloatProvider.codec(1.0F, 32.0F).fieldOf("width").forGetter(PrismSpikeConfiguration::width),
+             Codec.floatRange(0.0F, 1.0F).optionalFieldOf("taper", 0.8F).forGetter(PrismSpikeConfiguration::taper),
+             FloatProvider.codec(0.0F, 80.0F).optionalFieldOf("tilt", ConstantFloat.of(0.0F)).forGetter(PrismSpikeConfiguration::tilt),
+             Codec.floatRange(0.0F, 0.9F).optionalFieldOf("sink", 0.25F).forGetter(PrismSpikeConfiguration::sink),
+             IntProvider.codec(1, 12).optionalFieldOf("count", UniformInt.of(1, 3)).forGetter(PrismSpikeConfiguration::count),
+             Codec.floatRange(0.0F, 24.0F).optionalFieldOf("spread", 8.0F).forGetter(PrismSpikeConfiguration::spread),
+             Arrangement.CODEC.optionalFieldOf("arrangement", Arrangement.CLUSTER).forGetter(PrismSpikeConfiguration::arrangement),
+-            BlockStateProvider.CODEC.fieldOf("blocks").forGetter(PrismSpikeConfiguration::blocks)
++            BlockStateProvider.CODEC.fieldOf("blocks").forGetter(PrismSpikeConfiguration::blocks),
++            Codec.floatRange(0.1F, 1.0F).optionalFieldOf("others", 1.0F).forGetter(PrismSpikeConfiguration::others)
+     ).apply(instance, PrismSpikeConfiguration::new));
+ }
+diff --git a/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeFeature.java b/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeFeature.java
+index 83e96c3..f371967 100644
+--- a/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeFeature.java
++++ b/src/main/java/IGoByJake/quicreate/worldgen/PrismSpikeFeature.java
+@@ -40,16 +40,16 @@ public class PrismSpikeFeature extends ShapedFeature<PrismSpikeConfiguration> {
+                 azimuth = angle + (random.nextDouble() - 0.5) * 1.2; // lean roughly away from the first spike
+             }
+             Shape spike = new Shape();
+-            spike(config, random, ground, spike, bx, bz, azimuth);
++            spike(config, random, ground, spike, bx, bz, azimuth, i == 0 || config.arrangement() == PrismSpikeConfiguration.Arrangement.RING ? 1 : config.others());
+             if (i == 0 || shape.fitsWith(spike, MAX_SPAN)) {
+                 shape.addAll(spike);
+             }
+         }
+     }
+ 
+-    private static void spike(PrismSpikeConfiguration config, RandomSource random, Ground ground, Shape shape, double bx, double bz, double azimuth) {
+-        int length = config.length().sample(random);
+-        double width = config.width().sample(random);
++    private static void spike(PrismSpikeConfiguration config, RandomSource random, Ground ground, Shape shape, double bx, double bz, double azimuth, double scale) {
++        int length = (int) Math.round(config.length().sample(random) * scale);
++        double width = config.width().sample(random) * scale;
+         double tilt = Math.toRadians(config.tilt().sample(random));
+         double roll = random.nextDouble() * Mth.TWO_PI;
+         double circumradius = width / Math.sqrt(3.0);
+diff --git a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json b/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
+index 4c76c50..4bc5e37 100644
+--- a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
++++ b/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
+@@ -109,29 +109,17 @@
+   "precipitation": "rain",
+   "spawn_costs": {
+     "alexscaves:magnetron": {
+-      "charge": 1.0,
+-      "energy_budget": 0.08
+-    },
+-    "alexscaves:teletor": {
+-      "charge": 1.0,
+-      "energy_budget": 0.08
+-    },
+-    "alexscaves:boundroid": {
+       "charge": 1.0,
+       "energy_budget": 0.1
+-    },
+-    "alexscaves:ferrouslime": {
+-      "charge": 1.0,
+-      "energy_budget": 0.08
+     }
+   },
+   "spawners": {
+     "ambient": [
+       {
+         "type": "alexscaves:notor",
+-        "maxCount": 2,
++        "maxCount": 4,
+         "minCount": 1,
+-        "weight": 10
++        "weight": 20
+       }
+     ],
+     "axolotls": [],
+@@ -152,13 +140,13 @@
+       },
+       {
+         "type": "alexscaves:boundroid",
+-        "maxCount": 1,
++        "maxCount": 2,
+         "minCount": 1,
+         "weight": 350
+       },
+       {
+         "type": "alexscaves:ferrouslime",
+-        "maxCount": 1,
++        "maxCount": 2,
+         "minCount": 1,
+         "weight": 200
+       }
+diff --git a/src/main/resources/data/alexscaves/worldgen/biome/toxic_caves.json b/src/main/resources/data/alexscaves/worldgen/biome/toxic_caves.json
+index 160b35e..01a1d55 100644
+--- a/src/main/resources/data/alexscaves/worldgen/biome/toxic_caves.json
++++ b/src/main/resources/data/alexscaves/worldgen/biome/toxic_caves.json
+@@ -110,16 +110,7 @@
+     ]
+   ],
+   "precipitation": "rain",
+-  "spawn_costs": {
+-    "alexscaves:brainiac": {
+-      "charge": 1.0,
+-      "energy_budget": 0.1
+-    },
+-    "alexscaves:nucleeper": {
+-      "charge": 1.0,
+-      "energy_budget": 0.05
 -    }
-+    private static final int AHEAD = 4;                         // with 3 they all stopped for a tick and then jumped two wherever frames came unevenly
- 
-     /** Off only in a check, to see what it is good for. */
-     private static boolean keepsTime = true;
-@@ -231,7 +229,7 @@ public abstract class PhasedBoss extends Monster {
-     }
- 
-     private int latest() {
--        return keepsTime ? heard + ahead() : Integer.MAX_VALUE;
-+        return keepsTime ? heard + AHEAD : Integer.MAX_VALUE;
-     }
- 
-     private void hearsTime() {
-@@ -240,7 +238,7 @@ public abstract class PhasedBoss extends Monster {
-         if ((c >> 20 & 0x3FF) != (m >> 12 & 0x3FF) || (c >> 18 & 3) != (m >> 8 & 3)) return;           // of a stage that is over
-         heard = t;
-         if (mine < t - 1) seenAt = tickCount - t;
--        else if (mine > t + 2) seenAt = tickCount - t - (ahead() - 3) * 2;      // with a tick more to spare it waits there, and never goes back
-+        else if (mine > t + 2) seenAt = tickCount - t - 2;                       // it waits there, and never goes back
-     }
- 
-     /** The scene it dies in. Once that has begun nothing else does, whatever was still under way. */
-diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java b/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
-index 06e25c9..dc1c4c7 100644
---- a/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
-@@ -158,12 +158,6 @@ public class Cratershear extends Quarry {
-         for (int i = 0; i < BITS.length; i++) parts[i + 1].middle(body.now.spine[BITS[i]]);
-     }
- 
--    /** One tick of its leap is two to three blocks: where frames come unevenly, 3 is too few, and it would stop and then jump. */
--    @Override
--    protected int ahead() {
--        return 4;
+-  },
++  "spawn_costs": {},
+   "creature_spawn_probability": 0.01,
+   "spawners": {
+     "ambient": [
+@@ -144,15 +135,15 @@
+     "monster": [
+       {
+         "type": "alexscaves:brainiac",
+-        "maxCount": 1,
++        "maxCount": 2,
+         "minCount": 1,
+-        "weight": 100
++        "weight": 160
+       },
+       {
+         "type": "alexscaves:nucleeper",
+         "maxCount": 1,
+         "minCount": 1,
+-        "weight": 20
++        "weight": 45
+       }
+     ],
+     "underground_water_creature": [],
+diff --git a/src/main/resources/data/quicreate/mob_limits/boundroid.json b/src/main/resources/data/quicreate/mob_limits/boundroid.json
+index 35100f2..35c6335 100644
+--- a/src/main/resources/data/quicreate/mob_limits/boundroid.json
++++ b/src/main/resources/data/quicreate/mob_limits/boundroid.json
+@@ -1,5 +1,5 @@
+ {
+   "entity": "alexscaves:boundroid",
+-  "max": 3,
++  "max": 5,
+   "radius": 48
+ }
+diff --git a/src/main/resources/data/quicreate/mob_limits/brainiac.json b/src/main/resources/data/quicreate/mob_limits/brainiac.json
+new file mode 100644
+index 0000000..13044a1
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/brainiac.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:brainiac",
++  "max": 6,
++  "radius": 48
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/ferrouslime.json b/src/main/resources/data/quicreate/mob_limits/ferrouslime.json
+index 4a53f3b..4454b5c 100644
+--- a/src/main/resources/data/quicreate/mob_limits/ferrouslime.json
++++ b/src/main/resources/data/quicreate/mob_limits/ferrouslime.json
+@@ -1,5 +1,5 @@
+ {
+   "entity": "alexscaves:ferrouslime",
+-  "max": 2,
++  "max": 4,
+   "radius": 48
+ }
+diff --git a/src/main/resources/data/quicreate/mob_limits/magnetron.json b/src/main/resources/data/quicreate/mob_limits/magnetron.json
+index 06562f8..fc51a18 100644
+--- a/src/main/resources/data/quicreate/mob_limits/magnetron.json
++++ b/src/main/resources/data/quicreate/mob_limits/magnetron.json
+@@ -1,5 +1,5 @@
+ {
+   "entity": "alexscaves:magnetron",
+-  "max": 2,
++  "max": 3,
+   "radius": 48
+ }
+diff --git a/src/main/resources/data/quicreate/mob_limits/notor.json b/src/main/resources/data/quicreate/mob_limits/notor.json
+index ec80416..11c977a 100644
+--- a/src/main/resources/data/quicreate/mob_limits/notor.json
++++ b/src/main/resources/data/quicreate/mob_limits/notor.json
+@@ -1,5 +1,5 @@
+ {
+   "entity": "alexscaves:notor",
+-  "max": 4,
++  "max": 6,
+   "radius": 48
+ }
+diff --git a/src/main/resources/data/quicreate/mob_limits/nucleeper.json b/src/main/resources/data/quicreate/mob_limits/nucleeper.json
+new file mode 100644
+index 0000000..f01aed4
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/nucleeper.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:nucleeper",
++  "max": 4,
++  "radius": 48
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/teletor.json b/src/main/resources/data/quicreate/mob_limits/teletor.json
+index 3454cb0..fd554e4 100644
+--- a/src/main/resources/data/quicreate/mob_limits/teletor.json
++++ b/src/main/resources/data/quicreate/mob_limits/teletor.json
+@@ -1,5 +1,5 @@
+ {
+   "entity": "alexscaves:teletor",
+-  "max": 2,
++  "max": 3,
+   "radius": 48
+ }
+diff --git a/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_lone_spike.json b/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_lone_spike.json
+index 495f9ce..ff3fa1f 100644
+--- a/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_lone_spike.json
++++ b/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_lone_spike.json
+@@ -4,26 +4,26 @@
+     "length": {
+       "type": "minecraft:uniform",
+       "value": {
+-        "min_inclusive": 22,
++        "min_inclusive": 20,
+         "max_inclusive": 34
+       }
+     },
+     "width": {
+       "type": "minecraft:uniform",
+       "value": {
+-        "min_inclusive": 4.0,
+-        "max_exclusive": 6.0
++        "min_inclusive": 10.0,
++        "max_exclusive": 15.0
+       }
+     },
+     "taper": 0.8,
+     "tilt": {
+       "type": "minecraft:uniform",
+       "value": {
+-        "min_inclusive": 10.0,
+-        "max_exclusive": 40.0
++        "min_inclusive": 8.0,
++        "max_exclusive": 18.0
+       }
+     },
+-    "sink": 0.25,
++    "sink": 0.15,
+     "count": 1,
+     "blocks": {
+       "type": "minecraft:weighted_state_provider",
+diff --git a/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_spike_cluster.json b/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_spike_cluster.json
+index b63536e..f3a3710 100644
+--- a/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_spike_cluster.json
++++ b/src/main/resources/data/quicreate/worldgen/configured_feature/mercury_spike_cluster.json
+@@ -4,26 +4,26 @@
+     "length": {
+       "type": "minecraft:uniform",
+       "value": {
+-        "min_inclusive": 30,
+-        "max_inclusive": 60
++        "min_inclusive": 28,
++        "max_inclusive": 52
+       }
+     },
+     "width": {
+       "type": "minecraft:uniform",
+       "value": {
+-        "min_inclusive": 11.0,
+-        "max_exclusive": 17.0
++        "min_inclusive": 18.0,
++        "max_exclusive": 26.0
+       }
+     },
+-    "taper": 0.9,
++    "taper": 0.86,
+     "tilt": {
+       "type": "minecraft:uniform",
+       "value": {
+-        "min_inclusive": 21.0,
+-        "max_exclusive": 29.0
++        "min_inclusive": 9.0,
++        "max_exclusive": 17.0
+       }
+     },
+-    "sink": 0.08,
++    "sink": 0.1,
+     "count": {
+       "type": "minecraft:uniform",
+       "value": {
+@@ -55,6 +55,7 @@
+           "weight": 1
+         }
+       ]
 -    }
--
-     @Override
-     protected void live(String move, int stage, double t, double n) {
-         body.floor = (x, z) -> ground(getX() + x, getZ() + z, getY()) - getY();
++    },
++    "others": 0.6
+   }
+ }
+diff --git a/src/main/resources/quicreate.mixins.json b/src/main/resources/quicreate.mixins.json
+index 2b24ecd..431416e 100644
+--- a/src/main/resources/quicreate.mixins.json
++++ b/src/main/resources/quicreate.mixins.json
+@@ -11,6 +11,7 @@
+     "ChasmKeepsClearMixin",
+     "CrescentGlideMixin",
+     "FerrocaveMixin",
++    "FerrocavePieceMixin",
+     "ForlornCanyonMixin",
+     "HotLavaMixin",
+     "LanderSoftLandingMixin",

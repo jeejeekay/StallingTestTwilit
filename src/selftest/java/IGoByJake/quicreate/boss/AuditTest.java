@@ -20,11 +20,11 @@ final class AuditTest {
     }
 
     static void steps() {
-        for (String planet : new String[]{"mercury"}) for (int a = 0; a < 3; a++) {
+        for (String planet : new String[]{"mercury", "venus"}) for (int a = 0; a < 3; a++) {
             int n = a;
             BlockPos c = new BlockPos(new int[]{1200, -1700, 300}[a], 0, new int[]{900, 1500, -2100}[a]);
             SelfTest.step("audit " + planet + " " + n + " made", 200, () -> HomeTest.fetch(HomeTest.world(SelfTest.level.getServer(), planet), c, 8), () -> SelfTest.waited > 20);
-            SelfTest.step("audit " + planet + " " + n, 0, () -> { lava(planet, n, c); HomeTest.leave(HomeTest.world(SelfTest.level.getServer(), planet), c, 8); }, () -> true);
+            SelfTest.step("audit " + planet + " " + n, 0, () -> { look(planet, n, c); HomeTest.leave(HomeTest.world(SelfTest.level.getServer(), planet), c, 8); }, () -> true);
         }
     }
 
