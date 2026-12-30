@@ -1,0 +1,9 @@
+<!DOCTYPE html><body style="margin:0;background:#222"><script src="three.min.js"></script><script src="view.js"></script><script>
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(640,480,false);R.setClearColor(0x41462a);
+const C=new T.PerspectiveCamera(38,640/480,.1,200),S=new T.Scene();S.add(new T.AmbientLight(0xffffff,.95));const L=new T.DirectionalLight(0xfff6d8,.9);L.position.set(-6,12,-9);S.add(L);
+function plane(c1,c2){const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshLambertMaterial({color:c1,side:T.DoubleSide}));g.add(m);const q=new T.GridHelper(60,60,c2,c2);q.rotation.x=Math.PI/2;q.position.z=.012;g.add(q);return g}
+const F=plane(0x7d7650,0x6a6342);F.rotation.x=-Math.PI/2;F.position.z=-30;S.add(F);const W=plane(0x6d7a48,0x5a663a);W.rotation.y=Math.PI;W.position.y=30;S.add(W);
+let A,D;window.__load=(M,r)=>{A=new Actor(S,M);D=r};window.__len=c=>D.clips[c].length;
+window.__shot=(c,t,cam)=>{const K=D.clips[c],i=Math.min(K.length-1,Math.floor(t));A.show(K[i],K[Math.min(K.length-1,i+1)],Math.min(1,t-i),D.names);const a=K[i].at(-1),b=K[Math.min(K.length-1,i+1)].at(-1),k=t-i,me=[1,2,3].map(j=>a[j]+(b[j]-a[j])*k);W.visible=!cam.open;F.position.z=cam.open?Math.round(me[2]/2)*2:-30;
+const at=cam.follow?[me[0],me[1]*.0+1,me[2]]:cam.at;C.position.set(at[0]+cam.off[0],at[1]+cam.off[1],at[2]+cam.off[2]);C.lookAt(...at);R.render(S,C);return R.domElement.toDataURL('image/jpeg',.92)};
+</script></body>

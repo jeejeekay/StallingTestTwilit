@@ -20,6 +20,11 @@ final class FlowTest {
     private static final List<Double> GOES = new ArrayList<>();
     private static final List<Double> TURNS = new ArrayList<>();
     private static Vec3 way;
+    private static final List<Double> OLD = new ArrayList<>(), NEW = new ArrayList<>();
+
+    private static String share(List<Double> l) {
+        return String.format("%.0f degrees off on average, over 30 in %.0f %% of ticks", l.stream().mapToDouble(d -> d).average().orElse(0), 100.0 * l.stream().filter(d -> d > 30).count() / Math.max(1, l.size()));
+    }
 
     private FlowTest() {
     }
@@ -63,6 +68,11 @@ final class FlowTest {
                     TURNS.add(way == null || v.lengthSqr() < 1.0E-4 || way.lengthSqr() < 1.0E-4 ? 0 : Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, v.normalize().dot(way.normalize()))))));
                     way = v;
                 }
+                if (was != null && boss.doing("stitch") && way != null && way.lengthSqr() > 0.01) {
+                    Vec3 w = way.normalize();
+                    OLD.add(Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, boss.getLookAngle().dot(w))))));
+                    NEW.add(Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, boss.nose(1).dot(w))))));
+                }
                 was = now;
                 return SelfTest.waited >= 2600;
             });
@@ -100,6 +110,7 @@ final class FlowTest {
                 for (double[] d : l) for (int j = 0; j < 6; j++) m[j] += d[j] / l.size();
                 SelfTest.check("flow " + n, true, String.format("%d times: before %.2f, least %.2f, after %.2f, %.1f ticks between, falters %.0f %%, sharpest turn %.0f", l.size(), m[0], m[1], m[2], m[3], m[4] * 100, m[5]));
             });
+            SelfTest.check("flow: its head in the stitches", !NEW.isEmpty() && NEW.stream().filter(d -> d > 30).count() * 10 < NEW.size(), "as it was: " + share(OLD) + "; now: " + share(NEW));
             SelfTest.check("flow: speeds", true, example);
             SelfTest.check("flow: no lull between two moves", falters * 10 <= all && still == 0, falters + " of " + all + " changes falter, " + still + " ticks quite still");
         }, () -> true);

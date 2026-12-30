@@ -163,7 +163,7 @@ final class HomeDemo {
             for (String w : new String[]{"mars", "venus", "mercury"}) for (int i = 0; i < 2; i++) if (FOUND.containsKey("mouth_" + w + i))
                 at("home_mouth_" + w + i, w, "mouth_" + w + i, new Vec3(0, 1.6, 0), Vec3.atLowerCornerOf(FOUND.get("mouthto_" + w + i).subtract(FOUND.get("mouth_" + w + i))));
         });
-        all.put("looks", () -> {
+        all.put("scenery", () -> {
             for (int i = 0; i < 3; i++) at("home_spire" + i, "mercury", "spire" + i, new Vec3(62, 26, 40), new Vec3(0, 14, 0), new Vec3(24, 6, -22), new Vec3(0, 22, 0));
             if (FOUND.containsKey("springat")) {
                 Vec3 w = Vec3.atLowerCornerOf(FOUND.get("springat").subtract(FOUND.get("spring")));

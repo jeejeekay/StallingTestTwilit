@@ -1,0 +1,1 @@
+rm -rf out; mkdir out; javac -nowarn -d out stub/net/minecraft/util/Mth.java stub/net/minecraft/world/phys/Vec3.java src/*.java 2>&1 | grep -v "^Note\|^Picked" | head -30; java -cp out IGoByJake.quicreate.boss.venus.Rec r.json 2>&1 | grep -v ^Picked; [ -f model.js ] || python3 model.py; [ -f three.min.js ] || cp /home/claude/work/mole2/three.min.js .

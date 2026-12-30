@@ -67,7 +67,7 @@ public final class HomeTest {
         all.put("chasm", ChasmTest::steps);
         all.put("audit", AuditTest::steps);
         all.put("features", LandTest::features);
-        all.put("looks", LandTest::looks);
+        all.put("scenery", LandTest::looks);
         return all;
     }
 

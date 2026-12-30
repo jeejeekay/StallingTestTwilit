@@ -74,6 +74,7 @@ public final class Demo {
                 all.put("under", Demo::under);
                 all.put("trinkets", TrinketDemo::script);
                 all.put("looks", LooksDemo::script);
+                all.put("intros", Demo::intros);
                 if (System.getProperty("quicreate.world", "demo").equals("homes")) all = HomeDemo.all();
                 if (Recorder.ON) all = RecordDemo.all();
                 for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) e.getValue().run();
@@ -166,7 +167,26 @@ public final class Demo {
         p.teleportTo(p.serverLevel(), from.x, from.y - 1.62, from.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())));
     }
 
+    /** Only how every boss begins. */
+    static boolean INTROS;
+
+    private static void intros() {
+        INTROS = true;
+        dredge();
+        for (int i = 1; i <= 7; i++) shot("intro_dredge_" + i, 9, p -> { });
+        MoonDemo.cratershear();
+        MoonDemo.ray();
+        RatKingDemo.script();
+        FossilDemo.script();
+        BestiaryDemo.mole();
+        VenusDemo.toxolotl();
+        MercuryDemo.rams();
+        EarthDemo.driftback();
+        EarthDemo.wreckhermit();
+    }
+
     static void shot(String name, int wait, Consumer<ServerPlayer> set) {
+        if (INTROS && !name.matches(".*_0[0-3]_.*|3[01]_.*|32_rising|intro_.*")) return;
         SHOTS.add(new Shot(name, wait, set));
     }
 

@@ -1,5 +1,442 @@
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
+index 498d07b..0b429a0 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
+@@ -70,10 +70,11 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
+         for (int i = 0; i < 3; i++) petals[i].xRot = petals[i].getInitialPose().xRot - jaw * 1.15F;
+         for (int i = 0; i < 2; i++) fins[i].zRot = fins[i].getInitialPose().zRot + (i == 0 ? 1 : -1) * (jaw * 0.25F + Mth.sin(age * 0.2F) * 0.06F);
+         head.getChild("head").zRot = drilling(e) ? age * 0.9F : e.doing("constrict") && e.stage() != Stage.RECOVER ? age * 0.65F : 0;
+-        float pitch = Mth.lerp(partial, e.xRotO, e.getXRot());
++        Vec3 nose = e.nose(partial);
++        float pitch = (float) -Math.toDegrees(Math.asin(Mth.clamp(nose.y, -1, 1)));
+         if (e.doing("death") && e.stage() == Stage.RECOVER && e.stageTicks() < Dredge.FALLS) pitch = -Dredge.flip(e.stageTicks() + partial);       // right over itself: no pitch of an entity's can say that
+         piece(e, head, HEAD, HEAD_GLOW, pose, buffers, centre.subtract(origin), centre,
+-                Mth.rotLerp(partial, e.yRotO, e.getYRot()), pitch * Mth.DEG_TO_RAD, 1.3F, overlay, 0.8F + 0.2F * Mth.sin(age * 0.5F));
++                (float) Math.toDegrees(Math.atan2(-nose.x, nose.z)), pitch * Mth.DEG_TO_RAD, 1.3F, overlay, 0.8F + 0.2F * Mth.sin(age * 0.5F));
+     }
+ 
+     /** The petals close to a point and spin when it is going through something. */
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java b/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java
+index 5566a94..e74a73b 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/MoteParticle.java
+@@ -61,11 +61,24 @@ public class MoteParticle extends TextureSheetParticle {
+                 blooms(m, level, x, y, z);
+                 return null;
+             }
++            if (m.look() == Mote.RAYS) {
++                rays(m, level, x, y, z, vy);
++                return null;
++            }
+             MoteParticle p = new MoteParticle(level, x, y, z, vx, vy, vz, m);
+-            p.setSprite(sprites.get(m.look() > 9 ? 0 : m.look(), 9));
++            p.setSprite(sprites.get(m.look() > 9 ? 0 : m.look(), 10));
+             return p;
+         }
+ 
++        private void rays(Mote m, ClientLevel level, double x, double y, double z, double lift) {
++            for (int i = 0; i < m.life(); i++) {
++                double a = Math.PI * 2 * (i + level.random.nextDouble() * 0.7) / m.life(), up = lift * (0.3 + level.random.nextDouble()), s = m.size() * (0.7 + level.random.nextDouble() * 0.6);
++                StreakParticle p = new StreakParticle(level, x, y, z, Math.cos(a) * s, up * s, Math.sin(a) * s, m.colour());
++                p.setSprite(sprites.get(10, 10));
++                net.minecraft.client.Minecraft.getInstance().particleEngine.add(p);
++            }
++        }
++
+         /** Evenly over a ball, the way seeds lie in a sunflower; and a moment of white in the middle of it. */
+         private static void blooms(Mote m, ClientLevel level, double x, double y, double z) {
+             int n = net.minecraft.util.Mth.clamp((int) (14 + m.size() * 20), 20, 130);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/StreakParticle.java b/src/main/java/IGoByJake/quicreate/boss/client/StreakParticle.java
+new file mode 100644
+index 0000000..1177d4a
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/boss/client/StreakParticle.java
+@@ -0,0 +1,58 @@
++package IGoByJake.quicreate.boss.client;
++
++import com.mojang.blaze3d.vertex.VertexConsumer;
++import net.minecraft.client.Camera;
++import net.minecraft.client.multiplayer.ClientLevel;
++import net.minecraft.client.particle.ParticleRenderType;
++import net.minecraft.client.particle.TextureSheetParticle;
++import net.minecraft.util.Mth;
++import net.minecraft.world.phys.Vec3;
++import org.joml.Vector3f;
++
++/** A dart of light: stretched along its flight, white at first, cooling to a colour of its own as it slows. For the roar a boss begins with. */
++public class StreakParticle extends TextureSheetParticle {
++    private final int hue;
++
++    protected StreakParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, int hue) {
++        super(level, x, y, z);
++        this.hue = hue;
++        xd = vx;
++        yd = vy;
++        zd = vz;
++        lifetime = 14 + random.nextInt(14);
++        gravity = 0.25F;
++        friction = 0.93F;
++        hasPhysics = false;
++        quadSize = 0.07F + random.nextFloat() * 0.06F;
++    }
++
++    @Override
++    public void render(VertexConsumer out, Camera camera, float partial) {
++        Vec3 c = camera.getPosition();
++        Vector3f at = new Vector3f((float) (Mth.lerp(partial, xo, x) - c.x), (float) (Mth.lerp(partial, yo, y) - c.y), (float) (Mth.lerp(partial, zo, z) - c.z));
++        Vector3f way = new Vector3f((float) xd, (float) yd, (float) zd);
++        float speed = way.length();
++        if (speed < 1.0E-3F) return;
++        way.div(speed);
++        Vector3f side = new Vector3f(way).cross(at);
++        if (side.lengthSquared() < 1.0E-6F) return;
++        side.normalize().mul(quadSize * (this.age < lifetime * 0.6F ? 1.15F : 0.7F));
++        Vector3f tail = new Vector3f(way).mul(-(0.16F + speed * 1.1F)).add(at);
++        float age = (int) ((this.age + partial) / lifetime * 4) / 4F, a = 1;     // in steps, and never see-through: like the game's own
++        float w = Mth.clamp(1.45F - age * 2.6F, 0, 1), dim = 1 - 0.45F * age;     // white, then its own colour, then half as bright
++        float r = Mth.lerp(w, (hue >> 16 & 255) / 255F * dim, 1), g = Mth.lerp(w, (hue >> 8 & 255) / 255F * dim, 1), b = Mth.lerp(w, (hue & 255) / 255F * dim, 1);
++        Vector3f[] p = {new Vector3f(tail).sub(side), new Vector3f(tail).add(side), new Vector3f(at).add(side), new Vector3f(at).sub(side)};
++        float[] u = {getU0(), getU0(), getU1(), getU1()}, v = {getV0(), getV1(), getV1(), getV0()};
++        for (int i = 0; i < 4; i++) corner(out, p[i], u[i], v[i], r, g, b, a);
++        for (int i = 3; i >= 0; i--) corner(out, p[i], u[i], v[i], r, g, b, a);       // seen from behind too
++    }
++
++    private static void corner(VertexConsumer out, Vector3f p, float u, float v, float r, float g, float b, float a) {
++        out.vertex(p.x, p.y, p.z).uv(u, v).color(r, g, b, a).uv2(15728880).endVertex();
++    }
++
++    @Override
++    public ParticleRenderType getRenderType() {
++        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
++    }
++}
+diff --git a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
+index ef171a7..52c2134 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
++++ b/src/main/java/IGoByJake/quicreate/boss/core/PhasedBoss.java
+@@ -1069,6 +1069,24 @@ public abstract class PhasedBoss extends Monster {
+         IGoByJake.quicreate.boss.entity.Harm.puffs(level(), type, at, count, new Vec3(spread, spread * 0.5, spread), speed);
+     }
+ 
++    /** How long the roar lasts that a boss begins with. */
++    public static final int HERALDS = 30;
++
++    /**
++     * That roar, the same for every one of them: ring after ring of white streaks out of its mouth, faster and faster, and others along
++     * the ground. Ask every tick; t = ticks since it opened its mouth.
++     */
++    public final void heralds(int t, Vec3 mouth, Vec3 ground, int colour) {
++        if (t < 0 || t >= HERALDS) return;
++        if (t % 3 == 2) rays(mouth, 26, 1.1 + t * 0.02, 0.5, colour);
++        if (t % 6 == 2) rays(ground.add(0, 0.3, 0), 30, 0.9, 0.05, colour);
++        if (t % 8 == 0) shake(false);
++    }
++
++    private void rays(Vec3 at, int count, double speed, double lift, int colour) {
++        IGoByJake.quicreate.boss.entity.Harm.puffs(level(), new IGoByJake.quicreate.boss.entity.Mote(colour, (float) speed, count, IGoByJake.quicreate.boss.entity.Mote.RAYS), at, 0, new Vec3(0, lift, 0), 1);
++    }
++
+     public final void say(SoundEvent sound, float volume, float pitch) {
+         level().playSound(null, blockPosition(), sound, getSoundSource(), volume, pitch);
+     }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
+index 6fc7c48..89e9309 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
++++ b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
+@@ -51,6 +51,7 @@ public class Dredge extends PhasedBoss {
+     public static final int NO_BEAM = 0, AIMING = 1, FIRING = 2;
+     private static final EntityDataAccessor<Integer> BEAM = SynchedEntityData.defineId(Dredge.class, EntityDataSerializers.INT);
+     private static final EntityDataAccessor<Vector3f> BEAM_AT = SynchedEntityData.defineId(Dredge.class, EntityDataSerializers.VECTOR3);
++    private static final EntityDataAccessor<Boolean> EYES = SynchedEntityData.defineId(Dredge.class, EntityDataSerializers.BOOLEAN);
+     private static final EntityDataAccessor<Boolean> ASLEEP = SynchedEntityData.defineId(Dredge.class, EntityDataSerializers.BOOLEAN);
+     /** How far from the middle it fights. */
+     public static final double ARENA = 26, WAKES_AT = 13;
+@@ -71,6 +72,9 @@ public class Dredge extends PhasedBoss {
+     Vec3 looking = new Vec3(0, 0, 1);
+     @Nullable
+     Vec3 lookAt;
++    /** Where its nose points while it only follows its way, and how much of that shows: all of it, unless its eyes are on something. Now and a tick ago, on both sides. */
++    private Vec3 nose = new Vec3(0, 1, 0), noseO = nose, noseAt;
++    private float follows = 1, followsO = 1;
+     private double pace;
+     private int alone, sinceHole;
+     /** Dives since it last flew. */
+@@ -202,6 +206,7 @@ public class Dredge extends PhasedBoss {
+         if (!asleep() && !dying()) spitsOut();
+         cools(false);
+         if (!asleep() && !dying() && under() && !doing("breach") && tickCount % 2 == 0) wake(centre(), 1, tickCount % 4 == 0);          // you see where it is, always and only there
++        entityData.set(EYES, lookAt != null);
+         Vec3 want = lookAt != null ? lookAt.subtract(centre()) : heading;
+         looking = turned(looking, want, doing("death") ? 30 : 16);
+         setYRot((float) (Mth.atan2(-looking.x, looking.z) * Mth.RAD_TO_DEG));
+@@ -242,6 +247,11 @@ public class Dredge extends PhasedBoss {
+     public void tick() {
+         super.tick();
+         Vec3 c = centre();
++        noseO = nose;
++        followsO = follows;
++        if (noseAt != null && c.distanceToSqr(noseAt) > 0.003) nose = turned(nose, c.subtract(noseAt), 48);
++        noseAt = c;
++        follows = Mth.clamp(follows + (entityData.get(EYES) || doing("thrash") || doing("death") ? -0.2F : 0.25F), 0, 1);
+         if (level().isClientSide && beam() == AIMING) {
+             sparks(beamStart(), beamEnd(), !firesNow());
+         }
+@@ -555,6 +565,16 @@ public class Dredge extends PhasedBoss {
+         return centre().add(getLookAngle().scale(1.7));
+     }
+ 
++    /** The way its head points, for drawing it: along the way it goes, or at whatever it has its eyes on. */
++    public Vec3 nose(float partial) {
++        Vec3 eyes = getViewVector(partial);
++        float k = Mth.lerp(partial, followsO, follows);
++        if (k <= 0) return eyes;
++        Vec3 way = noseO.lerp(nose, partial);
++        way = way.lengthSqr() < 1.0E-3 ? nose : way.normalize();
++        return k >= 1 ? way : turned(eyes, way, k * Math.toDegrees(Math.acos(Mth.clamp(eyes.dot(way), -1, 1))));
++    }
++
+     public Vec3 heading() {
+         return heading;
+     }
+@@ -773,6 +793,7 @@ public class Dredge extends PhasedBoss {
+         entityData.define(BEAM, NO_BEAM);
+         entityData.define(BEAM_AT, new Vector3f());
+         entityData.define(ASLEEP, true);
++        entityData.define(EYES, false);
+     }
+ 
+     @Override
+diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
+index 3e91d25..5059a35 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
++++ b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
+@@ -224,12 +224,7 @@ final class DredgeMoves {
+             boss.lookAt = p == null ? null : p.add(0, 1, 0);
+             if (!first()) return;
+             if (t == 14) boss.roar();
+-            if (t >= 14 && t < 44) {                               // the roar: rings and darts of light, faster and wider as it goes on
+-                Vec3 mouth = boss.centre().add(boss.getLookAngle().scale(1.5));
+-                if (t % 3 == 2) boss.streaks(mouth, 26, 1.1 + (t - 14) * 0.02, 0.5);
+-                if (t % 6 == 2) boss.streaks(boss.at(boss.middle(), 0.3), 30, 0.9, 0.05);
+-                if (t % 8 == 0) boss.shake(false);
+-            }
++            boss.heralds(t - 14, boss.centre().add(boss.getLookAngle().scale(1.5)), boss.at(boss.middle(), 0), 0xFF7A2A);
+         }
+     }
+ 
+diff --git a/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java b/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
+index dd73f2d..db0657d 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
++++ b/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
+@@ -455,6 +455,7 @@ public class Driftback extends Quarry {
+                 strip(22);
+                 splash(boss.middle().add(0, -2, 14), 200, 3);
+             }
++            boss.heralds(t - 20, boss.body.now.mouth(), boss.middle(), WATER);
+             if (t != 20) return;
+             cry(SoundEvents.RAVAGER_ROAR, 5F, 0.35F);
+             boss.shake(true);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java b/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
+index bafc5b8..e7c09cb 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
++++ b/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
+@@ -467,7 +467,7 @@ public class Wreckhermit extends Quarry {
+         return body.now.hand[i].add(body.now.point[i].scale(i == CrabBody.CRUSHER ? 1.5 : 2.4));
+     }
+ 
+-    private final LairMove<Wreckhermit> wake = new LairMove<>(this, "wake", 34, 34, 14, 12) {
++    private final LairMove<Wreckhermit> wake = new LairMove<>(this, "wake", 34, 46, 14, 12) {
+         @Override
+         public void windup(int t) {
+             if (t % 8 == 3) boss.say(SoundEvents.WOOD_BREAK, 3F, 0.5F);
+@@ -476,10 +476,10 @@ public class Wreckhermit extends Quarry {
+         @Override
+         public void active(int t) {
+             boss.turnTo(prey(), 5);
++            boss.heralds(t - 12, boss.body.now.head.add(boss.body.now.headWay.scale(0.8)), boss.position(), glow);
+             if (t != 12) return;
+             boss.say(SoundEvents.RAVAGER_ROAR, 4F, 1.2F);
+             boss.say(SoundEvents.TURTLE_EGG_CRACK, 4F, 0.4F);
+-            boss.flare(boss.body.now.head, 40, 1.1, 0.6);
+             boss.shake(true);
+         }
+     };
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Mote.java b/src/main/java/IGoByJake/quicreate/boss/entity/Mote.java
+index da5ef7f..a8a14de 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Mote.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Mote.java
+@@ -23,6 +23,8 @@ public record Mote(int colour, float size, int life, int look) implements Partic
+      * and is gone, all at the same moment. In one colour, or in none (0): then the rainbow goes round it once.
+      */
+     public static final int BLOOM = 12;
++    /** A whole ring of long thin streaks flying out, white and then this colour: life says how many, size how fast, and the way it is sent how much of them goes up. */
++    public static final int RAYS = 13;
+ 
+     /** One that is flung out of something: what used to be a long dart is a square like all the others. */
+     public static Mote dart(int colour) {
+diff --git a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilMoves.java b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilMoves.java
+index b3a19f0..24d0dc7 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilMoves.java
++++ b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilMoves.java
+@@ -180,7 +180,7 @@ final class FossilMoves {
+     /** The amber lights under the heap, and bone after bone finds its place. */
+     private final class Wake extends Move {
+         Wake() {
+-            super("wake", 64, 34, 16);
++            super("wake", 64, 38, 16);
+         }
+ 
+         @Override
+@@ -194,7 +194,7 @@ final class FossilMoves {
+         @Override
+         public void active(int t) {
+             if (t == 3) boss.roar(1);
+-            if (t > 2 && t < 28 && t % 4 == 0) boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(0xFF7A2A), boss.throat(), 20, 1, 0.8);
++            boss.heralds(t - 3, boss.throat(), boss.position(), 0xFFB04A);
+         }
+     }
+ 
+diff --git a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
+index 05564ed..39bf24c 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
++++ b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
+@@ -527,7 +527,7 @@ public class DireMole extends Quarry {
+         }
+     }
+ 
+-    private final LairMove<DireMole> wake = new LairMove<>(this, "wake", 28, 24, 26, 14) {
++    private final LairMove<DireMole> wake = new LairMove<>(this, "wake", 28, 40, 26, 14) {
+         @Override
+         public void windup(int t) {
+             if (t % 7 == 0) boss.say(SoundEvents.SNIFFER_SNIFFING, 3F, 0.6F);
+@@ -536,6 +536,7 @@ public class DireMole extends Quarry {
+ 
+         @Override
+         public void active(int t) {
++            boss.heralds(t - 7, boss.body.now.head.add(boss.body.now.headWay.scale(0.9)), boss.position(), glow);
+             if (t != 2) return;
+             boss.say(SoundEvents.RAVAGER_ROAR, 4F, 1.25F);
+             boss.say(SoundEvents.GENERIC_EXPLODE, 2F, 0.7F);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java b/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
+index daae176..0c11f39 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
++++ b/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
+@@ -546,7 +546,7 @@ public class Ram extends Paired {
+         for (LivingEntity e : all) if (strike(e, damage, e.position().subtract(position()).multiply(1, 0, 1).normalize().scale(flat).add(0, up, 0))) say(SoundEvents.GOAT_RAM_IMPACT, 4F, 0.6F);
+     }
+ 
+-    private final LairMove<Ram> wake = new LairMove<>(this, "wake", 34, 28, 14, 12) {
++    private final LairMove<Ram> wake = new LairMove<>(this, "wake", 34, 44, 14, 12) {
+         @Override
+         public void windup(int t) {
+             if (t == 20) boss.say(SoundEvents.CHAIN_PLACE, 3F, 0.5F);
+@@ -555,10 +555,10 @@ public class Ram extends Paired {
+         @Override
+         public void active(int t) {
+             boss.turnTo(prey(), 5);
++            boss.heralds(t - (second() ? 12 : 3), chest().add(boss.forward()), boss.position(), colour());
+             if (t != (second() ? 12 : 3)) return;
+             boss.say(SoundEvents.GOAT_SCREAMING_AMBIENT, 4F, second() ? 0.8F : 0.5F);
+             boss.say(SoundEvents.IRON_GOLEM_REPAIR, 3F, 0.5F);
+-            boss.darts(IGoByJake.quicreate.boss.entity.Mote.dart(colour()), chest(), 40, 1.1, 0.5);
+             boss.shake(false);
+         }
+     };
+diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java b/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
+index dc1c4c7..85cef91 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
++++ b/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
+@@ -536,7 +536,7 @@ public class Cratershear extends Quarry {
+     }
+ 
+     /** It wakes, hungry: the sand heaps up over it all the way from the middle of the crater to its crab, two points come up on either side of that, and shut. */
+-    private final LairMove<Cratershear> wake = new LairMove<>(this, "wake", ShearBody.FINDS + 20, 66, 12, 6) {
++    private final LairMove<Cratershear> wake = new LairMove<>(this, "wake", ShearBody.FINDS + 20, 72, 12, 6) {
+         private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
+         @Nullable
+         private Field heap;
+@@ -610,6 +610,7 @@ public class Cratershear extends Quarry {
+             if (t > 8 && t < 36 && t % 2 == 0) {                   // crumbs, all the way down
+                 boss.burst(new Mote(AMETHYST[t / 2 % 3], 2F, 26, Mote.CRUMB), boss.body.now.mouth(), 6, 0.5, 0.1);
+             }
++            boss.heralds(t - 38, boss.body.now.mouth(), boss.position(), 0x9FC4FF);
+             if (t == 38) {
+                 boss.say(SoundEvents.RAVAGER_ROAR, 4F, 0.5F);
+                 boss.say(SoundEvents.AMETHYST_BLOCK_RESONATE, 4F, 0.5F);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java b/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
+index efccee9..fa816fa 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
++++ b/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
+@@ -513,7 +513,7 @@ public class CrescentRay extends Quarry {
+         burst(new Mote(0xEAF2FF, 2.6F, 12), at, much, wide, 0.12);
+     }
+ 
+-    private final LairMove<CrescentRay> wake = new LairMove<>(this, "wake", 24, 34, 8, 4) {
++    private final LairMove<CrescentRay> wake = new LairMove<>(this, "wake", 24, 42, 8, 4) {
+         @Override
+         public void windup(int t) {
+             boss.wing(over(boss.position(), 10), 0.3, 9, boss.prey());
+@@ -525,10 +525,10 @@ public class CrescentRay extends Quarry {
+         public void active(int t) {
+             boss.wing(over(boss.position(), 9), 0.3, 9, boss.prey());
+             boss.turnTo(boss.prey(), 8);
++            boss.heralds(t - 6, boss.centre().add(boss.forward().scale(1.6)), over(boss.position(), 0), 0xA9B8FF);
+             if (t != 6) return;
+             boss.say(SoundEvents.PHANTOM_AMBIENT, 6F, 0.3F);
+             boss.say(SoundEvents.PHANTOM_BITE, 5F, 0.4F);
+-            boss.shine(boss.centre(), 50, 1.6);
+             boss.shake(true);
+         }
+     };
+diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/RayBody.java b/src/main/java/IGoByJake/quicreate/boss/moon/RayBody.java
+index 024ca8e..5bd4b48 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/moon/RayBody.java
++++ b/src/main/java/IGoByJake/quicreate/boss/moon/RayBody.java
+@@ -100,8 +100,8 @@ public final class RayBody {
+                 flap = stage == 0 ? 8 : 30;
+                 pace = stage == 0 ? 0.12 : 0.3;
+                 gone = stage == 0 ? 0.7 * (1 - p) : 0;
+-                pitch = stage == 1 && t < 22 ? -34 : 0;
+-                jaw = stage == 1 && t > 6 && t < 28 ? 1 : 0;
++                pitch = stage == 1 && t < 34 ? -34 : 0;
++                jaw = stage == 1 && t > 5 && t < 37 ? 1 : 0;
+                 sky = 1.1;
+             }
+             case "fades" -> {                                      // gone, and somewhere else
+diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/ShearBody.java b/src/main/java/IGoByJake/quicreate/boss/moon/ShearBody.java
+index 0d0c512..6de9938 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/moon/ShearBody.java
++++ b/src/main/java/IGoByJake/quicreate/boss/moon/ShearBody.java
+@@ -239,9 +239,9 @@ public final class ShearBody {
+                     double u = stage == 1 ? t : 99;
+                     want = u < 34 ? v(0, mix(-3.1, 5.6, Gait.ease((u - 5) / 9)), 0) : v(0, 4.6, 0).add(way.scale(2.4));
+                     look = u < 34 ? v(0, 30, 0.2).add(way.scale(4)) : prey.add(0, 1, 0);
+-                    jaw = u < 5 ? 0 : u < 34 ? 0.16 * Math.max(0, Math.sin(u * 0.9)) : u < 56 ? 1 : 0.4;
++                    jaw = u < 5 ? 0 : u < 34 ? 0.16 * Math.max(0, Math.sin(u * 0.9)) : u < 69 ? 1 : 0.4;
+                     snap = u < 14 ? 3 : 1.2;
+-                    lit = u > 36 && u < 50 ? 1 : 0;
++                    lit = u > 36 && u < 66 ? 1 : 0;
+                 }
+             }
+             case "snip" -> {                                       // a feint, then drawn back into a deep S, rattling; and then the head is simply there, and worries what it has got
+diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java b/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java
+index a56e941..733fd40 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java
++++ b/src/main/java/IGoByJake/quicreate/boss/rat/RatMoves.java
+@@ -141,10 +141,7 @@ final class RatMoves {
+         public void active(int t) {
+             boss.lookAt = prey();
+             if (t == 4) boss.shriek(1);
+-            if (t > 4 && t < 34 && t % 4 == 0) {
+-                boss.echo(boss.gait.now.head.add(0, 0.6, 0), 18, 0.9, 0.9);
+-                if (t % 8 == 0) boss.echo(boss.position().add(0, 0.3, 0), 22, 0.8, 0.05);
+-            }
++            boss.heralds(t - 4, boss.gait.now.head.add(boss.gait.now.headWay.scale(1.2)), boss.position(), 0x29DFEB);
+         }
+     }
+ 
 diff --git a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
-index c0997e3..c02b73f 100644
+index c0997e3..06160f9 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
 @@ -470,6 +470,16 @@ public class Toxolotl extends Paired {
@@ -28,6 +465,26 @@ index c0997e3..c02b73f 100644
          may(pulse, 4);
          return pick();
      }
+@@ -612,7 +622,7 @@ public class Toxolotl extends Paired {
+         return inside(e == null ? prey() : ahead(e, ticks), 1);
+     }
+ 
+-    private final LairMove<Toxolotl> wake = new LairMove<>(this, "wake", 26, 28, 14, 10) {
++    private final LairMove<Toxolotl> wake = new LairMove<>(this, "wake", 26, 36, 14, 10) {
+         @Override
+         public void windup(int t) {
+             boss.turnTo(prey(), 4);
+@@ -621,9 +631,9 @@ public class Toxolotl extends Paired {
+         @Override
+         public void active(int t) {
+             boss.turnTo(prey(), 5);
++            boss.heralds(t - 3, mouth(), boss.position(), glow);
+             if (t != 3) return;
+             boss.say(SoundEvents.RAVAGER_ROAR, 3F, 1.3F);
+-            boss.burst(new Mote(glow, 2.2F, 20), mouth(), 60, 0.5, 0.4);
+             boss.shake(true);
+         }
+     };
 @@ -761,7 +771,7 @@ public class Toxolotl extends Paired {
      private final LairMove<Toxolotl> slip = new LairMove<>(this, "slip", 22, 220, 12, 8) {
          /** What it is at: gliding, coming round, or gathering itself for the next one. Goes to the players as {@link #side()}. */
@@ -264,6 +721,32 @@ index 83e96c3..f371967 100644
          double tilt = Math.toRadians(config.tilt().sample(random));
          double roll = random.nextDouble() * Mth.TWO_PI;
          double circumradius = width / Math.sqrt(3.0);
+diff --git a/src/main/resources/assets/quicreate/particles/boss_mote.json b/src/main/resources/assets/quicreate/particles/boss_mote.json
+index 03d5447..4d80239 100644
+--- a/src/main/resources/assets/quicreate/particles/boss_mote.json
++++ b/src/main/resources/assets/quicreate/particles/boss_mote.json
+@@ -9,6 +9,7 @@
+     "quicreate:boss/shard",
+     "quicreate:boss/star",
+     "quicreate:boss/wisp",
+-    "quicreate:boss/bolt"
++    "quicreate:boss/bolt",
++    "quicreate:boss/streak"
+   ]
+ }
+\ No newline at end of file
+diff --git a/src/main/resources/assets/quicreate/textures/particle/boss/streak.png b/src/main/resources/assets/quicreate/textures/particle/boss/streak.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..4a37021c8012022d225f4a798e2928c134408cf7
+GIT binary patch
+literal 110
+zcmeAS@N?(olHy`uVBq!ia0y~yVBi2@4mJh`h9ms@x)~T4Og&v3Ln`8u6BHOEE<XML
+z|Nnpa$R5^XH@D}@cd_tn2nh*EnA*Uow&*Uy=0g`R3cB(;x(l%|1nv@C^qkRY83O|Y
+NgQu&X%Q~loCIDrJA=&@{
+
+literal 0
+HcmV?d00001
+
 diff --git a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json b/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
 index 4c76c50..4bc5e37 100644
 --- a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
