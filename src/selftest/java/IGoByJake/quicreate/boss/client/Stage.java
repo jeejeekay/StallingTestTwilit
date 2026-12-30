@@ -86,7 +86,7 @@ public class Stage<T extends PhasedBoss> {
             for (int v = 1; v <= 2; v++) {
                 int k = v;
                 Demo.shot("roar_" + tag + "_" + v + "_go", starts - 4, p -> {
-                    PhasedBoss.INTRO = k;
+                    Demo.roar(k);
                     boss.endMove();
                     Vec3 m = d(0, 0, tag.equals("rams") ? 8 : 0);
                     boss.moveTo(m.x, tag.equals("ray") ? m.y + 9 : m.y, m.z);

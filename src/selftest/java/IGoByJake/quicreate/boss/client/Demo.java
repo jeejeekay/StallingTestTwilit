@@ -196,6 +196,15 @@ public final class Demo {
 
     static boolean ROARS;
 
+    /** Only there with mock/roars/roars.patch on the mod. */
+    static void roar(int k) {
+        try {
+            PhasedBoss.class.getField("INTRO").set(null, k);
+        } catch (ReflectiveOperationException e) {
+            note("no mock-up of the roars in this build");
+        }
+    }
+
     private static void roars() {
         shot("roar_crab_side", 40, p -> {
             var c = new IGoByJake.quicreate.boss.entity.Critter(Bosses.CRITTER.get(), p.level());
@@ -209,7 +218,7 @@ public final class Demo {
         for (int v = 1; v <= 2; v++) {
             int k = v;
             shot("roar_dredge_" + v + "_go", 56, p -> {
-                PhasedBoss.INTRO = k;
+                Demo.roar(k);
                 coil.endMove();
                 coil.startMove(coilMove("rise"));
                 look(p, s(17, 9, 17), s(0, 9, 0));
