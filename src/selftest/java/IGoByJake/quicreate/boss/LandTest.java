@@ -118,4 +118,87 @@ final class LandTest {
             SelfTest.check("looks: energized galena", light > 2 && light < 15, "gives light " + light);
         }, () -> SelfTest.waited > 150);
     }
+
+    /** The quick ways of making land against the slow ones they stand for. */
+    static void quick() {
+        SelfTest.step("quick: Alex's Caves' own sums", 0, () -> {
+            for (String kind : new String[]{"DinoBowl", "AcidPit"}) try {
+                Class<?> c = Class.forName("com.github.alexmodguy.alexscaves.server.level.structure.piece." + kind + "StructurePiece");
+                var make = c.getConstructor(BlockPos.class, BlockPos.class, int.class, int.class);
+                Class<?> math = Class.forName("com.github.alexmodguy.alexscaves.server.misc.ACMath");
+                var noise = math.getMethod("sampleNoise3D", int.class, int.class, int.class, float.class);
+                var smin = math.getMethod("smin", float.class, float.class, float.class);
+                var r = new java.util.Random(5);
+                int in = 0, wrong = 0, lost = 0;
+                for (int i = 0; i < 400; i++) {
+                    BlockPos m = new BlockPos(r.nextInt(4000) - 2000, r.nextInt(60) - 40, r.nextInt(4000) - 2000);
+                    int high = 40 + r.nextInt(50), wide = 60 + r.nextInt(60);
+                    BlockPos corner = m.offset((r.nextInt(16) - 8) * 16, 0, (r.nextInt(16) - 8) * 16);
+                    boolean past = IGoByJake.quicreate.worldgen.QuickNoise.past(corner, m, (double) wide * wide * 1.05 + 1);
+                    Object piece = make.newInstance(corner, m, high, wide);
+                    for (int k = 0; k < 300; k++) {
+                        BlockPos p = corner.offset(r.nextInt(16), r.nextInt(high + 20) - high / 2 - 10, r.nextInt(16));
+                        double dx = p.getX() - m.getX(), dz = p.getZ() - m.getZ(), far = dx * dx + dz * dz;
+                        boolean slow;
+                        if (kind.equals("DinoBowl")) {
+                            float n = ((float) noise.invoke(null, p.getX(), (int) (p.getY() * 0.1F), p.getZ(), 40F) + 1) * 0.5F;
+                            slow = far < (double) (float) smin.invoke(null, 1 - Math.abs(m.getY() - p.getY()) / (high * 0.5F), 1F, 0.3F) * (wide * n) * wide;
+                            var f = c.getDeclaredMethod("inCircle", BlockPos.class);
+                            f.setAccessible(true);
+                            if ((boolean) f.invoke(piece, p) != slow) wrong++;
+                        } else {
+                            float w = Math.min((float) noise.invoke(null, p.getX(), p.getY(), p.getZ(), (float) wide) - 0.5F, 1) * 0.94F, h = (float) noise.invoke(null, p.getX() + 440, 0, p.getZ() - 440, 20F) * 0.5F + 0.5F;
+                            slow = far <= (double) (float) smin.invoke(null, 1 - Math.abs(m.getY() - p.getY()) / (high * h), 0.7F, 0.3F) * (wide + w * wide) * wide;
+                            if (slow && far > (double) wide * wide * 1.06 + 1) wrong++;
+                        }
+                        if (slow) in++;
+                        if (slow && past) lost++;
+                    }
+                }
+                SelfTest.check("quick: " + kind, wrong == 0 && lost == 0 && in > 2000, in + " inside of 120000, " + wrong + " differ, " + lost + " in pieces left out");
+            } catch (ReflectiveOperationException e) {
+                SelfTest.check("quick: " + kind, false, e.toString());
+            }
+        }, () -> true);
+        SelfTest.step("quick: heights of new chunks", 0, () -> {
+            for (String w : new String[]{"overworld", "moon", "venus", "glacio"}) {
+                ServerLevel l = HomeTest.world(SelfTest.level.getServer(), w);
+                int wrong = 0, all = 0;
+                long game = 0, ours = 0;
+                for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) {
+                    var c = l.getChunk(700 + x, -300 + z, net.minecraft.world.level.chunk.ChunkStatus.CARVERS);
+                    if (!(c instanceof net.minecraft.world.level.chunk.ProtoChunk) || c instanceof net.minecraft.world.level.chunk.ImposterProtoChunk) continue;
+                    var types = java.util.EnumSet.of(Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Heightmap.Types.OCEAN_FLOOR, Heightmap.Types.WORLD_SURFACE);
+                    long t = System.nanoTime();
+                    Heightmap.primeHeightmaps(c, types);
+                    ours += System.nanoTime() - t;
+                    t = System.nanoTime();
+                    for (var type : types) for (int bx = 0; bx < 16; bx++) for (int bz = 0; bz < 16; bz++) {
+                        int y = l.getMaxBuildHeight() - 1;
+                        while (y >= l.getMinBuildHeight() && !type.isOpaque().test(c.getBlockState(new BlockPos(c.getPos().getMinBlockX() + bx, y, c.getPos().getMinBlockZ() + bz)))) y--;
+                        all++;
+                        if (c.getOrCreateHeightmapUnprimed(type).getFirstAvailable(bx, bz) != y + 1) wrong++;
+                    }
+                    game += System.nanoTime() - t;
+                }
+                SelfTest.check("quick: heights on " + w, wrong == 0 && all > 10000, wrong + " of " + all + " differ; " + ours / 81000 + " us a chunk");
+            }
+        }, () -> true);
+        SelfTest.step("quick: how high land gets", 0, () -> {
+            for (String w : new String[]{"mars", "venus"}) {
+                ServerLevel l = HomeTest.world(SelfTest.level.getServer(), w);
+                var gen = l.getChunkSource().getGenerator();
+                var rs = l.getChunkSource().randomState();
+                var r = new java.util.Random(11);
+                int top = -99;
+                java.util.TreeMap<Integer, Integer> tops = new TreeMap<>();
+                for (int i = 0; i < 30000; i++) {
+                    int h = IGoByJake.quicreate.worldgen.Land.top(gen, r.nextInt(60000) - 30000, r.nextInt(60000) - 30000, l, rs);
+                    top = Math.max(top, h);
+                    if (h > 110) tops.merge(h, 1, Integer::sum);
+                }
+                SelfTest.check("quick: top of " + w, true, top + " " + tops);
+            }
+        }, () -> true);
+    }
 }

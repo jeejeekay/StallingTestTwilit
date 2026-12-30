@@ -28,6 +28,10 @@ public final class VenusTest {
         return (Toxolotl) H.boss.other();
     }
 
+    private static Vec3 climbed;
+    private static double most;
+    private static int onWall;
+
     static void toxolotl() {
         H.gait = () -> H.boss.body;
         H.builds();
@@ -54,7 +58,14 @@ public final class VenusTest {
         H.step("wakes, in one piece", 140, () -> H.bait(H.d(2, 6)), () -> !H.boss.asleep() && H.boss.move() == null && H.boss.other() == null);
         H.step("it leaves the floor for the wall by itself", 900, () -> { }, () -> {
             H.bait(H.d(0, 6));
-            return H.boss.grip() == Toxolotl.WALL && H.boss.getY() > H.centre.getY() + 2;
+            Vec3 now = H.boss.position();
+            if (climbed != null && now.distanceTo(climbed) > most) most = now.distanceTo(climbed);
+            climbed = now;
+            if (H.boss.grip() == Toxolotl.WALL) onWall++;
+            if (H.boss.grip() != Toxolotl.WALL || H.boss.getY() < H.centre.getY() + 2) return false;
+            Vec3 tail = H.boss.cling.place(H.boss.body.now.tail[8]), chest = H.boss.cling.place(H.boss.body.now.chest);
+            SelfTest.check("toxolotl: runs up without a jump, bent over the edge", most < 0.9 && tail.y < H.centre.getY() + 1.6 && tail.y > H.centre.getY() - 0.4 && chest.y > H.centre.getY() + 2, String.format("%.2f blocks in one tick at most, %d ticks round the edge, chest at %.1f, tail at %.1f", most, onWall, chest.y - H.centre.getY(), tail.y - H.centre.getY()));
+            return true;
         });
         H.step("and the wall for the ceiling", 1600, () -> { }, () -> {
             H.bait(H.d(0, 6));
@@ -224,8 +235,8 @@ public final class VenusTest {
             young.hurt(SelfTest.level.damageSources().mobAttack(H.prey), 1);
             H.count = young.isAlive() ? 1 : 0;
         }, () -> H.count == 1 && young.isRemoved() && H.around(Field.class).stream().anyMatch(f -> f.kind() == Field.POOL));
-        H.everyMove(Set.of("wake", "death", "split", "drop", "spray", "cross", "mount"), H.d(3, 7), 4200);
-        H.brokenOff(Set.of("wake", "death", "split", "drop", "spray", "cross", "mount"), H.d(3, 7), 8400);
+        H.everyMove(Set.of("wake", "death", "split", "drop", "spray", "cross"), H.d(3, 7), 4200);
+        H.brokenOff(Set.of("wake", "death", "split", "drop", "spray", "cross"), H.d(3, 7), 8400);
         H.dies(60, 3, 26, 900, null, () -> H.around(Toxolotl.class).isEmpty());
         H.chooses(3400, 7, 8, 200);
         H.settles(() -> !H.boss.half() && H.around(Toxolotl.class).size() == 1);

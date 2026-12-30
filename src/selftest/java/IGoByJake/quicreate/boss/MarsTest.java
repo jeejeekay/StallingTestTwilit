@@ -84,10 +84,10 @@ public final class MarsTest {
             fresh(M.d(0, 9));
             M.make("stunned");
         }, () -> M.during("stunned", 1) && M.boss.open() && M.boss.dizzy() != null);
-        M.step("dazed it takes far more", 0, () -> M.bait(M.round(90, 4)), () -> {
+        M.step("dazed it takes no more than ever", 0, () -> M.bait(M.round(90, 4)), () -> {
             M.was = M.boss.getHealth();
             M.blow(10);
-            return M.was - M.boss.getHealth() > 11;
+            return M.was - M.boss.getHealth() > 6 && M.was - M.boss.getHealth() < 10.1;
         });
         M.step("it goes under, and nothing reaches it there", 90, () -> {
             fresh(M.d(0, 13));

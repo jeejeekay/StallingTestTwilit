@@ -97,6 +97,10 @@ public final class TrinketTest {
         return s.toString().trim();
     }
 
+    private static Husk struck;
+    private static float left;
+    private static final java.util.List<String> blows = new java.util.ArrayList<>();
+
     static void steps() {
         SelfTest.step("trinkets: a place for it", 40, () -> {
             for (int x = -2; x <= 6; x++) for (int z = -1; z <= 5; z++) level().setChunkForced(new ChunkPos(AT).x + x, new ChunkPos(AT).z + z, true);
@@ -104,6 +108,30 @@ public final class TrinketTest {
             who = new FakePlayer(level(), new GameProfile(UUID.nameUUIDFromBytes("tester".getBytes()), "tester"));
             who.moveTo(AT.getX() + 0.5, AT.getY(), AT.getZ() + 0.5, 0, 0);
         }, () -> SelfTest.waited > 20);
+        SelfTest.step("echo bow: the arrow, and then the scream, each a blow of its own", 60, () -> {
+            Husk h = EntityType.HUSK.create(level());
+            h.setNoAi(true);
+            h.setSilent(true);
+            h.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+            h.setHealth(100);
+            h.moveTo(AT.getX() + 0.5, AT.getY(), AT.getZ() + 4.5);
+            level().addFreshEntity(h);
+            struck = h;
+            blows.clear();
+            left = 100;
+            var a = new net.minecraft.world.entity.projectile.Arrow(level(), AT.getX() + 0.5, AT.getY() + 1.2, AT.getZ() + 2);
+            a.getPersistentData().putBoolean("QuicreateEcho", true);
+            a.setOwner(who);
+            a.shoot(0, 0, 1, 2.8F, 0);
+            level().addFreshEntity(a);
+        }, () -> {
+            if (struck.getHealth() < left) blows.add(SelfTest.waited + ": " + (left - struck.getHealth()));
+            left = struck.getHealth();
+            if (SelfTest.waited < 30) return false;
+            SelfTest.check("echo bow: two blows, 7 ticks apart", blows.size() == 2, blows.toString());
+            struck.discard();
+            return true;
+        });
         SelfTest.step("trinkets: recipes and drops", 0, () -> {
             SelfTest.check("no Ad Astra pipe, duct or pump can be made", (makes(Fight.item("ad_astra:desh_fluid_pipe")) + makes(Fight.item("ad_astra:ostrum_fluid_pipe")) + makes(Fight.item("ad_astra:fluid_pipe_duct")) + makes(Fight.item("ad_astra:water_pump"))).isEmpty(), "");
             for (String s : new String[]{"ad_astra:desh_engine", "ad_astra:ostrum_engine", "ad_astra:etrionic_blast_furnace", "quicreate:moon_chakram", "quicreate:echo_bow", "cataclysm:ancient_metal_nugget"}) {

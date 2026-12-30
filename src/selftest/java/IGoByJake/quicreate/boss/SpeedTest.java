@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** How long new land takes on each world, one stage after the other, and in whose code the time goes. */
-final class SpeedTest {
+public final class SpeedTest {
     private static final int R = 5;
 
     static void steps() {
@@ -184,12 +184,14 @@ final class SpeedTest {
     }
 
     /** Looks every few ms what all the threads that make land are doing. */
-    private static final class Sampler extends Thread {
-        volatile boolean on = true;
+    public static final class Sampler extends Thread {
+        /** Only this thread, if any is named. */
+        public String only;
+        public volatile boolean on = true;
         final Map<String, Integer> in = new HashMap<>();
         int n;
 
-        String says(int most) {
+        public String says(int most) {
             try {
                 join();
             } catch (InterruptedException x) {
@@ -205,7 +207,7 @@ final class SpeedTest {
             while (on) {
                 for (var e : Thread.getAllStackTraces().entrySet()) {
                     String who = e.getKey().getName();
-                    if (!who.startsWith("Worker-Main") && !who.equals("Server thread") && !who.toLowerCase().contains("c2me")) continue;
+                    if (only != null ? !who.equals(only) : !who.startsWith("Worker-Main") && !who.equals("Server thread") && !who.toLowerCase().contains("c2me")) continue;
                     StackTraceElement[] st = e.getValue();
                     if (st.length == 0) continue;
                     String top = st[0].getClassName() + st[0].getMethodName();

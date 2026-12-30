@@ -67,6 +67,8 @@ public final class HomeTest {
         all.put("chasm", ChasmTest::steps);
         all.put("audit", AuditTest::steps);
         all.put("features", LandTest::features);
+        all.put("quick", LandTest::quick);
+        all.put("perf", () -> SelfTest.step("perf: played in the client", 0, () -> { }, () -> true));
         all.put("scenery", LandTest::looks);
         return all;
     }

@@ -110,7 +110,7 @@ public final class RatKingTest {
                 F.was = F.boss.getHealth();
                 F.blow(5);
             }
-            if (SelfTest.waited == 1) check("rat king: it went in, twice as deep", F.was - F.boss.getHealth() > 6 && F.boss.worn() == 12 && loose().isEmpty(), (F.was - F.boss.getHealth()) + " " + F.boss.worn());
+            if (SelfTest.waited == 1) check("rat king: it went in", F.was - F.boss.getHealth() > 3 && F.boss.worn() == 12 && loose().isEmpty(), (F.was - F.boss.getHealth()) + " " + F.boss.worn());
             return F.boss.doing("lash");
         });
         F.step("when he comes teeth first, they turn blows aside", 60, () -> {

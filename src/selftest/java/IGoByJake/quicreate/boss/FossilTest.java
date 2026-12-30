@@ -125,7 +125,7 @@ public final class FossilTest {
             F.blow(10);
             float amber = a - F.boss.getHealth();
             check("fossil: a blow of ten", true, "behind " + back + ", at the amber " + amber);
-            return back > 3 && amber > back * 1.6;
+            return back > 3 && Math.abs(amber - back) < 1.5;
         });
         F.step("tosses you, high", 60, () -> {
             F.place(0, 0, 0);

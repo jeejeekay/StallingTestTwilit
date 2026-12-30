@@ -56,6 +56,7 @@ public final class Demo {
             MoonDemo.watches();
             MoonDemo.heads(mc);
             VenusDemo.watches();
+            Perf.tick(mc);
             if (at < 0) {
                 if (++ticks < 100) return;
                 String only = System.getProperty("quicreate.demo");
@@ -75,6 +76,7 @@ public final class Demo {
                 all.put("trinkets", TrinketDemo::script);
                 all.put("looks", LooksDemo::script);
                 all.put("intros", Demo::intros);
+                all.put("echo", Demo::echo);
                 if (System.getProperty("quicreate.world", "demo").equals("homes")) all = HomeDemo.all();
                 if (Recorder.ON) all = RecordDemo.all();
                 for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) e.getValue().run();
@@ -131,6 +133,11 @@ public final class Demo {
     private static final StringBuilder MOVED = new StringBuilder();
 
     /** Into the result file: the log of this game is not kept. */
+    @SubscribeEvent
+    public static void frame(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) Perf.frame();
+    }
+
     static void note(String what) {
         MOVED.append(what).append(System.lineSeparator());
     }
@@ -169,6 +176,18 @@ public final class Demo {
 
     /** Only how every boss begins. */
     static boolean INTROS;
+
+    /** How far open the rings of a sonic boom are after so many ticks. */
+    private static void echo() {
+        shot("echo_go", 60, p -> {
+            p.setGameMode(GameType.SPECTATOR);
+            look(p, s(0, 9, 34), s(0, 9, 27));
+        });
+        for (int k = 1; k < 15; k += 2) {
+            shot("echo_" + (k < 10 ? "0" : "") + k, k, p -> p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.SONIC_BOOM, s(0, 9, 27).x, s(0, 9, 27).y, s(0, 9, 27).z, 1, 0, 0, 0, 0));
+            shot("echo_z" + k, 24, p -> { });
+        }
+    }
 
     private static void intros() {
         INTROS = true;
