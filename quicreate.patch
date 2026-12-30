@@ -88,7 +88,7 @@ index 1e2ed49..7e06e9c 100644
      }
  
 diff --git a/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java b/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
-index 1323b6e..45db475 100644
+index 1323b6e..b0a249c 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
 @@ -455,7 +455,11 @@ public class Driftback extends Quarry {
@@ -96,8 +96,8 @@ index 1323b6e..45db475 100644
                  splash(boss.middle().add(0, -2, 14), 200, 3);
              }
 -            boss.heralds(t - 20, boss.body.now.mouth(), boss.middle(), WATER);
-+            int h = t - 20;
-+            Vec3 way = boss.body.now.headWay, at = boss.body.now.mouth();
++            int h = t - 27;                                          // its head comes round first
++            Vec3 way = boss.body.now.headWay.subtract(boss.body.now.headUp.scale(0.3)).normalize(), at = TurtleBody.throat(boss.body.now).add(way.scale(1.6));
 +            boss.heralds(h, at, way, 1.3, WATER, () -> {              // a flat sheet, as a beak would spit it
 +                if (h % 2 == 0) boss.streaks(at, way, 0.95, 20, 1.4, WATER, 16);
 +            });

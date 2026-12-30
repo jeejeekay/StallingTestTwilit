@@ -235,7 +235,7 @@ public final class Demo {
     }
 
     static void shot(String name, int wait, Consumer<ServerPlayer> set) {
-        if (ROARS && !name.matches(".*_(00_place|02_asleep|03_wakes_0)|3[01]_.*|roar_.*")) return;
+        if (ROARS && !name.matches(".*_(00_place|02_asleep|03_wakes_0)|3[01]_.*|32_rising|roar_.*")) return;
         if (INTROS && !ROARS && !name.matches(".*_0[0-3]_.*|3[01]_.*|32_rising|intro_.*")) return;
         SHOTS.add(new Shot(name, wait, set));
     }
