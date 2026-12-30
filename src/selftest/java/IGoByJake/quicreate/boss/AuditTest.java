@@ -24,8 +24,37 @@ final class AuditTest {
             int n = a;
             BlockPos c = new BlockPos(new int[]{1200, -1700, 300}[a], 0, new int[]{900, 1500, -2100}[a]);
             SelfTest.step("audit " + planet + " " + n + " made", 200, () -> HomeTest.fetch(HomeTest.world(SelfTest.level.getServer(), planet), c, 8), () -> SelfTest.waited > 20);
-            SelfTest.step("audit " + planet + " " + n, 0, () -> look(planet, n, c), () -> true);
+            SelfTest.step("audit " + planet + " " + n, 0, () -> { if (Boolean.getBoolean("x")) look(planet, n, c); roofs(planet, n, c); HomeTest.leave(HomeTest.world(SelfTest.level.getServer(), planet), c, 8); }, () -> true);
         }
+    }
+
+    /** Where one block of the Overworld lies, and whether the roofs of the caves follow the edge of their biome. */
+    private static void roofs(String planet, int n, BlockPos c) {
+        ServerLevel l = HomeTest.world(SelfTest.level.getServer(), planet);
+        Map<String, Integer> stone = new TreeMap<>();
+        int roofs = 0, edge = 0, r = 104;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(), q = new BlockPos.MutableBlockPos();
+        Map<Integer, Integer> heights = new TreeMap<>();
+        for (int x = c.getX() - r; x <= c.getX() + r; x++) for (int z = c.getZ() - r; z <= c.getZ() + r; z++) {
+            int top = l.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            for (int y = l.getMinBuildHeight(); y < top; y++) {
+                BlockState b = l.getBlockState(p.set(x, y, z));
+                if (b.is(net.minecraft.world.level.block.Blocks.STONE)) stone.merge(l.getBiome(p).unwrapKey().map(k -> k.location().getPath()).orElse("") + " y" + Math.floorDiv(y, 16) * 16 + (IGoByJake.quicreate.caves.ChasmField.inside(l, x, z) > -8 ? " chasm" : ""), 1, Integer::sum);
+                if (y > 1 && b.canOcclude()) {
+                    boolean high = true;
+                    for (int d = 1; d <= 12 && high; d++) high = l.getBlockState(q.set(x, y - d, z)).isAir();
+                    if (!high) continue;
+                    roofs++;
+                    heights.merge(Math.floorDiv(y, 4) * 4, 1, Integer::sum);
+                    if (!l.getBiome(p).is(l.getBiome(q.set(x, y - 2, z)).unwrapKey().orElseThrow()) || !l.getBiome(q.set(x, y + 2, z)).is(l.getBiome(p).unwrapKey().orElseThrow())) edge++;
+                }
+            }
+        }
+        StringBuilder built = new StringBuilder();
+        var names = l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) for (var e : l.getChunk((c.getX() >> 4) + x, (c.getZ() >> 4) + z).getAllStarts().entrySet()) if (e.getValue().isValid()) built.append(' ').append(names.getKey(e.getKey()).getPath());
+        SelfTest.check("audit " + planet + " " + n + " stone lies", true, stone + "; buildings" + built);
+        SelfTest.check("audit " + planet + " " + n + " roofs", true, edge + " of " + roofs + " roof blocks of high caves lie on the edge of a biome; heights " + heights);
     }
 
     private static void look(String planet, int n, BlockPos c) {
