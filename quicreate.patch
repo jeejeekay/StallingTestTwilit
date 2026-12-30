@@ -1,5 +1,5 @@
 diff --git a/src/main/java/IGoByJake/quicreate/caves/ChasmFeature.java b/src/main/java/IGoByJake/quicreate/caves/ChasmFeature.java
-index c0a45ed..fa65b4c 100644
+index c0a45ed..9f4f438 100644
 --- a/src/main/java/IGoByJake/quicreate/caves/ChasmFeature.java
 +++ b/src/main/java/IGoByJake/quicreate/caves/ChasmFeature.java
 @@ -2,12 +2,8 @@ package IGoByJake.quicreate.caves;
@@ -15,7 +15,7 @@ index c0a45ed..fa65b4c 100644
  import net.minecraft.world.level.block.Blocks;
  import net.minecraft.world.level.block.state.BlockState;
  import net.minecraft.world.level.chunk.ChunkAccess;
-@@ -19,90 +15,65 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
+@@ -19,90 +15,76 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
  import net.minecraft.world.level.levelgen.synth.SimplexNoise;
  
  /**
@@ -123,12 +123,22 @@ index c0a45ed..fa65b4c 100644
 -                    BlockState b = w.get(lx, y, lz);
 -                    if (b.is(Blocks.BEDROCK)) continue;
 -                    w.set(lx, y, lz, y > cfg.waterLevel() ? air : water);
--                }
 +        int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ(), bottom = level.getMinBuildHeight(), water = cfg.waterLevel();
 +        BlockState air = Blocks.AIR.defaultBlockState(), sea = Blocks.WATER.defaultBlockState();
 +        for (int lx = 0; lx < 16; lx++) for (int lz = 0; lz < 16; lz++) {
 +            int x = x0 + lx, z = z0 + lz;
 +            double in = ChasmField.inside(level.getLevel(), x, z);
++            if (in <= -4) continue;
++            if (in <= 2) {                                                                // low ground at the rim: a bank, or the water would stand there with nothing beside it
++                int low = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz);
++                if (low < water + 2) {
++                    for (int y = water + 2; y > bottom; y--) {
++                        BlockState b = w.get(lx, y, lz);
++                        if (b.isAir() || !b.getFluidState().isEmpty()) w.set(lx, y, lz, cfg.rock());
++                    }
++                    continue;
+                 }
+             }
 +            if (in <= 0) continue;
 +            in = Math.max(0.01, in + ROUGH.getValue(x / 11.0, z / 11.0) * 1.8 * Math.min(1, in / 6));
 +            int was = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz);
@@ -138,7 +148,7 @@ index c0a45ed..fa65b4c 100644
 +            for (int y = now; y > bottom; y--) {
 +                BlockState b = w.get(lx, y, lz);
 +                if (b.isAir() || !b.getFluidState().isEmpty()) w.set(lx, y, lz, cfg.rock());
-             }
++            }
 +            if (now < water - UNDER - 2 && now <= bed + 1 && !w.get(lx, now, lz).is(Blocks.BEDROCK)) w.set(lx, now, lz, cfg.mud());
          }
          w.finish();
