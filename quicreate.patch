@@ -1623,6 +1623,32 @@ index dd28a18..9b50493 100644
      "size_horizontal": 1,
      "size_vertical": 2
    },
+diff --git a/src/main/resources/data/alexscaves/worldgen/biome/abyssal_chasm.json b/src/main/resources/data/alexscaves/worldgen/biome/abyssal_chasm.json
+index d6c64ce..bfdf83f 100644
+--- a/src/main/resources/data/alexscaves/worldgen/biome/abyssal_chasm.json
++++ b/src/main/resources/data/alexscaves/worldgen/biome/abyssal_chasm.json
+@@ -98,8 +98,8 @@
+     "water_ambient": [
+       {
+         "type": "alexscaves:lanternfish",
+-        "maxCount": 20,
+-        "minCount": 15,
++        "maxCount": 9,
++        "minCount": 6,
+         "weight": 100
+       }
+     ],
+@@ -113,8 +113,8 @@
+       },
+       {
+         "type": "alexscaves:sea_pig",
+-        "maxCount": 4,
+-        "minCount": 3,
++        "maxCount": 2,
++        "minCount": 1,
+         "weight": 50
+       },
+       {
 diff --git a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json b/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
 index 4bc5e37..2b8d362 100644
 --- a/src/main/resources/data/alexscaves/worldgen/biome/magnetic_caves.json
@@ -1635,6 +1661,281 @@ index 4bc5e37..2b8d362 100644
        "alexscaves:scarlet_magnetic_node",
        "alexscaves:azure_magnetic_node"
      ],
+diff --git a/src/main/resources/data/quicreate/mob_limits/atlatitan.json b/src/main/resources/data/quicreate/mob_limits/atlatitan.json
+new file mode 100644
+index 0000000..3bf7773
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/atlatitan.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:atlatitan",
++  "max": 1,
++  "radius": 96
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/charger.json b/src/main/resources/data/quicreate/mob_limits/charger.json
+new file mode 100644
+index 0000000..f1be024
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/charger.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "wan_ancient_beasts:charger",
++  "max": 2,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/coralssus.json b/src/main/resources/data/quicreate/mob_limits/coralssus.json
+new file mode 100644
+index 0000000..cc4bba3
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/coralssus.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "cataclysm:coralssus",
++  "max": 1,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/deep_one.json b/src/main/resources/data/quicreate/mob_limits/deep_one.json
+new file mode 100644
+index 0000000..fdf33df
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/deep_one.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:deep_one",
++  "max": 3,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/deep_one_knight.json b/src/main/resources/data/quicreate/mob_limits/deep_one_knight.json
+new file mode 100644
+index 0000000..ce5f630
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/deep_one_knight.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:deep_one_knight",
++  "max": 1,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/deep_one_mage.json b/src/main/resources/data/quicreate/mob_limits/deep_one_mage.json
+new file mode 100644
+index 0000000..4575c0e
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/deep_one_mage.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:deep_one_mage",
++  "max": 1,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/deepling.json b/src/main/resources/data/quicreate/mob_limits/deepling.json
+new file mode 100644
+index 0000000..751c2b3
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/deepling.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "cataclysm:deepling",
++  "max": 3,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/deepling_angler.json b/src/main/resources/data/quicreate/mob_limits/deepling_angler.json
+new file mode 100644
+index 0000000..1495e66
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/deepling_angler.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "cataclysm:deepling_angler",
++  "max": 2,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/deepling_brute.json b/src/main/resources/data/quicreate/mob_limits/deepling_brute.json
+new file mode 100644
+index 0000000..0270692
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/deepling_brute.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "cataclysm:deepling_brute",
++  "max": 1,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/deepling_priest.json b/src/main/resources/data/quicreate/mob_limits/deepling_priest.json
+new file mode 100644
+index 0000000..a8fa2ef
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/deepling_priest.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "cataclysm:deepling_priest",
++  "max": 1,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/deepling_warlock.json b/src/main/resources/data/quicreate/mob_limits/deepling_warlock.json
+new file mode 100644
+index 0000000..32bcb4f
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/deepling_warlock.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "cataclysm:deepling_warlock",
++  "max": 1,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/glacian_ram.json b/src/main/resources/data/quicreate/mob_limits/glacian_ram.json
+new file mode 100644
+index 0000000..cb3d2a4
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/glacian_ram.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "ad_astra:glacian_ram",
++  "max": 6,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/glider.json b/src/main/resources/data/quicreate/mob_limits/glider.json
+new file mode 100644
+index 0000000..9d5a624
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/glider.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "wan_ancient_beasts:glider",
++  "max": 4,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/gossamer_worm.json b/src/main/resources/data/quicreate/mob_limits/gossamer_worm.json
+new file mode 100644
+index 0000000..38b1e2b
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/gossamer_worm.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:gossamer_worm",
++  "max": 1,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/grottoceratops.json b/src/main/resources/data/quicreate/mob_limits/grottoceratops.json
+new file mode 100644
+index 0000000..a4e7651
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/grottoceratops.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:grottoceratops",
++  "max": 4,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/lanternfish.json b/src/main/resources/data/quicreate/mob_limits/lanternfish.json
+new file mode 100644
+index 0000000..118f360
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/lanternfish.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:lanternfish",
++  "max": 14,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/raider.json b/src/main/resources/data/quicreate/mob_limits/raider.json
+new file mode 100644
+index 0000000..76ad06c
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/raider.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "wan_ancient_beasts:raider",
++  "max": 4,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/relicheirus.json b/src/main/resources/data/quicreate/mob_limits/relicheirus.json
+new file mode 100644
+index 0000000..dd00690
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/relicheirus.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:relicheirus",
++  "max": 2,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/sea_pig.json b/src/main/resources/data/quicreate/mob_limits/sea_pig.json
+new file mode 100644
+index 0000000..085332d
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/sea_pig.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:sea_pig",
++  "max": 4,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/snatcher.json b/src/main/resources/data/quicreate/mob_limits/snatcher.json
+new file mode 100644
+index 0000000..ac60cd5
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/snatcher.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "wan_ancient_beasts:snatcher",
++  "max": 4,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/subterranodon.json b/src/main/resources/data/quicreate/mob_limits/subterranodon.json
+new file mode 100644
+index 0000000..fd894a0
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/subterranodon.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:subterranodon",
++  "max": 6,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/tremorsaurus.json b/src/main/resources/data/quicreate/mob_limits/tremorsaurus.json
+new file mode 100644
+index 0000000..38f37f9
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/tremorsaurus.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:tremorsaurus",
++  "max": 1,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/trilocaris.json b/src/main/resources/data/quicreate/mob_limits/trilocaris.json
+new file mode 100644
+index 0000000..ee15208
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/trilocaris.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:trilocaris",
++  "max": 4,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/tripodfish.json b/src/main/resources/data/quicreate/mob_limits/tripodfish.json
+new file mode 100644
+index 0000000..7536f84
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/tripodfish.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:tripodfish",
++  "max": 3,
++  "radius": 64
++}
+diff --git a/src/main/resources/data/quicreate/mob_limits/vallumraptor.json b/src/main/resources/data/quicreate/mob_limits/vallumraptor.json
+new file mode 100644
+index 0000000..1186af5
+--- /dev/null
++++ b/src/main/resources/data/quicreate/mob_limits/vallumraptor.json
+@@ -0,0 +1,5 @@
++{
++  "entity": "alexscaves:vallumraptor",
++  "max": 6,
++  "radius": 64
++}
 diff --git a/src/main/resources/data/quicreate/worldgen/biome/mercury_shattered_rift.json b/src/main/resources/data/quicreate/worldgen/biome/mercury_shattered_rift.json
 index 349ff25..8bbc8e5 100644
 --- a/src/main/resources/data/quicreate/worldgen/biome/mercury_shattered_rift.json
