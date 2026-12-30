@@ -16,11 +16,13 @@ final class MoonDemo {
 
     /** What the client shows of its head, tick for tick. */
     static void heads(net.minecraft.client.Minecraft mc) throws java.io.IOException {
-        if (!System.getProperty("quicreate.demo", "").contains("shear")) return;
-        for (var b : mc.level.getEntitiesOfClass(IGoByJake.quicreate.boss.moon.Cratershear.class, mc.player.getBoundingBox().inflate(80))) if (b.move() != null && b.body.ready())
-            HEADS.append(String.format(java.util.Locale.ROOT, "%d %s/%d %d %.2f %.2f %.2f%n", b.tickCount, b.move().id, b.stage().ordinal(), b.stageTicks(), b.body.now.head().x, b.body.now.head().y, b.body.now.head().z));
-        java.nio.file.Files.writeString(java.nio.file.Path.of("demo-heads.txt"), HEADS);
+        for (var b : mc.level.getEntitiesOfClass(IGoByJake.quicreate.boss.core.PhasedBoss.class, mc.player.getBoundingBox().inflate(80))) if (b.move() != null)
+            HEADS.append(b.getId()).append(' ').append(net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(b.getType()).getPath()).append(' ').append(b.tickCount).append(' ').append(b.move().id).append('/').append(b.stage().ordinal()).append(' ').append(b.stageTicks())
+                    .append(' ').append(IGoByJake.quicreate.boss.Fight.get(IGoByJake.quicreate.boss.core.PhasedBoss.class, b, "heard")).append(' ').append(Demo.slow > 0 ? "slow" : "-").append('\n');
+        if (++wrote % 40 == 0) java.nio.file.Files.writeString(java.nio.file.Path.of("demo-heads.txt"), HEADS);
     }
+
+    private static int wrote;
 
     /** Eight leaps, one after the other. */
     static void leaps() {
