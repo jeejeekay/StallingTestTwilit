@@ -2,6 +2,7 @@ package IGoByJake.quicreate.boss.client;
 
 import IGoByJake.quicreate.boss.Bosses;
 import IGoByJake.quicreate.boss.core.BossMove;
+import IGoByJake.quicreate.boss.core.PhasedBoss;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -77,6 +78,10 @@ public final class Demo {
                 all.put("looks", LooksDemo::script);
                 all.put("intros", Demo::intros);
                 all.put("echo", Demo::echo);
+                all.put("roars", () -> {
+                    ROARS = true;
+                    intros();
+                });
                 if (System.getProperty("quicreate.world", "demo").equals("homes")) all = HomeDemo.all();
                 if (Recorder.ON) all = RecordDemo.all();
                 for (var e : all.entrySet()) if (only.equals("all") || List.of(only.split("_")).contains(e.getKey())) e.getValue().run();
@@ -189,9 +194,34 @@ public final class Demo {
         }
     }
 
+    static boolean ROARS;
+
+    private static void roars() {
+        shot("roar_crab_side", 40, p -> {
+            var c = new IGoByJake.quicreate.boss.entity.Critter(Bosses.CRITTER.get(), p.level());
+            c.setNoAi(true);
+            c.moveTo(s(0, 0, 14).x, s(0, 0, 14).y, s(0, 0, 14).z, 0, 0);
+            c.setYBodyRot(0);
+            p.level().addFreshEntity(c);
+            look(p, s(1.9, 1, 13.2), s(0, 0.2, 14));
+        });
+        shot("roar_crab_top", 6, p -> look(p, s(0.6, 2.2, 13), s(0, 0.2, 14)));
+        for (int v = 1; v <= 2; v++) {
+            int k = v;
+            shot("roar_dredge_" + v + "_go", 56, p -> {
+                PhasedBoss.INTRO = k;
+                coil.endMove();
+                coil.startMove(coilMove("rise"));
+                look(p, s(17, 9, 17), s(0, 9, 0));
+            });
+            for (int i = 0; i < 42; i++) shot(String.format("roar_dredge_%d_%02d", v, i), 2, p -> { });
+        }
+    }
+
     private static void intros() {
         INTROS = true;
         dredge();
+        if (ROARS) roars();
         for (int i = 1; i <= 7; i++) shot("intro_dredge_" + i, 9, p -> { });
         MoonDemo.cratershear();
         MoonDemo.ray();
@@ -205,7 +235,8 @@ public final class Demo {
     }
 
     static void shot(String name, int wait, Consumer<ServerPlayer> set) {
-        if (INTROS && !name.matches(".*_0[0-3]_.*|3[01]_.*|32_rising|intro_.*")) return;
+        if (ROARS && !name.matches(".*_(00_place|02_asleep|03_wakes_0)|3[01]_.*|roar_.*")) return;
+        if (INTROS && !ROARS && !name.matches(".*_0[0-3]_.*|3[01]_.*|32_rising|intro_.*")) return;
         SHOTS.add(new Shot(name, wait, set));
     }
 

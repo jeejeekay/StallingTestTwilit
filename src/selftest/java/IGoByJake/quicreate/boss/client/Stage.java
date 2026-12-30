@@ -79,6 +79,28 @@ public class Stage<T extends PhasedBoss> {
             if (wakesFrom != null) Demo.look(p, wakesFrom, wakesTo);
             else Demo.look(p, asleep.add(asleep.subtract(d(0, 0, 0)).normalize().scale(2)).add(0, 1, 0), d(0, 1.6, 0.5));
         });
+        if (Demo.ROARS) {
+            int starts = switch (tag) { case "rat" -> 50; case "turtle" -> 74; case "crab" -> 46; case "mole" -> 35; case "shear" -> 58 + IGoByJake.quicreate.boss.moon.ShearBody.FINDS; case "ray" -> 30; case "newt" -> 29; case "rams" -> 37; default -> 67; };
+            Vec3 from = switch (tag) { case "turtle" -> d(-15, 7, 3); case "shear" -> d(-13, 5, 11); case "ray" -> d(-9, 5, 15); case "newt" -> d(-6, 3, 8); case "rams" -> d(-7, 3, 7); default -> d(-10, 4, 9); };
+            Vec3 to = switch (tag) { case "turtle" -> d(2, 3, 13); case "shear" -> d(0, 4, 2); case "ray" -> d(0, 9.5, 2); case "newt", "rams" -> d(0, 1.6, 2); default -> d(0, 2.4, 2.5); };
+            for (int v = 1; v <= 2; v++) {
+                int k = v;
+                Demo.shot("roar_" + tag + "_" + v + "_go", starts - 4, p -> {
+                    PhasedBoss.INTRO = k;
+                    boss.endMove();
+                    Vec3 m = d(0, 0, 0);
+                    boss.moveTo(m.x, tag.equals("ray") ? m.y + 9 : m.y, m.z);
+                    boss.setDeltaMovement(Vec3.ZERO);
+                    boss.setYRot(0);
+                    bait.moveTo(d(0, 0, 12));
+                    boss.setTarget(bait);
+                    Fight.start(boss, "wake");
+                    Demo.look(p, from, to);
+                });
+                for (int i = 0; i < 24; i++) Demo.shot(String.format("roar_%s_%d_%02d", tag, v, i), 2, p -> { });
+            }
+            return;
+        }
         if (Demo.INTROS) {
             for (int i = 10; i < 25; i++) Demo.shot(tag + "_03_wakes_" + i, 6, p -> { });
             return;
