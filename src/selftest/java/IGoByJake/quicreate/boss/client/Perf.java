@@ -32,15 +32,36 @@ final class Perf {
 
     static void script() {
         for (String w : new String[]{"moon", "mars", "venus", "mercury", "glacio"}) for (int[] at : new int[][]{{3000, 3000}, {-3500, 2200}}) {
-            String name = "perf_" + w + "_" + (at[0] > 0 ? 0 : 1);
-            Demo.shot(name + "_go", 900, p -> {
+            measure("perf_" + w + "_" + (at[0] > 0 ? 0 : 1), w, l -> {
+                l.getChunk(at[0] >> 4, at[1] >> 4);
+                return new BlockPos(at[0], l.getHeight(Heightmap.Types.MOTION_BLOCKING, at[0], at[1]) + 1, at[1]);
+            });
+        }
+    }
+
+    /** Under the ground of Glacio, and on it. */
+    static void glacio(Map<String, BlockPos> found) {
+        for (String b : new String[]{"in_abyssal_chasm", "in_primordial_caves"}) if (found.containsKey(b)) measure("perf_" + b, "glacio", l -> found.get(b));
+        for (int k = 0; k < 2; k++) {
+            int x = 3000 + 900 * k;
+            measure("perf_glacio_top_" + k, "glacio", l -> {
+                l.getChunk(x >> 4, x >> 4);
+                return new BlockPos(x, l.getHeight(Heightmap.Types.MOTION_BLOCKING, x, x) + 1, x);
+            });
+        }
+    }
+
+    private static void measure(String name, String w, java.util.function.Function<ServerLevel, BlockPos> where) {
+        {
+            Demo.shot(name + "_go", 1500, p -> {
                 ServerLevel l = HomeTest.world(p.server, w);
                 p.setGameMode(GameType.CREATIVE);
                 p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 1000000, 4, false, false));
                 l.setDayTime(5000);
-                l.getChunk(at[0] >> 4, at[1] >> 4);
-                int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING, at[0], at[1]);
-                p.teleportTo(l, at[0] + 0.5, y + 1, at[1] + 0.5, 40, 12);
+                BlockPos at = where.apply(l);
+                p.teleportTo(l, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 40, 12);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
             });
             Demo.shot(name, 400, p -> Minecraft.getInstance().execute(() -> {
                 server = new SpeedTest.Sampler();

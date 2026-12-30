@@ -1379,6 +1379,40 @@ index 49861c2..a562e0b 100644
 +        return quick;
      }
  }
+diff --git a/src/main/java/IGoByJake/quicreate/planet/GlacioNights.java b/src/main/java/IGoByJake/quicreate/planet/GlacioNights.java
+new file mode 100644
+index 0000000..8cd5415
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/planet/GlacioNights.java
+@@ -0,0 +1,28 @@
++package IGoByJake.quicreate.planet;
++
++import IGoByJake.quicreate.Quicreate;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraftforge.event.level.SleepFinishedTimeEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++/**
++ * One can live on Glacio: beds work there and are where one wakes up again. But only the Overworld keeps the time, and the game does not let
++ * another world turn its clock, so whoever slept on Glacio woke up in the same night. Here the clock is turned for them.
++ */
++@Mod.EventBusSubscriber(modid = Quicreate.MODID)
++public final class GlacioNights {
++    public static final ResourceLocation GLACIO = new ResourceLocation("ad_astra", "glacio");
++
++    private GlacioNights() {
++    }
++
++    @SubscribeEvent
++    public static void slept(SleepFinishedTimeEvent event) {
++        if (!(event.getLevel() instanceof ServerLevel level) || !level.dimension().location().equals(GLACIO)) return;
++        ServerLevel clock = level.getServer().overworld();
++        clock.setDayTime(event.getNewTime());
++        if (clock.isRaining() && clock.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_WEATHER_CYCLE)) clock.setWeatherParameters(6000, 0, false, false);
++    }
++}
 diff --git a/src/main/java/IGoByJake/quicreate/worldgen/Land.java b/src/main/java/IGoByJake/quicreate/worldgen/Land.java
 index 44b34cb..83a457a 100644
 --- a/src/main/java/IGoByJake/quicreate/worldgen/Land.java
@@ -1534,6 +1568,23 @@ index ac8bbd3..e026134 100644
      }
  
      private QuickNoise() {
+diff --git a/src/main/resources/data/ad_astra/planets/glacio.json b/src/main/resources/data/ad_astra/planets/glacio.json
+new file mode 100644
+index 0000000..fbed6d4
+--- /dev/null
++++ b/src/main/resources/data/ad_astra/planets/glacio.json
+@@ -0,0 +1,10 @@
++{
++  "dimension": "ad_astra:glacio",
++  "gravity": 3.721,
++  "orbit": "ad_astra:glacio_orbit",
++  "oxygen": true,
++  "solar_power": 14,
++  "solar_system": "ad_astra:proxima_centauri",
++  "temperature": 15,
++  "tier": 4
++}
+\ No newline at end of file
 diff --git a/src/main/resources/data/ad_astra/worldgen/biome/mercury_deltas.json b/src/main/resources/data/ad_astra/worldgen/biome/mercury_deltas.json
 index 4422884..7ffc20b 100644
 --- a/src/main/resources/data/ad_astra/worldgen/biome/mercury_deltas.json

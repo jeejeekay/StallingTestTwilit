@@ -201,4 +201,51 @@ final class LandTest {
             }
         }, () -> true);
     }
+
+    /** Glacio as somewhere to live: warm enough, beds that work, nights that pass; and places in it to measure. */
+    static void living() {
+        SelfTest.step("glacio: to live on", 0, () -> {
+            var server = SelfTest.level.getServer();
+            ServerLevel l = HomeTest.world(server, "glacio");
+            int warm = earth.terrarium.adastra.api.systems.TemperatureApi.API.getTemperature(l);
+            SelfTest.check("glacio: not cold any more", warm == 15, warm + " degrees");
+            HomeTest.fetch(l, new BlockPos(500, 0, 500), 2);
+            int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING, 500, 500);
+            for (int x = -2; x <= 3; x++) for (int z = -2; z <= 3; z++) for (int k = -1; k < 3; k++) l.setBlockAndUpdate(new BlockPos(500 + x, y + k, 500 + z), (k < 0 ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+            BlockPos foot = new BlockPos(500, y, 500), head = foot.relative(Direction.NORTH);
+            var bed = Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.NORTH);
+            l.setBlock(foot, bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT), 2);
+            l.setBlock(head, bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD), 2);
+            var who = new net.minecraftforge.common.util.FakePlayer(l, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("sleeper".getBytes()), "sleeper"));
+            who.moveTo(501.5, y, 500.5);
+            server.overworld().setDayTime(18000);
+            l.updateSkyBrightness();
+            var no = who.startSleepInBed(head);
+            SelfTest.check("glacio: one can sleep there, and it is where one wakes up", no.left().isEmpty() && l.dimension().equals(who.getRespawnDimension()) && head.equals(who.getRespawnPosition()) && l.dimensionType().bedWorks(), no + " " + who.getRespawnDimension() + " " + who.getRespawnPosition());
+            who.stopSleepInBed(true, false);
+            long t = net.minecraftforge.event.ForgeEventFactory.onSleepFinished(l, 24000, l.getDayTime());
+            SelfTest.check("glacio: the night is over then", t == 24000 && server.overworld().getDayTime() == 24000 && l.getDayTime() == 24000, server.overworld().getDayTime() + " " + l.getDayTime());
+            for (String b : new String[]{"abyssal_chasm", "primordial_caves"}) {
+                var at = l.findClosestBiome3d(h -> h.is(new ResourceLocation("alexscaves", b)), new BlockPos(2500, b.startsWith("a") ? 30 : -20, 2500), 3000, 32, 32);
+                if (at == null) {
+                    SelfTest.check("glacio: there is " + b, false, "");
+                    continue;
+                }
+                BlockPos c = at.getFirst(), best = null;
+                HomeTest.fetch(l, c, 3);
+                search:
+                for (int r = 0; r < 44; r += 4) for (int x = -r; x <= r; x += 4) for (int z = -r; z <= r; z += 4) for (int yy = 40; yy > -50; yy -= 2) {
+                    BlockPos p = new BlockPos(c.getX() + x, yy, c.getZ() + z);
+                    if (!l.getBiome(p).is(new ResourceLocation("alexscaves", b))) continue;
+                    boolean fits = b.startsWith("a") ? l.getFluidState(p).isSource() && l.getFluidState(p.below(12)).isSource() && l.getFluidState(p.above(6)).isSource() && l.getFluidState(p.offset(8, 0, 0)).isSource() && l.getFluidState(p.offset(-8, 0, 0)).isSource()
+                            : l.getBlockState(p).isAir() && l.getBlockState(p.above(8)).isAir() && l.getBlockState(p.below()).isSolid() && l.getBlockState(p.offset(9, 2, 0)).isAir();
+                    if (!fits) continue;
+                    best = p;
+                    break search;
+                }
+                if (best != null) HomeTest.FOUND.put("in_" + b, best);
+                SelfTest.check("glacio: a place in " + b, best != null, best + " by " + c);
+            }
+        }, () -> true);
+    }
 }
