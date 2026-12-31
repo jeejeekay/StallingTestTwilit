@@ -338,7 +338,6 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
         step("dredge: nothing reaches it asleep", 0, () -> stand(shelf(30, 0, 0)), () -> !strikeCoil(20) && coil.asleep());
         step("dredge: stepping out over it wakes it", 5, () -> stand(shelf(8, 0, 0)), () -> !coil.asleep() && coil.doing("rise"));
         step("dredge: comes up through the crust", 120, () -> { }, () -> {
-            if (waited % 8 == 0) System.out.println("[selftest] rise: " + waited + " " + coil.stage() + " " + coil.stageTicks() + " at " + coil.centre() + " floor " + coil.floor() + " middle " + coil.middle() + " holes " + holes() + " under it " + level.getBlockState(SHELF.below()));
             return !coil.under() && holes() > 5 && coil.getY() > SHELF.getY() + 1;
         });
         for (int v = 0; v < 2; v++) {                               // two people there, at last: once the stand-in is the nearer one, once the other

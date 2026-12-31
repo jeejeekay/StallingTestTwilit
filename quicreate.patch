@@ -25,7 +25,7 @@ index 8a73a21..255f6ed 100644
              float t = e.stageTicks() + partial - Dredge.FALLS;
              return t < 0 ? Mth.lerp(1 + t / Dredge.FALLS, 0.9F, 0.35F) : t < 10 ? Mth.lerp(t / 10, 1.25F, 0.6F) : t < 24 ? Mth.lerp(Math.min(1, (t - 10) / 5), 0.6F, 0.2F)
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
-index 3d29a32..4a73a03 100644
+index 3d29a32..8b78c0e 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
 @@ -310,6 +310,9 @@ public class Dredge extends PhasedBoss {
@@ -38,6 +38,15 @@ index 3d29a32..4a73a03 100644
      /** How long its head is in the air at the very end, on its own. */
      public static final int FALLS = 36;
  
+@@ -383,7 +386,7 @@ public class Dredge extends PhasedBoss {
+             to = new Vec3(to.x, bed, to.z);
+             if (heading.y < 0) heading = heading.add(0, -heading.y * 0.35, 0).normalize();
+         }
+-        if (!asleep() && (was.y - crust) * (to.y - crust) < 0 && sinceHole == 0) {
++        if (!asleep() && was.y < crust != to.y < crust && sinceHole == 0) {
+             sinceHole = 6;
+             burst(new Vec3(to.x, floor(), to.z), to.y > was.y);
+         }
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
 index 7907c53..e134489 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
