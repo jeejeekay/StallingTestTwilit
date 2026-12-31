@@ -25,7 +25,7 @@ index 3d29a32..926e3c6 100644
      private Vec3 nose = new Vec3(0, 1, 0), noseO = nose, noseAt;
      private float follows = 1, followsO = 1;
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-index 7907c53..8b17536 100644
+index 7907c53..37164a9 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
 @@ -27,7 +27,7 @@ final class DredgeMoves {
@@ -37,7 +37,7 @@ index 7907c53..8b17536 100644
          launch = new Rise("launch", 26, 10);
          circle = new Circle();
          ball = new Ball();
-@@ -228,6 +228,248 @@ final class DredgeMoves {
+@@ -228,6 +228,252 @@ final class DredgeMoves {
          }
      }
  
@@ -63,7 +63,7 @@ index 7907c53..8b17536 100644
 +
 +        private void next(int t) {
 +            phase++;
-+            since = t;
++            since = t + 1;                                         // the next one begins with 0
 +        }
 +
 +        /** So far toward you, so far to the side, so high over the crust. */
@@ -128,21 +128,21 @@ index 7907c53..8b17536 100644
 +        /** 1: as now, but it never hangs there: one wide ring along which its body follows it, and it roars as it comes past you. */
 +        private void ring(int t, int k) {
 +            if (phase == 0) {
-+                stirs(t, m, 50);
++                stirs(t, p(-8, -4, 0), 50);
 +                if (t >= 50) next(t);
-+            } else if (phase == 1) {
-+                boss.swim(p(-3, 0, 11), 0.95, 14, 0);
-+                if (boss.centre().y > boss.floor() + 7) {
-+                    angle = Math.PI;                               // behind the middle, as seen from you
-+                    next(t);
++            } else if (phase == 1) {                               // comes up on its ring already, and leans into it
++                if (k == 0) {
++                    boss.glide(p(-8, -4, -DEEPEST));
++                    boss.heading = new Vec3(0, 1, 0);
 +                }
++                boss.swim(k < 6 ? p(-8, -4, 12) : p(-4, -14, 13), 0.9, 9, 0);
++                if (boss.centre().y > boss.floor() + 7) next(t);
 +            } else {
 +                Vec3 c = boss.centre().subtract(m);
 +                angle = Math.atan2(c.dot(s), c.dot(u));             // 0 is right before you
 +                double on = angle + 0.75;
-+                boss.swim(p(Math.cos(on) * 10.5, Math.sin(on) * 10.5, 8.5 + 1.5 * Math.sin(t * 0.07)), 0.5, 7, 0);
-+                boolean near = k > 26 && Math.abs(angle) < 1.15;
-+                if (near && from != Vec3.ZERO || k <= 26) from = Vec3.ZERO;
++                boss.swim(p(Math.cos(on) * 9.5, Math.sin(on) * 9.5, near(angle) ? 6.5 : 9), 0.5, 7, 0);
++                boolean near = k > 10 && near(angle);
 +                if (near) {
 +                    if (phase == 2) next(t);
 +                    if (t - since < 30) {
@@ -155,6 +155,10 @@ index 7907c53..8b17536 100644
 +                }
 +                if (phase == 3 && t - since > 62) boss.endMove();
 +            }
++        }
++
++        private boolean near(double a) {
++            return a > -1.25 && a < 0.9;
 +        }
 +
 +        /** 2: its neck stands in the hole like a snake's, comes down to you, roars in your face; then it goes on over your head. */

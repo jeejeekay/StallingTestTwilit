@@ -206,7 +206,7 @@ final class HomeDemo {
         double[] lasts = {9.2, 9, 10.5, 10.5, 8.8};
         for (int v = 1; v <= 5; v++) {
             int k = v;
-            double[][] way = {{0, -5, 4.5, 21}, {4, -3.5, 3.2, 18.5}, {12, 1, 3, 17.5}};
+            double[][] way = {{0, -4.5, 4, 17.5}, {4, -3, 2.8, 15}, {12, 1.5, 2.6, 14.5}};
             Demo.shot("entry_" + v + "_set", 120, p -> {
                 var l = p.serverLevel();
                 net.minecraft.client.Minecraft.getInstance().execute(() -> Film.rolls = false);
@@ -217,6 +217,7 @@ final class HomeDemo {
                 star.moveTo(c.x, c.y, c.z, 0, 0);
                 star.setPersistenceRequired();
                 l.addFreshEntity(star);
+                bait(p, c.add(0, 1, 18.5));
                 Demo.look(p, c.add(Film.along(way, 0)), c.add(0, 3, 0));
             });
             Demo.shot("entry_" + v + "_go", 6, p -> {
@@ -227,8 +228,8 @@ final class HomeDemo {
                         Film.roll(net.minecraft.client.Minecraft.getInstance(), "dredge_entry_" + k, lasts[k - 1], 74, (t, partial) -> {
                             var l = net.minecraft.client.Minecraft.getInstance().level;
                             Vec3 to = c.add(0, 2, 0);
-                            if (l != null && l.getEntity(star.getId()) instanceof IGoByJake.quicreate.boss.dredge.Dredge d && d.getY() > c.y - 1.5) to = d.getPosition(partial).add(0, 0.8, 0).lerp(c.add(0, 5, 0), 0.3);
-                            aim = aim.lerp(to, 0.07);
+                            if (l != null && l.getEntity(star.getId()) instanceof IGoByJake.quicreate.boss.dredge.Dredge d && d.getY() > c.y - 1.5) to = d.getPosition(partial).add(0, 0.8, 0).lerp(c.add(0, 5, 0), 0.25);
+                            aim = aim.lerp(to, 0.08);
                             return new Vec3[]{c.add(Film.along(way, t)), aim};
                         });
                     } catch (Exception e) {
@@ -237,7 +238,6 @@ final class HomeDemo {
                 });
             });
             Demo.shot("entry_" + v + "_wakes", (int) (lasts[v - 1] * 20) + 6, p -> {
-                bait(p, c.add(-1, 1, 23));
                 star.rouse();
                 Demo.note("entry " + k + " wakes at picture " + Film.frame);
             });
