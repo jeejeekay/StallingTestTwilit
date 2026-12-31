@@ -53,7 +53,7 @@ public final class Film {
             f.setAccessible(true);
             if (!(f.get(mc) instanceof Clock)) f.set(mc, new Clock());
         }
-        mc.options.hideGui = true;
+        mc.options.hideGui = !screen;
         mc.options.bobView().set(false);
         mc.options.framerateLimit().set(260);
         mc.options.fov().set((int) fov);
@@ -137,6 +137,7 @@ public final class Film {
     }
 
     static Over over;
+    static boolean screen;
 
     private static void over(Minecraft mc, float partial) {
         var window = mc.getWindow();

@@ -291,9 +291,7 @@ final class HomeDemo {
 
     /** The beginning of a fight as whoever stands there sees it, with what the game would draw on the screen. */
     private static void fanfare() {
-        begins("driftback", "Driftback", 0, new double[][]{{0, -3.4, 2.1, -4.6}, {3, -3.2, 2.1, -4.3}, {8, -3.4, 2.1, -5}}, 8, t -> t < 3.95 ? new Vec3(-9, 2.6, 12) : new Vec3(0, 6.5, 15));
-        String[] names = {"planks", "ice", "frozen"};
-        for (int v = 0; v < 3; v++) begins("hermit_" + names[v], "Wreckhermit", v, new double[][]{{0, -4, 2, 10}, {3, -3.4, 2, 9.4}, {6.6, -4, 2, 10}}, 6.6, t -> new Vec3(0, 2.2, 0));
+        begins("driftback", "Driftback", -1, new double[][]{{0, -3.4, 2.1, -4.6}, {3, -3.2, 2.1, -4.3}, {8, -3.4, 2.1, -5}}, 8, t -> t < 3.95 ? new Vec3(-9, 2.6, 12) : new Vec3(0, 6.5, 15));
     }
 
     private static void begins(String name, String spot, int pick, double[][] way, double seconds, java.util.function.Function<Double, Vec3> looks) {
@@ -309,7 +307,8 @@ final class HomeDemo {
                     } catch (ReflectiveOperationException e) {
                         throw new IllegalStateException(e);
                     }
-                    FanfareMocks.pick = pick;
+                    Film.screen = pick < 0;                  // the game's own screen, health bar and all
+                    if (pick < 0) return;
                     Film.over = (g, partial, w, h) -> {
                         if (Fanfare.opens() || Film.frame > (seconds - 1.2) * Film.RATE) {
                             var picture = IGoByJake.quicreate.boss.Bosses.id("textures/gui/boss_bar/" + spot.toLowerCase() + ".png");
