@@ -25,7 +25,7 @@ index 3d29a32..926e3c6 100644
      private Vec3 nose = new Vec3(0, 1, 0), noseO = nose, noseAt;
      private float follows = 1, followsO = 1;
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-index 7907c53..37164a9 100644
+index 7907c53..4730893 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
 @@ -27,7 +27,7 @@ final class DredgeMoves {
@@ -37,7 +37,7 @@ index 7907c53..37164a9 100644
          launch = new Rise("launch", 26, 10);
          circle = new Circle();
          ball = new Ball();
-@@ -228,6 +228,252 @@ final class DredgeMoves {
+@@ -228,6 +228,256 @@ final class DredgeMoves {
          }
      }
  
@@ -109,12 +109,16 @@ index 7907c53..37164a9 100644
 +            boss.lookAt = null;
 +            opens(0.1F, 0.3F);
 +            if (k == 0) boss.pace(0.35);
-+            boss.swim(k < 24 ? p(24, aside, 9) : p(8, aside + 18, 10.5), 0.85, 9, 0);
++            boss.swim(k < 26 ? p(26, aside + 2, 10.5) : p(8, aside + 18, 10.5), 0.85, 7, 0);
 +            if (k > 58) boss.endMove();
 +        }
 +
 +        @Override
 +        public void recover(int t) {
++            if (t == 0) {                                          // only now does it know whom it is up against
++                u = Dredge.outward(preyOrMiddle().subtract(m));
++                s = new Vec3(-u.z, 0, u.x);
++            }
 +            int k = t - since;
 +            switch (Dredge.MOCK) {
 +                case 1 -> ring(t, k);

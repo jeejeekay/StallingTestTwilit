@@ -69,6 +69,7 @@ public final class HomeTest {
         all.put("features", LandTest::features);
         all.put("quick", LandTest::quick);
         all.put("film", HomeTest::film);
+        all.put("batch", HomeTest::batch);
         all.put("entries", HomeTest::film);
         all.put("living", LandTest::living);
         all.put("perf", () -> SelfTest.step("perf: played in the client", 0, () -> FOUND.put("perf", BlockPos.ZERO), () -> true));
@@ -679,6 +680,21 @@ public final class HomeTest {
             }
         }
         return been;
+    }
+
+    private static void batch() {
+        lair("moon", "quicreate:still_crater", Cratershear.class, null);
+        lair("mars", "quicreate:sunken_shrine", IGoByJake.quicreate.boss.mars.DireMole.class, null);
+        SelfTest.step("film: the island", 300, () -> {
+            home = find(SelfTest.level, "quicreate:drift_isle", 100);
+            if (home != null) fetch(SelfTest.level, home, 4);
+        }, () -> {
+            Driftback d = home == null ? null : boss(SelfTest.level, Driftback.class, home);
+            if (d == null || SelfTest.waited < 60) return false;
+            FOUND.put("Driftback", BlockPos.containing(d.middle()));
+            leave(SelfTest.level, home, 4);
+            return true;
+        });
     }
 
     /** The places the films are made in: the volcano on Venus with the Dredge asleep in it. */

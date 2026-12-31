@@ -107,6 +107,10 @@ public final class Film {
         Minecraft mc = Minecraft.getInstance();
         if (!rolls || mc.player == null) return;
         if (event.phase == TickEvent.Phase.START) {
+            for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.npc.WanderingTrader) {      // the stand-in is not in the picture
+                e.setPos(e.getX(), -500, e.getZ());
+                e.yo = e.yOld = -500;
+            }
             Vec3[] w = camera.at(frame / (double) RATE, event.renderTickTime);
             put(mc.player, w[0], w[1]);
             return;

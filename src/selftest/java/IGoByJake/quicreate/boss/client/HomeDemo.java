@@ -164,6 +164,7 @@ final class HomeDemo {
                 at("home_mouth_" + w + i, w, "mouth_" + w + i, new Vec3(0, 1.6, 0), Vec3.atLowerCornerOf(FOUND.get("mouthto_" + w + i).subtract(FOUND.get("mouth_" + w + i))));
         });
         all.put("film", HomeDemo::film);
+        all.put("batch", HomeDemo::batch);
         all.put("entries", HomeDemo::entries);
         all.put("perf", Perf::script);
         all.put("living", () -> Perf.glacio(FOUND));
@@ -197,6 +198,130 @@ final class HomeDemo {
     private static IGoByJake.quicreate.boss.dredge.Dredge star;
 
     private static Vec3 aim = Vec3.ZERO;
+
+    /** What a lens looks at, so many seconds into the shot; all places are as seen from the middle of the room. */
+    private interface Looks {
+        Vec3 at(double seconds, float partial);
+    }
+
+    /** One film: get there and set it up, roll, and at that tick of it something begins. */
+    private static void shoot(String name, String world, String spot, double seconds, int fov, double eager, double[][][] way, Looks looks, java.util.function.Consumer<ServerPlayer> sets, int when, java.util.function.Consumer<ServerPlayer> begins) {
+        if (!FOUND.containsKey(spot)) {
+            Demo.note(name + ": no " + spot);
+            return;
+        }
+        Vec3 c = Vec3.atBottomCenterOf(FOUND.get(spot));
+        Demo.shot(name + "_place", 420, p -> {
+            stand(p, world, c, new Vec3(way[0][0][1], way[0][0][2], way[0][0][3]), Vec3.ZERO);
+            HomeTest.world(p.server, world).setDayTime(world.equals("overworld") ? 3000 : 5000);
+        });
+        Demo.shot(name + "_sets", 60, p -> {
+            sets.accept(p);
+            Demo.look(p, c.add(Film.along(way[0], 0)), c.add(looks.at(0, 0)));
+        });
+        Demo.shot(name + "_go", 4, p -> net.minecraft.client.Minecraft.getInstance().execute(() -> {
+            try {
+                aim = c.add(looks.at(0, 0));
+                Film.roll(net.minecraft.client.Minecraft.getInstance(), name, seconds, fov, (t, partial) -> {
+                    aim = aim.lerp(c.add(looks.at(t, partial)), eager);
+                    return new Vec3[]{c.add(Film.along(way[0], t)), aim};
+                });
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }));
+        Demo.shot(name + "_runs", when, p -> { });
+        Demo.shot(name + "_acts", (int) (seconds * 20) - when + 8, begins);
+    }
+
+    private static IGoByJake.quicreate.boss.core.PhasedBoss actor;
+    private static net.minecraft.world.entity.Entity eaten;
+    private static Vec3 crab = Vec3.ZERO;
+
+    private static <T extends IGoByJake.quicreate.boss.core.PhasedBoss> T cast(ServerPlayer p, Class<T> kind, Vec3 c) {
+        var all = p.serverLevel().getEntitiesOfClass(kind, new net.minecraft.world.phys.AABB(c, c).inflate(70, 120, 70));
+        Demo.note(kind.getSimpleName() + ": " + all.size());
+        T b = all.get(0);
+        actor = b;
+        return b;
+    }
+
+    private static Vec3 middle(String spot) {
+        return Vec3.atBottomCenterOf(FOUND.get(spot));
+    }
+
+    /** The second lot of films: the turtle under its island, the worm under the crab, the ray and its copies, and down a sinkhole to a gate. */
+    private static void batch() {
+        shoot("driftback_wakes", "overworld", "Driftback", 13.5, 62, 0.03,
+                new double[][][]{{{0, -34, 6, 46}, {4, -24, 4.5, 36}, {8, -17, 5, 30}, {13.5, -7, 6.5, 28}}},
+                (t, q) -> t < 5.4 ? new Vec3(0, 1.5, 3) : new Vec3(1, 5.5, 12),
+                p -> { }, 66, p -> {
+                    Vec3 c = middle("Driftback");
+                    var b = cast(p, IGoByJake.quicreate.boss.earth.Driftback.class, c);
+                    b.setTarget(bait(p, c.add(-2, 0.2, 5)));
+                    b.rouse();
+                });
+        shoot("cratershear_wakes", "moon", "Cratershear", 12, 66, 0.06,
+                new double[][][]{{{0, -8, 2.4, 13}, {3, -4.5, 2, 9.5}, {6, -5.5, 2.4, 10.5}, {12, -11, 5, 12}}},
+                (t, q) -> {
+                    var l = net.minecraft.client.Minecraft.getInstance().level;
+                    if (l != null && eaten != null && l.getEntity(eaten.getId()) != null && t < 5.2) crab = l.getEntity(eaten.getId()).getPosition(q).subtract(middle("Cratershear"));
+                    return crab.add(0, t < 4.6 ? 0.8 : Math.min(4.2, 0.8 + (t - 4.6) * 2.4), 0);
+                },
+                p -> {
+                    Vec3 c = middle("Cratershear");
+                    var b = cast(p, IGoByJake.quicreate.boss.moon.Cratershear.class, c);
+                    if (!b.meals().isEmpty()) {
+                        eaten = b.meals().get(0);
+                        eaten.setPos(c.add(2, 0, 1));
+                        crab = new Vec3(2, 0, 1);
+                    } else Demo.note("no crab");
+                }, 44, p -> {
+                    Vec3 c = middle("Cratershear");
+                    actor.setTarget(bait(p, c.add(-7, 0.2, 14)));
+                    ((IGoByJake.quicreate.boss.moon.Cratershear) actor).rouse();
+                });
+        shoot("ray_splits", "moon", "Cratershear", 12, 72, 0.05,
+                new double[][][]{{{0, -12, 2.2, 21}, {5, -6, 2.4, 18}, {12, 7, 4, 17}}},
+                (t, q) -> {
+                    var l = net.minecraft.client.Minecraft.getInstance().level;
+                    if (t < 3.4 && l != null && actor != null && l.getEntity(actor.getId()) != null) return l.getEntity(actor.getId()).getPosition(q).subtract(middle("Cratershear")).lerp(new Vec3(0, 7, 0), 0.4);
+                    return new Vec3(0, 7.5, 0);
+                },
+                p -> {
+                    Vec3 c = middle("Cratershear");
+                    var l = p.serverLevel();
+                    var room = new net.minecraft.world.phys.AABB(c, c).inflate(70);
+                    l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, room, e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
+                    var b = (IGoByJake.quicreate.boss.moon.CrescentRay) net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(IGoByJake.quicreate.boss.Bosses.id("crescent_ray")).create(l);
+                    b.moveTo(c.x, c.y + 9, c.z, 0, 0);
+                    b.setPersistenceRequired();
+                    l.addFreshEntity(b);
+                    actor = b;
+                }, 6, p -> {
+                    Vec3 c = middle("Cratershear");
+                    var b = (IGoByJake.quicreate.boss.moon.CrescentRay) actor;
+                    b.setTarget(bait(p, c.add(0, 0.2, 3)));
+                    b.rouse();
+                    b.endMove();
+                    IGoByJake.quicreate.boss.Fight.start(b, "ring");
+                });
+        double gate = IGoByJake.quicreate.boss.world.Arenas.get("shrine").out, hole = gate + 21;
+        double[][][] dive = {null};
+        dive[0] = new double[][]{{0, -4, 90, hole + 40}, {16, 0, 3, gate}};
+        shoot("sinkhole_dive", "mars", "DireMole", 16, 80, 0.12, dive,
+                (t, q) -> Film.along(dive[0], Math.min(16, t + 0.9)).add(0, t > 13.5 ? 0.4 : 0, -2.2),
+                p -> {
+                    Vec3 c = middle("DireMole");
+                    var l = p.serverLevel();
+                    int top = 0;
+                    for (int[] d : new int[][]{{24, 0}, {-24, 0}, {0, 24}, {0, 34}}) top = Math.max(top, l.getHeight(Heightmap.Types.WORLD_SURFACE, (int) c.x + d[0], (int) (c.z + hole) + d[1]));
+                    double h = top - c.y;
+                    Demo.note("the sinkhole is " + h + " deep, its mouth at " + BlockPos.containing(c.add(0, h, hole)));
+                    dive[0] = new double[][]{{0, -5, h + 20, hole + 58}, {3.6, -1.5, h + 14, hole + 14}, {5, 0, h + 3, hole + 1}, {6.5, 0, h * 0.62 + 3, hole}, {8.6, 0, h * 0.2 + 6, hole}, {10, 0, 4.2, hole - 2.5}, {12.4, 0, 3, gate + 5}, {16, 0, 4, gate - 9}};
+                    net.minecraft.client.Minecraft.getInstance().options.gamma().set(1.0);
+                }, 10, p -> { });
+    }
 
     /** Mock-ups of the Dredge's entrance, one film for each: always from where whoever fights it would stand. */
     private static void entries() {
