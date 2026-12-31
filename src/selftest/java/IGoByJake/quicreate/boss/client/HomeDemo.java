@@ -294,9 +294,6 @@ final class HomeDemo {
         begins("shear", "moon", "Cratershear", "cratershear", 0, new double[][]{{0, -3, 2, 15}, {5, -2.6, 2, 14}, {9, -3, 2, 14.5}}, 9, new Vec3(1, 4.4, 0));
         begins("ray", "moon", "Cratershear", "crescent_ray", 0, new double[][]{{0, 1, 2, 12}, {3, 0, 2, 12}, {6, 0, 2, 13}}, 6, new Vec3(0, 7, -9));
         begins("rat", "moon", "RatKing", "rat_king", 0, new double[][]{{0, -3, 2.4, 8}, {4, -2, 2.4, 7}, {7, -3, 2.4, 8}}, 7, new Vec3(0, 2.4, 0));
-        for (int v = 0; v < 2; v++) begins("mole_" + v, "mars", "DireMole", "dire_mole", v, new double[][]{{0, -3, 2.2, 9}, {3, -2, 2.2, 8}, {6, -3, 2.2, 9}}, 6, new Vec3(0, 2, 0));
-        for (int v = 0; v < 2; v++) begins("fossil_" + v, "mars", "FossilBoss", "captive_fossil", v, new double[][]{{0, -4, 2.2, 10}, {4, -3, 2.2, 9}, {8, -4, 2.2, 10}}, 8, new Vec3(0, 2.4, 0));
-        for (int v = 0; v < 2; v++) begins("rams_" + v, "mercury", "Ram", "ferrox_azur", v, new double[][]{{0, -8, 2, 13}, {3, -8, 2, 13}, {6.2, -8, 2, 13}}, 6.2, null);
     }
 
     private static void begins(String name, String world, String spot, String boss, int pick, double[][] way, double seconds, Vec3 looks) {

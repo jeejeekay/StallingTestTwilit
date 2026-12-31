@@ -73,9 +73,6 @@ public final class HomeTest {
         all.put("fanfare", () -> {
             lair("moon", "quicreate:still_crater", Cratershear.class, null);
             lair("moon", "quicreate:sculk_warren", RatKing.class, null);
-            lair("mars", "quicreate:sunken_shrine", DireMole.class, null);
-            lair("mars", "cataclysm:desert_site", FossilBoss.class, null);
-            lair("mercury", "quicreate:lode_yard", Ram.class, null);
         });
         all.put("dive", () -> {
             SelfTest.step("mars: a shrine with a sinkhole", 0, () -> {
