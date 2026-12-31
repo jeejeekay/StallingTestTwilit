@@ -231,12 +231,6 @@ final class HomeDemo {
             turned = free;
             Demo.note(String.format("the view is turned by %.0f degrees, %d in the way", Math.toDegrees(free), best));
             Demo.look(p, c.add(round(Film.along(way, 0))), c.add(0, 3, 0));
-            var bait = new IGoByJake.quicreate.boss.Dummy(p.level());
-            bait.setNoAi(true);
-            bait.setInvulnerable(true);
-            bait.setInvisible(true);
-            bait.moveTo(c.add(round(prey)));
-            p.level().addFreshEntity(bait);
         });
         Demo.shot("film_go", 5, p -> net.minecraft.client.Minecraft.getInstance().execute(() -> {
             try {
@@ -253,9 +247,18 @@ final class HomeDemo {
             }
         }));
         Demo.shot("film_rouse", 32, p -> { });
-        Demo.shot("film_rises", 225, p -> {
+        Demo.shot("film_rises", 45, p -> {
             star.rouse();
             Demo.note("the Dredge wakes at picture " + Film.frame);
+        });
+        Demo.shot("film_prey", 180, p -> {                      // whom it goes for, once the camera has gone past there
+            var bait = new IGoByJake.quicreate.boss.Dummy(p.level());
+            bait.setNoAi(true);
+            bait.setInvulnerable(true);
+            bait.setInvisible(true);
+            bait.moveTo(c.add(round(prey)));
+            p.level().addFreshEntity(bait);
+            star.setTarget(bait);
         });
         Demo.shot("film_end", 5, p -> { });
     }
