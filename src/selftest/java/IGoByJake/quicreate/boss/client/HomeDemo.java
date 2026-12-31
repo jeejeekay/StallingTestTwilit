@@ -299,11 +299,11 @@ final class HomeDemo {
 
     /** Bosses of other mods, seen by the one they go for: who plays here, really there and in survival. */
     private static void strangers() {
-        meets("moon", "cataclysm:ender_guardian", 9, 4.5);
-        meets("mars", "cataclysm:ancient_remnant", 11, 5.5);
-        meets("venus", "mowziesmobs:umvuthi", 9, 5);
+        Demo.shot("frames_off", 5, p -> IGoByJake.quicreate.ConfigManager.TITLE_FRAMES.set(false));
+        meets("moon", "cataclysm:ender_guardian", 9, 3);
+        Demo.shot("frames_on", 5, p -> IGoByJake.quicreate.ConfigManager.TITLE_FRAMES.set(true));
         meets("mercury", "cataclysm:netherite_monstrosity", 11, 5);
-        meets("glacio", "mowziesmobs:frostmaw", 7.5, 7);
+        meets("glacio", "mowziesmobs:ferrous_wroughtnaut", 4.2, 5.5);
     }
 
     private static void meets(String planet, String kind, double far, double seconds) {
@@ -315,7 +315,7 @@ final class HomeDemo {
             whom.moveTo(c.x, c.y, c.z, 0, 0);
             whom.setYBodyRot(0);
             whom.setYHeadRot(0);
-            whom.setNoAi(true);
+            whom.setNoAi(!kind.endsWith("monstrosity"));                   // that one has to lie down first
             l.addFreshEntity(whom);
             Film.over = null;
             Film.screen = true;
@@ -379,7 +379,6 @@ final class HomeDemo {
                     }
                     Film.over = null;
                     Film.screen = true;
-                    IGoByJake.quicreate.boss.client.Looks.pick = pick;
                 }, 4, p -> {
                     if (boss.equals("dredge")) whom.setPos(middle(spot).add(0, -6, 0));
                     whom.setTarget(bait(p, middle(spot).add(way[0][1], 0.2, way[0][3])));

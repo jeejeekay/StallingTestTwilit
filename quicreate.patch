@@ -29,7 +29,7 @@ index 8102729..8a2ff3b 100644
  
 diff --git a/src/main/java/IGoByJake/quicreate/boss/Strangers.java b/src/main/java/IGoByJake/quicreate/boss/Strangers.java
 new file mode 100644
-index 0000000..52489e4
+index 0000000..093f964
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/boss/Strangers.java
 @@ -0,0 +1,191 @@
@@ -70,8 +70,8 @@ index 0000000..52489e4
 +            // Cataclysm. These four are up and about as they are.
 +            Map.entry(CATACLYSM + "ender_guardian", (b, w) -> true), Map.entry(CATACLYSM + "ignis", (b, w) -> true),
 +            Map.entry(CATACLYSM + "maledictus", (b, w) -> true), Map.entry(CATACLYSM + "the_leviathan", (b, w) -> true),
-+            // Gets up out of the lava, roaring from the start.
-+            Map.entry(CATACLYSM + "netherite_monstrosity", (b, w) -> is(b, "getIsAwaken")),
++            // Gets up out of the lava, roaring from the start; or has never got as far as lying down, and is at it already.
++            Map.entry(CATACLYSM + "netherite_monstrosity", (b, w) -> is(b, "getIsAwaken") || number(b, "getAttackState") > 2 || w.age > 20),
 +            // Has its necklace back: gets up, and from the 20th tick its mouth is wide open, without a sound.
 +            Map.entry(CATACLYSM + "ancient_remnant", (b, w) -> {
 +                if (number(b, "getAttackState") != 2) return !is(b, "isSleep");
@@ -285,7 +285,7 @@ index 86ce4d1..f29f85b 100644
      }
  
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
-index f64dd75..9bf90e2 100644
+index f64dd75..d6c756e 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
 @@ -1,8 +1,13 @@
@@ -328,7 +328,7 @@ index f64dd75..9bf90e2 100644
          return k <= 0 ? 0 : low ? 0.4F * k * k : k < 4 ? -1.2F * Mth.sin(k / 4 * Mth.PI) : 0.14F * (k - 4) * (k - 4);
      }
  
-@@ -171,9 +176,16 @@ public final class Looks {
+@@ -171,9 +176,13 @@ public final class Looks {
      private static final int[] ECHO = {0xFFFFFF, 0x29DFEB, 0x0F7A88, 0x0A2C36};
  
      /** Sculk grows in from above; from below come his own, each a picture for itself (textures/gui/fanfare/rats.png: five of them, and under each what glows), three rows of them pasted one over the other. */
@@ -338,38 +338,31 @@ index f64dd75..9bf90e2 100644
 -        private final net.minecraft.resources.ResourceLocation rats = IGoByJake.quicreate.boss.Bosses.id("textures/gui/fanfare/rats.png");
 +        private final ResourceLocation rats = Bosses.id("textures/gui/fanfare/rats.png");
 +
-+        private final boolean few;
-+
-+        private Court(boolean few) {
++        private Court() {
 +            super(ECHO, 0xFFE8FFFF, 0xFF29DFEB, 0xFF050D12);
-+            this.few = few;
 +        }
  
          @Override
          protected float depth(boolean low, int x, float t) {
-@@ -186,11 +198,11 @@ public final class Looks {
+@@ -186,9 +195,9 @@ public final class Looks {
          }
  
          @Override
 -        protected void over(net.minecraft.client.gui.GuiGraphics g, float t, int w, int h) {
 -            float u = h / (float) ROWS, big = 0.72F * u, wide = SIZE * big;
 -            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
--            for (int row = 0; row < 3; row++) {
--                float light = 0.5F + 0.25F * row, step = wide * (row == 1 ? 0.52F : 0.6F);
 +        protected void over(GuiGraphics g, float t, int w, int h) {
 +            float u = h / (float) ROWS, big = 0.6F * u, wide = SIZE * big;
 +            RenderSystem.enableBlend();
-+            for (int row = few ? 1 : 0; row < 3; row++) {
-+                float light = 0.5F + 0.25F * row, step = wide * (few ? row == 1 ? 0.95F : 0.85F : row == 1 ? 0.52F : 0.6F);
+             for (int row = 0; row < 3; row++) {
+                 float light = 0.5F + 0.25F * row, step = wide * (row == 1 ? 0.52F : 0.6F);
                  int n = (int) Math.ceil(w / step) + 1, last = -1;
-                 for (int k = 0; k < n; k++) {
-                     int s = 100 + row * 40, kind = (int) (r(k, s) * KINDS);
-@@ -198,18 +210,18 @@ public final class Looks {
+@@ -198,18 +207,18 @@ public final class Looks {
                      last = kind;
                      float up = springs((t - 6 * r(k, s + 1)) / 6), late = t - GO - 5 * r(k, s + 2), down = late > 0 ? 0.42F * late * late : 0;
                      float bob = Math.abs(Mth.sin(t * (0.22F + 0.16F * r(k, s + 3)) + 6 * r(k, s + 4))) * 1.7F, x = (k - 0.5F + (r(k, s + 5) - 0.5F) * 0.7F) * step - wide * 0.2F;
 -                    float y = h - (up * (20 + 5 * (2 - row) + 4 * (r(k, s + 6) - 0.5F)) + bob * up - down) * u;
-+                    float y = h - (up * ((few ? 17.5F : 15) + 3.8F * (2 - row) + 4 * (r(k, s + 6) - 0.5F)) + bob * up - down) * u;
++                    float y = h - (up * (15 + 3.8F * (2 - row) + 4 * (r(k, s + 6) - 0.5F)) + bob * up - down) * u;
                      if (y > h) continue;
                      boolean turned = r(k, s + 7) < 0.5F;
                      g.pose().pushPose();
@@ -386,14 +379,13 @@ index f64dd75..9bf90e2 100644
                      g.pose().popPose();
                  }
              }
-@@ -217,5 +229,265 @@ public final class Looks {
+@@ -217,5 +226,264 @@ public final class Looks {
              for (int i = 0; i < 12; i++) g.fill(0, (int) (h - (i + 1) * u), w, (int) (h - i * u), (int) (in * Math.min(235, 270 - i * i * 1.8F)) << 24 | 0x050D12);
              g.flush();
          }
 +    }
 +
-+    public static final Fanfare.Look COURT = new Court(false), COURT_FEW = new Court(true);
-+    public static volatile int pick;
++    public static final Fanfare.Look COURT = new Court();
 +
 +    static int mix(int a, int b, float q) {
 +        q = Mth.clamp(q, 0, 1);
@@ -895,19 +887,6 @@ index 854ec1f..9b8d19f 100644
          boolean on = stage < 2;
          wheelO = wheel;
          wheel = Mth.clamp(wheel + (on && (move.equals("roll") || move.equals("circuit")) ? 0.1 : -0.12), 0, 1);
-diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java b/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
-index 16a7265..c368e74 100644
---- a/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
-@@ -195,7 +195,7 @@ public class RatKing extends BeastBoss implements Merchant {
-     @Override
-     protected void pose(String move, int stage, double t, double n) {
-         RatPoses.cue(gait, move, stage, t, n, asleep(), friend(), side(), tickCount);
--        if (level().isClientSide && move.equals("wake")) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.Looks.COURT, stage, t, 4, () -> gait.now.head);
-+        if (level().isClientSide && move.equals("wake")) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.Looks.pick == 1 ? IGoByJake.quicreate.boss.client.Looks.COURT_FEW : IGoByJake.quicreate.boss.client.Looks.COURT, stage, t, 4, () -> gait.now.head);
-         if (move.equals("scream") && stage < 2 && gait.ready()) {  // up at them, if that is where they are
-             Vec3 d = aim().add(0, 0.9, 0).subtract(gait.now.head);
-             gait.cues.nod = Mth.clamp(Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())), -20, 60);
 diff --git a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
 index 836b762..91c2f70 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java

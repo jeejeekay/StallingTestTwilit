@@ -108,6 +108,7 @@ public final class StrangersTest {
                     b.setTarget(p);
                     SelfTest.check(kind + ": waits for its moment", waiting().size() == 1, waiting().size() + "");
                     wake(b);
+                    if (kind.endsWith("frostmaw")) b.hurt(b.damageSources().playerAttack(p), 1);          // it looks round for whoever is really there
                 }
                 if (b.getTarget() != p) b.setTarget(p);
                 if (SelfTest.waited > 6 && waiting().isEmpty()) {
