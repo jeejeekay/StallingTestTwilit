@@ -289,12 +289,12 @@ final class HomeDemo {
     }
 
     private static void retake() {
-        shoot("ray_splits", "moon", "Cratershear", 14, 74, 0.09,
-                new double[][][]{{{0, -7, 5, 12}, {5, -8, 4.5, 11}, {9, -3, 5, 13}, {14, 5, 6.5, 13}}},
+        shoot("ray_splits", "moon", "Cratershear", 11, 64, 0.09,
+                new double[][][]{{{0, 4, 11, 18}, {2.5, 2, 11.5, 15}, {3.6, 0, 12, 17}, {5.5, -2, 14, 26}, {11, -8, 13, 24}}},
                 (t, q) -> {
                     var l = net.minecraft.client.Minecraft.getInstance().level;
-                    if (t < 6.6 && l != null && actor != null && l.getEntity(actor.getId()) != null) return l.getEntity(actor.getId()).getPosition(q).subtract(middle("Cratershear")).add(0, 0.5, 0);
-                    return new Vec3(0, 5.5, -4);
+                    if (t < 3.6 && l != null && actor != null && l.getEntity(actor.getId()) != null) return l.getEntity(actor.getId()).getPosition(q).subtract(middle("Cratershear")).add(0, 0.5, 0);
+                    return new Vec3(0, 5, 0);
                 },
                 p -> {
                     Vec3 c = middle("Cratershear");
@@ -302,11 +302,11 @@ final class HomeDemo {
                     var room = new net.minecraft.world.phys.AABB(c, c).inflate(70);
                     l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, room, e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
                     var b = (IGoByJake.quicreate.boss.moon.CrescentRay) net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(IGoByJake.quicreate.boss.Bosses.id("crescent_ray")).create(l);
-                    b.moveTo(c.x, c.y + 8, c.z, 0, 0);
+                    b.moveTo(c.x, c.y + 8, c.z - 6, 0, 0);
                     b.setPersistenceRequired();
                     l.addFreshEntity(b);
                     actor = b;
-                }, 56, p -> {
+                }, 14, p -> {
                     Vec3 c = middle("Cratershear");
                     var b = (IGoByJake.quicreate.boss.moon.CrescentRay) actor;
                     b.setTarget(bait(p, c.add(0, 0.2, 2)));
@@ -430,7 +430,11 @@ final class HomeDemo {
                 net.minecraft.client.Minecraft.getInstance().execute(() -> Film.rolls = false);
                 l.getEntitiesOfClass(IGoByJake.quicreate.boss.Dummy.class, room).forEach(net.minecraft.world.entity.Entity::discard);
                 l.getEntitiesOfClass(IGoByJake.quicreate.boss.dredge.Dredge.class, room).forEach(net.minecraft.world.entity.Entity::discard);
-                IGoByJake.quicreate.boss.dredge.Dredge.MOCK = k;
+                try {                                              // only there while mock/dredge-entry/entries.patch is in
+                    IGoByJake.quicreate.boss.dredge.Dredge.class.getField("MOCK").setInt(null, k);
+                } catch (ReflectiveOperationException e) {
+                    Demo.note("no mock-ups in this one");
+                }
                 star = (IGoByJake.quicreate.boss.dredge.Dredge) net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(IGoByJake.quicreate.boss.Bosses.id("dredge")).create(l);
                 star.moveTo(c.x, c.y, c.z, 0, 0);
                 star.setPersistenceRequired();
