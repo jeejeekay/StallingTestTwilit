@@ -71,10 +71,11 @@ public final class HomeTest {
         all.put("film", HomeTest::film);
         all.put("batch", HomeTest::batch);
         all.put("fanfare", () -> {
+            lair("moon", "quicreate:sculk_warren", RatKing.class, null);
             lair("mars", "quicreate:sunken_shrine", DireMole.class, null);
             lair("mars", "cataclysm:desert_site", FossilBoss.class, null);
-            lair("mercury", "quicreate:lode_yard", Ram.class, null);
         });
+        all.put("strangers", StrangersTest::steps);
         all.put("dive", () -> {
             SelfTest.step("mars: a shrine with a sinkhole", 0, () -> {
                 ServerLevel l = world(SelfTest.level.getServer(), "mars");

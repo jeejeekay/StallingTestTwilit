@@ -169,6 +169,7 @@ final class HomeDemo {
         all.put("batch", HomeDemo::batch);
         all.put("retake", HomeDemo::retake);
         all.put("fanfare", HomeDemo::fanfare);
+        all.put("strangers", HomeDemo::strangers);
         all.put("dive", HomeDemo::dive);
         all.put("entries", HomeDemo::entries);
         all.put("perf", Perf::script);
@@ -291,12 +292,40 @@ final class HomeDemo {
 
     /** The beginning of a fight as whoever stands there sees it, on the game's own screen. */
     private static void fanfare() {
-        if (false) begins("rat", "moon", "RatKing", "rat_king", 0, new double[][]{{0, -3, 2.4, 8}, {4, -2, 2.4, 7}, {7, -3, 2.4, 8}}, 7, new Vec3(0, 2.4, 0));
+        for (int v = 0; v < 2; v++) begins("rat_" + v, "moon", "RatKing", "rat_king", v, new double[][]{{0, -3, 2.4, 8}, {4, -2, 2.4, 7}, {7, -3, 2.4, 8}}, 7, new Vec3(0, 2.4, 0));
         begins("mole", "mars", "DireMole", "dire_mole", 0, new double[][]{{0, -3, 2.2, 10}, {3, -2, 2.2, 10}, {6, -3, 2.2, 10}}, 6, new Vec3(0, 2.6, 0));
-        for (int v = 0; v < 1; v++) begins("fossil_" + v, "mars", "FossilBoss", "captive_fossil", v, new double[][]{{0, -4, 2.2, 10}, {4, -3, 2.2, 9}, {8, -4, 2.2, 10}}, 8, new Vec3(0, 2.4, 0));
-        begins("rams", "mercury", "Ram", "ferrox_azur", 0, new double[][]{{0, -8, 2, 13}, {3, -8, 2, 13}, {6.2, -8, 2, 13}}, 6.2, null);
-        for (int v = 0; v < 0; v++) begins("tox_" + v, "venus", "Toxolotl", "toxolotl", v, new double[][]{{0, -4, 2.2, 9}, {3, -4, 2.2, 9}, {6, -4, 2.2, 9}}, 6, null);
-        for (int v = 0; v < 0; v++) begins("dredge_" + v, "venus", "Dredge", "dredge", v, new double[][]{{0, -4.5, 3.4, 18}, {4, -3, 3, 16}, {7.6, -2, 3, 16}}, 7.6, null);
+        begins("fossil", "mars", "FossilBoss", "captive_fossil", 0, new double[][]{{0, -4, 2.2, 10}, {4, -3, 2.2, 9}, {8, -4, 2.2, 10}}, 8, new Vec3(0, 2.4, 0));
+    }
+
+    /** Bosses of other mods, seen by the one they go for: who plays here, really there and in survival. */
+    private static void strangers() {
+        meets("moon", "cataclysm:ender_guardian", 9, 4.5);
+        meets("mars", "cataclysm:ancient_remnant", 11, 5.5);
+        meets("venus", "mowziesmobs:umvuthi", 9, 5);
+        meets("mercury", "cataclysm:netherite_monstrosity", 11, 5);
+        meets("glacio", "mowziesmobs:frostmaw", 7.5, 7);
+    }
+
+    private static void meets(String planet, String kind, double far, double seconds) {
+        shoot("strangers_" + planet, planet, "flat_" + planet, seconds, 74, 1, new double[][][]{{{0, 0, 1.63, far}, {1, 0, 1.63, far}, {seconds, 0, 1.63, far}}}, (t, q) -> new Vec3(0, 2.6, 0), p -> {
+            var l = p.serverLevel();
+            Vec3 c = middle("flat_" + planet);
+            l.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(c, c).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
+            whom = IGoByJake.quicreate.boss.StrangersTest.sleeping(l, kind);
+            whom.moveTo(c.x, c.y, c.z, 0, 0);
+            whom.setYBodyRot(0);
+            whom.setYHeadRot(0);
+            whom.setNoAi(true);
+            l.addFreshEntity(whom);
+            Film.over = null;
+            Film.screen = true;
+        }, 4, p -> {
+            p.setGameMode(GameType.SURVIVAL);
+            for (var e : new net.minecraft.world.effect.MobEffect[]{net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, net.minecraft.world.effect.MobEffects.REGENERATION}) p.addEffect(new net.minecraft.world.effect.MobEffectInstance(e, 400, 200, false, false, false));
+            whom.setNoAi(false);
+            whom.setTarget(p);
+            IGoByJake.quicreate.boss.StrangersTest.wake(whom);
+        });
     }
 
     private static net.minecraft.world.entity.Mob whom;
@@ -348,6 +377,7 @@ final class HomeDemo {
                     }
                     Film.over = null;
                     Film.screen = true;
+                    Looks.pick = pick;
                 }, 4, p -> {
                     if (boss.equals("dredge")) whom.setPos(middle(spot).add(0, -6, 0));
                     whom.setTarget(bait(p, middle(spot).add(way[0][1], 0.2, way[0][3])));

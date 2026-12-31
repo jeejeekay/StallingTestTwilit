@@ -18,26 +18,50 @@ def sheet(name, ps, cols):
     for n, p in enumerate(ps): o.paste(p.i, (n % cols * w, n // cols * h))
     o.save(sys.argv[1] + '/' + name + '.png')
 
-# ---- the Dire Mole's fingers: from below, knuckles, and a long blade of a claw on each
+# ---- the Dire Mole's fingers: from below, knuckles, and on each a great curved spade of a claw
 def finger(long_, bend, seed):
-    r = random.Random(seed); p = P(16, 36, '1c0a10'); S = [H(c) for c in ('e8a8a0', 'c87c7c', '9a5560', '6e3644')]; C = [H(c) for c in ('fff4dc', 'dcc8a4', 'a8906c')]
-    top = 36 - long_; mid = lambda y: 7.5 + bend * math.sin((36 - y) / long_ * 2.2)
+    r = random.Random(seed); p = P(24, 48, '1c0a10'); S = [H(c) for c in ('e8a8a0', 'c87c7c', '9a5560', '6e3644')]; C = [H(c) for c in ('fff4dc', 'ecdab4', 'c8ac80', '94785a')]
+    top = 48 - long_; CL = 25; mid = lambda y: 11.5 + bend * math.sin((48 - y) / long_ * 1.6)
     def flesh(d):
-        for y in range(top + 11, 36):
-            q = (y - top - 11) / (long_ - 11); w = 3.2 + 1.1*q + (1.0 if abs(q-.12) < .09 or abs(q-.55) < .08 else 0); c = mid(y)
-            for x in range(16):
+        for y in range(top + CL - 5, 48):
+            q = (y - top - CL + 5) / (long_ - CL + 5); w = 4.3 + 1.2*q + (1.1 if abs(q-.2) < .1 or abs(q-.7) < .1 else 0); c = mid(y)
+            for x in range(24):
                 o = (x + .5 - c) / w
                 if abs(o) <= 1: d.point((x, y), fill=S[0] if o < -.45 else S[1] if o < .25 else S[2] if o < .75 else S[3])
-        for q in (.12, .55):
-            y = int(top + 11 + q*(long_-11)); c = mid(y); d.line([(c-2, y-1), (c+1, y-1)], fill=S[2]); d.line([(c-2, y+1), (c+1, y+1)], fill=S[3])
+        for q in (.2, .7):
+            y = int(top + CL - 5 + q*(long_-CL+5)); c = mid(y); d.line([(c-3, y-1), (c+2, y-1)], fill=S[2]); d.line([(c-3, y+1), (c+2, y+1)], fill=S[3])
     p.part(flesh)
-    def claw(d):
-        for y in range(top, top + 14):
-            q = (y - top) / 14; w = .6 + 2.6*q**.7; c = mid(top + 13) + (mid(top+8) - mid(top+20)) * .5 * (1-q) * 1.5
-            for x in range(16):
+    def claw(d):                                  # thick at the root, bent over to one side at the point, a ridge down the middle
+        for y in range(top, top + CL):
+            q = (y - top) / CL; w = .7 + 5.3*q**.62; c = mid(top + CL) + bend * 1.5 * (1-q)**1.7
+            for x in range(24):
                 o = (x + .5 - c) / w
-                if abs(o) <= 1: d.point((x, y), fill=C[0] if o < -.2 else C[1] if o < .5 else C[2])
-    p.part(claw); y = top + 13; c = mid(y); p.d.line([(c-3, y), (c+2, y)], fill=S[3]); return p
+                if abs(o) <= 1: d.point((x, y), fill=C[3] if q > .9 and abs(o) > .5 else C[0] if o < -.35 else C[1] if o < .1 else C[2] if o < .7 else C[3])
+    p.part(claw); y = top + CL; c = mid(y); p.d.line([(c-4, y), (c+4, y)], fill=S[3]); p.d.line([(c-4, y+1), (c+3, y+1)], fill=S[0]); return p
+
+# ---- the Captive Fossil's backbone: in blocks and with the grain of its own bones, and the gold and lapis it is held together with. 20 from one to the next
+F = [H(c) for c in ('dbd0aa', 'c4ba9a', 'a69b85', '847267', '69524b', '4d3932')]; GO = [H(c) for c in ('ffdf96', 'dab668', 'b7883b', '7c5420')]; LA = [H(c) for c in ('7c80c8', '54589c', '3a3c72', '24244c')]; EM = [H(c) for c in ('ffeab8', 'f8ad48', 'de780f', '8f390c')]
+def block(p, r, x0, y0, x1, y1, c, grain=True):   # lit from above, shaded below and on the right, streaks from top to bottom
+    p.part(lambda d: d.rectangle([x0, y0, x1, y1], fill=c[2]))
+    for x in range(x0, x1+1):
+        k = r.choice((1, 2, 2, 2, 3)) if grain else 2; a = r.randint(y0, y1); b = min(y1, a + r.randint(2, 6)); p.d.line([(x, a), (x, b)], fill=c[min(k, len(c)-1)])
+    p.d.line([(x0, y0), (x1, y0)], fill=c[0]); p.d.line([(x0, y0), (x0, y1)], fill=c[1]); p.d.line([(x0+1, y1), (x1, y1)], fill=c[-2 if len(c) < 6 else 3]); p.d.line([(x1, y0+1), (x1, y1)], fill=c[-2 if len(c) < 6 else 3])
+def link(seed, tall, held=None):
+    r = random.Random(seed); p = P(28, 36, '1a0f0a')
+    p.part(lambda d: d.rectangle([0, 23, 27, 27], fill=F[4])); p.d.line([(0, 23), (27, 23)], fill=F[3])      # what goes on into the next one
+    for x in (2, 25): p.d.rectangle([x-1, 24, x+1, 26], fill=EM[2]); p.d.point((x, 25), fill=EM[1])
+    h = tall // 3                                                                                              # the spine on it leans back, step by step, and thins out
+    block(p, r, 16, 17-3*h, 19, 17-2*h, F); block(p, r, 14, 17-2*h, 18, 17-h, F); block(p, r, 11, 17-h, 17, 18, F)
+    block(p, r, 18, 16, 22, 19, F[1:]); p.part(lambda d: d.rectangle([21, 14, 24, 17], fill=F[2])); p.d.line([(21, 14), (24, 14)], fill=F[1])
+    block(p, r, 10, 28, 13, 33, F[1:]); block(p, r, 13, 30, 15, 34, F[2:])                                         # and what hangs from it
+    block(p, r, 8, 20, 19, 28, F)                                                                                  # narrow in the middle, wide at both ends
+    block(p, r, 4, 18, 8, 30, F); block(p, r, 19, 18, 23, 30, F)
+    p.d.rectangle([13, 23, 14, 24], fill=F[4])
+    if held:
+        block(p, r, 10, 18, 17, 30, held, False)
+        if held is GO: p.d.rectangle([13, 23, 14, 25], fill=EM[2]); p.d.point((13, 23), fill=EM[0])
+        else: p.d.line([(10, 20), (17, 20)], fill=GO[1]); p.d.line([(10, 28), (17, 28)], fill=GO[1])
+    return p
 
 # ---- bones
 B = [H(c) for c in ('fff6dc', 'e6d6ae', 'c2aa7c', '8e7650', '5c4830')]; DARK = H('1a0f06'); AMB = H('ffa030'); AMBL = H('ffe2a0')
@@ -161,7 +185,8 @@ def head():                                       # three claws open to the righ
     p.part(lambda d: (d.polygon([(0, 8), (8, 6), (13, 10), (13, 22), (8, 26), (0, 24)], fill=S[2]), d.polygon([(0, 8), (8, 6), (12, 10), (0, 11)], fill=S[1]), d.line([(4, 8), (4, 24)], fill=S[3]))); p.d.rectangle([7, 14, 9, 17], fill=O[1]); return p
 
 if __name__ == '__main__':
-    sheet('fingers', [finger(32, 1.6, 1), finger(35, .5, 2), finger(34, -.4, 3), finger(28, -1.8, 4)], 4)
+    sheet('fingers', [finger(43, 2.6, 1), finger(47, 1.6, 2), finger(46, 1, 3), finger(40, -1.4, 4)], 4)
+    sheet('spine', [link(1, 14), link(2, 11), link(3, 16), link(4, 14, GO), link(5, 12, LA)], 5)
     sheet('bones', [femur(), small(), shin(), horned(), rex(), rib(), vertebra()], 7)
     A = [((14, 8), (10, 8), (7, 9), (4, 7), (2, 5)), ((12, 6), (8, 7), (5, 8), (2, 6)), ((16, 7), (12, 7), (8, 6), (6, 7), (3, 6), (2, 3)), ((10, 6), (6, 6), (3, 6))]
     M = [((12, 9), (9, 8), (6, 6)), ((14, 7), (8, 6), (5, 6), (3, 3))]

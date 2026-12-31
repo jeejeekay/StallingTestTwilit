@@ -1,5 +1,227 @@
+diff --git a/src/main/java/IGoByJake/quicreate/ConfigManager.java b/src/main/java/IGoByJake/quicreate/ConfigManager.java
+index 8102729..8a2ff3b 100644
+--- a/src/main/java/IGoByJake/quicreate/ConfigManager.java
++++ b/src/main/java/IGoByJake/quicreate/ConfigManager.java
+@@ -7,7 +7,7 @@ import net.minecraftforge.fml.config.ModConfig;
+ /** Settings: config/quicreate-client.toml for what the player sees, config/quicreate-common.toml for the world. Both are read again as soon as they are saved. */
+ public final class ConfigManager {
+     public static final ForgeConfigSpec.IntValue NOSE_RANGE, NOSE_MOBS, NOSE_LINES, MOWZIE_BARS;
+-    public static final ForgeConfigSpec.BooleanValue WATER_BOILS, PLANET_HEAT, VOID_TANKS_FILL, VOID_MOTORS_CROSS;
++    public static final ForgeConfigSpec.BooleanValue WATER_BOILS, PLANET_HEAT, VOID_TANKS_FILL, VOID_MOTORS_CROSS, TITLE_FRAMES, STRANGERS_ROAR;
+     private static final ForgeConfigSpec CLIENT, COMMON;
+ 
+     static {
+@@ -17,6 +17,7 @@ public final class ConfigManager {
+         NOSE_MOBS = b.comment("How far creatures show, in blocks. 0 = not at all.").defineInRange("mobs", 32, 0, 96);
+         NOSE_LINES = b.comment("How far the edges of blocks in front of you are drawn, in blocks. 0 = not at all.").defineInRange("outlines", 32, 0, 96);
+         b.pop();
++        TITLE_FRAMES = b.comment("When a boss begins its fight with you, a frame of its place closes in on your screen for three seconds, with its name: Quicreate's own bosses, and those of Cataclysm and Mowzie's Mobs. false = none of that.").define("boss_title_frames", true);
+         CLIENT = b.build();
+         b = new ForgeConfigSpec.Builder();
+         WATER_BOILS = b.comment("Water put down on Venus and Mercury boils away at once, unless a temperature regulator keeps the place cool.").define("water_boils_on_hot_planets", true);
+@@ -24,6 +25,7 @@ public final class ConfigManager {
+         VOID_TANKS_FILL = b.comment("Void Tanks go on filling at their last rate while the place they are pumped into is not loaded.").define("void_tanks_fill_unloaded", true);
+         VOID_MOTORS_CROSS = b.comment("Void Motors turn each other from one dimension to another as well, and keep the speed and stress they last had while the place of the one that is driven is not loaded.").define("void_motors_across_dimensions", true);
+         MOWZIE_BARS = b.comment("How near one has to come to a boss of Mowzie's Mobs for its health bar to show, in blocks. It goes again half as far again away. 0 = as that mod does it: from as far as the boss is loaded.").defineInRange("mowzies_boss_bar_range", 32, 0, 256);
++        STRANGERS_ROAR = b.comment("Umvuthi of Mowzie's Mobs begins a fight with the roar it has, and Cataclysm's Ancient Remnant is heard as it wakes with its mouth open. false = as those mods do it.").define("other_bosses_roar_first", true);
+         COMMON = b.build();
+     }
+ 
+diff --git a/src/main/java/IGoByJake/quicreate/boss/Strangers.java b/src/main/java/IGoByJake/quicreate/boss/Strangers.java
+new file mode 100644
+index 0000000..aacb712
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/boss/Strangers.java
+@@ -0,0 +1,187 @@
++package IGoByJake.quicreate.boss;
++
++import IGoByJake.quicreate.ConfigManager;
++import IGoByJake.quicreate.Quicreate;
++import IGoByJake.quicreate.dive.DiveNetwork;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.entity.EntityType;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.entity.Mob;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
++import net.minecraftforge.eventbus.api.EventPriority;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++import net.minecraftforge.registries.ForgeRegistries;
++
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import java.util.WeakHashMap;
++
++/**
++ * The bosses of Cataclysm and Mowzie's Mobs begin with a frame of their planet too (client/Planets), but only for whoever such a boss goes for,
++ * when it does so for the first time in this fight: not when its health bar shows. If it has a way of waking, the frame waits for the moment in
++ * that at which it roars. Nothing is worked out per tick but while one is waiting for that moment.
++ */
++@Mod.EventBusSubscriber(modid = Bosses.MODID)
++public final class Strangers {
++    /** So long after it last went for somebody it is a new fight for them, in ticks. */
++    private static final int OVER = 1200;
++    private static final String CATACLYSM = "cataclysm:", MOWZIE = "mowziesmobs:";
++    private static final Map<String, Moment> KINDS = Map.ofEntries(
++            // Cataclysm. These four are up and about as they are.
++            Map.entry(CATACLYSM + "ender_guardian", (b, w) -> true), Map.entry(CATACLYSM + "ignis", (b, w) -> true),
++            Map.entry(CATACLYSM + "maledictus", (b, w) -> true), Map.entry(CATACLYSM + "the_leviathan", (b, w) -> true),
++            // Gets up out of the lava, roaring from the start.
++            Map.entry(CATACLYSM + "netherite_monstrosity", (b, w) -> is(b, "getIsAwaken")),
++            // Has its necklace back: gets up, and from the 20th tick its mouth is wide open, without a sound.
++            Map.entry(CATACLYSM + "ancient_remnant", (b, w) -> {
++                if (number(b, "getAttackState") != 2) return !is(b, "isSleep");
++                if (field(b, "attackTicks") < 20) return false;
++                if (ConfigManager.STRANGERS_ROAR.get()) sound(b, "cataclysm:remnant_roar", 3);
++                return true;
++            }),
++            Map.entry(CATACLYSM + "scylla", (b, w) -> number(b, "getAttackState") == 24 ? field(b, "attackTicks") >= 10 : !is(b, "isSleep")),
++            // Starts up for two seconds, and is heard at the end of that.
++            Map.entry(CATACLYSM + "the_harbinger", (b, w) -> is(b, "getIsAct") && field(b, "deactivateProgress") <= 1),
++            // Mowzie's Mobs. The roar in Frostmaw's waking, with and without its crystal.
++            Map.entry(MOWZIE + "frostmaw", (b, w) -> {
++                if (!is(b, "getActive")) return false;
++                int all = lasts(b), now = number(b, "getAnimationTick");
++                return all == 118 ? now >= 51 : all != 100 || now >= 33;
++            }),
++            Map.entry(MOWZIE + "ferrous_wroughtnaut", (b, w) -> is(b, "isActive") && (lasts(b) != 45 || number(b, "getAnimationTick") >= 24)),
++            Map.entry(MOWZIE + "sculptor", (b, w) -> is(b, "isFighting")),
++            // Has a roar, but only when there is nobody: here it begins with that.
++            Map.entry(MOWZIE + "umvuthi", (b, w) -> {
++                if (w.roars > 0) return w.age >= w.roars + 2;
++                if (!ConfigManager.STRANGERS_ROAR.get()) return true;
++                if (call(b, "getActiveAbility") != null) return w.age > 40;
++                try {
++                    Object roar = b.getClass().getField("ROAR_ABILITY").get(null);
++                    for (var m : b.getClass().getMethods()) if (m.getName().equals("sendAbilityMessage")) {
++                        m.invoke(b, roar);
++                        w.roars = Math.max(1, w.age);
++                        return false;
++                    }
++                } catch (ReflectiveOperationException e) {
++                    Quicreate.LOGGER.warn("No roar for {}", b, e);
++                }
++                return true;
++            }));
++    private static final Map<EntityType<?>, Moment> BY_TYPE = new HashMap<>();
++    /** When each of them last went for whom; MAX_VALUE = is after them now. */
++    private static final Map<Mob, Map<UUID, Long>> FIGHTS = new WeakHashMap<>();
++    private static final List<Waiting> WAITING = new ArrayList<>();
++
++    private Strangers() {
++    }
++
++    /** Is this the moment? Asked every tick until it is. */
++    private interface Moment {
++        boolean now(Mob boss, Waiting w);
++    }
++
++    private static final class Waiting {
++        final Mob boss;
++        final ServerPlayer player;
++        int age, roars;
++
++        Waiting(Mob boss, ServerPlayer player) {
++            this.boss = boss;
++            this.player = player;
++        }
++    }
++
++    private static Moment moment(EntityType<?> type) {
++        if (BY_TYPE.isEmpty()) KINDS.forEach((name, m) -> {
++            var id = new net.minecraft.resources.ResourceLocation(name);
++            if (ForgeRegistries.ENTITY_TYPES.containsKey(id)) BY_TYPE.put(ForgeRegistries.ENTITY_TYPES.getValue(id), m);
++        });
++        return BY_TYPE.get(type);
++    }
++
++    @SubscribeEvent(priority = EventPriority.LOWEST)
++    public static void turns(LivingChangeTargetEvent event) {
++        if (!(event.getEntity() instanceof Mob boss) || boss.level().isClientSide || moment(boss.getType()) == null) return;
++        LivingEntity old = boss.getTarget(), now = event.getNewTarget();
++        if (old == now) return;
++        Map<UUID, Long> fight = FIGHTS.computeIfAbsent(boss, b -> new HashMap<>());
++        long time = boss.level().getGameTime();
++        if (old instanceof ServerPlayer p) {
++            if (WAITING.removeIf(w -> w.boss == boss && w.player == p)) fight.remove(p.getUUID());          // has not seen it yet
++            else fight.put(p.getUUID(), time);
++        }
++        if (now instanceof ServerPlayer p) {
++            Long last = fight.put(p.getUUID(), Long.MAX_VALUE);
++            if (last == null || last != Long.MAX_VALUE && time - last > OVER) WAITING.add(new Waiting(boss, p));
++        }
++    }
++
++    @SubscribeEvent
++    public static void tick(TickEvent.ServerTickEvent event) {
++        if (event.phase != TickEvent.Phase.END || WAITING.isEmpty()) return;
++        for (Waiting w : List.copyOf(WAITING)) {
++            if (!w.boss.isAlive() || w.boss.isRemoved() || !w.player.isAlive() || w.player.hasDisconnected() || w.boss.getTarget() != w.player) {
++                WAITING.remove(w);
++                Map<UUID, Long> fight = FIGHTS.get(w.boss);
++                if (fight != null) fight.remove(w.player.getUUID());
++            } else if (KINDS.get(ForgeRegistries.ENTITY_TYPES.getKey(w.boss.getType()).toString()).now(w.boss, w)) {
++                WAITING.remove(w);
++                DiveNetwork.meets(w.player, w.boss);
++            } else w.age++;
++        }
++    }
++
++    @SubscribeEvent
++    public static void stops(net.minecraftforge.event.server.ServerStoppedEvent event) {
++        WAITING.clear();
++        FIGHTS.clear();
++    }
++
++    // ---- what they say of themselves: neither mod is there when this one is compiled
++
++    private static Object call(Mob boss, String what) {
++        try {
++            return boss.getClass().getMethod(what).invoke(boss);
++        } catch (ReflectiveOperationException e) {
++            Quicreate.LOGGER.warn("{} of {} is not there", what, boss, e);
++            return null;
++        }
++    }
++
++    private static boolean is(Mob boss, String what) {
++        return Boolean.TRUE.equals(call(boss, what));
++    }
++
++    private static int number(Mob boss, String what) {
++        return call(boss, what) instanceof Number n ? n.intValue() : 0;
++    }
++
++    private static float field(Mob boss, String what) {
++        try {
++            return ((Number) boss.getClass().getField(what).get(boss)).floatValue();
++        } catch (ReflectiveOperationException e) {
++            Quicreate.LOGGER.warn("{} of {} is not there", what, boss, e);
++            return 0;
++        }
++    }
++
++    /** How long what it is doing lasts, in ticks; of Mowzie's older ones. */
++    private static int lasts(Mob boss) {
++        Object doing = call(boss, "getAnimation");
++        try {
++            return doing == null ? 0 : (int) doing.getClass().getMethod("getDuration").invoke(doing);
++        } catch (ReflectiveOperationException e) {
++            return 0;
++        }
++    }
++
++    private static void sound(Mob boss, String name, float loud) {
++        var sound = ForgeRegistries.SOUND_EVENTS.getValue(new net.minecraft.resources.ResourceLocation(name));
++        if (sound != null) boss.level().playSound(null, boss.getX(), boss.getEyeY(), boss.getZ(), sound, net.minecraft.sounds.SoundSource.HOSTILE, loud, 1);
++    }
++}
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java b/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
-index 86ce4d1..97b40e3 100644
+index 86ce4d1..f29f85b 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
 @@ -2,6 +2,7 @@ package IGoByJake.quicreate.boss.client;
@@ -10,7 +232,7 @@ index 86ce4d1..97b40e3 100644
  import com.mojang.blaze3d.systems.RenderSystem;
  import com.mojang.blaze3d.vertex.BufferBuilder;
  import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-@@ -76,7 +77,11 @@ public final class Fanfare {
+@@ -76,7 +77,12 @@ public final class Fanfare {
      /** Told every tick by a boss that is waking, and only for whoever stands in its arena: anyone further off sees just the health bar, as ever. It roars at this tick of its second stage, out of there. */
      public static void wakes(LairBoss boss, Look as, int stage, double t, int roars, Supplier<Vec3> mouth) {
          Minecraft mc = Minecraft.getInstance();
@@ -20,14 +242,34 @@ index 86ce4d1..97b40e3 100644
 +
 +    /** The same for a boss that has no such arena: whoever calls this has asked where the player stands. */
 +    public static void begins(PhasedBoss boss, Look as, int stage, double t, int roars, Supplier<Vec3> mouth) {
++        if (!IGoByJake.quicreate.ConfigManager.TITLE_FRAMES.get()) return;
          if (stage == 0 || stage == 1 && t < roars) {
              heard = -1;
              hidden = key(boss);
-@@ -91,7 +96,13 @@ public final class Fanfare {
+@@ -86,12 +92,31 @@ public final class Fanfare {
+             hidden = key(boss);
+             look = as;
+             where = mouth;
+-            name = boss.getDisplayName().getString().toUpperCase(java.util.Locale.ROOT);
++            name = title(boss);
+             age = 0;
          }
      }
  
 -    private static String key(LairBoss boss) {
++    /** One that is not ours, at this moment, unless there is a frame already; its health bar is its own affair and comes out as the frame opens. */
++    static void meets(net.minecraft.world.entity.Entity boss, Look as, Supplier<Vec3> mouth) {
++        if (age >= 0 || !IGoByJake.quicreate.ConfigManager.TITLE_FRAMES.get()) return;
++        look = as;
++        where = mouth;
++        name = title(boss);
++        age = 0;
++    }
++
++    private static String title(net.minecraft.world.entity.Entity boss) {
++        return boss.getDisplayName().getString().toUpperCase(java.util.Locale.ROOT);
++    }
++
 +    /** Does whoever plays here stand that near to this middle? */
 +    public static boolean stands(Vec3 middle, double far) {
 +        Minecraft mc = Minecraft.getInstance();
@@ -38,45 +280,118 @@ index 86ce4d1..97b40e3 100644
          return net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(boss.getType()).getPath();
      }
  
-diff --git a/src/main/java/IGoByJake/quicreate/boss/client/FanfareMocks.java b/src/main/java/IGoByJake/quicreate/boss/client/FanfareMocks.java
-new file mode 100644
-index 0000000..3360a21
---- /dev/null
-+++ b/src/main/java/IGoByJake/quicreate/boss/client/FanfareMocks.java
-@@ -0,0 +1,402 @@
-+package IGoByJake.quicreate.boss.client;
-+
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
+index f64dd75..7248a53 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
+@@ -1,8 +1,13 @@
+ package IGoByJake.quicreate.boss.client;
+ 
 +import IGoByJake.quicreate.boss.Bosses;
 +import com.mojang.blaze3d.systems.RenderSystem;
 +import com.mojang.math.Axis;
 +import net.minecraft.client.gui.GuiGraphics;
 +import net.minecraft.resources.ResourceLocation;
-+import net.minecraft.util.Mth;
+ import net.minecraft.util.Mth;
+ 
+-/** What closes in as each boss begins, see {@link Fanfare}. All of it is squares, worked out for column and tick; there are no pictures. */
++/** What closes in as each boss begins, see {@link Fanfare}. Squares, worked out for column and tick, and pictures pasted over one another (textures/gui/fanfare). For the bosses of other mods see {@link Planets}. */
+ public final class Looks {
+     private static final int GO = Fanfare.GO, ROWS = Fanfare.ROWS, BOARD = 7;
+     /** How the end of a board is broken. */
+@@ -45,13 +50,13 @@ public final class Looks {
+         }
+     };
+ 
+-    private static float r(int a, int b) {
++    static float r(int a, int b) {
+         int h = a * 73428767 ^ b * 912931;
+         h = (h ^ h >>> 13) * 1274126177;
+         return (h >>> 16 & 1023) / 1023F;
+     }
+ 
+-    private static float springs(float q) {
++    static float springs(float q) {
+         q = Mth.clamp(q, 0, 1) - 1;
+         return 1 + 2.4F * q * q * q + 1.4F * q * q;
+     }
+@@ -88,7 +93,7 @@ public final class Looks {
+     }
+ 
+     /** How far the lower one has gone down, or the upper one up, since the name had its time. */
+-    private static float gone(boolean low, float k) {
++    static float gone(boolean low, float k) {
+         return k <= 0 ? 0 : low ? 0.4F * k * k : k < 4 ? -1.2F * Mth.sin(k / 4 * Mth.PI) : 0.14F * (k - 4) * (k - 4);
+     }
+ 
+@@ -171,9 +176,16 @@ public final class Looks {
+     private static final int[] ECHO = {0xFFFFFF, 0x29DFEB, 0x0F7A88, 0x0A2C36};
+ 
+     /** Sculk grows in from above; from below come his own, each a picture for itself (textures/gui/fanfare/rats.png: five of them, and under each what glows), three rows of them pasted one over the other. */
+-    public static final Fanfare.Look COURT = new Fanfare.Look(ECHO, 0xFFE8FFFF, 0xFF29DFEB, 0xFF050D12) {
++    private static final class Court extends Fanfare.Look {
+         private static final int KINDS = 5, SIZE = 32;
+-        private final net.minecraft.resources.ResourceLocation rats = IGoByJake.quicreate.boss.Bosses.id("textures/gui/fanfare/rats.png");
++        private final ResourceLocation rats = Bosses.id("textures/gui/fanfare/rats.png");
 +
-+/** Mock-ups, third lot: Mars and Mercury again, Venus, and the Rat King with fewer rats. None of them higher than a third of the screen below, a sixth above. */
-+public final class FanfareMocks {
++        private final boolean few;
++
++        private Court(boolean few) {
++            super(ECHO, 0xFFE8FFFF, 0xFF29DFEB, 0xFF050D12);
++            this.few = few;
++        }
+ 
+         @Override
+         protected float depth(boolean low, int x, float t) {
+@@ -186,11 +198,11 @@ public final class Looks {
+         }
+ 
+         @Override
+-        protected void over(net.minecraft.client.gui.GuiGraphics g, float t, int w, int h) {
+-            float u = h / (float) ROWS, big = 0.72F * u, wide = SIZE * big;
+-            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+-            for (int row = 0; row < 3; row++) {
+-                float light = 0.5F + 0.25F * row, step = wide * (row == 1 ? 0.52F : 0.6F);
++        protected void over(GuiGraphics g, float t, int w, int h) {
++            float u = h / (float) ROWS, big = 0.6F * u, wide = SIZE * big;
++            RenderSystem.enableBlend();
++            for (int row = few ? 1 : 0; row < 3; row++) {
++                float light = 0.5F + 0.25F * row, step = wide * (few ? row == 1 ? 0.95F : 0.85F : row == 1 ? 0.52F : 0.6F);
+                 int n = (int) Math.ceil(w / step) + 1, last = -1;
+                 for (int k = 0; k < n; k++) {
+                     int s = 100 + row * 40, kind = (int) (r(k, s) * KINDS);
+@@ -198,18 +210,18 @@ public final class Looks {
+                     last = kind;
+                     float up = springs((t - 6 * r(k, s + 1)) / 6), late = t - GO - 5 * r(k, s + 2), down = late > 0 ? 0.42F * late * late : 0;
+                     float bob = Math.abs(Mth.sin(t * (0.22F + 0.16F * r(k, s + 3)) + 6 * r(k, s + 4))) * 1.7F, x = (k - 0.5F + (r(k, s + 5) - 0.5F) * 0.7F) * step - wide * 0.2F;
+-                    float y = h - (up * (20 + 5 * (2 - row) + 4 * (r(k, s + 6) - 0.5F)) + bob * up - down) * u;
++                    float y = h - (up * (15 + 3.8F * (2 - row) + 4 * (r(k, s + 6) - 0.5F)) + bob * up - down) * u;
+                     if (y > h) continue;
+                     boolean turned = r(k, s + 7) < 0.5F;
+                     g.pose().pushPose();
+                     g.pose().translate(turned ? x + wide : x, y, 0);
+                     g.pose().scale(turned ? -big : big, big, 1);
+-                    com.mojang.blaze3d.systems.RenderSystem.disableCull();
++                    RenderSystem.disableCull();
+                     g.setColor(light, light, light, 1);
+                     g.blit(rats, 0, 0, kind * SIZE, 0, SIZE, SIZE, KINDS * SIZE, 2 * SIZE);
+                     g.setColor(1, 1, 1, 1);
+                     g.blit(rats, 0, 0, kind * SIZE, SIZE, SIZE, SIZE, KINDS * SIZE, 2 * SIZE);
+-                    com.mojang.blaze3d.systems.RenderSystem.enableCull();
++                    RenderSystem.enableCull();
+                     g.pose().popPose();
+                 }
+             }
+@@ -217,5 +229,265 @@ public final class Looks {
+             for (int i = 0; i < 12; i++) g.fill(0, (int) (h - (i + 1) * u), w, (int) (h - i * u), (int) (in * Math.min(235, 270 - i * i * 1.8F)) << 24 | 0x050D12);
+             g.flush();
+         }
++    }
++
++    public static final Fanfare.Look COURT = new Court(false), COURT_FEW = new Court(true);
 +    public static volatile int pick;
-+    private static final int GO = Fanfare.GO, ROWS = Fanfare.ROWS;
 +
-+    private FanfareMocks() {
-+    }
-+
-+    private static float r(int a, int b) {
-+        int h = a * 73428767 ^ b * 912931;
-+        h = (h ^ h >>> 13) * 1274126177;
-+        return (h >>> 16 & 1023) / 1023F;
-+    }
-+
-+    private static float springs(float q) {
-+        q = Mth.clamp(q, 0, 1) - 1;
-+        return 1 + 2.4F * q * q * q + 1.4F * q * q;
-+    }
-+
-+    private static float gone(boolean low, float k) {
-+        return k <= 0 ? 0 : low ? 0.4F * k * k : k < 4 ? -1.2F * Mth.sin(k / 4 * Mth.PI) : 0.14F * (k - 4) * (k - 4);
-+    }
-+
-+    private static int mix(int a, int b, float q) {
++    static int mix(int a, int b, float q) {
 +        q = Mth.clamp(q, 0, 1);
 +        int o = 0xFF;
 +        for (int i = 16; i >= 0; i -= 8) o = o << 8 | (int) Mth.lerp(q, a >> i & 255, b >> i & 255);
@@ -123,7 +438,7 @@ index 0000000..3360a21
 +    }
 +
 +    /** What the name stands on: dark, in the squares of the rest, so many of them high. */
-+    private static void shade(GuiGraphics g, float t, int w, int h, float high, int hue) {
++    static void shade(GuiGraphics g, float t, int w, int h, float high, int hue) {
 +        float u = h / (float) ROWS, up = high * Mth.clamp(t / 4, 0, 1) - gone(true, t - GO);
 +        for (int i = 0; i < up; i++) g.fill(0, Math.round(h - (i + 1) * u), w, Math.round(h - i * u), (i > up - 2 ? 0x90 : i > up - 3 ? 0xC0 : 0xF0) << 24 | hue);
 +    }
@@ -148,12 +463,10 @@ index 0000000..3360a21
 +        }
 +    }
 +
-+    // ---- Ferrox and Azur
-+
 +    private static final Sheet SPIRES = new Sheet("spires", 20, 40, 6, 2);
 +
 +    /** Galena in steps, the light of it in the cracks, and blocks of magnet between: red on this side, blue on that. */
-+    private static final Fanfare.Look CAVE = new Poles() {
++    public static final Fanfare.Look GALENA = new Poles() {
 +        @Override
 +        protected float depth(boolean low, int x, float t) {
 +            float k = t - GO - 3 * r(x / 5, 610);
@@ -187,12 +500,10 @@ index 0000000..3360a21
 +        }
 +    };
 +
-+    // ---- Dire Mole
++    private static final Sheet FINGERS = new Sheet("fingers", 24, 48, 4, 1);
 +
-+    private static final Sheet FINGERS = new Sheet("fingers", 16, 36, 4, 1);
-+
-+    /** The rays of its nose above, feeling about; and below the fingers of both its hands, four and four, drumming, before they come down. */
-+    private static final Fanfare.Look HANDS = new Fanfare.Look(new int[]{0xFFFFFF, 0xF2A0AE, 0xC8405C, 0x5A1428}, 0xFFFFF0EC, 0xFFD85A74, 0xFF1C060E) {
++    /** The rays of its nose above, feeling about; and below, at the sides, clear of the name, the claws of both its hands, four and four, drumming, before they come down. */
++    public static final Fanfare.Look HANDS = new Fanfare.Look(new int[]{0xFFFFFF, 0xF2A0AE, 0xC8405C, 0x5A1428}, 0xFFFFF0EC, 0xFFD85A74, 0xFF1C060E) {
 +        @Override
 +        protected float depth(boolean low, int x, float t) {
 +            return low ? 0 : 13;
@@ -215,28 +526,25 @@ index 0000000..3360a21
 +
 +        @Override
 +        protected void over(GuiGraphics g, float t, int w, int h) {
-+            float u = h / (float) ROWS, big = 0.55F * u;
++            float u = h / (float) ROWS, big = 0.47F * u;
 +            for (int hand = 0; hand < 2; hand++) for (int f = 0; f < 4; f++) {
-+                int one = hand == 0 ? f : 3 - f;                       // the little finger outside
-+                float x = w / 2F + (hand == 0 ? -1 : 1) * (9 + (3 - f) * 8.4F) * u, up = springs((t - 1 - f * 1.4F) / 5), k = t - GO - f * 0.8F;
++                float in = (3.5F + f * 7.2F) * u, x = hand == 0 ? in : w - in, up = springs((t - 1 - f * 1.4F) / 5), k = t - GO - f * 0.8F;
 +                float drums = t > 9 && k < 0 ? Math.max(0, Mth.sin(t * 0.55F - f * 0.9F + hand)) * 2.2F : 0, claws = k > 0 ? k < 3 ? 1.6F * k / 3 : 1.6F - 0.7F * (k - 3) * (k - 3) : 0;
-+                float high = 21.5F * up - drums + claws;
-+                FINGERS.put(g, f, x, h - high * u + 18 * big, big, (hand == 0 ? 1 : -1) * (1.5F - f) * -5, hand == 1, false, 1);
++                float high = 20.5F * up - drums + claws;
++                FINGERS.put(g, f, x, h - high * u + 24 * big, big, (hand == 0 ? 1 : -1) * (f * 4 - 5), hand == 1, false, 1);
 +            }
 +            shade(g, t, w, h, 9, 0x1C060E);
 +        }
 +    };
 +
-+    // ---- Captive Fossil
-+
-+    private static final Sheet BONES = new Sheet("bones", 32, 32, 7, 1);
++    private static final Sheet BACK = new Sheet("spine", 28, 36, 5, 1);
 +    private static final int[] SAND = {0xFFFFFF, 0xFFE2A0, 0xFFA030, 0x5A2C0C};
 +
-+    /** Two backbones, put together bone by bone as it is itself; and they move like something alive. */
-+    private static final Fanfare.Look SPINE = new Pasted(SAND, 0xFFFFF6DC, 0xFFFFA030, 0xFF1A0F06) {
++    /** Its own backbone, twice, put together bone by bone as it is itself, with a band of gold or lapis where one gave out: one straight line, and something alive still runs through it. */
++    public static final Fanfare.Look SPINE = new Pasted(SAND, 0xFFFFF6DC, 0xFFFFA030, 0xFF1A0F06) {
 +        @Override
 +        protected void over(GuiGraphics g, float t, int w, int h) {
-+            float u = h / (float) ROWS, big = 0.48F * u, step = 16 * big;
++            float u = h / (float) ROWS, big = 0.46F * u, step = 20 * big;
 +            shade(g, t, w, h, 9.5F, 0x1A0F06);
 +            for (int side = 0; side < 2; side++) {
 +                boolean low = side == 1;
@@ -245,42 +553,14 @@ index 0000000..3360a21
 +                    int turn = low ? i : n - 1 - i;
 +                    float in = Mth.clamp((t - turn * 0.28F - r(i, 801)) / 5, 0, 1), k = Math.max(0, t - GO - 4 * r(i, 802));
 +                    in = springs(in);
-+                    float x = (i - 0.8F) * step + (1 - in) * (r(i, 803) - 0.5F) * 30 * u, wave = Mth.sin(i * 0.42F - t * 0.24F + side * 2), lean = Mth.cos(i * 0.42F - t * 0.24F + side * 2) * 9;
-+                    float y = (low ? 11.5F : 3.6F) + (low ? 1.3F : 0.9F) * wave - (1 - in) * 16 - gone(low, k), spin = (1 - in) * 200 * (r(i, 804) - 0.5F) + k * 14 * (r(i, 805) - 0.5F);
-+                    BONES.put(g, 6, x, low ? h - y * u : y * u, big, (low ? -lean : lean) + spin, false, !low, 1);
++                    float x = (i - 0.8F) * step + (1 - in) * (r(i, 803) - 0.5F) * 30 * u, wave = Mth.sin(i * 0.3F - t * 0.24F + side * 2), lean = Mth.cos(i * 0.3F - t * 0.24F + side * 2) * 2.2F;
++                    float y = (low ? 12 : 2.4F) + (low ? 0.6F : 0.45F) * wave - (1 - in) * 16 - gone(low, k), spin = (1 - in) * 200 * (r(i, 804) - 0.5F) + k * 14 * (r(i, 805) - 0.5F);
++                    int kind = i % 7 == 3 ? 3 : i % 11 == 8 ? 4 : Math.min(2, (int) (r(i, 806 + side) * 3));
++                    BACK.put(g, kind, x, low ? h - y * u : y * u, big, (low ? -lean : lean) + spin, !low, !low, 1);
 +                }
 +            }
 +        }
 +    };
-+
-+    /** A heap of bones, one thrown on the other, and skulls among them that look at you. */
-+    private static final Fanfare.Look HEAP = new Pasted(SAND, 0xFFFFF6DC, 0xFFFFA030, 0xFF1A0F06) {
-+        private static final int[] KIND = {0, 4, 2, 5, 3, 1, 0, 5, 4, 2, 0, 3, 1, 5, 2, 0};
-+
-+        @Override
-+        protected void over(GuiGraphics g, float t, int w, int h) {
-+            float u = h / (float) ROWS, big = 0.42F * u;
-+            for (int side = 0; side < 2; side++) for (int row = 0; row < (side == 1 ? 3 : 2); row++) {
-+                boolean low = side == 1;
-+                float step = (row == 1 ? 8.5F : 7.6F) * u;
-+                int n = (int) (w / step) + 2;
-+                for (int i = 0; i < n; i++) {
-+                    int s = 820 + side * 60 + row * 20, kind = KIND[(i * 3 + row * 5 + side * 2) & 15];
-+                    boolean skull = kind == 3 || kind == 4;
-+                    if (skull && row == 0) kind = 0;
-+                    float drop = Mth.clamp((t - 0.5F - 7 * r(i, s)) / 4, 0, 1), k = Math.max(0, t - GO - 4 * r(i, s + 1)), in = drop < 1 ? drop * drop : 1;
-+                    float bump = drop >= 1 ? 0.8F * (float) Math.exp(-(t - 0.5F - 7 * r(i, s) - 4) * 0.7F) * Math.abs(Mth.sin((t - 7 * r(i, s)) * 1.6F)) : 0;
-+                    float y = (low ? 11.5F - 3.2F * row : 3.4F - 2.2F * row) + 2 * (r(i, s + 2) - 0.5F), from = low ? 26 : -14;
-+                    float high = Mth.lerp(in, from, y) + (low ? bump : -bump) - gone(low, k), nods = skull ? 6 * Mth.sin(t * 0.35F + i) : 0;
-+                    float a = skull ? nods + 20 * (r(i, s + 3) - 0.5F) : 360 * r(i, s + 3), x = (i - 0.4F + 0.6F * (r(i, s + 4) - 0.5F)) * step;
-+                    if (drop > 0) BONES.put(g, kind, x, low ? h - high * u : high * u, big, a + k * 16 * (r(i, s + 5) - 0.5F) + (1 - in) * 90, r(i, s + 6) < 0.5F, false, 0.6F + 0.2F * row + (low ? 0 : 0.1F));
-+                }
-+            }
-+            shade(g, t, w, h, 9.5F, 0x1A0F06);
-+        }
-+    };
-+
-+    // ---- Toxolotl
 +
 +    private static final int[] TOXIC = {0xFFFFFF, 0xD8FF70, 0x7CE83A, 0x1C5A1C};
 +
@@ -300,7 +580,7 @@ index 0000000..3360a21
 +    }
 +
 +    /** Waste: it runs down from above, and below it boils. */
-+    private static final Fanfare.Look WASTE = new Fanfare.Look(TOXIC, 0xFFF6FFDC, 0xFF7CE83A, 0xFF081808) {
++    public static final Fanfare.Look WASTE = new Fanfare.Look(TOXIC, 0xFFF6FFDC, 0xFF7CE83A, 0xFF081808) {
 +        private int bubble(int x, int y, float top, float t) {
 +            for (int i = x / 9 - 1; i <= x / 9 + 1; i++) {
 +                float all = 14 + 10 * r(i, 911), q = ((t + 40 * r(i, 912)) % all) / all, big = 0.8F + 2.6F * q * (0.6F + 0.4F * r(i, 913)), at = i * 9 + 4 + 5 * (r(i, 914) - 0.5F), high = top - 1.5F + 3.2F * q;
@@ -333,64 +613,8 @@ index 0000000..3360a21
 +        }
 +    };
 +
-+    private static final Sheet NEWT = new Sheet("toxolotl", 32, 40, 4, 1);
-+
-+    /** It looks over the edge itself: its head with the gills spread behind that, and a hand on either side. */
-+    private static final Fanfare.Look PEEKS = new Fanfare.Look(TOXIC, 0xFFF6FFDC, 0xFF7CE83A, 0xFF081808) {
-+        @Override
-+        protected float depth(boolean low, int x, float t) {
-+            return low ? 0 : drips(x, t);
-+        }
-+
-+        @Override
-+        protected int hue(boolean low, int x, int y, float deep, float t) {
-+            return slime(false, x, y, deep);
-+        }
-+
-+        @Override
-+        protected void over(GuiGraphics g, float t, int w, int h) {
-+            float u = h / (float) ROWS, big = 0.46F * u, mid = w / 2F, k = Math.max(0, t - GO), up = springs((t - 3) / 6), sink = gone(true, k - 1), looks = 1.6F * Mth.sin(t * 0.16F) * u;
-+            for (int side = -1; side <= 1; side += 2) for (int i = 2; i >= 0; i--) {
-+                float a = side * (24 + 24 * i + 6 * Mth.sin(t * 0.3F + i * 1.3F)), out = (6 + 1.5F * i) * u, r = 20 * big * 0.8F;
-+                float y = h - (12.5F * springs((t - 4 - i) / 6) - 1.4F * i - sink) * u;
-+                NEWT.put(g, i % 2, mid + looks + side * out + Mth.sin(a * Mth.DEG_TO_RAD) * r, y - Mth.cos(a * Mth.DEG_TO_RAD) * r + 3 * u, big * 0.8F, a, side < 0, false, 0.9F - 0.12F * i);
-+            }
-+            NEWT.put(g, 3, mid + looks, h - (17.5F * up - sink) * u + 0.5F * big, big * 1.15F, 2.5F * Mth.sin(t * 0.16F), false, false, 1);
-+            shade(g, t, w, h, 9.3F, 0x081808);
-+            for (int side = -1; side <= 1; side += 2) {
-+                float grabs = springs((t - (side < 0 ? 0 : 2)) / 4), slips = k > 0 ? 0.5F * k * k * 0.5F : 0;
-+                NEWT.put(g, 2, mid + side * 36 * u, h - (15.5F * grabs - slips) * u + 20 * big, big, side * 6, side > 0, false, 1);
-+            }
-+        }
-+    };
-+
-+    // ---- the Dredge
-+
-+    private static final Sheet WORM = new Sheet("dredge", 32, 32, 2, 1);
-+    private static final int[] FIRE = {0xFFFFFF, 0xFFC060, 0xF0501C, 0x2F3B43};
-+
-+    /** It goes past itself: below to the one side, above to the other, head first, link after link. */
-+    private static final Fanfare.Look PASSES = new Pasted(FIRE, 0xFFFFF0D0, 0xFFF0501C, 0xFF0E0B0C) {
-+        @Override
-+        protected void over(GuiGraphics g, float t, int w, int h) {
-+            float u = h / (float) ROWS, big = 0.38F * u, step = 25 * big, long_ = w + 6 * step;
-+            shade(g, t, w, h, 9.5F, 0x0E0B0C);
-+            for (int side = 0; side < 2; side++) {
-+                boolean low = side == 1;
-+                float s = t - (low ? 0 : 1.5F), nose = -2 * step + long_ * 1.02F * Fanfare.ease(s / 13) + Math.max(0, s - 9) * 0.55F * u, tail = t > GO ? 0.35F * (t - GO) * (t - GO) * 1.6F * u : -9999;
-+                for (int i = 40; i >= 0; i--) {
-+                    float x = nose - i * step;
-+                    if (x < -step || x > w + step * 1.5F && i > 0 || x < tail - step) continue;
-+                    float wave = Mth.sin(x / u * 0.13F - t * 0.2F + side), lean = Mth.cos(x / u * 0.13F - t * 0.2F + side) * 7;
-+                    float y = (low ? 11 : 2.6F) + 1.2F * wave - (t > GO ? gone(low, t - GO - 3) * 0.5F : 0);
-+                    WORM.put(g, i == 0 ? 1 : 0, low ? x : w - x, low ? h - y * u : y * u, i == 0 ? big * 1.25F : big, low ? -lean : -lean, !low, !low, 1);
-+                }
-+            }
-+        }
-+    };
-+
 +    /** The crust over its lava: slabs of basalt, fire in every crack; and they give way. */
-+    private static final Fanfare.Look CRUST = new Fanfare.Look(FIRE, 0xFFFFF0D0, 0xFFF0501C, 0xFF0E0B0C) {
++    public static final Fanfare.Look CRUST = new Fanfare.Look(new int[]{0xFFFFFF, 0xFFB038, 0xF0501C, 0x3A2A2A}, 0xFFFFF0D0, 0xFFF0501C, 0xFF0E0B0C) {
 +        private int slab(int x, boolean low) {
 +            return Math.floorDiv(x + (low ? 0 : 6) + (int) (2 * Mth.sin(x * 0.9F)), 13);
 +        }
@@ -422,203 +646,380 @@ index 0000000..3360a21
 +            float f = fire(low, x, t) - y;
 +            return f < 1.1F ? 0xFFFFF0A8 : f < 2.4F ? 0xFFFFB038 : f < 4 ? 0xFFF0641C : 0xFFB02A14;
 +        }
-+    };
+     };
+ }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Planets.java b/src/main/java/IGoByJake/quicreate/boss/client/Planets.java
+new file mode 100644
+index 0000000..d570742
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/boss/client/Planets.java
+@@ -0,0 +1,189 @@
++package IGoByJake.quicreate.boss.client;
 +
-+    private static final Fanfare.Look[] MOLE = {HANDS}, FOSSIL = {SPINE, HEAP}, RAMS = {CAVE}, TOX = {WASTE, PEEKS}, DREDGE = {PASSES, CRUST};
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.gui.GuiGraphics;
++import net.minecraft.client.renderer.texture.TextureAtlasSprite;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.util.Mth;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.level.block.Block;
++import net.minecraft.world.level.block.Blocks;
++import net.minecraftforge.registries.ForgeRegistries;
 +
-+    public static Fanfare.Look mole() {
-+        return MOLE[pick];
++import com.mojang.math.Axis;
++import java.util.Map;
++
++/**
++ * How the bosses of Cataclysm and Mowzie's Mobs begin, see {@link Fanfare}: one frame for each planet. From below its own ground breaks up, and
++ * out of that a piece of what is built there; above, its fog rolls in. All of it is the blocks themselves, by their names, so that there is no
++ * picture of anybody else's in here.
++ */
++public final class Planets {
++    private static final int GO = Fanfare.GO, ROWS = Fanfare.ROWS;
++    /** Blocks in a piece of a building: a = wall, b = another stone in it, c = pillar, d = what lies on that, e = light. */
++    private static final String[] WALL = {"a...", "aa..", "abaa", "aaaa"}, GATE = {"dbbd", "c..c", "c..c", "c..c"}, BROKEN = {"d...", "c..d", "c..c", "c..c"}, LAMP = {"e", "c", "c", "c"};
++    /** Where along the screen they stand; the one that is the planet's own on both sides. */
++    private static final float[] AT = {0.03F, 0.18F, 0.345F, 0.45F, 0.57F, 0.695F, 0.85F, 0.98F};
++
++    private static final Look MOON = new Look(new int[]{0xFFFFFF, 0xB8A8F0, 0x7A5CC8, 0x2A2440}, 0xFFF4F0FF, 0xFF9A7CE8, 0xFF120E1E, 0x9488C0, 0x2A2444, 0,
++            new String[]{"a.a.a", "aabaa", ".aea.", ".aaa."}, "ad_astra:moon_stone", "ad_astra:moon_cobblestone", "ad_astra:moon_sand",
++            "minecraft:end_stone_bricks", "minecraft:purpur_block", "cataclysm:end_stone_pillar", "cataclysm:chiseled_end_stone_bricks", "cataclysm:void_lantern_block");
++    private static final Look MARS = new Look(new int[]{0xFFFFFF, 0xFFC890, 0xE07A3C, 0x5A2814}, 0xFFFFF4E4, 0xFFE07A3C, 0xFF24100A, 0xE0935A, 0x8A4424, 0,
++            new String[]{"...d...", "..aba..", ".aabaa.", "aaabaaa"}, "ad_astra:mars_stone", "ad_astra:mars_cobblestone", "ad_astra:mars_sand",
++            "cataclysm:polished_sandstone", "minecraft:cut_sandstone", "ad_astra:mars_pillar", "minecraft:chiseled_sandstone", "minecraft:chiseled_red_sandstone");
++    private static final Look VENUS = new Look(new int[]{0xFFFFFF, 0xFFE890, 0xD8A030, 0x5A4010}, 0xFFFFFBE0, 0xFFE0A830, 0xFF1E1608, 0xE8CC70, 0x94701E, 0,
++            new String[]{"d.d..", "c.c..", "abeba", "aaaaa"}, "ad_astra:venus_stone", "ad_astra:venus_cobblestone", "ad_astra:venus_sand",
++            "minecraft:deepslate_bricks", "minecraft:polished_deepslate", "cataclysm:stone_pillar", "minecraft:chiseled_deepslate", "minecraft:ochre_froglight");
++    private static final Look MERCURY = new Look(new int[]{0xFFFFFF, 0xFFB080, 0xE0502C, 0x4A1420}, 0xFFFFEEE4, 0xFFE0502C, 0xFF1C0A0E, 0x8A4450, 0x2E1018, 0xFF8A3C,
++            new String[]{"d...d", "cbbbc", "aeeea", "aaaaa"}, "ad_astra:mercury_stone", "ad_astra:mercury_cobblestone", "minecraft:magma_block",
++            "minecraft:polished_blackstone_bricks", "minecraft:nether_bricks", "cataclysm:blackstone_pillar", "minecraft:chiseled_polished_blackstone", "minecraft:shroomlight");
++    private static final Look GLACIO = new Look(new int[]{0xFFFFFF, 0xD8F0FF, 0x8CC0E8, 0x5A5A98}, 0xFFFFFFFF, 0xFF7CB4E4, 0xFF101A2C, 0xF4FAFF, 0x9CB4D8, 0,
++            new String[]{".aaa.", "ddddd", "c.c.c", "c.c.c"}, "ad_astra:glacio_stone", "ad_astra:permafrost", "minecraft:snow_block",
++            "cataclysm:azure_seastone_bricks", "cataclysm:frosted_stone_bricks", "cataclysm:azure_seastone_pillar", "cataclysm:chiseled_azure_seastone", "minecraft:sea_lantern");
++    private static final Map<String, Look> BY_NAME = Map.of("moon", MOON, "mars", MARS, "venus", VENUS, "mercury", MERCURY, "glacio", GLACIO);
++    /** Where each is at home, for when somebody has called it up elsewhere; all others are from Glacio. */
++    private static final Map<String, Look> HOME = Map.of("ender_guardian", MOON, "ancient_remnant", MARS, "sculptor", MARS, "the_harbinger", VENUS, "umvuthi", VENUS, "ignis", MERCURY, "netherite_monstrosity", MERCURY);
++
++    private Planets() {
 +    }
 +
-+    public static Fanfare.Look fossil() {
-+        return FOSSIL[pick];
++    /** The server says: this one is after whoever plays here. */
++    public static void meets(int id) {
++        Minecraft mc = Minecraft.getInstance();
++        Entity boss = mc.level == null ? null : mc.level.getEntity(id);
++        if (boss == null) return;
++        ResourceLocation here = mc.level.dimension().location(), kind = ForgeRegistries.ENTITY_TYPES.getKey(boss.getType());
++        Look look = here.getNamespace().equals("ad_astra") ? BY_NAME.get(here.getPath()) : null;
++        Fanfare.meets(boss, look != null ? look : HOME.getOrDefault(kind.getPath(), GLACIO), boss::getEyePosition);
 +    }
 +
-+    public static Fanfare.Look rams() {
-+        return RAMS[pick];
-+    }
++    private static final class Look extends Fanfare.Look {
++        private final int light, dark, embers;
++        private final String[] own;
++        private final String[] names;
++        /** The ground's three, then a to e. */
++        private TextureAtlasSprite[] blocks;
 +
-+    public static Fanfare.Look tox() {
-+        return TOX[pick];
-+    }
++        Look(int[] darts, int ink, int under, int round, int light, int dark, int embers, String[] own, String... names) {
++            super(darts, ink, under, round);
++            this.light = light;
++            this.dark = dark;
++            this.embers = embers;
++            this.own = own;
++            this.names = names;
++        }
 +
-+    public static Fanfare.Look dredge() {
-+        return DREDGE[pick];
++        // ---- the fog
++
++        private static float smooth(float x, int row, int s) {
++            int i = Mth.floor(x);
++            return Mth.lerp(Fanfare.ease(x - i), Looks.r(i, s + row), Looks.r(i + 1, s + row));
++        }
++
++        private static float puffs(float x, float y, int s) {
++            int j = Mth.floor(y);
++            return Mth.lerp(Fanfare.ease(y - j), smooth(x, j, s), smooth(x, j + 1, s));
++        }
++
++        @Override
++        protected float depth(boolean low, int x, float t) {
++            return low ? 0 : 13;
++        }
++
++        @Override
++        protected int hue(boolean low, int x, int y, float deep, float t) {
++            float k = Math.max(0, t - GO), up = y + 0.012F * k * k;
++            float a = puffs(x * 0.09F + t * 0.035F, up * 0.24F - t * 0.03F, 1100), b = puffs(x * 0.21F - t * 0.06F, up * 0.42F, 1200), n = 0.62F * a + 0.38F * b;
++            float thick = (1.12F - up / 11.5F + (n - 0.5F) * 1.25F) * Fanfare.ease(t / 8 - 0.25F * Looks.r(x / 9, 1300)) - 0.045F * k;
++            if (thick < 0.12F) return 0;
++            int solid = thick > 0.8F ? 0xEE : thick > 0.6F ? 0xCC : thick > 0.42F ? 0x9C : thick > 0.26F ? 0x68 : 0x34;
++            if (embers != 0 && k == 0 && Looks.r(x + (int) (t / 3), y - (int) (t / 2) + 1400) > 0.985F) return 0xFF000000 | embers;
++            float lit = Mth.clamp((b - 0.25F) * 1.3F + y * 0.035F, 0, 1);
++            return solid << 24 | Looks.mix(dark, light, Math.round(lit * 4) / 4F) & 0xFFFFFF;
++        }
++
++        // ---- the ground, and what stands on it
++
++        private TextureAtlasSprite[] blocks() {
++            if (blocks == null) {
++                blocks = new TextureAtlasSprite[names.length];
++                for (int i = 0; i < names.length; i++) {
++                    Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(names[i]));
++                    blocks[i] = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon((b == null || b == Blocks.AIR ? Blocks.STONE : b).defaultBlockState());
++                }
++            }
++            return blocks;
++        }
++
++        /** One block with its upper left corner there. */
++        private static void block(GuiGraphics g, TextureAtlasSprite s, float x, float y, float size, float light) {
++            g.pose().pushPose();
++            g.pose().translate(x, y, 0);
++            g.pose().scale(size / 16, size / 16, 1);
++            g.blit(0, 0, 0, 16, 16, s, light, light, light, 1);
++            g.pose().popPose();
++        }
++
++        private void piece(GuiGraphics g, String[] rows, int i, float t, int w, int h, float u, float s) {
++            int wide = rows[0].length();
++            float up = Looks.springs((t - 2 - 5 * Looks.r(i, 1500)) / 5), k = t - GO - 4 * Looks.r(i, 1501), shakes = up < 1 || k > 0 ? 0.2F * Mth.sin(t * 3 + i) * u : 0;
++            float x0 = AT[i] * w - wide * s / 2 + shakes, foot = h - (7.5F - (1 - up) * 14 - Looks.gone(true, k)) * u;
++            boolean turned = i > AT.length / 2;
++            for (int pass = 0; pass < 2; pass++) for (int row = 0; row < rows.length; row++) for (int c = 0; c < wide; c++) {
++                char what = rows[row].charAt(turned ? wide - 1 - c : c);
++                if (what == '.') continue;
++                float x = x0 + c * s, y = foot - (rows.length - row) * s;
++                if (pass == 0) {                                          // a dark line round all of it
++                    g.pose().pushPose();
++                    g.pose().translate(x, y, 0);
++                    g.pose().scale(s / 16, s / 16, 1);
++                    g.fill(-2, -2, 18, 18, round);
++                    g.pose().popPose();
++                } else block(g, blocks()[3 + what - 'a'], x, y, s, what == 'e' ? 0.85F + 0.15F * Mth.sin(t * 0.7F + c) : 0.78F - 0.07F * row);
++            }
++        }
++
++        @Override
++        protected void over(GuiGraphics g, float t, int w, int h) {
++            float u = h / (float) ROWS, s = 3.2F * u;
++            TextureAtlasSprite[] b = blocks();
++            for (int i = 0; i < AT.length; i++) piece(g, switch (i) {
++                case 1, 6 -> own;
++                case 0, 4 -> WALL;
++                case 2, 7 -> BROKEN;
++                case 5 -> GATE;
++                default -> LAMP;
++            }, i, t, w, h, u, s);
++            for (int i = 0; i < 16; i++) {                                // thrown up as it breaks
++                float q = t - 0.5F - 5 * Looks.r(i, 1600), size = s * (0.35F + 0.35F * Looks.r(i, 1601)), high = 7 + (1.5F + 1.1F * Looks.r(i, 1602)) * q - 0.115F * q * q;
++                if (q <= 0 || high < 0) continue;
++                g.pose().pushPose();
++                g.pose().translate((i + 0.2F + 0.6F * Looks.r(i, 1603)) * w / 16 + (Looks.r(i, 1604) - 0.5F) * q * u, h - high * u, 0);
++                g.pose().mulPose(Axis.ZP.rotationDegrees(q * 24 * (Looks.r(i, 1605) - 0.5F)));
++                g.pose().scale(size / 16, size / 16, 1);
++                g.pose().translate(-8, -8, 0);
++                g.fill(-2, -2, 18, 18, round);
++                g.blit(0, 0, 0, 16, 16, b[i % 2], 0.95F, 0.95F, 0.95F, 1);
++                g.pose().popPose();
++            }
++            int n = (int) (w / s) + 2;
++            for (int pass = 0; pass < 2; pass++) for (int c = 0; c < n; c++) {
++                float up = Looks.springs((t - 3 * Looks.r(c / 2, 1700)) / 5), high = 3 + (Looks.r(c, 1701) < 0.42F ? 1 : 0) - (Looks.r(c, 1702) < 0.2F ? 1 : 0);
++                float top = h - (high * 3.2F * up - Looks.gone(true, t - GO - 3 * Looks.r(c / 2, 1703))) * u, x = (c - 0.4F) * s;
++                if (pass == 0) {
++                    g.pose().pushPose();
++                    g.pose().translate(x, top, 0);
++                    g.pose().scale(s / 16, s / 16, 1);
++                    g.fill(-2, -2, 18, 16, round);
++                    g.pose().popPose();
++                } else for (int row = 0; row < high; row++) {
++                    float r = Looks.r(c, 1710 + row);
++                    if (top + row * s < h) block(g, b[row == 0 && r < 0.6F ? 2 : r < 0.7F ? 0 : 1], x, top + row * s, s, row == 0 ? 1 : 0.85F - 0.12F * row);
++                }
++            }
++            float in = Mth.clamp(t / 5, 0, 1) * (1 - Mth.clamp((t - GO) / 6, 0, 1));                      // darker down there, for the name
++            for (int i = 0; i < 10; i++) g.fill(0, Math.round(h - (i + 1) * u), w, Math.round(h - i * u), (int) (in * (i > 8 ? 0x50 : i > 7 ? 0x90 : 0xC0)) << 24 | round & 0xFFFFFF);
++            g.flush();
++        }
 +    }
 +}
-diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
-index f64dd75..2368dae 100644
---- a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
-@@ -187,7 +187,7 @@ public final class Looks {
- 
-         @Override
-         protected void over(net.minecraft.client.gui.GuiGraphics g, float t, int w, int h) {
--            float u = h / (float) ROWS, big = 0.72F * u, wide = SIZE * big;
-+            float u = h / (float) ROWS, big = 0.6F * u, wide = SIZE * big;
-             com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-             for (int row = 0; row < 3; row++) {
-                 float light = 0.5F + 0.25F * row, step = wide * (row == 1 ? 0.52F : 0.6F);
-@@ -198,7 +198,7 @@ public final class Looks {
-                     last = kind;
-                     float up = springs((t - 6 * r(k, s + 1)) / 6), late = t - GO - 5 * r(k, s + 2), down = late > 0 ? 0.42F * late * late : 0;
-                     float bob = Math.abs(Mth.sin(t * (0.22F + 0.16F * r(k, s + 3)) + 6 * r(k, s + 4))) * 1.7F, x = (k - 0.5F + (r(k, s + 5) - 0.5F) * 0.7F) * step - wide * 0.2F;
--                    float y = h - (up * (20 + 5 * (2 - row) + 4 * (r(k, s + 6) - 0.5F)) + bob * up - down) * u;
-+                    float y = h - (up * (15 + 3.8F * (2 - row) + 4 * (r(k, s + 6) - 0.5F)) + bob * up - down) * u;
-                     if (y > h) continue;
-                     boolean turned = r(k, s + 7) < 0.5F;
-                     g.pose().pushPose();
 diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
-index 8b78c0e..4244cc9 100644
+index 8b78c0e..a75d304 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
 @@ -252,6 +252,7 @@ public class Dredge extends PhasedBoss {
          if (noseAt != null && c.distanceToSqr(noseAt) > 0.003) nose = turned(nose, c.subtract(noseAt), 48);
          noseAt = c;
          follows = Mth.clamp(follows + (entityData.get(EYES) || doing("thrash") || doing("death") ? -0.2F : 0.25F), 0, 1);
-+        if (level().isClientSide && doing("rise") && IGoByJake.quicreate.boss.client.Fanfare.stands(middle(), ARENA)) IGoByJake.quicreate.boss.client.Fanfare.begins(this, IGoByJake.quicreate.boss.client.FanfareMocks.dredge(), stage().ordinal(), stageTicks(), ROARS, this::centre);
++        if (level().isClientSide && doing("rise") && IGoByJake.quicreate.boss.client.Fanfare.stands(middle(), ARENA)) IGoByJake.quicreate.boss.client.Fanfare.begins(this, IGoByJake.quicreate.boss.client.Looks.CRUST, stage().ordinal(), stageTicks(), ROARS, this::centre);
          if (level().isClientSide) {
              aims = beam() == AIMING ? aims + 1 : 0;
              if (aims > 0) {
 diff --git a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
-index 66f6046..f77bc63 100644
+index 66f6046..3081d75 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/fossil/FossilBoss.java
 @@ -181,6 +181,7 @@ public class FossilBoss extends BeastBoss {
      @Override
      protected void pose(String move, int stage, double t, double n) {
          FossilPoses.cue(gait, move, stage, t, n, hasFace() ? 0 : 1, asleep(), side(), tickCount);
-+        if (level().isClientSide && move.equals("wake")) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.FanfareMocks.fossil(), stage, t, 3, () -> gait.now.head);
++        if (level().isClientSide && move.equals("wake")) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.Looks.SPINE, stage, t, 3, () -> gait.now.head);
      }
  
      /** What it was goes for the dead. */
 diff --git a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
-index 4e176ff..4ef0f7a 100644
+index 4e176ff..0ceeefd 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/mars/DireMole.java
 @@ -314,6 +314,7 @@ public class DireMole extends Quarry {
          if (!roams()) round = roundO = 0;
          else if (drift > 0) round += 0.0125 * drift;
          body.tick(position(), getYRot(), asleep() ? 0 : Mth.wrapDegrees(yHeadRot - getYRot()), this::ground);
-+        if (level().isClientSide && move.equals("wake")) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.FanfareMocks.mole(), stage, t, 2, () -> body.now.head);
++        if (level().isClientSide && move.equals("wake")) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.Looks.HANDS, stage, t, 2, () -> body.now.head);
          for (int i = 0; i < 2; i++) if ((body.dug >> i & 1) != 0) foot(i, body.now.blade(i), 0.6);
          if (caught() >= 0 && doing("grab") && level().getEntity(caught()) instanceof LivingEntity e) {
              Vec3 held = body.now.hand[0].add(body.now.hand[1]).scale(0.5).add(body.now.chestWay).add(0, -0.3, 0);
 diff --git a/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java b/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
-index 854ec1f..ada7932 100644
+index 854ec1f..9b8d19f 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/mercury/Ram.java
 @@ -127,6 +127,7 @@ public class Ram extends Paired {
          }
          boolean table = up && t >= LEAP;
          body.tick(position(), getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), table ? (x, z, near) -> getY() : this::ground);      
-+        if (level().isClientSide && move.equals("wake") && !second()) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.FanfareMocks.rams(), stage, t, 3, () -> body.now.head);
++        if (level().isClientSide && move.equals("wake") && !second()) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.Looks.GALENA, stage, t, 3, () -> body.now.head);
          boolean on = stage < 2;
          wheelO = wheel;
          wheel = Mth.clamp(wheel + (on && (move.equals("roll") || move.equals("circuit")) ? 0.1 : -0.12), 0, 1);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java b/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
+index 16a7265..c368e74 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
++++ b/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
+@@ -195,7 +195,7 @@ public class RatKing extends BeastBoss implements Merchant {
+     @Override
+     protected void pose(String move, int stage, double t, double n) {
+         RatPoses.cue(gait, move, stage, t, n, asleep(), friend(), side(), tickCount);
+-        if (level().isClientSide && move.equals("wake")) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.Looks.COURT, stage, t, 4, () -> gait.now.head);
++        if (level().isClientSide && move.equals("wake")) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.Looks.pick == 1 ? IGoByJake.quicreate.boss.client.Looks.COURT_FEW : IGoByJake.quicreate.boss.client.Looks.COURT, stage, t, 4, () -> gait.now.head);
+         if (move.equals("scream") && stage < 2 && gait.ready()) {  // up at them, if that is where they are
+             Vec3 d = aim().add(0, 0.9, 0).subtract(gait.now.head);
+             gait.cues.nod = Mth.clamp(Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())), -20, 60);
 diff --git a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
-index 836b762..19d2fe5 100644
+index 836b762..91c2f70 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/venus/Toxolotl.java
 @@ -156,6 +156,7 @@ public class Toxolotl extends Paired {
              default -> move;
          };
          NewtBody.pose(body, does, air ? 1 : stage, t, n, asleep(), side(), tickCount + (second() ? 40 : 0));
-+        if (level().isClientSide && move.equals("wake") && !second() && !loose()) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.FanfareMocks.tox(), stage, t, 3, () -> body.now.head);
++        if (level().isClientSide && move.equals("wake") && !second() && !loose()) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.Looks.WASTE, stage, t, 3, () -> body.now.head);
          if (run.much() > 0 && does.isEmpty()) {                      // runs with its neck out and its mouth a little open
              Gait.Cues c = body.cues;
              double k = run.much();
-diff --git a/src/main/resources/assets/quicreate/textures/gui/fanfare/bones.png b/src/main/resources/assets/quicreate/textures/gui/fanfare/bones.png
-new file mode 100644
-index 0000000000000000000000000000000000000000..c9c83a9ec85287e767bed0fdd71c261ecff5db4c
-GIT binary patch
-literal 1851
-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
-
-literal 0
-HcmV?d00001
-
-diff --git a/src/main/resources/assets/quicreate/textures/gui/fanfare/dredge.png b/src/main/resources/assets/quicreate/textures/gui/fanfare/dredge.png
-new file mode 100644
-index 0000000000000000000000000000000000000000..aad008ff3fc5925af1ac38872fdd31b8c1f9db1c
-GIT binary patch
-literal 885
-zcmV-*1B(2KP)<h;3K|Lk000e1NJLTq002M$001Be1^@s6qMd$(0009#Nkl<ZcwW_+
-zJ!n)x5XV=s^H2-BASha>AmRr$R(_;1%2iiLx-{Bc9g84#SKC<G1&gbWsFjlRVqzhv
-zg`yzoEL6@~`L8#7lgZA$+4uI2+z%dixy|m({C8&Wy*cL!aq!TQzlD}+OpY)68(VYE
-z8@#{#Fw1aBV4q*t?sURuRd)7O{X-QLJn^LW$o={Kv+=qbvE4<$U~%zon6|q5%)j4Q
-z>-$&Dr$&y-;3q8t>`|~XU_e3hF)l<*1d{+cHKkD^E8xe|{$STGr=YBW5V35i6hIoS
-z%TlLZO9a@5cyjl1(S%3}5KHk_FJHL%TMJS9sWI!>AhQjJE9L^8{&kRN1Tx}4>ac<F
-zQj7xeyUEv#1uWqrlz^WVQ315WZ4yY4wJfq`0@b+$*@M851-M9rAVBJ%yL|D2d%N{6
-z8h`E>*{O3VLWEBrKKdYeIq;yjueZFPbL+z$Ha6D!{+@u!fL^@-aEd0<WR4a*$Q>Iy
-z=ysKZh0|xxIOjS+1Oz{Pd^}A3HTdD*!_FMDL4q%J+TrF1-ze%CFio(l9Qn6~3?3YA
-zAN8*!goI}v#83sOaw0WeHMdT%xj=|*UkZArL5v^(Dd$-q=Grq8>=dvOQop^t)Bd1m
-z_Gg>{e39-w^8(qB9fOVMH{XQiZ@<10Hzk7y_-xQKWx-g04AmM@(oQURVkANpK>+R0
-zD9yC&SSivEm}U0F*Pw=4_XNsGD+6Px&3*>N0v&yZa+7z2l0BUPRkXU_{(lu3cRR-H
-zXMlob_wfjj%z*D-zeJbE6Pt!McI?E-stwKN)VWKp)!mFf3uy3%KFs$5;Fb`#jM*O4
-z05wTAYfSgx834`$5`oa31}SiwM}!i92y{uu9;~d$j{>=4nhgsGoPtMJiaJvWiY^FD
-zBJ)-`jq`b*-*4(YK}?ovH3206=c_tGTHA~7I!CtWWC^Cmrz!x9S(+fSF#|!U;bGa3
-zDnU3&0RTDEv>8ctYY{-gyTTR$EFf??hfD`is$FKKPVg}?nux#yr?pKtLYnj1Iblur
-zX`=aL%77G7gh>Y<%f?hz#CE+naO(Wk8~zvC;)@%QzYdcx7JvQ$80_{MZJgwm00000
-LNkvXXu0mjfXV0Ho
-
-literal 0
-HcmV?d00001
-
+diff --git a/src/main/java/IGoByJake/quicreate/dive/DiveNetwork.java b/src/main/java/IGoByJake/quicreate/dive/DiveNetwork.java
+index b371337..82fa8d7 100644
+--- a/src/main/java/IGoByJake/quicreate/dive/DiveNetwork.java
++++ b/src/main/java/IGoByJake/quicreate/dive/DiveNetwork.java
+@@ -11,10 +11,10 @@ import net.minecraftforge.network.simple.SimpleChannel;
+ import java.util.Optional;
+ import java.util.function.Supplier;
+ 
+-/** Quicreate's network channel. Two messages, both client → server: "I dived" and "I open the Crescent Fin". */
++/** Quicreate's network channel. Client → server: "I dived" and "I open the Crescent Fin"; server → client: "this boss is after you". */
+ public final class DiveNetwork {
+ 
+-    private static final String VERSION = "2";
++    private static final String VERSION = "3";
+     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+             new ResourceLocation(Quicreate.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
+ 
+@@ -29,6 +29,14 @@ public final class DiveNetwork {
+             if (player != null) ctx.get().enqueueWork(() -> IGoByJake.quicreate.boss.trinket.Glide.start(player));
+             ctx.get().setPacketHandled(true);
+         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
++        CHANNEL.registerMessage(2, MeetsPacket.class, (msg, buf) -> buf.writeVarInt(msg.boss()), buf -> new MeetsPacket(buf.readVarInt()), DiveNetwork::meets,
++                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
++    }
++
++    private static void meets(MeetsPacket msg, Supplier<NetworkEvent.Context> ctx) {
++        ctx.get().enqueueWork(() -> net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
++                () -> () -> IGoByJake.quicreate.boss.client.Planets.meets(msg.boss())));
++        ctx.get().setPacketHandled(true);
+     }
+ 
+     private static void handle(DivePacket msg, Supplier<NetworkEvent.Context> ctx) {
+@@ -48,6 +56,14 @@ public final class DiveNetwork {
+     public static final class GlidePacket {
+     }
+ 
++    /** A boss of another mod, by its number in the world. */
++    public record MeetsPacket(int boss) {
++    }
++
++    public static void meets(ServerPlayer player, net.minecraft.world.entity.Entity boss) {
++        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player), new MeetsPacket(boss.getId()));
++    }
++
+     public static void sendGlide() {
+         CHANNEL.sendToServer(new GlidePacket());
+     }
 diff --git a/src/main/resources/assets/quicreate/textures/gui/fanfare/fingers.png b/src/main/resources/assets/quicreate/textures/gui/fanfare/fingers.png
 new file mode 100644
-index 0000000000000000000000000000000000000000..23f32d648dd95c0c3d50426b9b85c8edec624a2a
+index 0000000000000000000000000000000000000000..2fcf548192366388fe5377b1bba80b43ac700f3b
 GIT binary patch
-literal 684
-zcmV;d0#p5oP)<h;3K|Lk000e1NJLTq002M$001Ni1^@s6ISf3K0007WNkl<ZcwXI^
-zJxc>Y5QbN=vhoK6v=FoiR#yZov9PqzE~H9jAsECerA4YBDXgu6*ce2xv5=H0u99nn
-z2#Tq!EX4L?68GG@?C#C%?Or|}5QE-iXWw~uW<wZrNMU&;gdc}XOfRtU@Vg)0w2qBL
-z$V<FM*AjZA5_t*O{Ku!ynvKfvHTew)pagK8gbEY!sH6%2o9{kdW)dNfN}8e-fLoD@
-zX`Bq#;-xx(<2n(JP4O_G1(+o$J!|d+p!O`K0C`){1|~V@=779<2(@Qf7eK7SYtXY%
-zSf}EV1aMtN6ANdBBtRON?u&UQPnKkhWvRqL(PJmOM`LfhUEb90OC=0khyC8@D8Vy>
-zpRWZ>&JfpZFm_gND`Nnu05Zfxbkt8P%&XSM9_iHmp*Wqu*T&1lbIF(h7>nvE0r*!f
-z_7?P`yq{kN!`H$4=(h@plZgjl#4|zZfV?Zg(TVpbg4WVhqyo6A1lV77hT-pCwHCtK
-zYsK}LgE+c)Q<M%cwehq8qg&Sq$z#w(6|#cuTe5Y~Q@{o;&M?Px{E`Gn>*ABdbo`P8
-za0$l7D#QjV8^7ldcgp5#O#s*cG*00DwyR85b_~Q=ReW)^F#KO9ppQY_(TfR?wh3$!
-z`-eNyN?_UA7;P5dmnbZ%5voGz05J(_B8`i7Y&|X<mg~p($7pIi1*HI4l7NOJJBwJ#
-zd;ediU>uOexsd?Lb0{W(ae&x}bja=z$yk|<VFF?9AXMi@0_Zj%ewe`|F-fS-wKfGN
-ziC8@9@grY_=Z%>X0Oom?3zH0M0wkNLZCs5)YXZzFkpQkMXi9RdnF0=y9id;)l%DTv
-S)rzkG0000<MNUMnLSTXiFg92K
+literal 912
+zcmV;B18@9^P)<h;3K|Lk000e1NJLTq003YB001xu1^@s6?iPQ~000A5Nkl<ZcwX(A
+zJ!lj`6o6N;vJ&j%K#QOjN2)6<tt>1ov<p^Nf}p`Fh**e7Dv_YAg#;^2VUfZ@EG@PO
+z;fg3%C>|DqU?H|AZ_R|sI6L#+oA-8S@Ad;bGw#gy{$^rPWXj<9i5dLK^z-H$IQZG`
+z$?VzMii(7s#2(E}B^=JTA7%0L`(7~`ofZE)Sbt|{GaCun3DCsI1zx{g%|b%50LfZy
+zACO_~_T?-NN{b``=D>1^rVu{4IlvZR*J^2?{!eyG>18Wm?VPfUEkK$kBUDmu>O{p7
+zU>}y`X0*_fD=|^A1Q_geUNod8DzX5LXtLMrs#NZ@Mi$UDGy=v4_tHobFb|Qc2`39k
+z0$fZ3F3ZpCeKi%K?g%P5iY_gW*!xEdX!4+3IFW^cTQ(#?3$W=*qtptTx^+P)HCR{z
+zwCIXhNl*fsj-)PJ?xa8o=&9%Asq;xas}~>)wXsJ9xaG&x>D<eNR@sy$DgX<$`!{_+
+z+6|t27Z4Mm1vRBPP=f~pcFpVs%sa<I8`Lfn&mTQF_~&okfB4_0q&#u731lty+q2F9
+zZux=0ff4|MZOJa!L((Le0WQ*wY<*+9xH|mzkag$%&Dwo#jdgxM%t5*;kOW9mzIYm4
+z^6i@s)!(5=nEv^7WPM}1`frUOI3$<4HU-E+_zw7<x}U2RV5c$QtI>c|8h;s24t?Y9
+zrzvHxhk$R#$ORrh*{mc{1WVFt1~iGJU`c`kphjz@F{I__#%eTD$6u#abcWK{CAPMk
+zUDWk4U?-uVfUcx*)5OMSN@=bY;EN(VjZG9mgqlW1iPA+O)`(l{0ii~j(tw+QIzF?e
+zpq_d#rP++n`_-X#6m2a7x{7pZMn6TkW1Nk~6tO6v1@zDuo*tlnAb1nT)H)7!1Ga0W
+z53`Z2aeW<iaT|Ondx8C%aPY}M3$FmmRi1M|Hdn4)^d6AZBoq_eHmD}7xe0iS2}OP?
+zKEWw+W7)NQZg8+ZCOA<7U{RNpP1xMKdtLOM#yucy!Kvqf67cHXN3kfSls5^a1-qmM
+zCrZG|r3+#i5PK+dp+3e@*9TI@XiRX1n!HzlyNNTyCGR^BKs}(Y<DN|@!!Yk;-g`i-
+m(e%jCU&LCb7oZ5{HvAW-aa^qDb(5+90000<MNUMnLSTZ6lcSIT
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/assets/quicreate/textures/gui/fanfare/spine.png b/src/main/resources/assets/quicreate/textures/gui/fanfare/spine.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a98add6cdce6eb2e7e19bf1623f28145d53dfb1
+GIT binary patch
+literal 1247
+zcmV<51R(o~P)<h;3K|Lk000e1NJLTq004{t001Ni1^@s6TaVJc000E0Nkl<ZcwX(C
+zJ7^U_6hKFLSlF0GB_E;)N&+GlS{RfBD^pn|62&0eh=rthHi~6z3?dfk1c`_yR#r)2
+zG(m|)v{h8_6JmneXk#0>D|d4<na`ci&U<FxX@u~0&(7UDcYcdPG-%+!CWqgal9p{-
+zS7^hRe*Y<T%u3yO8;~p$k8g{eJDT#Jc6XmEb<$L9L2Dqy{QSo(44>XDls+863DYRq
+zaY-FdS6@)VXiD}<*~fWbQpeNB7nCr_Ml9Lb^ZNUS@^)UjaMm{$oPc<?@7gYArrtPR
+z=gaumwAj<x&Kh!~Buq+NOQ;X3o(I5$x9oT)Of7n#PYDeHD<_@s7B$?aj;F8BD`9Hg
+z12@_bm^z*zKCgs9aO~TNJ+Ky}tY`qvl@`AK%;zt*3L2C!2u#q5+@lET5iZdA5uNM;
+zDJHxSLzsNlGfoLp>wp&719eG>6fxmV9nTm(cEY#>G}cOn+rU^p;QNnXS&61#^~7==
+z!<Raqv3%@=L7<n*rIQ8}AB@u9H{`sT$8BIN9|eY3IcbpCK3X-ABH~HkpWHqdpL4>P
+zz@DcIwhy$&W1`CQrI^0d?fc(+n|)rQ%;??wVr1l+fRo*#ph=R#M``$0Syy4?@fol!
+zwGdocRI9`J-yo4p)T2*Vv0}GRUWv)nqi;>Z7?!X3M?~1u<zWGmME-UJFnvG5@yX{Y
+z=uPEAV*6$u4vM{<2ef^u^<Xt>JiB`Dh>ni^T3@w#oaIx_VN}akz}6!Gyw>ILEQSx@
+z?giD0Z)*I3vHAiyhvT-5z5_WX&z??LeY)5n>`CwJ>^-9__CCc%_oe2>;A^9@XMp!a
+z?1Yh*e?{*~((|GeyPvA<0<4lL{6%wh?2uSmd>gE(s3x6UxJeV@Kuj)qUm=E1hw3?s
+z^r<G`Mfy}wUxl8L!17TC?QJh6=dz!*?rvixjqV)A<fEWZ)zjg*WMcWwTs&z^93<3t
+z;{0{-`PM1%zDYkRrG)xip}xwuFN@;JzL(iOMqTe@fcA{jTOMV<y!qj1_HPkBN=zST
+zI12SavbYfHbA|fyjk}h^M_BiPl6<VUE2}PCRQI;|uyVi)16R>L1lwn-E;6?Esj8qW
+zG;wXd*ic`dFiZ2Vau270oSui!dz=2I!^H*o`dmEpx4u3Eh9d586w*FlX#28N5)KtY
+zJomb%Ex}gr{|_IZ>1E0jL$1&C9S_{o)-HtWiv`DLIzV-W`YKPRc}YTdT;)w9+t=+}
+z2gP<z6C5A3fhGiPlWsR#2getJyfX9gh3vynUxl6%nU-tZ6^#nrS(NOP4;X#n`Y7D?
+zsVbe#7yC5b=2H=}4?}&*jXPEEhC@Vnp%7SDW?|sqj0J9pFW+Sg8&O@u_4!mH^wDd%
+zzF6(!;#%zhxW?x>@mdpW5(Zv8eC)(&4DO8}x@&d40jOsm1RS;;ifUiaz?d=2vEw;6
+zc{z%2U4>D-VD8SMDLHhM)hAapOiq|DU`%4hGnUWk11j3%Qqb_lg~oGndD-jctiwmh
+z^lEjOHB`l*9(+Y6Ydy5Dt-0CjReAk~LUf4oDVwe|d~peh=U>h;RL~R+^;7@=002ov
+JPDHLkV1m%7YSRD!
 
 literal 0
 HcmV?d00001
@@ -690,51 +1091,6 @@ zbk217Zz(sn*o9HTvjU;VGi(Q{Fwty^UE^|2)|T7F{xnjU3I8q=tmv&z+lJVn009NT
 zT_{CYcWF-6Njgg-4+e|RcfDdgC#zzc4wn~&MqBrW{jU)gKvx~p2|LgSyQ0=}vbZ3F
 zP7<08YNRmjEN)7e8CTEGB9;gU1jFWJW%3tQmnsTnQErHtw$Wr=c~j@l6#-j#{txV^
 VF_*w1i75a8002ovPDHLkV1mFxDJB2_
-
-literal 0
-HcmV?d00001
-
-diff --git a/src/main/resources/assets/quicreate/textures/gui/fanfare/toxolotl.png b/src/main/resources/assets/quicreate/textures/gui/fanfare/toxolotl.png
-new file mode 100644
-index 0000000000000000000000000000000000000000..3499ece64e1ba9883d404f9114dd1f0e4ce9c975
-GIT binary patch
-literal 1844
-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
 
 literal 0
 HcmV?d00001
