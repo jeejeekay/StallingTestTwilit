@@ -1,6 +1,6 @@
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java b/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
 new file mode 100644
-index 0000000..639e96d
+index 0000000..2032998
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
 @@ -0,0 +1,172 @@
@@ -99,10 +99,10 @@ index 0000000..639e96d
 +        int n = 74;
 +        for (int i = 0; i < n; i++) {
 +            double a = (i + r.nextFloat()) / n * Math.PI * 2;
-+            float dx = (float) Math.cos(a), dy = (float) Math.sin(a), tip = (0.5F + 0.42F * r.nextFloat()) * h, wide = far * (0.004F + 0.014F * r.nextFloat() * r.nextFloat() * 2);
++            float dx = (float) Math.cos(a), dy = (float) Math.sin(a), tip = (0.36F + 0.4F * r.nextFloat()) * h, wide = far * (0.008F + 0.03F * r.nextFloat() * r.nextFloat() * 2);
 +            float roll = r.nextFloat();
 +            tip = Mth.lerp(in * (1 - off * off), w * 1.1F, tip * (1 + 0.45F * Math.abs(dx)));
-+            int hue = roll < 0.6F ? 0xF2FFFFFF : roll < 0.85F ? 0xE68FD8F0 : 0xE62A86B8;
++            int hue = roll < 0.5F ? 0xF5FFFFFF : roll < 0.75F ? 0xF01C6A98 : 0xF00E3B5C;
 +            corner(c[0] + dx * tip, c[1] + dy * tip, hue);
 +            corner(c[0] + dx * far - dy * wide, c[1] + dy * far + dx * wide, hue);
 +            corner(c[0] + dx * far + dy * wide, c[1] + dy * far - dx * wide, hue);
@@ -117,8 +117,8 @@ index 0000000..639e96d
 +            double a = (i * 0.61803 % 1 + r.nextFloat() * 0.02) * Math.PI * 2;
 +            float roll = r.nextFloat();
 +            if (q <= 0 || q >= 1) continue;
-+            float dx = (float) Math.cos(a), dy = (float) Math.sin(a), go = q * q, at = Mth.lerp(go, 0.16F * h, 1.25F * w), length = h * (0.05F + 0.5F * go), wide = h * size * (0.002F + 0.013F * go);
-+            int hue = 0xF0000000 | (q < 0.3F ? 0xFFFFFF : roll < 0.45F ? 0xFFFFFF : roll < 0.8F ? 0x8FD8F0 : 0x2A86B8);
++            float dx = (float) Math.cos(a), dy = (float) Math.sin(a), go = q * q, at = Mth.lerp(go, 0.16F * h, 1.25F * w), length = h * (0.1F + 0.7F * go), wide = h * size * (0.005F + 0.03F * go);
++            int hue = 0xF0000000 | (roll < 0.5F ? 0xFFFFFF : roll < 0.75F ? 0x1C6A98 : 0x0E3B5C);
 +            float hx = c[0] + dx * (at + length), hy = c[1] + dy * (at + length), mx = c[0] + dx * (at + length * 0.8F), my = c[1] + dy * (at + length * 0.8F), sx = -dy * wide, sy = dx * wide;
 +            corner(c[0] + dx * at, c[1] + dy * at, hue);
 +            corner(mx + sx, my + sy, hue);
@@ -131,12 +131,12 @@ index 0000000..639e96d
 +
 +    /** The sea comes over the edges in the game's own squares, with foam along it, and runs off again; drops stay behind and run down. */
 +    private static void sea(float t, int w, int h) {
-+        float u = h / 60F, up = Math.min(1, t / 5), env = up * (2 - up) * (1 + 0.25F * (float) Math.exp(-Math.pow((t - 5) / 3, 2))) * (1 - Mth.clamp((t - 20) / 18, 0, 1));
++        float u = h / 60F, up = Math.min(1, t / 5), env = up * (2 - up) * (1 + 0.06F * (float) Math.exp(-Math.pow((t - 5) / 3, 2))) * (1 - Mth.clamp((t - 20) / 18, 0, 1));
 +        int nx = (int) Math.ceil(w / u), ny = 60;
 +        for (int x = 0; x < nx; x++) for (int y = 0; y < ny; y++) {
 +            int side = Math.min(Math.min(x, nx - 1 - x), Math.min(y, ny - 1 - y));
 +            if (side > 22) continue;
-+            float in = Math.max(Math.max(reach(9.5F, y, t, 1) - x, reach(9.5F, y, t, 2) - (nx - 1 - x)) , Math.max(reach(5.5F, x, t, 3) - y, reach(12, x, t, 4) - (ny - 1 - y)));
++            float in = Math.max(Math.max(reach(8, y, t, 1) - x, reach(8, y, t, 2) - (nx - 1 - x)) , Math.max(reach(4.6F, x, t, 3) - y, reach(10, x, t, 4) - (ny - 1 - y)));
 +            float cx = Math.min(x, nx - 1 - x), cy = Math.min(y, ny - 1 - y);
 +            in = Math.max(in, 13 - (float) Math.sqrt(cx * cx + cy * cy) * 0.75F + 1.5F * Mth.sin(x * 0.5F + y * 0.4F + t * 0.4F));
 +            in -= 24 * (1 - env);

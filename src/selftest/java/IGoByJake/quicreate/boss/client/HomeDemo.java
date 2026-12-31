@@ -291,8 +291,8 @@ final class HomeDemo {
 
     /** What the screen itself does as a fight begins, seen as whoever stands on the island sees it. */
     private static void fanfare() {
-        String[] names = {"lines", "streaks", "sea", "streaks_sea"};
-        int[] kinds = {Fanfare.LINES, Fanfare.STREAKS, Fanfare.SEA, Fanfare.STREAKS | Fanfare.SEA};
+        String[] names = {"lines", "streaks", "sea", "lines_sea", "streaks_sea"};
+        int[] kinds = {Fanfare.LINES, Fanfare.STREAKS, Fanfare.SEA, Fanfare.LINES | Fanfare.SEA, Fanfare.STREAKS | Fanfare.SEA};
         for (int v = 0; v < names.length; v++) {
             int kind = kinds[v];
             shoot("fanfare_" + names[v], "overworld", "Driftback", 7, 74, 0.075,
