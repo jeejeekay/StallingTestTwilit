@@ -69,6 +69,7 @@ public final class HomeTest {
         all.put("features", LandTest::features);
         all.put("quick", LandTest::quick);
         all.put("film", HomeTest::film);
+        all.put("entries", HomeTest::film);
         all.put("living", LandTest::living);
         all.put("perf", () -> SelfTest.step("perf: played in the client", 0, () -> FOUND.put("perf", BlockPos.ZERO), () -> true));
         all.put("scenery", LandTest::looks);

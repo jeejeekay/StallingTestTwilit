@@ -1,0 +1,288 @@
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
+index 8a73a21..5f3e274 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
+@@ -92,6 +92,7 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
+         if (e.doing("breach") && e.stage() != Stage.WINDUP) return 1.15F + Mth.sin(age * 2.6F) * 0.04F;
+         if (e.beam() != Dredge.NO_BEAM) return e.beam() == Dredge.AIMING ? 0.45F : 0.8F + Mth.sin(age * 3) * 0.05F;
+         float p = e.stageProgress(partial);
++        if (Dredge.MOCK > 0 && e.doing("rise")) return Dredge.jaw > 0.5F ? Dredge.jaw + Mth.sin(age * 2.2F) * 0.08F : Dredge.jaw;
+         if (e.doing("rise") && e.stage() == Stage.RECOVER) return p > 0.2F && p < 0.75F ? 1 + Mth.sin(age * 2.2F) * 0.08F : 0.2F;
+         if (e.doing("death") && e.stage() == Stage.RECOVER) {      // falls with it half shut, bites the ground, lies there, and opens wide to burn
+             float t = e.stageTicks() + partial - Dredge.FALLS;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
+index 3d29a32..926e3c6 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
++++ b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
+@@ -72,6 +72,9 @@ public class Dredge extends PhasedBoss {
+     Vec3 looking = new Vec3(0, 0, 1);
+     @Nullable
+     Vec3 lookAt;
++    /** Mock-ups of how it comes in, 1 to 5; 0 = as it is. */
++    public static volatile int MOCK;
++    public static volatile float jaw;
+     /** Where its nose points while it only follows its way, and how much of that shows: all of it, unless its eyes are on something. Now and a tick ago, on both sides. */
+     private Vec3 nose = new Vec3(0, 1, 0), noseO = nose, noseAt;
+     private float follows = 1, followsO = 1;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
+index 7907c53..8b17536 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
++++ b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
+@@ -27,7 +27,7 @@ final class DredgeMoves {
+ 
+     DredgeMoves(Dredge boss) {
+         this.boss = boss;
+-        rise = new Rise("rise", 50, 64);
++        rise = Dredge.MOCK > 0 ? new Entry() : new Rise("rise", 50, 64);
+         launch = new Rise("launch", 26, 10);
+         circle = new Circle();
+         ball = new Ball();
+@@ -228,6 +228,248 @@ final class DredgeMoves {
+         }
+     }
+ 
++    /** Mock-ups of its entrance, all in one long stage: t counts from the moment it wakes. */
++    private final class Entry extends Move {
++        private Vec3 m = Vec3.ZERO, u = new Vec3(0, 0, 1), s = new Vec3(1, 0, 0), from = Vec3.ZERO;
++        private int phase, since;
++        private double angle;
++
++        Entry() {
++            super("rise", 1, 1, 500);
++        }
++
++        @Override
++        public void start() {
++            m = boss.middle();
++            u = Dredge.outward(preyOrMiddle().subtract(m));
++            s = new Vec3(-u.z, 0, u.x);
++            phase = 0;
++            since = 0;
++            Dredge.jaw = 0.1F;
++        }
++
++        private void next(int t) {
++            phase++;
++            since = t;
++        }
++
++        /** So far toward you, so far to the side, so high over the crust. */
++        private Vec3 p(double toward, double aside, double up) {
++            return boss.at(m.add(u.scale(toward)).add(s.scale(aside)), up);
++        }
++
++        private Vec3 eyes() {
++            return preyOrMiddle().add(0, 1.6, 0);
++        }
++
++        private void opens(float to, float by) {
++            Dredge.jaw = Mth.lerp(by, Dredge.jaw, to);
++        }
++
++        /** Exactly there. */
++        private void put(Vec3 to) {
++            Vec3 d = to.subtract(boss.centre());
++            if (d.lengthSqr() > 1.0E-4) boss.heading = d.normalize();
++            boss.pace(d.length());
++            boss.glide(to);
++        }
++
++        /** Stirs under the crust, as now. */
++        private void stirs(int t, Vec3 at, int until) {
++            double a = t * 0.3, r = 5 * (1 - t / (double) until);
++            boss.swim(at.add(Math.cos(a) * r, -DEEPEST, Math.sin(a) * r), 0.7, 16, 0);
++            if (t % 2 == 0) boss.wake(at, 1 + t / 12, true);
++            if (t == 0) warn(at, 2.4, until + 3);
++            if (t % 10 == 0) boss.shake(false);
++        }
++
++        /** Roars for so many ticks; true while it does. */
++        private boolean roars(int k, int length) {
++            if (k == 0) boss.roar();
++            opens(k < length - 4 ? 1 : 0.1F, 0.4F);
++            if (k < length - 4 && k < 30) heralds(k);
++            return k < length;
++        }
++
++        /** Over whoever stands there and away, its body streaming after it; then it is in the air as ever. */
++        private void over(int k, double aside) {
++            boss.lookAt = null;
++            opens(0.1F, 0.3F);
++            if (k == 0) boss.pace(0.35);
++            boss.swim(k < 24 ? p(24, aside, 9) : p(8, aside + 18, 10.5), 0.85, 9, 0);
++            if (k > 58) boss.endMove();
++        }
++
++        @Override
++        public void recover(int t) {
++            int k = t - since;
++            switch (Dredge.MOCK) {
++                case 1 -> ring(t, k);
++                case 2 -> cobra(t, k);
++                case 3 -> leap(t, k);
++                case 4 -> spring(t, k);
++                default -> rocket(t, k);
++            }
++        }
++
++        /** 1: as now, but it never hangs there: one wide ring along which its body follows it, and it roars as it comes past you. */
++        private void ring(int t, int k) {
++            if (phase == 0) {
++                stirs(t, m, 50);
++                if (t >= 50) next(t);
++            } else if (phase == 1) {
++                boss.swim(p(-3, 0, 11), 0.95, 14, 0);
++                if (boss.centre().y > boss.floor() + 7) {
++                    angle = Math.PI;                               // behind the middle, as seen from you
++                    next(t);
++                }
++            } else {
++                Vec3 c = boss.centre().subtract(m);
++                angle = Math.atan2(c.dot(s), c.dot(u));             // 0 is right before you
++                double on = angle + 0.75;
++                boss.swim(p(Math.cos(on) * 10.5, Math.sin(on) * 10.5, 8.5 + 1.5 * Math.sin(t * 0.07)), 0.5, 7, 0);
++                boolean near = k > 26 && Math.abs(angle) < 1.15;
++                if (near && from != Vec3.ZERO || k <= 26) from = Vec3.ZERO;
++                if (near) {
++                    if (phase == 2) next(t);
++                    if (t - since < 30) {
++                        boss.lookAt = eyes();
++                        roars(t - since, 30);
++                    } else boss.lookAt = null;
++                } else {
++                    boss.lookAt = null;
++                    opens(0.1F, 0.3F);
++                }
++                if (phase == 3 && t - since > 62) boss.endMove();
++            }
++        }
++
++        /** 2: its neck stands in the hole like a snake's, comes down to you, roars in your face; then it goes on over your head. */
++        private void cobra(int t, int k) {
++            if (phase == 0) {
++                stirs(t, m, 50);
++                if (t >= 50) next(t);
++            } else if (phase == 1) {
++                boss.swim(p(0, 0, 14), 0.95, 24, 0);
++                if (boss.centre().y > boss.floor() + 8) next(t);
++            } else if (phase == 2) {
++                double e = IGoByJake.quicreate.boss.body.Gait.ease(Math.min(1, k / 26.0));
++                if (k == 0) from = boss.centre();
++                Vec3 a = from.lerp(p(1.5, 0, 12), e), b = p(1.5, 0, 12).lerp(p(6.5, 0, 6), e);
++                put(a.lerp(b, e));
++                if (k > 8) boss.lookAt = eyes();
++                opens(0.3F, 0.1F);
++                if (k >= 26) next(t);
++            } else if (phase == 3) {
++                put(boss.centre().add(u.scale(0.05)).add(0, -0.01, 0));
++                boss.lookAt = eyes();
++                if (!roars(k, 34)) next(t);
++            } else over(k, 0);
++        }
++
++        /** 3: out of the lava behind and right across the crater in one leap, down before you, and up again in your face. */
++        private void leap(int t, int k) {
++            Vec3 a = p(-14, 5, 0), b = p(5, -3, 0);
++            if (phase == 0) {
++                stirs(t, a, 34);
++                if (t >= 34) next(t);
++            } else if (phase == 1) {
++                if (k == 0) boss.glide(a.add(0, -3, 0));
++                double q = k / 32.0;
++                Vec3 to = a.lerp(b, q).add(0, 44 * q * (1 - q) - 3 + (q > 1 ? -1 : 0), 0);
++                put(to);
++                opens(k < 20 ? 0.9F : 0.1F, 0.3F);
++                if (k == 4) boss.say(SoundEvents.RAVAGER_ROAR, 4F, 0.5F);
++                if (k >= 32) {
++                    boss.shake(true);
++                    next(t);
++                }
++            } else if (phase == 2) {
++                boss.swim(p(5 + 3 * Math.cos(k * 0.25), 5 * Math.sin(k * 0.25), -DEEPEST), 0.8, 30, 0);
++                if (k == 10) warn(p(7, 0, 0), 2.4, 20);
++                if (k > 8) boss.wake(p(7, 0, 0), 2 + k / 6, true);
++                if (k >= 28) next(t);
++            } else if (phase == 3) {
++                if (k == 0) boss.glide(p(7, 0, -DEEPEST));
++                boss.swim(p(7, 0, 14), 1.0, 40, 0);
++                if (boss.centre().y > boss.floor() + 5.5) next(t);
++            } else if (phase == 4) {
++                put(boss.centre().add(u.scale(0.06 + 0.2 * Math.exp(-k * 0.2))).add(0, 0.35 * Math.exp(-k * 0.3), 0));
++                boss.lookAt = eyes();
++                if (!roars(k, 32)) next(t);
++            } else over(k, 0);
++        }
++
++        /** 4: its back cuts through the crust like a fin, round and round and closer; then up out of the middle in a coil, and from the top of that it roars down. */
++        private void spring(int t, int k) {
++            if (phase == 0) {
++                double q = t / 76.0, r = Mth.lerp(q, 17, 4.5);
++                angle += Mth.lerp(q, 0.95, 0.8) / r;
++                Vec3 to = p(Math.cos(angle) * r, Math.sin(angle) * r, t < 8 ? -DEEPEST + t * 0.42 : -1.15);
++                if (t == 0) boss.glide(to);
++                put(to);
++                boss.wake(to, 2, true);
++                boss.burst(Dredge.stone(), boss.at(to, 0.3), 5, 0.6, 0.2);
++                if (t % 3 == 0) boss.streaks(boss.at(to, 0.2), 4, 0.35, 0.6);
++                if (t % 8 == 0) {
++                    boss.shake(false);
++                    boss.say(SoundEvents.BASALT_BREAK, 3F, 0.5F + t * 0.005F);
++                }
++                if (t == 50) warn(m, 5.5, 26);
++                if (t >= 76) next(t);
++            } else if (phase == 1) {
++                double q = k / 46.0;
++                angle += 0.8 / 4.4;
++                put(p(Math.cos(angle) * 4.4, Math.sin(angle) * 4.4, -1.15 + 11.5 * q));
++                opens(0.35F, 0.1F);
++                if (k >= 46 && Math.cos(angle) > 0.2 && Math.sin(angle) < 0.3) next(t);
++            } else if (phase == 2) {
++                double slow = 0.8 * Math.exp(-k * 0.16);
++                put(boss.centre().add(boss.heading.scale(slow)).add(u.scale(0.07)));
++                boss.lookAt = eyes();
++                if (!roars(Math.max(0, k - 4), 32)) next(t);
++            } else over(k, 0);
++        }
++
++        /** 5: three claws break through the crust and open; it roars up at the sky, and then the whole of it goes up like a rocket. */
++        private void rocket(int t, int k) {
++            if (phase == 0) {
++                stirs(t, m, 30);
++                if (t >= 30) next(t);
++            } else if (phase == 1) {
++                if (k == 0) {
++                    boss.glide(p(0, 0, -3));
++                    boss.heading = new Vec3(0, 1, 0);
++                }
++                put(p(0, 0, -3 + 5 * IGoByJake.quicreate.boss.body.Gait.ease(Math.min(1, k / 26.0))));
++                boss.lookAt = boss.centre().add(0, 9, 0).add(u);
++                opens(k > 12 ? 1.1F : 0.05F, 0.16F);
++                if (k % 5 == 0) boss.shake(false);
++                if (k % 2 == 0) boss.burst(ParticleTypes.LAVA, p(0, 0, 0.5), 3, 1.2, 0);
++                if (k >= 26) next(t);
++            } else if (phase == 2) {
++                put(boss.centre().add(0, 0.03, 0));
++                boss.lookAt = boss.centre().add(0, 9, 0).add(u.scale(2));
++                if (!roars(k, 30)) next(t);
++            } else if (phase == 3) {
++                boss.lookAt = null;
++                opens(0, 0.5F);
++                if (k == 0) {
++                    boss.shake(true);
++                    boss.say(SoundEvents.FIREWORK_ROCKET_LAUNCH, 5F, 0.4F);
++                    boss.streaks(p(0, 0, 0.6), 40, 1.2, 0.3);
++                }
++                boss.heading = new Vec3(0, 1, 0);
++                put(boss.centre().add(0, Math.min(1.5, 0.12 + k * 0.1), 0));
++                boss.burst(new IGoByJake.quicreate.boss.entity.Mote(0xFF7A2A, 3F, 16), p(0, 0, 0.6), 6, 0.6, 0.12);
++                if (boss.centre().y > boss.floor() + 21) next(t);
++            } else {
++                boss.swim(k < 22 ? p(13, 0, 17 - k * 0.3) : p(10, 16, 9), 0.95, 11, 0);
++                if (k > 52) boss.endMove();
++            }
++        }
++    }
++
+     /** The roar it begins with: a cone of white streaks out of its mouth, the way it looks, opening and closing again. */
+     private void heralds(int t) {
+         if (t % 8 == 0) boss.shake(false);

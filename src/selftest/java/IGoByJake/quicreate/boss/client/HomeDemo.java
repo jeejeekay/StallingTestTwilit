@@ -164,6 +164,7 @@ final class HomeDemo {
                 at("home_mouth_" + w + i, w, "mouth_" + w + i, new Vec3(0, 1.6, 0), Vec3.atLowerCornerOf(FOUND.get("mouthto_" + w + i).subtract(FOUND.get("mouth_" + w + i))));
         });
         all.put("film", HomeDemo::film);
+        all.put("entries", HomeDemo::entries);
         all.put("perf", Perf::script);
         all.put("living", () -> Perf.glacio(FOUND));
         all.put("scenery", () -> {
@@ -196,6 +197,62 @@ final class HomeDemo {
     private static IGoByJake.quicreate.boss.dredge.Dredge star;
 
     private static Vec3 aim = Vec3.ZERO;
+
+    /** Mock-ups of the Dredge's entrance, one film for each: always from where whoever fights it would stand. */
+    private static void entries() {
+        Vec3 c = Vec3.atBottomCenterOf(FOUND.get("Dredge"));
+        net.minecraft.world.phys.AABB room = new net.minecraft.world.phys.AABB(c, c).inflate(90);
+        Demo.shot("entry_place", 500, p -> stand(p, "venus", c, new Vec3(-3, 5, 20), new Vec3(0, 3, 0)));
+        double[] lasts = {9.2, 9, 10.5, 10.5, 8.8};
+        for (int v = 1; v <= 5; v++) {
+            int k = v;
+            double[][] way = {{0, -5, 4.5, 21}, {4, -3.5, 3.2, 18.5}, {12, 1, 3, 17.5}};
+            Demo.shot("entry_" + v + "_set", 120, p -> {
+                var l = p.serverLevel();
+                net.minecraft.client.Minecraft.getInstance().execute(() -> Film.rolls = false);
+                l.getEntitiesOfClass(IGoByJake.quicreate.boss.Dummy.class, room).forEach(net.minecraft.world.entity.Entity::discard);
+                l.getEntitiesOfClass(IGoByJake.quicreate.boss.dredge.Dredge.class, room).forEach(net.minecraft.world.entity.Entity::discard);
+                IGoByJake.quicreate.boss.dredge.Dredge.MOCK = k;
+                star = (IGoByJake.quicreate.boss.dredge.Dredge) net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(IGoByJake.quicreate.boss.Bosses.id("dredge")).create(l);
+                star.moveTo(c.x, c.y, c.z, 0, 0);
+                star.setPersistenceRequired();
+                l.addFreshEntity(star);
+                Demo.look(p, c.add(Film.along(way, 0)), c.add(0, 3, 0));
+            });
+            Demo.shot("entry_" + v + "_go", 6, p -> {
+                star.setPos(c.x, c.y - 6, c.z);
+                net.minecraft.client.Minecraft.getInstance().execute(() -> {
+                    try {
+                        aim = c.add(0, 2, 0);
+                        Film.roll(net.minecraft.client.Minecraft.getInstance(), "dredge_entry_" + k, lasts[k - 1], 74, (t, partial) -> {
+                            var l = net.minecraft.client.Minecraft.getInstance().level;
+                            Vec3 to = c.add(0, 2, 0);
+                            if (l != null && l.getEntity(star.getId()) instanceof IGoByJake.quicreate.boss.dredge.Dredge d && d.getY() > c.y - 1.5) to = d.getPosition(partial).add(0, 0.8, 0).lerp(c.add(0, 5, 0), 0.3);
+                            aim = aim.lerp(to, 0.07);
+                            return new Vec3[]{c.add(Film.along(way, t)), aim};
+                        });
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e);
+                    }
+                });
+            });
+            Demo.shot("entry_" + v + "_wakes", (int) (lasts[v - 1] * 20) + 6, p -> {
+                bait(p, c.add(-1, 1, 23));
+                star.rouse();
+                Demo.note("entry " + k + " wakes at picture " + Film.frame);
+            });
+        }
+    }
+
+    private static IGoByJake.quicreate.boss.Dummy bait(ServerPlayer p, Vec3 at) {
+        var bait = new IGoByJake.quicreate.boss.Dummy(p.level());
+        bait.setNoAi(true);
+        bait.setInvulnerable(true);
+        bait.setInvisible(true);
+        bait.moveTo(at);
+        p.level().addFreshEntity(bait);
+        return bait;
+    }
 
     /** So far round its room the shot is turned, for a free view. */
     private static double turned;
