@@ -70,7 +70,18 @@ public final class HomeTest {
         all.put("quick", LandTest::quick);
         all.put("film", HomeTest::film);
         all.put("batch", HomeTest::batch);
-        all.put("fanfare", HomeTest::isle);
+        all.put("fanfare", () -> {
+            isle();
+            SelfTest.step("film: the sandbank", 300, () -> {
+                was = find(SelfTest.level, "quicreate:wreck_shoals_near", 40);
+                if (was != null) fetch(SelfTest.level, was, 3);
+            }, () -> {
+                Wreckhermit h = was == null ? null : boss(SelfTest.level, Wreckhermit.class, was);
+                if (h == null || SelfTest.waited < 40) return false;
+                FOUND.put("Wreckhermit", BlockPos.containing(h.middle()));
+                return true;
+            });
+        });
         all.put("dive", () -> {
             SelfTest.step("mars: a shrine with a sinkhole", 0, () -> {
                 ServerLevel l = world(SelfTest.level.getServer(), "mars");
