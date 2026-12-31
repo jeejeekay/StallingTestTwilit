@@ -291,16 +291,36 @@ final class HomeDemo {
 
     /** The beginning of a fight as whoever stands there sees it, on the game's own screen. */
     private static void fanfare() {
-        begins("shear", "moon", "Cratershear", "cratershear", 0, new double[][]{{0, -3, 2, 15}, {5, -2.6, 2, 14}, {9, -3, 2, 14.5}}, 9, new Vec3(1, 4.4, 0));
-        begins("ray", "moon", "Cratershear", "crescent_ray", 0, new double[][]{{0, 1, 2, 12}, {3, 0, 2, 12}, {6, 0, 2, 13}}, 6, new Vec3(0, 7, -9));
         begins("rat", "moon", "RatKing", "rat_king", 0, new double[][]{{0, -3, 2.4, 8}, {4, -2, 2.4, 7}, {7, -3, 2.4, 8}}, 7, new Vec3(0, 2.4, 0));
+        begins("mole", "mars", "DireMole", "dire_mole", 0, new double[][]{{0, -3, 2.2, 10}, {3, -2, 2.2, 10}, {6, -3, 2.2, 10}}, 6, new Vec3(0, 2.6, 0));
+        for (int v = 0; v < 2; v++) begins("fossil_" + v, "mars", "FossilBoss", "captive_fossil", v, new double[][]{{0, -4, 2.2, 10}, {4, -3, 2.2, 9}, {8, -4, 2.2, 10}}, 8, new Vec3(0, 2.4, 0));
+        begins("rams", "mercury", "Ram", "ferrox_azur", 0, new double[][]{{0, -8, 2, 13}, {3, -8, 2, 13}, {6.2, -8, 2, 13}}, 6.2, null);
+        for (int v = 0; v < 2; v++) begins("tox_" + v, "venus", "Toxolotl", "toxolotl", v, new double[][]{{0, -4, 2.2, 9}, {3, -4, 2.2, 9}, {6, -4, 2.2, 9}}, 6, null);
+        for (int v = 0; v < 2; v++) begins("dredge_" + v, "venus", "Dredge", "dredge", v, new double[][]{{0, -4.5, 3.4, 18}, {4, -3, 3, 16}, {7.6, -2, 3, 16}}, 7.6, null);
+    }
+
+    private static net.minecraft.world.entity.Mob whom;
+
+    /** Whatever the kind of boss: its own method of this name, wherever it has it from. */
+    private static Object does(Object of, String name) {
+        for (Class<?> c = of.getClass(); c != null; c = c.getSuperclass()) try {
+            var m = c.getDeclaredMethod(name);
+            m.setAccessible(true);
+            return m.invoke(of);
+        } catch (NoSuchMethodException e) {
+            // further up, then
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        throw new IllegalStateException("no " + name + " in " + of);
     }
 
     private static void begins(String name, String world, String spot, String boss, int pick, double[][] way, double seconds, Vec3 looks) {
         shoot("fanfare_" + name, world, spot, seconds, 74, 0.075, new double[][][]{way}, (t, q) -> {
                     if (looks != null) return looks;
-                    var l = net.minecraft.client.Minecraft.getInstance().level;             // wherever that one lies
-                    return actor != null && l != null && l.getEntity(actor.getId()) != null ? l.getEntity(actor.getId()).getPosition(q).subtract(middle(spot)).add(0, 1.4, 0) : Vec3.ZERO;
+                    var l = net.minecraft.client.Minecraft.getInstance().level;             // wherever that one is
+                    Vec3 at = whom != null && l != null && l.getEntity(whom.getId()) != null ? l.getEntity(whom.getId()).getPosition(q).subtract(middle(spot)).add(0, 1.4, 0) : Vec3.ZERO;
+                    return at.y < 0 ? new Vec3(0, 1.4, 0) : at;
                 },
                 p -> {
                     Vec3 c = middle(spot);
@@ -308,27 +328,19 @@ final class HomeDemo {
                     var room = new net.minecraft.world.phys.AABB(c, c).inflate(60);
                     l.getEntitiesOfClass(IGoByJake.quicreate.boss.Dummy.class, room).forEach(net.minecraft.world.entity.Entity::discard);
                     var kind = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(IGoByJake.quicreate.boss.Bosses.id(boss));
-                    var all = l.getEntitiesOfClass(IGoByJake.quicreate.boss.core.LairBoss.class, room);
-                    IGoByJake.quicreate.boss.core.LairBoss b = null;
-                    for (var a : all) if (a.getType() == kind) b = a;
-                    if (boss.equals("crescent_ray")) {
-                        l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, room, e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
-                        b = (IGoByJake.quicreate.boss.core.LairBoss) kind.create(l);
-                        b.moveTo(c.x, c.y + 8, c.z - 9, 0, 0);
+                    net.minecraft.world.entity.Mob b = null;
+                    for (var a : l.getEntitiesOfClass(IGoByJake.quicreate.boss.core.PhasedBoss.class, room)) if (a.getType() == kind && !boss.equals("dredge")) b = a;
+                    else a.discard();
+                    if (boss.equals("dredge")) {
+                        b = (net.minecraft.world.entity.Mob) kind.create(l);
+                        b.moveTo(c.x, c.y, c.z, 0, 0);
                         b.setPersistenceRequired();
                         l.addFreshEntity(b);
-                    } else all.stream().filter(a -> a.getType() != kind).forEach(net.minecraft.world.entity.Entity::discard);
-                    if (!b.asleep()) try {
-                        var m = IGoByJake.quicreate.boss.core.LairBoss.class.getDeclaredMethod("settle");
-                        m.setAccessible(true);
-                        m.invoke(b);
-                    } catch (ReflectiveOperationException e) {
-                        throw new IllegalStateException(e);
-                    }
-                    actor = b;
-                    if (looks == null) {                               // beside it, seen from further round the same ring
+                    } else if (!(boolean) does(b, "asleep")) does(b, "settle");
+                    whom = b;
+                    FanfareMocks.pick = pick;
+                    if (boss.equals("ferrox_azur")) {                    // beside it, seen from further round the same ring
                         Vec3 d = b.position().subtract(c), to = d.yRot(0.75F);
-                        Demo.note(name + " lies at " + d);
                         for (double[] k : way) {
                             k[1] = to.x;
                             k[2] = d.y + 2.2;
@@ -338,9 +350,9 @@ final class HomeDemo {
                     Film.over = null;
                     Film.screen = true;
                 }, 4, p -> {
-                    var b = (IGoByJake.quicreate.boss.core.LairBoss) actor;
-                    b.setTarget(bait(p, middle(spot).add(way[0][1], 0.2, way[0][3])));
-                    b.rouse();
+                    if (boss.equals("dredge")) whom.setPos(middle(spot).add(0, -6, 0));
+                    whom.setTarget(bait(p, middle(spot).add(way[0][1], 0.2, way[0][3])));
+                    does(whom, "rouse");
                 });
     }
 
