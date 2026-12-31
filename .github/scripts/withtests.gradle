@@ -9,7 +9,7 @@ tasks.register('testJar', Jar) {
     from sourceSets.main.output
     from sourceSets.selftest.output
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    manifest { attributes(['Implementation-Title': 'quicreate', 'Implementation-Version': project.version, 'MixinConfigs': 'quicreate.mixins.json']) }
+    manifest { attributes(['Implementation-Title': 'quicreate', 'Implementation-Version': project.version, 'MixinConfigs': 'quicreate.mixins.json,quicreatefilm.mixins.json']) }
     finalizedBy 'reobfTestJar'
 }
 reobf {

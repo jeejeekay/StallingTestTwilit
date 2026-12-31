@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "IGoByJake.quicreate.film",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["FilmClock"],
+  "injectors": { "defaultRequire": 0 }
+}

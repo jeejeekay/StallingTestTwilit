@@ -17,6 +17,17 @@ case "$MESSAGE" in *"[embeddium]"*)                      # the way the pack draw
 print(next((f["url"] for v in json.load(sys.stdin) for f in v["files"] if f["filename"] == sys.argv[1]), ""))' "$2")
     [ -n "$url" ] && curl -fsSL -o "$C/mods/$2" "$url"; ls -la "$C/mods/$2" >> "$OUT/mods-client.txt" 2>&1
   done;; esac
+case "_${ONLY}_" in *_film_*)                               # with the shader, as in his game
+  sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1; LIMIT=3000; TURNS=310; FILM=1
+  for want in "oculus oculus-mc1.20.1-1.8.0.jar" "colorwheel colorwheel-forge-1.3.3+mc1.20.1.jar" "iris-caves iriscaves-1.0.0.jar"; do
+    set -- $want; url=$(curl -fsSL -G "https://api.modrinth.com/v2/project/$1/version" --data-urlencode 'loaders=["forge"]' | python3 -c 'import json,sys
+print(next((f["url"] for v in json.load(sys.stdin) for f in v["files"] if f["filename"] == sys.argv[1]), ""))' "$2")
+    [ -n "$url" ] && curl -fsSL -o "$C/mods/$2" "$url"; ls -la "$C/mods/$2" >> "$OUT/mods-client.txt" 2>&1
+  done
+  rm -rf ink; git clone -q --depth 1 https://github.com/jeejeekay/Quic-Ink-Shader ink
+  mkdir -p $C/shaderpacks/Ink; cp -r ink/shaders $C/shaderpacks/Ink/; git -C ink rev-parse HEAD >> "$OUT/mods-client.txt"
+  printf 'shaderPack=Ink\nenableShaders=true\ndisableUpdateMessage=true\n' > $C/config/oculus.properties;;
+esac
 cat > $C/options.txt <<P
 onboardAccessibility:false
 skipMultiplayerWarning:true
@@ -36,9 +47,9 @@ echo 'earlyWindowControl = false' > $C/config/fml.toml
 timeout ${LIMIT:-1700} portablemc --main-dir $PWD/mc --work-dir $C start forge:1.20.1-47.4.0 --jvm "$(which java)" --jvm-args "-Xmx6G -Dquicreate.demo=${ONLY:-all} -Dquicreate.world=$W" --resolution 1280x720 -u Tester > "$RUNNER_TEMP/demo-$W.log" 2>&1 &
 pid=$!
 last=0; still=0
-for i in $(seq 1 175); do
+for i in $(seq 1 ${TURNS:-175}); do
   sleep 10; kill -0 $pid 2>/dev/null || break
-  now=$(ls $C/screenshots 2>/dev/null | wc -l); if [ "$now" = "$last" ]; then still=$((still + 1)); else still=0; last=$now; fi
+  now=$(ls $C/screenshots 2>/dev/null | wc -l); [ -n "$FILM" ] && now=$now$(stat -c %s $C/film/*.mp4 2>/dev/null | tr -d '\n')$(grep -c "DEMO film" "$RUNNER_TEMP/demo-$W.log"); if [ "$now" = "$last" ]; then still=$((still + 1)); else still=0; last=$now; fi
   { [ "$i" = 18 ] || [ "$i" = 36 ]; } && import -window root "$OUT/at-$W-$i.png" 2>/dev/null
   if { [ "$still" -ge 12 ] && [ "$now" -gt 0 ]; } || [ "$still" -ge 60 ]; then
     import -window root "$OUT/stuck-$W.png" 2>/dev/null
@@ -51,6 +62,7 @@ grep -nE "quicreate|Exception|ERROR|FATAL|Caused by|\[demo\]" "$RUNNER_TEMP/demo
 grep -hE -A12 "Star Nose|DEMO " "$RUNNER_TEMP/demo-$W.log" | cut -c1-300 | tail -400 > "$OUT/demo-$W-said.log"
 for f in $C/screenshots/*.png; do [ -f "$f" ] && convert "$f" -quality 88 "$OUT/shots/$(basename "${f%.png}").jpg"; done
 [ -d $C/moves ] && { pip install -q numpy; python3 .github/scripts/pack_moves.py $C/moves "$OUT/moves"; }   # recordings for the mod manager
+[ -d $C/film ] && { mkdir -p "$OUT/film"; cp $C/film/* "$OUT/film/"; grep -hiE "oculus|iris|shader|film|colorwheel" "$RUNNER_TEMP/demo-$W.log" | cut -c1-300 | head -300 > "$OUT/film/log.txt"; }
 for f in $C/demo-*.txt; do cp "$f" "$OUT/$(basename "${f%.txt}")-$W.txt" 2>/dev/null; done; cp $C/demo-done.txt "$OUT/" 2>/dev/null; cp $C/crash-reports/*.txt "$OUT/" 2>/dev/null
 [ -f $C/demo-done.txt ] || { echo "::warning title=screenshots::the demo ($W) did not finish (see ci-out: demo-$W.log)"; bad=1; }
 done

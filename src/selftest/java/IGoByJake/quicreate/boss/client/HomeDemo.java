@@ -163,6 +163,7 @@ final class HomeDemo {
             for (String w : new String[]{"mars", "venus", "mercury"}) for (int i = 0; i < 2; i++) if (FOUND.containsKey("mouth_" + w + i))
                 at("home_mouth_" + w + i, w, "mouth_" + w + i, new Vec3(0, 1.6, 0), Vec3.atLowerCornerOf(FOUND.get("mouthto_" + w + i).subtract(FOUND.get("mouth_" + w + i))));
         });
+        all.put("film", HomeDemo::film);
         all.put("perf", Perf::script);
         all.put("living", () -> Perf.glacio(FOUND));
         all.put("scenery", () -> {
@@ -192,6 +193,46 @@ final class HomeDemo {
     }
 
     /** Goes there, waits until it is drawn, and takes one picture for each pair of places: from, to, measured from the spot. */
+    private static IGoByJake.quicreate.boss.dredge.Dredge star;
+
+    private static Vec3 aim = Vec3.ZERO;
+
+    /** The Dredge comes up out of the lava of its volcano. */
+    private static void film() {
+        Vec3 c = Vec3.atBottomCenterOf(FOUND.get("Dredge"));
+        double[][] way = {{0, -6, 21, 58}, {3.2, -12, 11, 40}, {6, -15, 6, 27}, {8, -20, 7, 21}, {11, -27, 11, 11}};
+        Demo.shot("film_place", 500, p -> stand(p, "venus", c, new Vec3(-6, 21, 58), new Vec3(0, 3, 0)));
+        Demo.shot("film_wake", 100, p -> {
+            star = p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.dredge.Dredge.class, new net.minecraft.world.phys.AABB(c, c).inflate(80)).get(0);
+            var bait = new IGoByJake.quicreate.boss.Dummy(p.level());
+            bait.setNoAi(true);
+            bait.setInvulnerable(true);
+            bait.setInvisible(true);
+            bait.moveTo(c.add(-9, 1, 13));
+            p.level().addFreshEntity(bait);
+        });
+        Demo.shot("film_go", 5, p -> net.minecraft.client.Minecraft.getInstance().execute(() -> {
+            try {
+                aim = c.add(0, 2, 0);
+                Film.roll(net.minecraft.client.Minecraft.getInstance(), "dredge_rising", 11, 62, (t, partial) -> {
+                    var l = net.minecraft.client.Minecraft.getInstance().level;
+                    Vec3 to = c.add(0, 2, 0);
+                    if (l != null && star != null && l.getEntity(star.getId()) instanceof IGoByJake.quicreate.boss.dredge.Dredge d && !d.asleep() && d.getY() > c.y - 1) to = d.getPosition(partial).add(0, 1, 0).lerp(c.add(0, 5, 0), 0.3);
+                    aim = aim.lerp(to, 0.045);
+                    return new Vec3[]{c.add(Film.along(way, t)), aim};
+                });
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }));
+        Demo.shot("film_rouse", 25, p -> { });
+        Demo.shot("film_rises", 215, p -> {
+            star.rouse();
+            Demo.note("the Dredge wakes at picture " + Film.frame);
+        });
+        Demo.shot("film_end", 5, p -> { });
+    }
+
     private static void at(String name, String world, String spot, Vec3... looks) {
         if (!FOUND.containsKey(spot)) return;
         for (int i = 0; i < looks.length; i += 2) {

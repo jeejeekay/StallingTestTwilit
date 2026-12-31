@@ -68,6 +68,7 @@ public final class HomeTest {
         all.put("audit", AuditTest::steps);
         all.put("features", LandTest::features);
         all.put("quick", LandTest::quick);
+        all.put("film", HomeTest::film);
         all.put("living", LandTest::living);
         all.put("perf", () -> SelfTest.step("perf: played in the client", 0, () -> FOUND.put("perf", BlockPos.ZERO), () -> true));
         all.put("scenery", LandTest::looks);
@@ -677,6 +678,25 @@ public final class HomeTest {
             }
         }
         return been;
+    }
+
+    /** The places the films are made in: the volcano on Venus with the Dredge asleep in it. */
+    private static void film() {
+        SelfTest.step("film: the volcano", 300, () -> {
+            ServerLevel l = world(SelfTest.level.getServer(), "venus");
+            factory = find(l, "cataclysm:ancient_factory", 100);
+            if (factory != null) fetch(l, factory, 11);
+        }, () -> {
+            if (factory == null) return false;
+            dredge = boss(world(SelfTest.level.getServer(), "venus"), Dredge.class, factory);
+            return dredge != null && dredge.asleep() && SelfTest.waited > 200;
+        });
+        SelfTest.step("film: where it sleeps", 0, () -> { }, () -> {
+            if (dredge == null) return false;
+            FOUND.put("Dredge", BlockPos.containing(dredge.middle()));
+            leave(world(SelfTest.level.getServer(), "venus"), factory, 11);
+            return true;
+        });
     }
 
     private static void venus() {
