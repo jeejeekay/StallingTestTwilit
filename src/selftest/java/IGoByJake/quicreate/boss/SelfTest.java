@@ -337,24 +337,39 @@ check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r 
         });
         step("dredge: nothing reaches it asleep", 0, () -> stand(shelf(30, 0, 0)), () -> !strikeCoil(20) && coil.asleep());
         step("dredge: stepping out over it wakes it", 5, () -> stand(shelf(8, 0, 0)), () -> !coil.asleep() && coil.doing("rise"));
-        step("dredge: comes up through the crust", 120, () -> { }, () -> !coil.under() && holes() > 5 && coil.getY() > SHELF.getY() + 6);
-        Vec3[] was = {null};
-        double[] astray = new double[3];
-        step("dredge: it comes your way as it roars", 80, () -> { }, () -> {
-            Vec3 at = new Vec3(coil.getX(), coil.getY(), coil.getZ());
-            if (coil.doing("rise") && coil.stage() == IGoByJake.quicreate.boss.core.BossMove.Stage.RECOVER && was[0] != null) {
-                Vec3 go = at.subtract(was[0]).multiply(1, 0, 1), to = rider.position().subtract(at).multiply(1, 0, 1);
-                if (++astray[2] > 14 && astray[2] < 44 && go.lengthSqr() > 1.0E-4) {
-                    double a = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, go.normalize().dot(to.normalize())))));
-                    astray[0] = Math.max(astray[0], a);
-                    astray[1] += a / 29;
+        step("dredge: comes up through the crust", 120, () -> { }, () -> !coil.under() && holes() > 5 && coil.getY() > SHELF.getY() + 1);
+        for (int v = 0; v < 2; v++) {                               // two people there, at last: once the stand-in is the nearer one, once the other
+            boolean second = v == 1;
+            String which = second ? "the other player" : "the stand-in";
+            double[] roar = new double[4];
+            var other = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(level);
+            step("dredge: with two people there it roars at the nearer one, " + which, 260, () -> {
+                Vec3 at = second ? shelf(0, 0, -7) : shelf(0, 0, -17);
+                other.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                other.moveTo(at.x, at.y, at.z);
+                if (!level.players().contains(other)) level.players().add(other);
+                stand(second ? shelf(15, 0, 0) : shelf(8, 0, 0));
+                if (second) move(coil, "rise");
+            }, () -> {
+                stand(second ? shelf(15, 0, 0) : shelf(8, 0, 0));
+                var one = second ? other : rider;
+                var far = second ? rider : other;
+                boolean active = coil.doing("rise") && coil.stage() == IGoByJake.quicreate.boss.core.BossMove.Stage.ACTIVE;
+                if (active && coil.stageTicks() > Dredge.ROARS + 1 && coil.stageTicks() < Dredge.SHUTS) {
+                    Vec3 look = coil.getLookAngle();
+                    double off = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, look.dot(one.getEyePosition().subtract(coil.centre()).normalize())))));
+                    double away = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, look.dot(far.getEyePosition().subtract(coil.centre()).normalize())))));
+                    roar[0] = Math.max(roar[0], off);
+                    roar[1] = roar[2] == 0 ? away : Math.min(roar[1], away);
+                    roar[2]++;
+                    roar[3] = coil.getY() - SHELF.getY();
                 }
-            }
-            was[0] = at;
-            if (astray[2] < 45) return false;
-            check("dredge: head and body as it roars", astray[0] < 110, String.format("at most %.0f degrees between where it swims and you, %.0f on average", astray[0], astray[1]));
-            return true;
-        });
+                if (roar[2] < 20 || coil.doing("rise")) return false;
+                level.players().remove(other);
+                check("dredge: the roar goes to " + which, roar[0] < 12 && roar[1] > 40, String.format("at most %.0f degrees past the nearer one, at least %.0f from the other, over %.0f ticks, %.1f up", roar[0], roar[1], roar[2], roar[3]));
+                return true;
+            });
+        }
         step("dredge: flies and fires", 200, () -> { }, () -> sees("circle") && coil.beam() == Dredge.FIRING);
         step("dredge: its body keeps together", 60, () -> worst = 0, () -> {
             for (int i = 1; i < SerpentBody.SEGMENTS; i++) worst = Math.max(worst, coil.body.at(i).distanceTo(coil.body.at(i - 1)));
