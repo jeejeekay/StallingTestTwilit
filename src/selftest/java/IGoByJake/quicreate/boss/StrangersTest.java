@@ -73,7 +73,7 @@ public final class StrangersTest {
                     low = Math.min(low, y);
                     high = Math.max(high, y);
                 }
-                if (high - low < least && low > 40) {
+                if (high - low < least && low > l.getMinBuildHeight() + 8) {
                     least = high - low;
                     best = at.atY(l.getHeight(Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()));
                 }

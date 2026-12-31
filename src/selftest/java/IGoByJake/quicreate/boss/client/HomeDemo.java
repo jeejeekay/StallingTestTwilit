@@ -322,7 +322,9 @@ final class HomeDemo {
         }, 4, p -> {
             p.setGameMode(GameType.SURVIVAL);
             for (var e : new net.minecraft.world.effect.MobEffect[]{net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, net.minecraft.world.effect.MobEffects.REGENERATION}) p.addEffect(new net.minecraft.world.effect.MobEffectInstance(e, 400, 200, false, false, false));
+            p.getInventory().clearContent();
             whom.setNoAi(false);
+            whom.setDeltaMovement(Vec3.ZERO);
             whom.setTarget(p);
             IGoByJake.quicreate.boss.StrangersTest.wake(whom);
         });
