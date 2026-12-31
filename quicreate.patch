@@ -1,271 +1,243 @@
-diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java b/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
-index 685d7eb..8e2c8f5 100644
---- a/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
-@@ -56,8 +56,8 @@ import java.util.Set;
-  * plains of the Moon, and it leaves you alone unless you come too close or shoot at it.
-  *
-  * It fights with its own reflections ({@link Mirage}). They stand round you, and one after another each of them has its turn: it lights up,
-- * and then it comes. An arrow breaks one; a blow, or a shield, sends it into the next one. When all of them are gone, or when you have
-- * picked the real one out of them, it falls. The real one: its stars run backwards along it as it flies, theirs run the wrong way, and it
-+ * and then it comes. An arrow breaks one; a blow, or a shield, sends it into the next one, the last of them into the ray itself. It
-+ * falls only if it is hit itself before the last of them has had its dive; breaking them only makes it easier to pick out. The real one: its stars run backwards along it as it flies, theirs run the wrong way, and it
-  * is the only one with a shadow on the dust.
-  *
-  * It lets everyone be who lets it be. It is one for the bow, high up over the dust; and it still cannot bear cats.
-@@ -415,7 +415,6 @@ public class CrescentRay extends Quarry {
-         if (m.isRemoved()) return;
-         images.remove(m);
-         m.shatters();
--        if (move() instanceof Flock f) f.broken(m);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java b/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
+index f29f85b..43e2ed3 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
+@@ -50,6 +50,8 @@ public final class Fanfare {
+         /** The colours of the darts; of the letters, of what is under them and of what is round them. */
+         final int[] darts;
+         final int ink, under, round;
++        /** By how many squares all of it is pushed out over the edge below and above, so that it does not stand in the way of the fight. */
++        private float below, above;
+ 
+         protected Look(int[] darts, int ink, int under, int round) {
+             this.darts = darts;
+@@ -58,6 +60,12 @@ public final class Fanfare {
+             this.round = round;
+         }
+ 
++        final Look out(float below, float above) {
++            this.below = below;
++            this.above = above;
++            return this;
++        }
++
+         /** How many squares it reaches in from its edge in this column, so many ticks after the roar. */
+         protected abstract float depth(boolean low, int x, float t);
+ 
+@@ -68,6 +76,11 @@ public final class Fanfare {
+         protected void over(GuiGraphics g, float t, int w, int h) {
+         }
+ 
++        /** Is some of that above, not only below? */
++        protected boolean both() {
++            return false;
++        }
++
+         /** The colour under a letter; from 0, the first of them, to 1. */
+         protected int under(float at) {
+             return under;
+@@ -159,7 +172,14 @@ public final class Fanfare {
+         Tesselator.getInstance().end();
+         RenderSystem.enableCull();
+         RenderSystem.enableDepthTest();
+-        look.over(g, t, w, h);
++        for (int side = look.both() ? 0 : 1; side < 2; side++) {
++            g.enableScissor(0, side == 0 ? 0 : h / 2, w, side == 0 ? h / 2 : h);
++            g.pose().pushPose();
++            g.pose().translate(0, (side == 0 ? -look.above : look.below) * h / ROWS, 0);
++            look.over(g, t, w, h);
++            g.pose().popPose();
++            g.disableScissor();
++        }
+         name(g, t, w, h);
      }
  
-     /** Somebody has got at one of them: an arrow breaks it, a blow sends it into another. */
-@@ -429,7 +428,7 @@ public class CrescentRay extends Quarry {
-     }
- 
-     /** The nearest of the others for this one to fly into; if there is none left, the ray itself. */
--    Entity next(Mirage m) {
-+    private Entity next(Mirage m) {
-         Entity into = images.stream().filter(o -> o != m && !o.isRemoved() && o.act() != Mirage.FLUNG).min(java.util.Comparator.comparingDouble(o -> o.distanceToSqr(m))).orElse(null);
-         return into == null ? this : into;
-     }
-@@ -455,7 +454,7 @@ public class CrescentRay extends Quarry {
-     @Override
-     protected float suffers(DamageSource source, float amount, @Nullable Vec3 from) {
-         if (doing("wake") && stage() == BossMove.Stage.WINDUP) return 0;
--        if (!images.isEmpty() && (doing("ring") || doing("swoop") && shot(source))) {       // picked out from among them
-+        if (move() instanceof Flock f && f.hides && (doing("ring") || doing("swoop") && shot(source))) {       // picked out from among them
-             found();
-             return amount;
-         }
-@@ -593,7 +592,8 @@ public class CrescentRay extends Quarry {
-     private abstract class Flock extends LairMove<CrescentRay> {
-         private static final int SHOWN = 14;
-         protected final List<Flier> all = new ArrayList<>();
--        private int broken, were;
-+        /** Does it still count to pick out the real one: until the last of its reflections has had its dive. */
-+        boolean hides;
- 
-         Flock(String id, int windup, int recover, int rest) {
-             super(CrescentRay.this, id, windup, 420, recover, rest);
-@@ -604,11 +604,6 @@ public class CrescentRay extends Quarry {
-             return 1.15;
-         }
- 
--        /** Does it come down as soon as none of them is left, if at least one was broken, however the others went? If not, every one has to be broken. */
--        protected boolean bare() {
--            return false;
--        }
--
-         /** How long each is lit before it comes. */
-         protected int lit() {
-             return 26 - 4 * boss.act();
-@@ -617,8 +612,7 @@ public class CrescentRay extends Quarry {
-         protected void sets(List<Flier> who) {
-             all.clear();
-             all.addAll(who);
--            broken = 0;
--            were = who.size() - 1;
-+            hides = who.size() > 1;
-         }
- 
-         @Override
-@@ -626,7 +620,7 @@ public class CrescentRay extends Quarry {
-             super.start();
-             boss.plunges();
-             all.clear();
--            broken = were = 0;
-+            hides = false;
-         }
- 
-         @Override
-@@ -635,19 +629,11 @@ public class CrescentRay extends Quarry {
-             boss.plunges();
-         }
- 
--        /** One was broken, by somebody. Once there is nobody left for it to hide behind, down it comes. */
--        void broken(Mirage m) {
--            broken++;
--            if (bare() ? boss.images.isEmpty() : broken >= were && were > 0) boss.found();
--        }
--
--        /** This one is gone by itself: it has missed, or it has hit. True if the ray has come down for it: in whatever order they went, it is the same. */
--        private boolean spent(Flier f) {
-+        /** This one has had its dive, whether it missed or hit. If it was the last, the ray has got away with it. */
-+        private void spent(Flier f) {
-             boss.images.remove(f.image);
-             f.image.shatters();
--            if (!bare() || broken == 0 || !boss.images.isEmpty()) return false;
--            boss.found();
--            return true;
-+            if (boss.images.isEmpty()) hides = false;
-         }
- 
-         /** Its turn, one tick of it. True if the ray itself has come down and this is over. */
-@@ -681,7 +667,7 @@ public class CrescentRay extends Quarry {
-                 f.done = true;
-                 f.act(Mirage.HANGS);
-                 if (f.image == null) boss.wind(f.way.scale(0.5));
--                else return spent(f);                                // it has missed, and that is the end of it
-+                else spent(f);                                       // it has missed, and that is the end of it
-                 return false;
+@@ -201,10 +221,10 @@ public final class Fanfare {
+         int n = (int) Math.ceil(w / u);
+         for (int side = 0; side < 2; side++) for (int x = 0; x < n; x++) {
+             boolean low = side == 1;
+-            float deep = look.depth(low, x, t);
++            float deep = look.depth(low, x, t), off = low ? look.below : -look.above;
+             for (int y = 0; y < ROWS / 2 && y < deep; y++) {
+                 int hue = look.hue(low, x, y, deep - y, t);
+-                if (hue >>> 24 > 0) box(x * u, (low ? ROWS - 1 - y : y) * u, u, u, hue);
++                if (hue >>> 24 > 0) box(x * u, ((low ? ROWS - 1 - y : y) + off) * u, u, u, hue);
              }
-             Vec3 e = f.from.add(f.way.scale((q + 1) * fast()));
-@@ -708,7 +694,8 @@ public class CrescentRay extends Quarry {
-                 boss.level().playSound(null, p.blockPosition(), SoundEvents.PHANTOM_BITE, boss.getSoundSource(), 3F, 0.6F);
-                 if (boss.strike(p, f.image == null ? 9 : 5, f.way.scale(f.image == null ? 1.1 : 0.6).add(0, 0.45, 0))) boss.shine(p.position().add(0, 1, 0), 14, 0.4);
-                 if (f.image == null) continue;
--                return spent(f);
-+                spent(f);
-+                return false;
+         }
+     }
+@@ -220,7 +240,7 @@ public final class Fanfare {
+         for (int i = 0; i < name.length(); i++) {
+             String c = name.substring(i, i + 1);
+             float q = Mth.clamp((t - 3 - i * 0.55F) / 6, 0, 1) - 1, pop = q <= -1 ? 0 : 1 + 1.9F * q * q * q + 0.9F * q * q;
+-            float y = h * 0.915F + (1 - pop) * h * 0.2F + 0.35F * size * Mth.sin(t * 0.3F + i * 0.7F) + k * k * h * 0.004F;
++            float y = h * 0.93F + (1 - pop) * h * 0.2F + 0.35F * size * Mth.sin(t * 0.3F + i * 0.7F) + k * k * h * 0.004F;
+             g.pose().pushPose();
+             g.pose().translate(w / 2F + x * size, y, 200);
+             g.pose().scale(size, size, 1);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
+index d6c756e..46369a2 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
+@@ -31,7 +31,7 @@ public final class Looks {
+             boolean spray = (x * 31 + (low ? ROWS - 1 - y : y) * 17 + (int) (t / 2) * 13) % 7 < 3;
+             return deep < 1.1F || deep < 2.1F && spray ? 0xFFFFFFFF : deep < 3.4F ? 0xFF8FD8F0 : deep < 5 ? 0xFF3A9CCB : deep < 6.6F ? 0xFF1C5C86 : 0xFF0A1A28;
+         }
+-    };
++    }.out(3F, 2.5F);
+ 
+     /** Boards of a wreck, some with the red of the ship still on them, rime on their broken ends and ice hanging from the upper ones. One after the other they are driven in, and give way. */
+     public static final Fanfare.Look WRECK = new Fanfare.Look(new int[]{0xFFFFFF, 0xC9F1FA, 0xC9503A, 0x5A1D18}, 0xFFFFFFFF, 0xFF86CFE6, 0xFF140B08) {
+@@ -48,7 +48,7 @@ public final class Looks {
+             if (in < 1.1F + 1.6F * r(x, 77) * Fanfare.ease((t - 5) / 6)) return r(x, 78 + y) < 0.6F ? 0xFFFFFFFF : 0xFFC9F1FA;
+             return wood(low, x, in);
+         }
+-    };
++    }.out(4F, 3F);
+ 
+     static float r(int a, int b) {
+         int h = a * 73428767 ^ b * 912931;
+@@ -135,7 +135,7 @@ public final class Looks {
+             int[] c = deep < 6 ? new int[]{0xFFD8FFF7, 0xFFA1FBE8, 0xFF4AEDD9, 0xFF2CC5BC} : new int[]{0xFF39D6C6, 0xFF20B5AC, 0xFF1C8A8C, 0xFF145E63};
+             return shine && deep < 7 ? 0xFFFFFFFF : side < -0.55F ? c[0] : side < 0 ? c[1] : side < 0.55F ? c[2] : c[3];
+         }
+-    };
++    }.out(5F, 4F);
+ 
+     /** The edge of its own wing, spotted, one beat after the other running along it. */
+     public static final Fanfare.Look WINGS = new Fanfare.Look(new int[]{0xFFFFFF, 0xDDE4FF, 0x8E9CF0, 0x3C3F90}, 0xFFFFFFFF, 0xFF8E9CF0, 0xFF0C0C26) {
+@@ -154,7 +154,7 @@ public final class Looks {
+             if (spot) return 0xFFFFF8DC;
+             return deep < 5 ? 0xFF8E9CF0 : deep < 6.4F ? 0xFF5E68C4 : deep < 7.4F ? 0xFF34387E : 0xFF0C0C26;
+         }
+-    };
++    }.out(4F, 2.5F);
+ 
+     private static float sculk(boolean low, int x, float t) {
+         float grows = Fanfare.ease((t - r(x / 3, 5) * 3) / 6), drip = 0;
+@@ -228,7 +228,7 @@ public final class Looks {
+         }
+     }
+ 
+-    public static final Fanfare.Look COURT = new Court();
++    public static final Fanfare.Look COURT = new Court().out(5.5F, 3);
+ 
+     static int mix(int a, int b, float q) {
+         q = Mth.clamp(q, 0, 1);
+@@ -306,6 +306,11 @@ public final class Looks {
+ 
+     /** Galena in steps, the light of it in the cracks, and blocks of magnet between: red on this side, blue on that. */
+     public static final Fanfare.Look GALENA = new Poles() {
++        @Override
++        protected boolean both() {
++            return true;
++        }
++
+         @Override
+         protected float depth(boolean low, int x, float t) {
+             float k = t - GO - 3 * r(x / 5, 610);
+@@ -337,7 +342,7 @@ public final class Looks {
              }
-             return false;
+             shade(g, t, w, h, 9.5F, 0x0C0A10);
          }
-@@ -746,6 +733,7 @@ public class CrescentRay extends Quarry {
+-    };
++    }.out(6.5F, 3F);
  
-         @Override
-         public void recover(int t) {
-+            hides = false;
-             boss.as(-1);
-             boss.wing(boss.position().add(boss.forward().scale(6)).add(0, 1.6, 0), 0.5, 8, null);
-         }
-@@ -785,11 +773,6 @@ public class CrescentRay extends Quarry {
-             return 1.5;
-         }
+     private static final Sheet FINGERS = new Sheet("fingers", 24, 48, 4, 1);
  
--        @Override
--        protected boolean bare() {
--            return true;
--        }
--
-         private boolean flown(Flier f) {
-             return f.image != null && (f.image.isRemoved() || f.image.act() == Mirage.FLUNG);
+@@ -374,13 +379,18 @@ public final class Looks {
+             }
+             shade(g, t, w, h, 9, 0x1C060E);
          }
-@@ -936,6 +919,7 @@ public class CrescentRay extends Quarry {
+-    };
++    }.out(5.5F, 3.5F);
+ 
+     private static final Sheet BACK = new Sheet("spine", 28, 36, 5, 1);
+     private static final int[] SAND = {0xFFFFFF, 0xFFE2A0, 0xFFA030, 0x5A2C0C};
+ 
+     /** Its own backbone, twice, put together bone by bone as it is itself, with a band of gold or lapis where one gave out: one straight line, and something alive still runs through it. */
+     public static final Fanfare.Look SPINE = new Pasted(SAND, 0xFFFFF6DC, 0xFFFFA030, 0xFF1A0F06) {
++        @Override
++        protected boolean both() {
++            return true;
++        }
++
          @Override
-         public void recover(int t) {
-             if (t == 0) boss.plunges();
-+            hides = false;
-             boss.as(-1);
-             boss.wing(over(boss.position().add(boss.forward().scale(5)), FLIES), 0.4, 9, null);
+         protected void over(GuiGraphics g, float t, int w, int h) {
+             float u = h / (float) ROWS, big = 0.46F * u, step = 20 * big;
+@@ -399,7 +409,7 @@ public final class Looks {
+                 }
+             }
          }
-diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/Mirage.java b/src/main/java/IGoByJake/quicreate/boss/moon/Mirage.java
-index 9feebce..cabbba6 100644
---- a/src/main/java/IGoByJake/quicreate/boss/moon/Mirage.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/moon/Mirage.java
-@@ -145,11 +145,10 @@ public class Mirage extends Entity {
-             return;
+-    };
++    }.out(4.5F, 1.5F);
+ 
+     private static final int[] TOXIC = {0xFFFFFF, 0xD8FF70, 0x7CE83A, 0x1C5A1C};
+ 
+@@ -450,7 +460,7 @@ public final class Looks {
+             int b = bubble(x, y, top, t);
+             return b != 0 ? b : y < top ? slime(true, x, y, top - y) : 0;
          }
-         if (act() != FLUNG) return;
--        if (since > 40) {
-+        if (at == null || at.isRemoved() || since > 40) {
-             owner.broke(this);
-             return;
+-    };
++    }.out(2F, 2F);
+ 
+     /** The crust over its lava: slabs of basalt, fire in every crack; and they give way. */
+     public static final Fanfare.Look CRUST = new Fanfare.Look(new int[]{0xFFFFFF, 0xFFB038, 0xF0501C, 0x3A2A2A}, 0xFFFFF0D0, 0xFFF0501C, 0xFF0E0B0C) {
+@@ -485,5 +495,5 @@ public final class Looks {
+             float f = fire(low, x, t) - y;
+             return f < 1.1F ? 0xFFFFF0A8 : f < 2.4F ? 0xFFFFB038 : f < 4 ? 0xFFF0641C : 0xFFB02A14;
          }
--        if (at == null || at.isRemoved()) at = owner.next(this);           // that one is gone meanwhile: into another
-         Vec3 to = at.position().subtract(position());
-         if (to.length() < 1.7) {
-             if (at instanceof Mirage m) owner.broke(m);
-diff --git a/src/main/resources/assets/quicreate/textures/gui/fanfare/rats.png b/src/main/resources/assets/quicreate/textures/gui/fanfare/rats.png
-index bf08f0c9c7a21e5e0bb704c4b920684785a81fbe..fb14bd6c9d7147a03fcff931bc92a401dbe1c74d 100644
-GIT binary patch
-delta 2277
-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
-
-delta 2614
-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
-Y4;AoPSw{XQhX4Qo07*qoM6N<$f+3XgNB{r;
-
+-    };
++    }.out(3.5F, 1F);
+ }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Planets.java b/src/main/java/IGoByJake/quicreate/boss/client/Planets.java
+index d570742..2b0a3f2 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/client/Planets.java
++++ b/src/main/java/IGoByJake/quicreate/boss/client/Planets.java
+@@ -66,6 +66,7 @@ public final class Planets {
+ 
+         Look(int[] darts, int ink, int under, int round, int light, int dark, int embers, String[] own, String... names) {
+             super(darts, ink, under, round);
++            out(6, 4);
+             this.light = light;
+             this.dark = dark;
+             this.embers = embers;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java b/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
+index b67956a..e714040 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
++++ b/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
+@@ -238,8 +238,8 @@ public class Critter extends Monster {
+         Kind k = kind();
+         Vec3 at = getPosition(partial), f = Gait.forward(Mth.rotLerp(partial, yBodyRotO, yBodyRot)), up = new Vec3(0, 1, 0), l = new Vec3(f.z, 0, -f.x);
+         float walk = walkAnimation.position(partial), much = Math.min(1, walkAnimation.speed(partial) * 1.4F);
+-        double bob = 0.05 * Math.abs(Math.sin(walk * 1.1)) * much, die = deathTime > 0 ? Math.min(1, (deathTime + partial) / 10) : 0;
+-        up = up.add(l.scale(die * 3 + 0.12 * Math.sin(walk * 1.1) * much)).normalize();
++        double bob = 0.05 * Math.abs(Math.sin(walk * 1.1)) * much, die = deathTime > 0 ? Math.min(1, (deathTime + partial) / 9) : 0;
++        up = up.add(l.scale(0.12 * Math.sin(walk * 1.1) * much)).normalize();
+         f = Pieces.square(up, f);
+         if (k == Kind.NEWT && entityData.get(FUSE) > 0) {           // beaten: tail over head, and it ends up on its back
+             double q = Mth.clamp((BOUNCES - entityData.get(FUSE) + partial) / (BOUNCES - 6.0), 0, 1), turn = -Math.PI * 5 * (1 - (1 - q) * (1 - q)), wriggle = q < 1 ? 0 : 0.2 * Math.sin(age * 1.6);
+@@ -248,6 +248,13 @@ public class Critter extends Monster {
+             f = f2;
+             up = Pieces.square(f, up2);
+         }
++        if (die > 0) {                                             // over it goes, on its back, legs and all
++            double turn = Math.PI * die * die * (3 - 2 * die), middle = k == Kind.CRABLET ? 0.28 : 0.2;
++            Vec3 side = up.cross(f);
++            up = up.scale(Math.cos(turn)).add(side.scale(Math.sin(turn))).normalize();
++            at = at.add(0, middle + 0.3 * Math.sin(Math.PI * die), 0).subtract(up.scale(middle));
++        }
++        l = up.cross(f);                                           // from here on all of it goes by how the body lies
+         Vec3 b = at.add(0, bob, 0);
+         String look = k.piece;
+         int fuse = entityData.get(FUSE);
+@@ -271,8 +278,8 @@ public class Critter extends Monster {
+             int s = i % 2 == 0 ? 1 : -1, row = i / 2, rows = k.limbs / 2;
+             boolean crab = k == Kind.CRABLET;
+             double z = rows == 1 ? 0 : (row / (rows - 1.0) - 0.5) * getBbWidth() * (crab ? 0.5 : 1.1), a = 0.8 * Math.sin(walk * 1.1 + (s + 1) * 1.57 + row * 2.2) * much + (crab ? z * 2.6 : 0);      // a crab's all come out of its shell and spread from there
+-            Vec3 hip = b.add(l.scale(s * getBbWidth() * (crab ? 0.42 : 0.26))).add(f.scale(z)).add(0, k == Kind.NEWT ? 0.2 : crab ? 0.25 : getBbHeight() * 0.42, 0);
+-            Vec3 way = crab || k == Kind.NEWT ? l.scale(s).add(f.scale(a)).add(0, -0.7, 0).normalize() : up.scale(-1).add(f.scale(a)).normalize();
++            Vec3 hip = b.add(l.scale(s * getBbWidth() * (crab ? 0.42 : 0.26))).add(f.scale(z)).add(up.scale(k == Kind.NEWT ? 0.2 : crab ? 0.25 : getBbHeight() * 0.42));
++            Vec3 way = crab || k == Kind.NEWT ? l.scale(s).add(f.scale(a)).add(up.scale(-0.7 - 0.9 * die + (die > 0 ? 0.25 * Math.sin(age * 1.9 + i * 2.1) : 0))).normalize() : up.scale(-1).add(f.scale(a)).normalize();
+             out.piece(look + "_limb", hip, way, Pieces.square(way, f), 1, 1, 1);
+         }
+     }

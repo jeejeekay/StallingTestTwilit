@@ -297,11 +297,69 @@ final class HomeDemo {
 
     /** Bosses of other mods, seen by the one they go for: who plays here, really there and in survival. */
     private static void strangers() {
-        Demo.shot("frames_off", 5, p -> IGoByJake.quicreate.ConfigManager.TITLE_FRAMES.set(false));
-        meets("moon", "cataclysm:ender_guardian", 9, 3);
-        Demo.shot("frames_on", 5, p -> IGoByJake.quicreate.ConfigManager.TITLE_FRAMES.set(true));
-        meets("mercury", "cataclysm:netherite_monstrosity", 11, 5);
-        meets("glacio", "mowziesmobs:ferrous_wroughtnaut", 4.2, 5.5);
+        young();
+        looks();
+        meets("moon", "cataclysm:ender_guardian", 9, 3.6);
+        meets("mars", "cataclysm:ancient_remnant", 11, 5);
+        meets("venus", "mowziesmobs:umvuthi", 9, 3.8);
+        meets("mercury", "cataclysm:netherite_monstrosity", 11, 3.8);
+        meets("glacio", "mowziesmobs:ferrous_wroughtnaut", 4.2, 5);
+    }
+
+    private static int shown = -1;
+
+    /** Every frame of ours, one after the other, with nobody there. */
+    private static void looks() {
+        Fanfare.Look[] all = {IGoByJake.quicreate.boss.client.Looks.SEA, IGoByJake.quicreate.boss.client.Looks.WRECK, IGoByJake.quicreate.boss.client.Looks.DIAMOND, IGoByJake.quicreate.boss.client.Looks.WINGS, IGoByJake.quicreate.boss.client.Looks.COURT,
+                IGoByJake.quicreate.boss.client.Looks.HANDS, IGoByJake.quicreate.boss.client.Looks.SPINE, IGoByJake.quicreate.boss.client.Looks.GALENA, IGoByJake.quicreate.boss.client.Looks.WASTE, IGoByJake.quicreate.boss.client.Looks.CRUST};
+        String[] names = {"DRIFTBACK", "WRECKHERMIT", "CRATERSHEAR", "CRESCENT RAY", "SCULK RAT KING", "DIRE MOLE", "CAPTIVE FOSSIL", "FERROX AND AZUR", "TOXOLOTL", "THE DREDGE"};
+        double each = 3.3;
+        shoot("looks", "mars", "flat_mars", each * all.length, 74, 1, new double[][][]{{{0, 0, 1.63, 9}, {1, 0, 1.63, 9}, {each * all.length, 0, 1.63, 9}}}, (t, q) -> {
+            int k = (int) (t / each);
+            if (k != shown && k < all.length && Film.rolls) {
+                shown = k;
+                Fanfare.meets(net.minecraft.client.Minecraft.getInstance().player, all[k], () -> middle("flat_mars").add(0, 3, 0));
+                try {
+                    var n = Fanfare.class.getDeclaredField("name");
+                    n.setAccessible(true);
+                    n.set(null, names[k]);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            return new Vec3(0, 2.6, 0);
+        }, p -> {
+            Film.over = null;
+            Film.screen = true;
+        }, 4, p -> { });
+    }
+
+    /** The bosses' young, as they die. */
+    private static void young() {
+        java.util.List<net.minecraft.world.entity.Mob> three = new java.util.ArrayList<>();
+        shoot("young", "mars", "flat_mars", 3, 40, 1, new double[][][]{{{0, 1.2, 1.7, 4.4}, {1, 1.2, 1.7, 4.4}, {3, 1.2, 1.7, 4.4}}}, (t, q) -> new Vec3(0, 0.25, 0), p -> {
+            var l = p.serverLevel();
+            Vec3 c = middle("flat_mars");
+            three.clear();
+            for (var k : IGoByJake.quicreate.boss.entity.Critter.Kind.values()) {
+                var one = IGoByJake.quicreate.boss.Bosses.CRITTER.get().create(l);
+                one.kind(k);
+                three.add(one);
+            }
+            three.add(IGoByJake.quicreate.boss.Bosses.SCULK_RAT.get().create(l));
+            for (int i = 0; i < 3; i++) {
+                var m = three.get(i);
+                m.moveTo(c.x - 1.6 + 1.6 * i, c.y, c.z, 30, 0);
+                m.setYBodyRot(30);
+                m.setYHeadRot(30);
+                m.setNoAi(true);
+                m.setNoGravity(true);
+                m.setDeltaMovement(Vec3.ZERO);
+                l.addFreshEntity(m);
+            }
+            Film.over = null;
+            Film.screen = false;
+        }, 14, p -> three.forEach(net.minecraft.world.entity.LivingEntity::kill));
     }
 
     private static void meets(String planet, String kind, double far, double seconds) {
