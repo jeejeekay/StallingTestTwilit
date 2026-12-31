@@ -322,7 +322,6 @@ final class HomeDemo {
                         throw new IllegalStateException(e);
                     }
                     actor = b;
-                    FanfareMocks.pick = pick;
                     Film.over = null;
                     Film.screen = true;
                 }, 4, p -> {
