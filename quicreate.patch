@@ -61,10 +61,10 @@ index 08a00b0..d7c35e8 100644
  
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/FanfareMocks.java b/src/main/java/IGoByJake/quicreate/boss/client/FanfareMocks.java
 new file mode 100644
-index 0000000..f8f8eb0
+index 0000000..94949bd
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/FanfareMocks.java
-@@ -0,0 +1,222 @@
+@@ -0,0 +1,223 @@
 +package IGoByJake.quicreate.boss.client;
 +
 +import net.minecraft.util.Mth;
@@ -197,7 +197,7 @@ index 0000000..f8f8eb0
 +        @Override
 +        protected float depth(boolean low, int x, float t) {
 +            float in = springs(t / 8), beat = Mth.sin(x * 0.075F - t * 0.33F + (low ? 0 : 2.4F));
-+            return ((low ? 12.5F : 7.5F) + 3.2F * beat + 0.7F * Mth.sin(x * 0.33F - t * 0.8F)) * in - gone(low, t - GO);
++            return ((low ? 14.5F : 7.5F) + 2.6F * beat + 0.7F * Mth.sin(x * 0.33F - t * 0.8F)) * in - gone(low, t - GO);
 +        }
 +
 +        @Override
@@ -205,9 +205,9 @@ index 0000000..f8f8eb0
 +            if (deep < 1.1F) return 0xFFFFFFFF;
 +            if (deep < 2.4F) return 0xFFDDE4FF;
 +            int a = Math.floorDiv(x, 5), b = (int) (deep - 2.4F) / 3;
-+            boolean spot = deep < 8.4F && r(a, b + 40) < 0.45F && Math.floorMod(x, 5) > 0 && Math.floorMod(x, 5) < (r(a, b + 50) < 0.5F ? 3 : 2) && (int) (deep - 2.4F) % 3 < 2;
++            boolean spot = deep < 7 && r(a, b + 40) < 0.45F && Math.floorMod(x, 5) > 0 && Math.floorMod(x, 5) < (r(a, b + 50) < 0.5F ? 3 : 2) && (int) (deep - 2.4F) % 3 < 2;
 +            if (spot) return 0xFFFFF8DC;
-+            return deep < 5 ? 0xFF8E9CF0 : deep < 7 ? 0xFF5E68C4 : deep < 8.6F ? 0xFF34387E : 0xFF0C0C26;
++            return deep < 5 ? 0xFF8E9CF0 : deep < 6.4F ? 0xFF5E68C4 : deep < 7.4F ? 0xFF34387E : 0xFF0C0C26;
 +        }
 +    };
 +
@@ -218,13 +218,13 @@ index 0000000..f8f8eb0
 +        int i = Math.floorDiv(x, 4);
 +        if (r(i, low ? 6 : 7) < 0.45F && Math.floorMod(x, 4) < 2) drip = (1.5F + 5 * r(i, 8)) * Fanfare.ease((t - 4 - 6 * r(i, 9)) / 8) * (low ? 0.6F : 1);
 +        float k = t - GO - r(i, 10) * 4;
-+        return ((low ? 12 : 6.5F) + 1.6F * Mth.sin(x * 0.21F + (low ? 1 : 4)) + 1.1F * Mth.sin(x * 0.53F)) * grows + drip - gone(low, k);
++        return ((low ? 14.5F : 6.5F) + 1.6F * Mth.sin(x * 0.21F + (low ? 1 : 4)) + 1.1F * Mth.sin(x * 0.53F)) * grows + drip - gone(low, k);
 +    }
 +
 +    private static int sculkHue(boolean low, int x, int y, float deep, float t) {
 +        float n = r(x * 3 + (low ? 1 : 0), y * 5 + 2), pulse = 0.5F + 0.5F * Mth.sin(t * 0.4F - x * 0.12F);
 +        if (deep < 1.1F) return pulse > 0.55F ? 0xFF29DFEB : 0xFF1A8C99;
-+        if (deep > 8.5F) return 0xFF050D12;
++        if (deep > (low ? 5.5F : 8.5F)) return 0xFF050D12;
 +        if (n > 0.95F) return pulse > 0.35F ? 0xFFA8FBFF : 0xFF29DFEB;
 +        if (n > 0.86F) return pulse > 0.5F ? 0xFF29DFEB : 0xFF0F6470;
 +        return n < 0.3F ? 0xFF0A1A22 : n < 0.65F ? 0xFF0D2A34 : 0xFF11404C;
@@ -244,32 +244,33 @@ index 0000000..f8f8eb0
 +        }
 +    };
 +
-+    /** A swarm of them, backs and ears against the light, and their eyes. */
++    /** Sculk above; and below a crowd of his own, heads and round ears, looking at you. */
 +    private static final Fanfare.Look SWARM = new Fanfare.Look(ECHO, 0xFFE8FFFF, 0xFF29DFEB, 0xFF050D12) {
-+        private static final int RAT = 13;
++        private static final int RAT = 19;
++        /** Its outline from the middle outward: the crown, then an ear, then the cheek falling away. */
++        private static final float[] HEAD = {4, 4, 4, 4, 7, 8, 8, 6.5F, 2, 0};
 +
-+        /** 0 to 1 over the back of it; ears on top. */
-+        private float back(boolean low, int x, float t) {
-+            int i = Math.floorDiv(x + (low ? 0 : 6), RAT), c = Math.floorMod(x + (low ? 0 : 6), RAT);
-+            float k = t - GO - r(i, 21) * 4, up = springs((t - 5 * r(i, low ? 22 : 23)) / 5), hop = Math.abs(Mth.sin(t * 0.45F + r(i, 24) * 6)) * 1.3F;
-+            float off = (c - 6) / 6.8F, high = (float) Math.sqrt(1 - off * off) * 4.5F + (c == 2 || c == 3 || c == 9 || c == 10 ? 2 : 0) - (c == 6 ? 0.4F : 0);
-+            return ((low ? 12 : 6) + high + hop + 1.5F * r(i, 25)) * up - gone(low, k);
++        private float head(int x, float t) {
++            int i = Math.floorDiv(x, RAT), c = Math.abs(Math.floorMod(x, RAT) - RAT / 2);
++            float k = t - GO - r(i, 21) * 4, up = springs((t - 5 * r(i, 22)) / 5), hop = Math.max(0, Mth.sin(t * 0.4F + r(i, 24) * 6)) * 1.6F;
++            return (12.5F + HEAD[c] + hop + 2 * r(i, 25)) * up - gone(true, k);
 +        }
 +
 +        @Override
 +        protected float depth(boolean low, int x, float t) {
-+            return back(low, x, t);
++            return low ? head(x, t) : sculk(false, x, t);
 +        }
 +
 +        @Override
 +        protected int hue(boolean low, int x, int y, float deep, float t) {
-+            int i = Math.floorDiv(x + (low ? 0 : 6), RAT), c = Math.floorMod(x + (low ? 0 : 6), RAT);
-+            float mid = back(low, x - c + 6, t) - back(low, x, t) + deep;                   // measured from the top of its head, so that eyes sit level
-+            boolean blinks = (t * 0.9F + r(i, 26) * 40) % 40 < 2.5F;
-+            if ((c == 4 || c == 8) && mid >= 2.6F && mid < 4.6F && !blinks) return mid < 3.6F ? 0xFFE8FFFF : 0xFF29DFEB;
-+            if ((c == 3 || c == 9) && deep > 1 && deep < 2.4F) return 0xFF1A8C99;
-+            if (deep < 1.1F) return 0xFF1F7F8C;
-+            return deep < 3 ? 0xFF10343E : deep < 7 ? 0xFF0A1E26 : 0xFF050D12;
++            if (!low) return sculkHue(false, x, y, deep, t);
++            int i = Math.floorDiv(x, RAT), c = Math.abs(Math.floorMod(x, RAT) - RAT / 2);
++            float down = deep + HEAD[0] - HEAD[c];                                 // under the crown: so that both eyes sit level
++            if ((c == 2 || c == 3) && down >= 1.8F && down < 3.8F && (t * 0.9F + r(i, 26) * 40) % 40 > 2.5F) return c == 2 && down < 2.8F ? 0xFFFFFFFF : 0xFF29DFEB;
++            if ((c == 5 || c == 6) && deep > 1.2F && deep < 3.4F) return 0xFF1A8C99;                   // the inside of an ear
++            if (c == 0 && down > 4 && down < 5) return 0xFF29808C;                                    // nose
++            if (deep < 1.1F) return 0xFF2A9AA8;
++            return down < 5.5F ? 0xFF13414C : down < 7 ? 0xFF0A222A : 0xFF050D12;
 +        }
 +    };
 +

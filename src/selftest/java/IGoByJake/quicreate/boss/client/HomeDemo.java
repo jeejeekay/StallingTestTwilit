@@ -291,12 +291,9 @@ final class HomeDemo {
 
     /** The beginning of a fight as whoever stands there sees it, on the game's own screen. */
     private static void fanfare() {
-        begins("hermit", "overworld", "Wreckhermit", "wreckhermit", 0, new double[][]{{0, -4, 2, 10}, {3, -3.4, 2, 9.4}, {6.6, -4, 2, 10}}, 6.6, new Vec3(0, 2.2, 0));
-        for (int v = 0; v < 2; v++) {
-            begins("shear_" + v, "moon", "Cratershear", "cratershear", v, new double[][]{{0, -3, 2, 11}, {5, -2.6, 2, 10}, {9, -3, 2, 10.5}}, 9, new Vec3(1, 3.6, 0));
-            begins("ray_" + v, "moon", "Cratershear", "crescent_ray", v, new double[][]{{0, 1, 2, 9}, {3, 0, 2, 8}, {6, 0, 2, 9}}, 6, new Vec3(0, 7, -9));
-            begins("rat_" + v, "moon", "RatKing", "rat_king", v, new double[][]{{0, -3, 2.4, 9}, {4, -2, 2.4, 8}, {7, -3, 2.4, 9}}, 7, new Vec3(0, 2.4, 0));
-        }
+        for (int v = 0; v < 2; v++) begins("shear_" + v, "moon", "Cratershear", "cratershear", v, new double[][]{{0, -3, 2, 15}, {5, -2.6, 2, 14}, {9, -3, 2, 14.5}}, 9, new Vec3(1, 4.4, 0));
+        for (int v = 0; v < 2; v++) begins("ray_" + v, "moon", "Cratershear", "crescent_ray", v, new double[][]{{0, 1, 2, 12}, {3, 0, 2, 12}, {6, 0, 2, 13}}, 6, new Vec3(0, 7, -9));
+        for (int v = 0; v < 2; v++) begins("rat_" + v, "moon", "RatKing", "rat_king", v, new double[][]{{0, -3, 2.4, 8}, {4, -2, 2.4, 7}, {7, -3, 2.4, 8}}, 7, new Vec3(0, 2.4, 0));
     }
 
     private static void begins(String name, String world, String spot, String boss, int pick, double[][] way, double seconds, Vec3 looks) {
@@ -311,12 +308,12 @@ final class HomeDemo {
                     IGoByJake.quicreate.boss.core.LairBoss b = null;
                     for (var a : all) if (a.getType() == kind) b = a;
                     if (boss.equals("crescent_ray")) {
-                        l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, room, e -> !(e instanceof net.minecraft.world.entity.player.Player) && !(e instanceof IGoByJake.quicreate.boss.moon.Cratershear)).forEach(net.minecraft.world.entity.Entity::discard);
+                        l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, room, e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
                         b = (IGoByJake.quicreate.boss.core.LairBoss) kind.create(l);
-                        b.moveTo(c.x, c.y + 9, c.z - 11, 0, 0);
+                        b.moveTo(c.x, c.y + 8, c.z - 9, 0, 0);
                         b.setPersistenceRequired();
                         l.addFreshEntity(b);
-                    } else if (boss.equals("cratershear")) all.stream().filter(a -> a.getType() != kind).forEach(net.minecraft.world.entity.Entity::discard);
+                    } else all.stream().filter(a -> a.getType() != kind).forEach(net.minecraft.world.entity.Entity::discard);
                     if (!b.asleep()) try {
                         var m = IGoByJake.quicreate.boss.core.LairBoss.class.getDeclaredMethod("settle");
                         m.setAccessible(true);
