@@ -377,7 +377,7 @@ final class HomeDemo {
                     }
                     Film.over = null;
                     Film.screen = true;
-                    Looks.pick = pick;
+                    IGoByJake.quicreate.boss.client.Looks.pick = pick;
                 }, 4, p -> {
                     if (boss.equals("dredge")) whom.setPos(middle(spot).add(0, -6, 0));
                     whom.setTarget(bait(p, middle(spot).add(way[0][1], 0.2, way[0][3])));
