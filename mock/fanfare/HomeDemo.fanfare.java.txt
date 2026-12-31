@@ -1,11 +1,11 @@
     /** What the screen itself does as a fight begins, seen as whoever stands on the island sees it. */
     private static void fanfare() {
-        String[] names = {"lines", "streaks", "sea", "lines_sea", "streaks_sea"};
-        int[] kinds = {Fanfare.LINES, Fanfare.STREAKS, Fanfare.SEA, Fanfare.LINES | Fanfare.SEA, Fanfare.STREAKS | Fanfare.SEA};
+        String[] names = {"drops", "sweeps"};
+        int[] kinds = {Fanfare.STREAKS | Fanfare.DROPS, Fanfare.STREAKS | Fanfare.SWEEPS};
         for (int v = 0; v < names.length; v++) {
             int kind = kinds[v];
-            shoot("fanfare_" + names[v], "overworld", "Driftback", 7, 74, 0.075,
-                    new double[][][]{{{0, -3.4, 2.1, -4.6}, {3, -3.2, 2.1, -4.3}, {7, -3.4, 2.1, -5}}},
+            shoot("fanfare_" + names[v], "overworld", "Driftback", 8, 74, 0.075,
+                    new double[][][]{{{0, -3.4, 2.1, -4.6}, {3, -3.2, 2.1, -4.3}, {8, -3.4, 2.1, -5}}},
                     (t, q) -> t < 3.95 ? new Vec3(-9, 2.6, 12) : new Vec3(0, 6.5, 15),
                     p -> {
                         Vec3 c = middle("Driftback");

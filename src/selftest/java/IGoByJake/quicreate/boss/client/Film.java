@@ -141,6 +141,7 @@ public final class Film {
     private static void over(Minecraft mc, float partial) {
         var window = mc.getWindow();
         mc.getMainRenderTarget().bindWrite(true);
+        com.mojang.blaze3d.systems.RenderSystem.clear(256, false);
         com.mojang.blaze3d.systems.RenderSystem.backupProjectionMatrix();
         com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(new org.joml.Matrix4f().setOrtho(0, (float) (window.getWidth() / window.getGuiScale()), (float) (window.getHeight() / window.getGuiScale()), 0, 1000, 21000), com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
         var stack = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
