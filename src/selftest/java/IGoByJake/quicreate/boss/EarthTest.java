@@ -527,6 +527,26 @@ public final class EarthTest {
             if (W.boss.thrown() == CrabBody.CRUSHER) W.count = 1;
             return W.count == 1 && Fight.hurt(W.prey) && W.boss.doing("crush") && W.boss.caught() == W.prey.getId();
         });
+        W.step("whoever comes up to it meanwhile gets the long one", 240, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(0, 11));
+            W.make("boomerang");
+            W.count = 0;
+        }, () -> {
+            if (W.count == 0 && W.during("boomerang", 1) && W.boss.stageTicks() > 7) {
+                W.count = 1;
+                W.bait(W.d(0, 4));
+                W.was = W.prey.getHealth();
+            }
+            return W.count == 1 && W.prey.getHealth() < W.was && W.boss.doing("boomerang") && W.boss.thrown() == CrabBody.CRUSHER;
+        });
+        W.step("throws it once more", 240, () -> {
+            W.boss.endMove();
+            W.place(0, 0, 0);
+            W.bait(W.d(0, 11));
+            W.make("boomerang");
+        }, () -> W.boss.doing("crush") && W.boss.caught() == W.prey.getId());
         W.step("whoever it meets it brings home, crushes and throws away", 60, () -> {
             W.was = W.prey.getHealth();
             W.count = 0;

@@ -5,7 +5,7 @@ OUT=sys.argv[1]
 h=lambda s:tuple(int(s[i:i+2],16) for i in(0,2,4))+(255,)
 # K outline, 1 to 4 dark to light, a to d accents. Left half and the middle column; the rest is its mirror.
 B={}
-def boss(n,pal,fill,back,emblem,end,rail,deco,ticks=None,swap=None): B[n]=dict(pal=dict(zip('K1234abcd',pal.split())),fill=fill.split(),back=back.split(),em=emblem.strip('\n').split('\n'),end=end.strip('\n').split('\n'),rail=rail,deco=[(x,s,d.strip('\n').split('\n')) for x,s,d in deco],ticks=ticks,swap=swap)
+def boss(n,pal,fill,back,emblem,end,rail,deco,ticks=None,swap=None): B[n]=dict(pal=dict(zip('K1234abcdefg',pal.split())),fill=fill.split(),back=back.split(),em=emblem.strip('\n').split('\n'),end=end.strip('\n').split('\n'),rail=rail,deco=[(x,s,d.strip('\n').split('\n')) for x,s,d in deco],ticks=ticks,swap=swap)
 boss('captive_fossil','2a1a10 7a6248 b39a74 dcc9a0 f8efd2 8a3a08 ff9a1e ffd87a 5a4632','ffcf6a ffac33 e88414 b85a0c 7a3608','1c100a 2a180e 24140c 1c100a 140a06','''
 .K.........
 K4K...KKKKK
@@ -75,24 +75,28 @@ K232K'''),(76,'b','''
 K22K
 .K3K
 ..K.''')])
-boss('driftback','10180f 2f3b2c 53624a 7f9070 b9c6a0 3c6a22 6da037 a6d45a d9c79a','c6f2ea 86d7cc 4fb0ab 2f8088 1c5364','07151a 0c2229 0a1c22 08161b 051014','''
-......KKKKK
-....KK33a33
-...K3b3Kb3K
-..K3bb3K333
-.K333K3K322
-K32KK223K22
-K2222K2233K
-.K222K12333
-KK11KKKKKKK
-KddKK233334
-KdK.K3KK343
-KK..KKcK334
-....K233344
-.....K2K3dd
-......K.Kdd
-........Kdd
-.........Kd''','''
+boss('driftback','10180f 2f3b2c 53624a 7f9070 b9c6a0 3c6a22 6da037 a6d45a cdb98c ffd83a c8506e f08aa0','c6f2ea 86d7cc 4fb0ab 2f8088 1c5364','07151a 0c2229 0a1c22 08161b 051014','''
+.....KK...KK.
+....K34K.K34K
+.KK.K3bKKK3bb
+K34KK2333333b
+K23K23333b333
+.KK223KKKKKKK
+KK323KK344433
+K43KK33443b44
+K3K2222333443
+.KK2KKK222333
+..K3KeeKKK233
+..K23KeeK3KK3
+..K223KKK33Kd
+..KK22333Kddd
+.KfKKK22Kdddd
+.KgfffKKddddd
+..KKffgfKdddd
+..K2KKffffKdd
+...K223KKKKKd
+....KK22233KK
+......KKKKKKK''','''
 .....KK.
 ...KK32K
 .KK3322K
@@ -212,23 +216,27 @@ KdbK
 .K.
 KcK''')])
 boss('crescent_ray','0a0a1e 24245a 3f3f8e 6b72c8 a9b8ff 5b3a9a 8f62d8 ffffff f3ecc4','f4f7ff c3d0ff 8f9df0 5f69c4 383f8a','05050f 0a0a1e 08081a 060614 03030b','''
-..K........
-.KcK......K
-.KcK.....Kc
-KccK....Kcc
-KcdK.KKKKcc
-KcdK..Kcccc
-KcddK..Kccc
-KccddK.KcKc
-.KccddKKK.K
-.KccddddKKK
-..Kccdddddd
-...Kcccdddd
-..K3KKccccc
-.K34KKKKccc
-K34K.K32KKK
-KKK...K3223
-.......KKKK''','''
+.............KKK.
+.............KcK.
+............KcKK.
+............Kc3KK
+.........KKKKc3cc
+.......KKccccc344
+.....KKcc333dK434
+....Kcc4333333333
+...Kc33333d333b33
+..Kc3d3b33333b3d3
+.Kc333333322223bb
+.Kc3b3d32KKKK2333
+Kc333332KK..KK233
+Kc3d332K......K23
+K33332K........K3
+K3332K.........K3
+K332K..........K3
+K22K...........K2
+KKK...........K2K
+.............K2K.
+.............KK..''','''
 ...KKK..
 .KKddK..
 KddKK.K.
@@ -371,10 +379,10 @@ def make(n,b):
             if c!='.': both(X0-10+i,Y0-2+j,c)
     E=b['em']
     for j,row in enumerate(E):
-        assert len(row)==11,(n,j,row,len(row))
+        n2=len(E[0]); assert len(row)==n2,(n,j,row,len(row)); up=6+max(0,len(E)-17)//2
         for i,c in enumerate(row):
             if c!='.': 
-                put(im,MID-11+i,Y0-6+j,P[c]); put(im,MID+10-i,Y0-6+j,S[c])
+                put(im,MID-n2+i,Y0-up+j,P[c]); put(im,MID+n2-1-i,Y0-up+j,S[c])
     rnd=random.Random(n)
     F=[h(c) for c in b['fill']] if b['fill']!=['x'] else None
     for x in range(182):

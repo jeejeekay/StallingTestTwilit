@@ -78,6 +78,7 @@ public final class Demo {
                 all.put("looks", LooksDemo::script);
                 all.put("intros", Demo::intros);
                 all.put("echo", Demo::echo);
+                all.put("mowzie", Demo::mowzie);
                 all.put("roars", () -> {
                     ROARS = true;
                     intros();
@@ -181,6 +182,24 @@ public final class Demo {
 
     /** Only how every boss begins. */
     static boolean INTROS;
+
+    /** From how far the health bar of a boss of Mowzie's Mobs shows: near, a little away, far, from afar, near again. */
+    private static void mowzie() {
+        Vec3 at = new Vec3(400.5, 200, 400.5);
+        shot("mowzie_0_floor", 60, p -> {
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            look(p, at.add(20, 4, 0), at);
+        });
+        shot("mowzie_1_near20", 60, p -> {
+            for (BlockPos b : BlockPos.betweenClosed(BlockPos.containing(at.add(-9, -1, -9)), BlockPos.containing(at.add(9, -1, 9)))) p.serverLevel().setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.SNOW_BLOCK.defaultBlockState());
+            var e = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation("mowziesmobs:frostmaw")).create(p.level());
+            e.moveTo(at.x, at.y, at.z, 0, 0);
+            p.level().addFreshEntity(e);
+        });
+        for (int d : new int[]{40, 60, 40, 25}) shot("mowzie_" + SHOTS.size() + "_" + d, 40, p -> look(p, at.add(d, 4, 0), at));
+    }
 
     /** How far open the rings of a sonic boom are after so many ticks. */
     private static void echo() {

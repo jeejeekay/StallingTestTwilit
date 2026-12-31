@@ -105,6 +105,13 @@ final class EarthDemo {
         });
         s.act("25_frenzy", -1, "frenzy", null, s.d(0, 0, 6), s.d(-8, 4, 8), s.d(0, 1.2, 3), 18, 7, 5);
         s.act("26_boomerang", -1, "boomerang", null, s.d(0, 0, 11), s.d(-9, 7, 10), s.d(0, 1.4, 6), 28, 7, 7);
+        s.act("26_snip", -1, "boomerang", null, s.d(0, 0, 11), s.d(-8, 4, 8), s.d(0, 1.4, 3), 30, 1, 1);
+        for (int i = 0; i < 16; i++) {
+            int k = i;
+            s.then(String.format("26_snip_x%02d", i), 3, p -> {
+                if (k == 0) s.bait.teleportTo(s.d(0, 0, 4.5).x, s.d(0, 0, 4.5).y, s.d(0, 0, 4.5).z);
+            });
+        }
         s.act("26_crush", -1, "boomerang", b -> {
             s.bait.setInvulnerable(false);                         // the claw only shuts on what it can hurt
             s.bait.setHealth(s.bait.getMaxHealth());
