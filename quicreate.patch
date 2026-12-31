@@ -75,7 +75,7 @@ index f29f85b..43e2ed3 100644
              g.pose().translate(w / 2F + x * size, y, 200);
              g.pose().scale(size, size, 1);
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
-index d6c756e..46369a2 100644
+index d6c756e..a32bf02 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
 @@ -31,7 +31,7 @@ public final class Looks {
@@ -114,12 +114,21 @@ index d6c756e..46369a2 100644
  
      private static float sculk(boolean low, int x, float t) {
          float grows = Fanfare.ease((t - r(x / 3, 5) * 3) / 6), drip = 0;
+@@ -207,7 +207,7 @@ public final class Looks {
+                     last = kind;
+                     float up = springs((t - 6 * r(k, s + 1)) / 6), late = t - GO - 5 * r(k, s + 2), down = late > 0 ? 0.42F * late * late : 0;
+                     float bob = Math.abs(Mth.sin(t * (0.22F + 0.16F * r(k, s + 3)) + 6 * r(k, s + 4))) * 1.7F, x = (k - 0.5F + (r(k, s + 5) - 0.5F) * 0.7F) * step - wide * 0.2F;
+-                    float y = h - (up * (15 + 3.8F * (2 - row) + 4 * (r(k, s + 6) - 0.5F)) + bob * up - down) * u;
++                    float y = h - (up * (15 + 3.8F * (2 - row) + 2.4F * (r(k, s + 6) - 0.5F)) + bob * up - down) * u;
+                     if (y > h) continue;
+                     boolean turned = r(k, s + 7) < 0.5F;
+                     g.pose().pushPose();
 @@ -228,7 +228,7 @@ public final class Looks {
          }
      }
  
 -    public static final Fanfare.Look COURT = new Court();
-+    public static final Fanfare.Look COURT = new Court().out(5.5F, 3);
++    public static final Fanfare.Look COURT = new Court().out(7, 3);
  
      static int mix(int a, int b, float q) {
          q = Mth.clamp(q, 0, 1);
