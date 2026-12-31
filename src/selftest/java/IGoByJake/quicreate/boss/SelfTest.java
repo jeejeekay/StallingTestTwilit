@@ -168,8 +168,27 @@ public final class SelfTest {
 check("recipes load", level.getRecipeManager().getRecipes().stream().anyMatch(r -> r.getId().getNamespace().equals(Bosses.MODID)), "");
         check("advancements load", level.getServer().getAdvancements().getAdvancement(Bosses.id("boss/win")) != null && level.getServer().getAdvancements().getAdvancement(Bosses.id("boss/cheese")) != null, "");
         survives();
+        shears();
         firstRocket();
         check("Ad Astra is here", net.minecraftforge.fml.ModList.get().isLoaded("ad_astra"), "");
+    }
+
+    /** What the Cratershear leaves behind, two hundred times over. */
+    private static void shears() {
+        var e = Bosses.CRATERSHEAR.get().create(level);
+        var table = level.getServer().getLootData().getLootTable(e.getType().getDefaultLootTable());
+        java.util.Map<String, int[]> had = new java.util.TreeMap<>();
+        for (int i = 0; i < 200; i++) {
+            java.util.Map<String, Integer> now = new java.util.HashMap<>();
+            table.getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(level).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, e)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, level.damageSources().generic())
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY)).forEach(s -> now.merge(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem()).toString(), s.getCount(), Integer::sum));
+            now.forEach((k, n) -> had.merge(k, new int[]{n, n, 1}, (x, y) -> new int[]{Math.min(x[0], n), Math.max(x[1], n), x[2] + 1}));
+        }
+        StringBuilder all = new StringBuilder();
+        had.forEach((k, n) -> all.append(k).append(' ').append(n[0]).append(" to ").append(n[1]).append(", ").append(n[2]).append(" times; "));
+        int[] d = had.get("minecraft:diamond"), a = had.get("minecraft:amethyst_shard"), s = had.get("quicreate:shear_edge");
+        check("cratershear: what it drops", d != null && a != null && s != null && d[0] == 8 && d[1] == 12 && d[2] == 200 && a[0] == 2 && a[1] == 3 && a[2] == 200 && s[0] == 2 && s[1] == 2, all.toString());
     }
 
     /** Every boss and every one of its creatures can live on every planet, whether or not it does; other mods' bosses as well. */

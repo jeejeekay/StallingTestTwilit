@@ -329,7 +329,6 @@ final class HomeDemo {
                         throw new IllegalStateException(e);
                     }
                     actor = b;
-                    FanfareMocks.pick = pick;
                     if (looks == null) {                               // beside it, seen from further round the same ring
                         Vec3 d = b.position().subtract(c), to = d.yRot(0.75F);
                         Demo.note(name + " lies at " + d);

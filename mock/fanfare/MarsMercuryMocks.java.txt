@@ -1,0 +1,263 @@
+package IGoByJake.quicreate.boss.client;
+
+import net.minecraft.util.Mth;
+
+/** Mock-ups for the bosses of Mars and Mercury, two each. */
+public final class FanfareMocks {
+    public static volatile int pick;
+    private static final int GO = Fanfare.GO;
+
+    private FanfareMocks() {
+    }
+
+    private static float r(int a, int b) {
+        int h = a * 73428767 ^ b * 912931;
+        h = (h ^ h >>> 13) * 1274126177;
+        return (h >>> 16 & 1023) / 1023F;
+    }
+
+    private static float springs(float q) {
+        q = Mth.clamp(q, 0, 1) - 1;
+        return 1 + 2.4F * q * q * q + 1.4F * q * q;
+    }
+
+    private static float gone(boolean low, float k) {
+        return k <= 0 ? 0 : low ? 0.4F * k * k : k < 4 ? -1.2F * Mth.sin(k / 4 * Mth.PI) : 0.14F * (k - 4) * (k - 4);
+    }
+
+    // ---- Dire Mole
+
+    /** The rays of its nose, feeling their way in: each bends for itself, one lies over the next. */
+    private static final Fanfare.Look FEELERS = new Fanfare.Look(new int[]{0xFFFFFF, 0xF2A0AE, 0xC8405C, 0x5A1428}, 0xFFFFF0EC, 0xFFD85A74, 0xFF1C060E) {
+        @Override
+        protected float depth(boolean low, int x, float t) {
+            return 27;
+        }
+
+        private float back(boolean low, int x, float t) {
+            return (low ? 11 : 4.5F) * Math.min(1, t / 4) + 0.8F * Mth.sin(x * 0.3F + t * 0.2F) - gone(low, t - GO - 2);
+        }
+
+        @Override
+        protected int hue(boolean low, int x, int y, float deep, float t) {
+            int step = 7, found = 0;
+            for (int i = x / step - 2; i <= x / step + 2; i++) {
+                int s = low ? 201 : 231;
+                float k = t - GO - r(i, s) * 4, long_ = (low ? 17 : 12.5F) + 6 * r(i, s + 1), up = springs((t - 5 * r(i, s + 2)) / 6), end = long_ * up - gone(low, k);
+                if (y > end + 1) continue;
+                float q = y / long_, at = i * step + 3.5F + (r(i, s + 3) - 0.5F) * 4 + Mth.sin(y * 0.24F - t * 0.34F + i * 1.7F) * 3.4F * q * q + (r(i, s + 4) - 0.5F) * 9 * q;
+                float half = 2.7F - 1.3F * q + (y > end - 2 ? 0.5F : 0), off = (x - at) / half;             // a little knob at the end
+                if (Math.abs(off) > 1 + 1 / half || y > end) {
+                    if (Math.abs(off) < 1 + 1 / half) found = 0xFF2A0812;
+                    continue;
+                }
+                found = Math.abs(off) > 1 ? 0xFF2A0812 : y > end - 2.2F ? 0xFFFFC4C4 : (y + i) % 3 == 0 ? 0xFF9A2C48 : off < -0.3F ? 0xFFF2A0AE : off < 0.4F ? 0xFFD85A74 : 0xFFA83450;
+            }
+            float b = back(low, x, t);
+            if (y < b - 5 || found == 0 && y < b - 1) return 0xFF1C060E;
+            return found == 0 && y < b ? 0xFF4A1224 : found;
+        }
+    };
+
+    /** Red earth of Mars with stones and roots in it, and its spades break through. */
+    private static final Fanfare.Look EARTH = new Fanfare.Look(new int[]{0xFFFFFF, 0xF0B080, 0xC1582F, 0x4A1A10}, 0xFFFFF0DC, 0xFFE07A44, 0xFF1A0906) {
+        private float ground(boolean low, int x, float t) {
+            float in = springs((t - 3 * r(x / 6, 9)) / 6), k = t - GO - 4 * r(x / 5, 10);
+            return ((low ? 13.5F : 7) + 1.6F * Mth.sin(x * 0.13F + (low ? 0 : 3)) + 1.1F * Mth.sin(x * 0.41F) + 0.8F * r(x, 11)) * in - gone(low, k);
+        }
+
+        /** Five to a hand, the middle one longest. */
+        private float claw(boolean low, int x, float t) {
+            int span = 38, i = Math.floorDiv(x + (low ? 0 : span / 2), span), c = Math.floorMod(x + (low ? 0 : span / 2), span) - 5, n = c / 6;
+            if (c < 0 || n > 4) return -9;
+            float off = Math.abs(c % 6 - 2.5F) / 3, tall = 6.5F + new float[]{0, 2.4F, 3.4F, 2.4F, 0}[n], up = springs((t - 3 - 4 * r(i, low ? 12 : 13) - n * 0.7F) / 4);
+            return off >= 0.95F ? -9 : tall * up * (float) Math.sqrt(1 - off * off) - 1.5F * Math.max(0, Mth.sin(t * 0.5F + i * 2)) ;
+        }
+
+        @Override
+        protected float depth(boolean low, int x, float t) {
+            float g = ground(low, x, t);
+            return Math.max(g, g + claw(low, x, t));
+        }
+
+        @Override
+        protected int hue(boolean low, int x, int y, float deep, float t) {
+            float g = ground(low, x, t), in = g - y;
+            if (in <= 0) {
+                int c = (Math.floorMod(x + (low ? 0 : 19), 38) - 5) % 6;
+                return deep < 1.1F ? 0xFFFFF6E4 : c < 2 ? 0xFFF0E2C4 : c < 4 ? 0xFFD2BC98 : 0xFF9A8468;
+            }
+            if (in < 1.1F) return 0xFFF0A070;
+            if (in > (low ? 5.5F : 6)) return 0xFF1A0906;
+            float n = r(x / 3 + (low ? 0 : 50), (int) (in / 2) + 60);
+            if (n > 0.86F) return Math.floorMod(x, 3) == 0 ? 0xFFC8A088 : 0xFF8E6A5A;                       // stones
+            return in < 2.4F ? 0xFFC1582F : r(x, (int) in + 70) < 0.4F ? 0xFF6F2E1B : 0xFF9C4325;
+        }
+    };
+
+    // ---- Captive Fossil
+
+    private static int bone(float off) {
+        return off < -0.35F ? 0xFFFFF6DC : off < 0.35F ? 0xFFE2CFA2 : 0xFFAE9468;
+    }
+
+    /** A cage of ribs: out of a spine along the edge they close from both sides, amber behind them. */
+    private static final Fanfare.Look RIBS = new Fanfare.Look(new int[]{0xFFFFFF, 0xFFE2A0, 0xFFA030, 0x5A2C0C}, 0xFFFFF6DC, 0xFFFFA030, 0xFF1A0F06) {
+        @Override
+        protected float depth(boolean low, int x, float t) {
+            return 27;
+        }
+
+        @Override
+        protected int hue(boolean low, int x, int y, float deep, float t) {
+            float foot = (low ? 12.5F : 6) * springs(t / 5) - gone(low, t - GO - 1);
+            int step = 12, i0 = x / step, found = 0;
+            for (int i = i0 - 2; i <= i0 + 2; i++) {
+                int s = low ? 301 : 331;
+                float mid = 53, side = i * step + 6 < mid ? 1 : -1, k = t - GO - r(i, s) * 4, long_ = (low ? 11 : 12.5F) + 2 * r(i, s + 1), up = springs((t - 2 - 4 * r(i, s + 2)) / 6) * long_, y0 = y - foot + 1;
+                if (y0 < 0 || y0 > up + 1) continue;
+                float q = y0 / long_, at = i * step + 6 + side * (7.5F * q * q - 3.5F * q) , half = 1.9F - 1.0F * q, off = (x + 0.5F - at) / half;
+                if (Math.abs(off) <= 1 && y0 <= up) found = bone(off);
+                else if (Math.abs(off) < 1 + 1.1F / half && found == 0) found = 0xFF2A1A0C;
+            }
+            if (y < foot + 1.5F) {                                 // the spine: bodies, and a gap between any two
+                float in = foot - y;
+                int c = Math.floorMod(x, 9);
+                if (in > 4.5F) return 0xFF1A0F06;
+                boolean spur = in < 0 && c > 2 && c < 6;
+                if (in >= 0 || spur) return in > 3.6F || c == 8 || in < 0.2F && !spur && (c == 0 || c == 7) ? 0xFF2A1A0C : c == 7 && in > 0 ? 0xFFFF9A2E : bone(c < 2 ? -1 : c < 5 && in < 2.6F ? 0 : 1);
+            }
+            return found;
+        }
+    };
+
+    /** Chains, drawn tight across; and then they burst. */
+    private static final Fanfare.Look CHAINS = new Fanfare.Look(new int[]{0xFFFFFF, 0xFFD080, 0xFFA030, 0x4A4640}, 0xFFFFF6DC, 0xFFFFA030, 0xFF120C08) {
+        @Override
+        protected float depth(boolean low, int x, float t) {
+            return 27;
+        }
+
+        private int link(int x, float dy, int n) {
+            int c = Math.floorMod(x, 14);
+            float a = Math.abs(dy);
+            if (c < 9) {                                             // lying flat: a ring
+                float e = (c - 4) / 4.6F, rim = (float) Math.sqrt(Math.max(0, 1 - e * e * e * e)) * 3.4F;
+                if (a > rim + 1) return 0;
+                if (a > rim) return 0xFF120C08;
+                boolean hole = c > 1 && c < 7 && a < 1.3F;
+                return hole ? c < 3 || c > 5 ? 0xFF120C08 : 0 : dy > 1.2F ? 0xFFC8C4BC : dy < -1.6F ? 0xFF5A554E : r(x, n) < 0.18F ? 0xFF8A5230 : 0xFF8E887E;
+            }
+            return a > 2.2F ? 0 : a > 1.2F ? 0xFF120C08 : dy > 0.2F ? 0xFFB4AEA4 : 0xFF6A645C;       // and one seen from its edge
+        }
+
+        @Override
+        protected int hue(boolean low, int x, int y, float deep, float t) {
+            float k = t - GO, base = (low ? 11.5F : 5) * Math.min(1, t / 4) - gone(low, k - 1), burst = Math.max(0, k);
+            int half = x < 53 ? -1 : 1, slip = (int) (0.55F * burst * burst) * half;
+            for (int c = 1; c >= 0; c--) {
+                float tight = (float) Math.exp(-t / 5) * Mth.sin(t * 2.2F + c) * 3, u = (x - 53) / 53F, in = Mth.clamp((t - c * 2.5F) / 4, 0, 1);
+                if (in < 1 && Math.abs(u) > in * 1.05F + 0.02F && (c == 0 ? x > 107 * in : x < 107 * (1 - in))) continue;
+                float line = (low ? 14.5F : 8.5F) + c * 5.5F + tight * (1 - u * u) + (c == 0 ? 1 : -1) * u * 3 + burst * (low ? -0.6F : 0.2F) * Math.abs(1 - Math.abs(u)) * 3 - (low ? gone(true, k - 2) * 0.5F : gone(false, k - 2));
+                if (k > 0 && Math.abs(x - 53 - slip) < 0 || k > 0 && (half < 0 ? x > 53 + slip : x < 53 + slip)) continue;
+                int hue = link(x - slip + c * 6, y - line, 400 + c);
+                if (hue != 0) return hue;
+            }
+            float in = base - y;
+            return in < 0 ? 0 : in < 1.1F ? 0xFFFFA030 : in < 2.2F ? 0xFF8A4A14 : in < 3.4F ? 0xFF3E2410 : 0xFF120C08;
+        }
+    };
+
+    // ---- Ferrox and Azur
+
+    private static int mix(int a, int b, float q) {
+        q = Mth.clamp(q, 0, 1);
+        int o = 0xFF;
+        for (int i = 16; i >= 0; i -= 8) o = o << 8 | (int) Mth.lerp(q, a >> i & 255, b >> i & 255);
+        return o;
+    }
+
+    /** From the red one on the left to the blue one on the right. */
+    private static float blue(int x) {
+        return Mth.clamp((x - 47) / 12F, 0, 1);
+    }
+
+    private abstract static class Poles extends Fanfare.Look {
+        Poles() {
+            super(new int[]{0xFFFFFF, 0xFF5A4A, 0x4A9AFF, 0xB8BCC8}, 0xFFFFFFFF, 0xFFE03A34, 0xFF0C0A10);
+        }
+
+        @Override
+        protected int under(float at) {
+            return mix(0xE83A30, 0x3A86F0, (at - 0.45F) * 8);
+        }
+    }
+
+    /** Iron filings: they stand up in needles along the lines of a magnet, and tremble. */
+    private static final Fanfare.Look FILINGS = new Poles() {
+        @Override
+        protected float depth(boolean low, int x, float t) {
+            int i = Math.floorDiv(x, 4), c = Math.floorMod(x, 4);
+            float wave = 0.5F + 0.5F * Mth.sin(i * 0.52F + (low ? 0 : 2) + 0.6F * Mth.sin(t * 0.12F)), tall = 2 + 8.5F * wave * wave + 1.6F * r(i, 501) + 0.7F * Mth.sin(t * 2.1F + i * 2.3F);
+            float in = springs((t - 4 * r(i, 502)) / 4), k = t - GO - 4 * r(i, 503);
+            return ((low ? 11 : 4.5F) + tall * (c == 1 ? 1 : c == 2 ? 0.78F : c == 0 ? 0.45F : 0.05F)) * in - gone(low, k);
+        }
+
+        @Override
+        protected int hue(boolean low, int x, int y, float deep, float t) {
+            float b = blue(x), rib = Math.floorMod(x, 4) == 0 ? 0.35F : Math.floorMod(x, 4) == 1 ? 0 : 0.6F;
+            if (deep < 1.1F) return mix(0xFFD0C8, 0xD0E6FF, b);
+            if (deep < 3.6F) return mix(mix(0xFF5A48, 0x4A9CFF, b), 0x101018, rib);
+            if (deep < 6.5F) return mix(mix(0x9A2A2C, 0x244E9C, b), 0x101018, rib);
+            return deep < 8 ? mix(0x3A3642, 0x15131C, rib) : 0xFF0C0A10;
+        }
+    };
+
+    /** Magnets with their poles to the picture, red and blue, and sparks between any two; then they push each other off. */
+    private static final Fanfare.Look MAGNETS = new Poles() {
+        private static final int SPAN = 27;
+
+        private float block(boolean low, int x, float t) {
+            int i = Math.floorDiv(x + (low ? 0 : 13), SPAN);
+            float in = springs((t - 4 * r(i, low ? 511 : 512)) / 4), k = t - GO - 4 * r(i, 513);
+            return (low ? 19.5F : 13) * in - gone(low, k);
+        }
+
+        @Override
+        protected float depth(boolean low, int x, float t) {
+            return block(low, x, t);
+        }
+
+        @Override
+        protected int hue(boolean low, int x, int y, float deep, float t) {
+            int c = Math.floorMod(x + (low ? 0 : 13), SPAN) - 2, i = Math.floorDiv(x + (low ? 0 : 13), SPAN);
+            float b = blue(i * SPAN + SPAN / 2 - (low ? 0 : 13));
+            if (deep > 9) return deep > 10 || c < 0 || c > 22 ? 0xFF0C0A10 : 0xFF26222E;
+            if (c >= 7 && c <= 15 && deep < 7) {                      // between its poles
+                float way = 3 + 2.2F * (r(c / 2 + (int) (t * 0.8F) * 9, 520 + i) - 0.5F) * 2;
+                return t > 5 && (int) (t * 0.8F + i) % 4 != 0 && Math.abs(deep - way) < 0.8F ? r(c, (int) t) < 0.5F ? 0xFFFFFFFF : 0xFFFFE680 : 0;
+            }
+            if (c < 0 || c > 22) return 0;
+            int e = c > 15 ? c - 16 : c;                               // across one arm of it
+            if (c <= 6 || c >= 16) {
+                if (e == 0 || e == 6 || deep < 0.9F) return 0xFF0C0A10;
+                if (deep < 3.6F) return e < 3 ? 0xFFF4F6FA : e < 5 ? 0xFFC0C4D0 : 0xFF868A9A;
+            }
+            return e < 2 ? mix(0xFF8A78, 0x8AC4FF, b) : deep > 8 ? mix(0x7A1C1E, 0x1C3C80, b) : e < 5 ? mix(0xE83A30, 0x3A86F0, b) : mix(0xA82426, 0x2458B4, b);
+        }
+    };
+
+    private static final Fanfare.Look[] MOLE = {FEELERS, EARTH}, FOSSIL = {RIBS, CHAINS}, RAMS = {FILINGS, MAGNETS};
+
+    public static Fanfare.Look mole() {
+        return MOLE[pick];
+    }
+
+    public static Fanfare.Look fossil() {
+        return FOSSIL[pick];
+    }
+
+    public static Fanfare.Look rams() {
+        return RAMS[pick];
+    }
+}
