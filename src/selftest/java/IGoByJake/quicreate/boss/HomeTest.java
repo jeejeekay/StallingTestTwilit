@@ -73,15 +73,9 @@ public final class HomeTest {
         all.put("fanfare", () -> {
             lair("moon", "quicreate:still_crater", Cratershear.class, null);
             lair("moon", "quicreate:sculk_warren", RatKing.class, null);
-            SelfTest.step("film: the sandbank", 300, () -> {
-                was = find(SelfTest.level, "quicreate:wreck_shoals_near", 40);
-                if (was != null) fetch(SelfTest.level, was, 3);
-            }, () -> {
-                Wreckhermit h = was == null ? null : boss(SelfTest.level, Wreckhermit.class, was);
-                if (h == null || SelfTest.waited < 40) return false;
-                FOUND.put("Wreckhermit", BlockPos.containing(h.middle()));
-                return true;
-            });
+            lair("mars", "quicreate:sunken_shrine", DireMole.class, null);
+            lair("mars", "cataclysm:desert_site", FossilBoss.class, null);
+            lair("mercury", "quicreate:lode_yard", Ram.class, null);
         });
         all.put("dive", () -> {
             SelfTest.step("mars: a shrine with a sinkhole", 0, () -> {

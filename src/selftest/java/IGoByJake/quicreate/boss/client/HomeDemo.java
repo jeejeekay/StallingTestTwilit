@@ -291,13 +291,20 @@ final class HomeDemo {
 
     /** The beginning of a fight as whoever stands there sees it, on the game's own screen. */
     private static void fanfare() {
-        for (int v = 0; v < 2; v++) begins("shear_" + v, "moon", "Cratershear", "cratershear", v, new double[][]{{0, -3, 2, 15}, {5, -2.6, 2, 14}, {9, -3, 2, 14.5}}, 9, new Vec3(1, 4.4, 0));
-        for (int v = 0; v < 2; v++) begins("ray_" + v, "moon", "Cratershear", "crescent_ray", v, new double[][]{{0, 1, 2, 12}, {3, 0, 2, 12}, {6, 0, 2, 13}}, 6, new Vec3(0, 7, -9));
-        for (int v = 0; v < 2; v++) begins("rat_" + v, "moon", "RatKing", "rat_king", v, new double[][]{{0, -3, 2.4, 8}, {4, -2, 2.4, 7}, {7, -3, 2.4, 8}}, 7, new Vec3(0, 2.4, 0));
+        begins("shear", "moon", "Cratershear", "cratershear", 0, new double[][]{{0, -3, 2, 15}, {5, -2.6, 2, 14}, {9, -3, 2, 14.5}}, 9, new Vec3(1, 4.4, 0));
+        begins("ray", "moon", "Cratershear", "crescent_ray", 0, new double[][]{{0, 1, 2, 12}, {3, 0, 2, 12}, {6, 0, 2, 13}}, 6, new Vec3(0, 7, -9));
+        begins("rat", "moon", "RatKing", "rat_king", 0, new double[][]{{0, -3, 2.4, 8}, {4, -2, 2.4, 7}, {7, -3, 2.4, 8}}, 7, new Vec3(0, 2.4, 0));
+        for (int v = 0; v < 2; v++) begins("mole_" + v, "mars", "DireMole", "dire_mole", v, new double[][]{{0, -3, 2.2, 9}, {3, -2, 2.2, 8}, {6, -3, 2.2, 9}}, 6, new Vec3(0, 2, 0));
+        for (int v = 0; v < 2; v++) begins("fossil_" + v, "mars", "FossilBoss", "captive_fossil", v, new double[][]{{0, -4, 2.2, 10}, {4, -3, 2.2, 9}, {8, -4, 2.2, 10}}, 8, new Vec3(0, 2.4, 0));
+        for (int v = 0; v < 2; v++) begins("rams_" + v, "mercury", "Ram", "ferrox_azur", v, new double[][]{{0, -8, 2, 13}, {3, -8, 2, 13}, {6.2, -8, 2, 13}}, 6.2, null);
     }
 
     private static void begins(String name, String world, String spot, String boss, int pick, double[][] way, double seconds, Vec3 looks) {
-        shoot("fanfare_" + name, world, spot, seconds, 74, 0.075, new double[][][]{way}, (t, q) -> looks,
+        shoot("fanfare_" + name, world, spot, seconds, 74, 0.075, new double[][][]{way}, (t, q) -> {
+                    if (looks != null) return looks;
+                    var l = net.minecraft.client.Minecraft.getInstance().level;             // wherever that one lies
+                    return actor != null && l != null && l.getEntity(actor.getId()) != null ? l.getEntity(actor.getId()).getPosition(q).subtract(middle(spot)).add(0, 1.4, 0) : Vec3.ZERO;
+                },
                 p -> {
                     Vec3 c = middle(spot);
                     var l = p.serverLevel();
@@ -322,6 +329,16 @@ final class HomeDemo {
                         throw new IllegalStateException(e);
                     }
                     actor = b;
+                    FanfareMocks.pick = pick;
+                    if (looks == null) {                               // beside it, seen from further round the same ring
+                        Vec3 d = b.position().subtract(c), to = d.yRot(0.75F);
+                        Demo.note(name + " lies at " + d);
+                        for (double[] k : way) {
+                            k[1] = to.x;
+                            k[2] = d.y + 2.2;
+                            k[3] = to.z;
+                        }
+                    }
                     Film.over = null;
                     Film.screen = true;
                 }, 4, p -> {
