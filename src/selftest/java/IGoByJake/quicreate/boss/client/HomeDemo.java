@@ -11,6 +11,8 @@ import net.minecraft.world.phys.Vec3;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -165,6 +167,7 @@ final class HomeDemo {
         });
         all.put("film", HomeDemo::film);
         all.put("batch", HomeDemo::batch);
+        all.put("retake", HomeDemo::retake);
         all.put("entries", HomeDemo::entries);
         all.put("perf", Perf::script);
         all.put("living", () -> Perf.glacio(FOUND));
@@ -281,12 +284,16 @@ final class HomeDemo {
                     actor.setTarget(bait(p, c.add(-7, 0.2, 14)));
                     ((IGoByJake.quicreate.boss.moon.Cratershear) actor).rouse();
                 });
-        shoot("ray_splits", "moon", "Cratershear", 12, 72, 0.05,
-                new double[][][]{{{0, -12, 2.2, 21}, {5, -6, 2.4, 18}, {12, 7, 4, 17}}},
+        retake();
+    }
+
+    private static void retake() {
+        shoot("ray_splits", "moon", "Cratershear", 14, 74, 0.09,
+                new double[][][]{{{0, -7, 5, 12}, {5, -8, 4.5, 11}, {9, -3, 5, 13}, {14, 5, 6.5, 13}}},
                 (t, q) -> {
                     var l = net.minecraft.client.Minecraft.getInstance().level;
-                    if (t < 3.4 && l != null && actor != null && l.getEntity(actor.getId()) != null) return l.getEntity(actor.getId()).getPosition(q).subtract(middle("Cratershear")).lerp(new Vec3(0, 7, 0), 0.4);
-                    return new Vec3(0, 7.5, 0);
+                    if (t < 6.6 && l != null && actor != null && l.getEntity(actor.getId()) != null) return l.getEntity(actor.getId()).getPosition(q).subtract(middle("Cratershear")).add(0, 0.5, 0);
+                    return new Vec3(0, 5.5, -4);
                 },
                 p -> {
                     Vec3 c = middle("Cratershear");
@@ -294,33 +301,114 @@ final class HomeDemo {
                     var room = new net.minecraft.world.phys.AABB(c, c).inflate(70);
                     l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, room, e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
                     var b = (IGoByJake.quicreate.boss.moon.CrescentRay) net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(IGoByJake.quicreate.boss.Bosses.id("crescent_ray")).create(l);
-                    b.moveTo(c.x, c.y + 9, c.z, 0, 0);
+                    b.moveTo(c.x, c.y + 8, c.z, 0, 0);
                     b.setPersistenceRequired();
                     l.addFreshEntity(b);
                     actor = b;
-                }, 6, p -> {
+                }, 56, p -> {
                     Vec3 c = middle("Cratershear");
                     var b = (IGoByJake.quicreate.boss.moon.CrescentRay) actor;
-                    b.setTarget(bait(p, c.add(0, 0.2, 3)));
+                    b.setTarget(bait(p, c.add(0, 0.2, 2)));
                     b.rouse();
                     b.endMove();
                     IGoByJake.quicreate.boss.Fight.start(b, "ring");
                 });
-        double gate = IGoByJake.quicreate.boss.world.Arenas.get("shrine").out, hole = gate + 21;
-        double[][][] dive = {null};
-        dive[0] = new double[][]{{0, -4, 90, hole + 40}, {16, 0, 3, gate}};
-        shoot("sinkhole_dive", "mars", "DireMole", 16, 80, 0.12, dive,
-                (t, q) -> Film.along(dive[0], Math.min(16, t + 0.9)).add(0, t > 13.5 ? 0.4 : 0, -2.2),
+        double gate = IGoByJake.quicreate.boss.world.Arenas.get("shrine").out;
+        double[][][] dive = {new double[][]{{0, 0, 90, gate + 50}, {18, 0, 3, gate}}};
+        Vec3[] dir = {new Vec3(0, -0.3, -1)};
+        shoot("sinkhole_dive", "mars", "DireMole", 18, 80, 1, dive,
+                (t, q) -> {                                        // along the way it flies, never quite straight down
+                    Vec3 at = Film.along(dive[0], t), d = Film.along(dive[0], Math.min(18, t + 0.55)).subtract(at);
+                    if (d.lengthSqr() > 0.05) {
+                        d = d.normalize();
+                        Vec3 flat = d.multiply(1, 0, 1), was = dir[0].multiply(1, 0, 1).normalize();
+                        if (flat.length() < 0.45) d = was.lerp(flat.length() < 0.05 ? was : flat.normalize(), 0.25).normalize().scale(0.45).add(0, d.y, 0).normalize();
+                        dir[0] = dir[0].lerp(d, 0.07).normalize();
+                    }
+                    return at.add(dir[0].scale(10));
+                },
                 p -> {
-                    Vec3 c = middle("DireMole");
-                    var l = p.serverLevel();
-                    int top = 0;
-                    for (int[] d : new int[][]{{24, 0}, {-24, 0}, {0, 24}, {0, 34}}) top = Math.max(top, l.getHeight(Heightmap.Types.WORLD_SURFACE, (int) c.x + d[0], (int) (c.z + hole) + d[1]));
-                    double h = top - c.y;
-                    Demo.note("the sinkhole is " + h + " deep, its mouth at " + BlockPos.containing(c.add(0, h, hole)));
-                    dive[0] = new double[][]{{0, -5, h + 20, hole + 58}, {3.6, -1.5, h + 14, hole + 14}, {5, 0, h + 3, hole + 1}, {6.5, 0, h * 0.62 + 3, hole}, {8.6, 0, h * 0.2 + 6, hole}, {10, 0, 4.2, hole - 2.5}, {12.4, 0, 3, gate + 5}, {16, 0, 4, gate - 9}};
+                    dive[0] = air(p.serverLevel(), middle("DireMole"), gate, 18);
+                    dir[0] = Film.along(dive[0], 1).subtract(Film.along(dive[0], 0)).normalize();
                     net.minecraft.client.Minecraft.getInstance().options.gamma().set(1.0);
                 }, 10, p -> { });
+    }
+
+    /** A way through open air from high over the land to the middle of a room, with as much room round it as there is; in so many seconds. */
+    private static double[][] air(ServerLevel l, Vec3 c, double gate, double seconds) {
+        BlockPos o = BlockPos.containing(c);
+        int top = 0;
+        for (int x = -48; x <= 48; x += 8) for (int z = 0; z <= 96; z += 8) top = Math.max(top, l.getHeight(Heightmap.Types.WORLD_SURFACE, o.getX() + x, o.getZ() + z));
+        int W = 141, D = 161, H = top + 26 - o.getY(), x0 = o.getX() - 70, y0 = o.getY(), z0 = o.getZ() - 40;
+        boolean[] open = new boolean[W * D * H];
+        var q = new BlockPos.MutableBlockPos();
+        for (int x = 0; x < W; x++) for (int z = 0; z < D; z++) {
+            var chunk = l.getChunk(x0 + x >> 4, z0 + z >> 4);
+            for (int y = 0; y < H; y++) open[(y * D + z) * W + x] = chunk.getBlockState(q.set(x0 + x, y0 + y, z0 + z)).getCollisionShape(l, q).isEmpty() && chunk.getFluidState(q).isEmpty();
+        }
+        byte[] room = new byte[open.length];                      // how far off the nearest thing is, up to 4
+        for (int i = 0; i < open.length; i++) room[i] = (byte) (open[i] ? 4 : 0);
+        int[] step = {1, -1, W, -W, W * D, -W * D};
+        for (int r = 0; r < 3; r++) for (int i = 0; i < open.length; i++) if (room[i] == 4) for (int d : step) if (i + d >= 0 && i + d < open.length && room[i + d] == r) {
+            room[i] = (byte) (r + 1);
+            break;
+        }
+        int from = ((H - 6) * D + 40 + (int) gate + 62) * W + 70, to = (3 * D + 40 + 9) * W + 70;
+        float[] cost = new float[open.length];
+        java.util.Arrays.fill(cost, Float.MAX_VALUE);
+        int[] prior = new int[open.length];
+        var next = new java.util.PriorityQueue<float[]>((a, b) -> Float.compare(a[0], b[0]));
+        cost[from] = 0;
+        next.add(new float[]{0, Float.intBitsToFloat(from)});
+        while (!next.isEmpty()) {
+            float[] n = next.poll();
+            int i = Float.floatToRawIntBits(n[1]);
+            if (n[0] > cost[i]) continue;
+            if (i == to) break;
+            int x = i % W, z = i / W % D;
+            for (int d : step) {
+                int k = i + d;
+                if (k < 0 || k >= open.length || room[k] < 1 || (d == 1 || d == -1) && k / W != i / W || (d == W || d == -W) && (z + d / W < 0 || z + d / W >= D)) continue;
+                float w = cost[i] + (room[k] == 1 ? 14 : room[k] == 2 ? 4 : room[k] == 3 ? 1.6F : 1);
+                if (w >= cost[k]) continue;
+                cost[k] = w;
+                prior[k] = i;
+                next.add(new float[]{w, Float.intBitsToFloat(k)});
+            }
+        }
+        List<Vec3> way = new ArrayList<>();
+        if (cost[to] == Float.MAX_VALUE) Demo.note("no way down through the air");
+        else for (int i = to; ; i = prior[i]) {
+            way.add(0, new Vec3(x0 + i % W + 0.5, y0 + i / W / D + 0.5, z0 + i / W % D + 0.5).subtract(c));
+            if (i == from) break;
+        }
+        if (way.isEmpty()) return new double[][]{{0, 0, 90, gate + 50}, {seconds, 0, 3, gate}};
+        for (int round = 0; round < 3; round++) {                  // rounds the corners off
+            List<Vec3> soft = new ArrayList<>();
+            for (int i = 0; i < way.size(); i++) {
+                int r = Math.min(5, Math.min(i, way.size() - 1 - i));
+                Vec3 sum = Vec3.ZERO;
+                for (int k = -r; k <= r; k++) sum = sum.add(way.get(i + k));
+                soft.add(sum.scale(1.0 / (2 * r + 1)));
+            }
+            way = soft;
+        }
+        double[] far = new double[way.size()];
+        int hits = 0;
+        for (int i = 1; i < far.length; i++) far[i] = far[i - 1] + way.get(i).distanceTo(way.get(i - 1));
+        for (Vec3 v : way) if (!l.getBlockState(BlockPos.containing(v.add(c))).getCollisionShape(l, BlockPos.containing(v.add(c))).isEmpty()) hits++;
+        double all = far[far.length - 1];
+        Demo.note(String.format("down through the air: %.0f blocks from %.0f up, %d of %d in something", all, way.get(0).y, hits, way.size()));
+        int keys = (int) (seconds * 4);
+        double[][] out = new double[keys + 1][];
+        for (int k = 0; k <= keys; k++) {
+            double u = k / (double) keys, at = all * (0.55 * u + 0.45 * u * u * (3 - 2 * u)) ;
+            int i = 1;
+            while (i < far.length - 1 && far[i] < at) i++;
+            Vec3 v = way.get(i - 1).lerp(way.get(i), net.minecraft.util.Mth.clamp((at - far[i - 1]) / Math.max(1.0E-6, far[i] - far[i - 1]), 0, 1));
+            out[k] = new double[]{seconds * u, v.x, v.y, v.z};
+        }
+        return out;
     }
 
     /** Mock-ups of the Dredge's entrance, one film for each: always from where whoever fights it would stand. */

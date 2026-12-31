@@ -5,7 +5,7 @@ sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri libglx-mesa0 libope
 pip install -q "portablemc[certifi]==4.4.1"
 C=$PWD/client; mkdir -p "$OUT/shots"
 export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_GL_VERSION_OVERRIDE=4.5 MESA_GLSL_VERSION_OVERRIDE=450
-RES=1280x720; case "_${ONLY}_" in *_film_*|*_batch_*) RES=1920x1080;; esac
+RES=1280x720; case "_${ONLY}_" in *_film_*|*_batch_*|*_retake_*) RES=1920x1080;; esac
 Xvfb :99 -screen 0 ${RES}x24 +extension GLX +render -nolisten tcp > /dev/null 2>&1 &
 export DISPLAY=:99; sleep 2; bad=0
 for W in $(cat "$RUNNER_TEMP/worlds"); do
@@ -18,7 +18,7 @@ case "$MESSAGE" in *"[embeddium]"*)                      # the way the pack draw
 print(next((f["url"] for v in json.load(sys.stdin) for f in v["files"] if f["filename"] == sys.argv[1]), ""))' "$2")
     [ -n "$url" ] && curl -fsSL -o "$C/mods/$2" "$url"; ls -la "$C/mods/$2" >> "$OUT/mods-client.txt" 2>&1
   done;; esac
-case "_${ONLY}_" in *_film_*|*_entries_*|*_batch_*)                               # with the shader, as in his game
+case "_${ONLY}_" in *_film_*|*_entries_*|*_batch_*|*_retake_*)                               # with the shader, as in his game
   sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1; LIMIT=3000; TURNS=310; FILM=1
   for want in "oculus oculus-mc1.20.1-1.8.0.jar" "colorwheel colorwheel-forge-1.3.3+mc1.20.1.jar" "iris-caves iriscaves-1.0.0.jar"; do
     set -- $want; url=$(curl -fsSL -G "https://api.modrinth.com/v2/project/$1/version" --data-urlencode 'loaders=["forge"]' | python3 -c 'import json,sys

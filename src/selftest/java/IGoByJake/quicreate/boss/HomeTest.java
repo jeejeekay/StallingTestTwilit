@@ -70,6 +70,10 @@ public final class HomeTest {
         all.put("quick", LandTest::quick);
         all.put("film", HomeTest::film);
         all.put("batch", HomeTest::batch);
+        all.put("retake", () -> {
+            lair("moon", "quicreate:still_crater", Cratershear.class, null);
+            lair("mars", "quicreate:sunken_shrine", IGoByJake.quicreate.boss.mars.DireMole.class, null);
+        });
         all.put("entries", HomeTest::film);
         all.put("living", LandTest::living);
         all.put("perf", () -> SelfTest.step("perf: played in the client", 0, () -> FOUND.put("perf", BlockPos.ZERO), () -> true));
