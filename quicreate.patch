@@ -338,7 +338,7 @@ zmtat=X0%$k(xJIV`q=lR{fjff%#Y%Kt+R_o3T~;06NNnWk-nUXv8o;mUlmZYPP(T2
 j^W6VQ`>)>ksayflzo(+>_^KNK006FBMmRHJftmjWuKHk4
 
 diff --git a/src/main/resources/quicreate.mixins.json b/src/main/resources/quicreate.mixins.json
-index 08edaad..cb40cc8 100644
+index 003d88a..1e61b45 100644
 --- a/src/main/resources/quicreate.mixins.json
 +++ b/src/main/resources/quicreate.mixins.json
 @@ -19,6 +19,7 @@
