@@ -1,351 +1,81 @@
-diff --git a/src/main/java/IGoByJake/quicreate/ConfigManager.java b/src/main/java/IGoByJake/quicreate/ConfigManager.java
-index 543ad2b..8102729 100644
---- a/src/main/java/IGoByJake/quicreate/ConfigManager.java
-+++ b/src/main/java/IGoByJake/quicreate/ConfigManager.java
-@@ -6,7 +6,7 @@ import net.minecraftforge.fml.config.ModConfig;
- 
- /** Settings: config/quicreate-client.toml for what the player sees, config/quicreate-common.toml for the world. Both are read again as soon as they are saved. */
- public final class ConfigManager {
--    public static final ForgeConfigSpec.IntValue NOSE_RANGE, NOSE_MOBS, NOSE_LINES;
-+    public static final ForgeConfigSpec.IntValue NOSE_RANGE, NOSE_MOBS, NOSE_LINES, MOWZIE_BARS;
-     public static final ForgeConfigSpec.BooleanValue WATER_BOILS, PLANET_HEAT, VOID_TANKS_FILL, VOID_MOTORS_CROSS;
-     private static final ForgeConfigSpec CLIENT, COMMON;
- 
-@@ -23,6 +23,7 @@ public final class ConfigManager {
-         PLANET_HEAT = b.comment("Create's steam engines on Venus and Mercury are always at full heat, without burners.").define("hot_planets_heat_boilers", true);
-         VOID_TANKS_FILL = b.comment("Void Tanks go on filling at their last rate while the place they are pumped into is not loaded.").define("void_tanks_fill_unloaded", true);
-         VOID_MOTORS_CROSS = b.comment("Void Motors turn each other from one dimension to another as well, and keep the speed and stress they last had while the place of the one that is driven is not loaded.").define("void_motors_across_dimensions", true);
-+        MOWZIE_BARS = b.comment("How near one has to come to a boss of Mowzie's Mobs for its health bar to show, in blocks. It goes again half as far again away. 0 = as that mod does it: from as far as the boss is loaded.").defineInRange("mowzies_boss_bar_range", 32, 0, 256);
-         COMMON = b.build();
-     }
- 
-diff --git a/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java b/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
-index 14f8461..63342f0 100644
---- a/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/earth/Wreckhermit.java
-@@ -53,6 +53,8 @@ public class Wreckhermit extends Quarry {
-     private static final EntityDataAccessor<Integer> HULL = SynchedEntityData.defineId(Wreckhermit.class, EntityDataSerializers.INT);
-     /** The first of the wrecks along the shore that it has not worn yet; which claw is out; what is on the end of the line. */
-     private static final EntityDataAccessor<Integer> NEXT = SynchedEntityData.defineId(Wreckhermit.class, EntityDataSerializers.INT);
-+    /** While its big claw is out there: when in that move it began to snip with the long one, -1 = it does not. */
-+    private static final EntityDataAccessor<Integer> SNIP = SynchedEntityData.defineId(Wreckhermit.class, EntityDataSerializers.INT);
-     private static final EntityDataAccessor<Integer> LOST = SynchedEntityData.defineId(Wreckhermit.class, EntityDataSerializers.INT);
-     /** How far out the thrown claw goes, as an arrow from where it was thrown. */
-     private static final EntityDataAccessor<org.joml.Vector3f> THROWN = SynchedEntityData.defineId(Wreckhermit.class, EntityDataSerializers.VECTOR3);
-@@ -107,7 +109,9 @@ public class Wreckhermit extends Quarry {
-     protected void live(String move, int stage, double t, double n) {
-         toppledO = toppled;                                        // the ship goes back up in its own time, whatever the crab does next
-         toppled = move.equals("tower") ? CrabBody.topples(stage, t, n) : Mth.approach((float) toppled, 0, 13);
--        CrabBody.pose(body, move, stage, t, n, asleep(), hull(), side(), tickCount);
-+        double snips = move.equals("boomerang") && stage == 1 && entityData.get(SNIP) >= 0 ? t - entityData.get(SNIP) : -1;
-+        if (snips >= 0 && snips < CrabBody.PINCH) CrabBody.pose(body, "pinch", 1, snips, CrabBody.PINCH, asleep(), hull(), side(), tickCount);      // the first blow of that one is the long claw's
-+        else CrabBody.pose(body, move, stage, t, n, asleep(), hull(), side(), tickCount);
-         body.tick(position(), getYRot(), Mth.wrapDegrees(yHeadRot - getYRot()), this::ground);
-         comesHome();
-         carries();
-@@ -186,6 +190,8 @@ public class Wreckhermit extends Quarry {
- 
-     /** The thrown claw: when it goes, and how long it is away. */
-     private static final int THROW = 5, AWAY = 46;
-+    /** How near somebody has to come for it to snip at them in the meantime: about as far as the long claw reaches. */
-+    private static final double NEAR = 7;
- 
-     /** Where it is, so many ticks after it was thrown: out along one side of a long ellipse and home along the other. */
-     private Vec3 flown(double t) {
-@@ -513,6 +519,11 @@ public class Wreckhermit extends Quarry {
-             if (far > best) dash(forward().scale(Math.min(0.42 * haste, (far - best) * 0.2)));
-             else if (far < best - 1.6) dash(forward().scale(-0.24));                                      // makes itself room
-         }
-+        lands(q, cut);
-+    }
-+
-+    /** One blow from its warning on, straight ahead of where it looks by then. */
-+    private void lands(int q, boolean cut) {
-         if (q == 6) {
-             Vec3 f = forward();
-             if (cut) Field.lane(this, floor(position().add(f.scale(2.2))), floor(position().add(f.scale(2.2))).add(f.scale(6)), 1.7, CrabBody.SHUTS - 5, 4);
-@@ -1216,7 +1227,7 @@ public class Wreckhermit extends Quarry {
-     /**
-      * The heavy claw, opened out flat to a right angle, is a boomerang: it goes out along one side of a long loop and comes home
-      * along the other. Until it is back there is nothing to hide behind. Whoever it meets it brings along ({@link #crush}), shield
--     * and all. The long one never leaves its arm: it reaches and snips.
-+     * and all. The long one never leaves its arm: whoever comes up to its face meanwhile gets that one, again and again.
-      */
-     private final LairMove<Wreckhermit> boomerang = new LairMove<>(this, "boomerang", 22, THROW + AWAY + 3, 8, 6) {
-         private final java.util.Set<LivingEntity> out = new java.util.HashSet<>();
-@@ -1226,6 +1237,22 @@ public class Wreckhermit extends Quarry {
-         public void start() {
-             super.start();
-             boss.side(1);                                          // the heavy one's arm
-+            entityData.set(SNIP, -1);
-+        }
-+
-+        /** It stays where it is, because the big claw's way is reckoned from there; it only turns. */
-+        private void snips(int t) {
-+            int from = entityData.get(SNIP), q = t - from;
-+            if (from >= 0 && q < CrabBody.PINCH) {
-+                if (q < 6) boss.turnTo(prey(), 14);
-+                lands(q, true);
-+                return;
-+            }
-+            if (t >= THROW + 4 && far() < NEAR && t + CrabBody.SHUTS + 2 <= THROW + AWAY) {
-+                entityData.set(SNIP, t);
-+                boss.turnTo(prey(), 14);
-+            } else if (far() < NEAR) boss.turnTo(prey(), 10);
-+            else boss.turnTo(boss.position().add(new Vec3(entityData.get(THROWN))), 6);
-         }
- 
-         @Override
-@@ -1242,7 +1269,8 @@ public class Wreckhermit extends Quarry {
- 
-         @Override
-         public void active(int t) {
--            boss.turnTo(boss.position().add(new Vec3(entityData.get(THROWN))), 6);
-+            if (t > THROW) snips(t);
-+            else boss.turnTo(boss.position().add(new Vec3(entityData.get(THROWN))), 6);
-             if (t == THROW) {
-                 entityData.set(LOST, CrabBody.CRUSHER);
-                 out.clear();
-@@ -1268,6 +1296,7 @@ public class Wreckhermit extends Quarry {
-         @Override
-         public void stop() {
-             entityData.set(LOST, -1);
-+            entityData.set(SNIP, -1);
-             marks.forEach(Entity::discard);                        // it is not coming that way any more
-             marks.clear();
-         }
-@@ -1389,6 +1418,7 @@ public class Wreckhermit extends Quarry {
-         entityData.define(HULL, CrabBody.GALLEON);
-         entityData.define(NEXT, 1);
-         entityData.define(LOST, -1);
-+        entityData.define(SNIP, -1);
-         entityData.define(THROWN, new org.joml.Vector3f(0, 0, 10));
-         entityData.define(CAUGHT, -1);
-         entityData.define(HOOK, -1);
-diff --git a/src/main/java/IGoByJake/quicreate/mixin/MowzieBarMixin.java b/src/main/java/IGoByJake/quicreate/mixin/MowzieBarMixin.java
-new file mode 100644
-index 0000000..1205d1c
---- /dev/null
-+++ b/src/main/java/IGoByJake/quicreate/mixin/MowzieBarMixin.java
-@@ -0,0 +1,63 @@
-+package IGoByJake.quicreate.mixin;
-+
-+import IGoByJake.quicreate.ConfigManager;
-+import net.minecraft.network.chat.Component;
-+import net.minecraft.server.level.ServerBossEvent;
-+import net.minecraft.server.level.ServerPlayer;
-+import net.minecraft.world.entity.Entity;
-+import net.minecraft.world.entity.PathfinderMob;
-+import net.minecraft.world.entity.ai.sensing.Sensing;
-+import org.spongepowered.asm.mixin.Final;
-+import org.spongepowered.asm.mixin.Mixin;
-+import org.spongepowered.asm.mixin.Shadow;
-+import org.spongepowered.asm.mixin.Unique;
-+import org.spongepowered.asm.mixin.injection.At;
-+import org.spongepowered.asm.mixin.injection.Coerce;
-+import org.spongepowered.asm.mixin.injection.Inject;
-+import org.spongepowered.asm.mixin.injection.Redirect;
-+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-+
-+import java.util.List;
-+import java.util.Set;
-+
-+/**
-+ * Mowzie's Mobs shows a boss's health bar to whoever has once been in its sight, however far off, for as long as the boss is loaded for them:
-+ * 128 blocks and more, times the game's entity distance. Here one has to come near for it, and it goes again when one leaves. Only how far
-+ * to the side counts, as one climbs up to the Sculptor.
-+ */
-+@Mixin(targets = "com.bobmowzie.mowziesmobs.server.bossinfo.MMBossInfoServer", remap = false)
-+public abstract class MowzieBarMixin extends ServerBossEvent {
-+    @Shadow(remap = false)
-+    @Final
-+    private Set<ServerPlayer> unseen;
-+    @Unique
-+    private PathfinderMob quicreate$boss;
-+
-+    private MowzieBarMixin(Component name, BossBarColor colour, BossBarOverlay overlay) {
-+        super(name, colour, overlay);
-+    }
-+
-+    @Inject(method = "<init>", at = @At("RETURN"), remap = false, require = 0)
-+    private void quicreate$whose(@Coerce PathfinderMob boss, CallbackInfo ci) {
-+        quicreate$boss = boss;
-+    }
-+
-+    @Unique
-+    private boolean quicreate$within(Entity player, double times) {
-+        int range = ConfigManager.MOWZIE_BARS.get();
-+        return range == 0 || quicreate$boss == null || player.position().subtract(quicreate$boss.position()).horizontalDistance() <= range * times;
-+    }
-+
-+    @Redirect(method = {"update", "m_6543_"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/ai/sensing/Sensing;m_148306_(Lnet/minecraft/world/entity/Entity;)Z", remap = false), remap = false, require = 0)
-+    private boolean quicreate$near(Sensing eyes, Entity player) {
-+        return quicreate$within(player, 1) && eyes.hasLineOfSight(player);
-+    }
-+
-+    @Inject(method = "update", at = @At("HEAD"), remap = false, require = 0)
-+    private void quicreate$leaves(CallbackInfo ci) {
-+        for (ServerPlayer p : List.copyOf(getPlayers())) if (!quicreate$within(p, 1.5)) {
-+            super.removePlayer(p);
-+            unseen.add(p);                                       // may come back
-+        }
-+    }
-+}
-diff --git a/src/main/resources/assets/quicreate/textures/gui/boss_bar/crescent_ray.png b/src/main/resources/assets/quicreate/textures/gui/boss_bar/crescent_ray.png
-index cd0b7e052f792c98b29a38e513c0dae2e3203ed8..de4773725dea4920865f171aeaf44b6b7e5fa680 100644
-GIT binary patch
-delta 1664
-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
-KMNUMnLSTYTK2l-;
-
-delta 1518
-zcmV<K1rhqS4WSH>BYy?xNkl<ZcwX(?&u<iE7{KwjvKu4Yf)SKZv^AW)DKSwaH{;oZ
-zCfvB0m>8mehlc3Ii{WOXCLS~<ghUTUjY=Cm0I`N3P`af+p+EUmyK9~qp7!0@cjtX~
-z=WTbp`~4(@GW*W+KJPR0zB9W!)EEE&00000Y^mM5$Ld8ph<_0Sz&4YKEAl3=yykn|
-z7X!%i*iI`?x374i{fD+|MfP7^y<+4~j94MZxoAH{b-VvTG}O+Zd*J}dgs4=;+etgB
-z(Efex<aN<%Ec&|gwacrCFBcWsZmV>=e|7in)wbrvPS$du_GH(Be0jQ_TuFX9^SgQd
-zjhA!By;W_FzkfAuPJNS39<^0{De1En$;E#C_`6><)W(&sY?G6HW&Rg)VC+~^4B=Y<
-zwBNa_Uzp*2uO<sXwl3MerB0_ldwXLj+1#_T@wWQdyYlVEdG^kmL&>~w&4GT?v;gR!
-z<-`(lg31CQ+vVi8Pat&8UI1*_iJz6d(%TCFiqmsk&wqJ)9*BOsJ1E&DlS%FxaQ4=}
-z--@u^?0QPQb&-`kDwXl%y}yf0eyzQItQ5zk82h-$&r;6=W5<%aUTa<?+l%$oJDeW^
-z$}Od?cKTry;?p|I$(3DX?JIrus&7wzje)rI!&jZ`{aR=5w*XQAJps>6{u;N+1In(c
-zYZ1^Zy?^{||14aS-@Y?IF?x;<N=+Ny0x0=#N>8?8<wQH|w_n-YQTsL&+rvHvIw$%~
-z!vf%X&m-hLD&l%{7m&Q)m%9M_1k;5ekKQ>9%9W}c?Bk$wpr79Vi>5mO9iV>rA@mbb
-zJqW$<JV3vY39O5N@Lg%__oDjNjN=iXeKFKI5P!dy?sL8ca1Hp;!caeQ<b;`-nJ|YA
-zy_B2%PH1!X?8#&dGA7~6S=!s*^Si$P&u){iO*Otv`l?ocPU7iAwikjt+Frl18XbMj
-zc|0`V?05gJ=K+Lncjc?>8fEL}YSW6Z)*;7ZtJ>&Au-~rsE^V!9{dT44^tlGte!hol
-zTz_;i$v$Y5_cfqR`piz|5UyNf)?%j{go!`UWFeEM8arLkT>I%Z`P=s&bfnFDAN<yk
-zgKj%|^y4Hi*B^OJ_OttvaoF2jvN`4D->#yyM0d4y2Y@j85J{`ntsXJer!DoXs25&*
-zB?)2wTW;s=D^#mkS-zYwm{<UMjPI_5+kaC40000$hla}Ky-^<bU0;7-cI|q+!!$O<
-ziX&phB933L)o5*Pk<YgRl*;A30nI`znR0ngNJEcUaYU?G#PRE`8m+A@`csA})oTAm
-zDMP(pGcjVtiX&phB933L)d*oqwc5k5mLB!`x``1hR-AMJ=&hXkHJ@IrHNuqE*MIMY
-zwe+af)_hHZ#EK(g#UhShuhj?u0002cWN77H`n&#%`sCzC=KT{N77Y_Ej_9?V`Zb?k
-zto85{>F@SOzS5sl#Y%MWP`dx}Lu0P5q(9HjbRKi&rZGixQm$ClYnPgm8-4b0Zo(SJ
-z-q*K}P4~NSao&9YL)w2k`)9?fQGZCB&@qR^3K1&~!jvW^3qCM0nRayk{C)G?w`r`W
-z_NNaQ-M-Zvd;aF-rp)#|{rtwZ>1+2*yE(OrDY2IBH+DC?|FHSzd}ChKx%@n*{;rx!
-z$*<~97mAzLZ<*<tTV~<T=1OOeq1nD<)6#OqROiy4U44e?q(&}bangK!Ie&-6@{1J*
-zVM>2ZoC|B|QJtPOoyMBJvYA7XIKv|cHy4sC=ghwsr_AS{ew}PvU76c>tulO|X*89}
-zGiJ||&sp0?%*yg?^6!N^56q9J)8CYAv-`Vqdw!$6tBu489h)6@X<<6efAxkL*)y6>
-z#7wQ1m#Q0GYMT&JpHlfu(n_?Q{aixErsLAOb{Yrql%_7k`Cb1v<}RC3gjliSh{c85
-zrh2XUj$?75d7Ck^?GI;VW93vlPMUXq9M{;~8tW6jpG)zvrDDYalW_(o7=Uf`Kbd(r
-U&2_@=WdHyG07*qoM6N<$f=@>-SpWb4
-
 diff --git a/src/main/resources/assets/quicreate/textures/gui/boss_bar/driftback.png b/src/main/resources/assets/quicreate/textures/gui/boss_bar/driftback.png
-index 3a08b97068fa70c81b1a6ddff15d3635a81beae8..efe5631e2ad3c718c95be6d816b2faf6dfac31f4 100644
+index efe5631e2ad3c718c95be6d816b2faf6dfac31f4..fbac346ac2181c0f98963531f0938550e6a46419 100644
 GIT binary patch
-delta 1861
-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
+delta 1960
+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
 
-delta 1700
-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
+delta 1860
+zcmV-K2fO&T57Q2iB!3!7L_t(|UhUmqh!s^F2k^6bTR}5-SJY4|$uJ{{ijXu2!5+e*
+z2YU#Dka|l9r6*q^q8FdSC9t<jf}n?dDly0q!SxSOmKtiVy1KjSu6y^ct-@}r8{fJ9
+zW`A>b=FYj}xp(g!zaJ3po;&k9=bkygGiPS*uEr1%5fM?HwSPS_e-i(6wRV}yHbm59
+zkl3H>+&1}h*EiuLV3*-%ypQc<qKGRa%A$~EC(2HexO8=-MWXz8_RHX<UJ0P=-5slf
+za=h*^Ya`p}GQF>kOOz%Ygj9P-@U7e5GwaqoXWrhlHK=gI#+S|NXII8nUTixYly{WM
+z$!|OP*IBcF?|-47`1?Jbrt8>o)4AhoP6FhtX;uJnXU>^YsV({}9(OiI(u%m`N775e
+z+ljB=1DQB52_X4(Y%Q%#&C<8zUsWpr`({-=VL80^#T91Dt3TDV+E}}OdEFfTt=oLN
+z{q(f=<voadUnjpLG0xgqU^O90FDrpKaw(D2f6daj^?!0dT}Gu&0Q&5J8&Nn27<5U?
+zR^f9S4DQvN7MSPPEDRG1gTEGa>Cc74lzJtZC7J#>HW;)=%60qXJ(&cgt&-@HxTs5)
+z;nG0hjIP=5rNshlW49O3zLR@~g4cN8Zm%xKcJ=CO-B#3F>GG(S$Ntl8J6jrQRa8rf
+z6M%Gp41ZQ6Ar45TGYzHF*Xkh2B?*qi$5Q`|l^;Zc1vmXlYa`o9l1m(YZ-KIrF)ovj
+zOtg7j6->Japc5bBt}FA}8MTJKl^b;!U`hQe$uFw_BsR+Mvy{nkkvPFXy}K&n@yW)%
+z#6=&g)myOo&0F6_CIGohZ4XSI_5Hx$>D*BsNPpnkuXfVg`|3#`Zv%9u$ck4cT0Ifu
+zsgI|v0PumAyn^e)1>r!$2cF3rfO#T)iR*t1vf%^I1Rt+`efe>ou<x<xM}9E1->G0*
+z#LCmaoN4IG{d*5h%H)d6vi^hRoXC?0><@G9%%!T%PLz!-FWc9jiX=47G)QLsWB{*G
+zCVyuko&5Sq0M&-9)Fe0ZBr*YD*6ZoM9NgKyI|ByGOP>8}Lr(%S5r8E6n@=wb{^>Hn
+zw)n^7uN{nexgm&LKu#bx^0vxydJHJbRz3yrOO}`RqsRTbKaQ<v!{*PXJ(2_0dkK_I
+zCp{*Cyd}IXbpp`ddVgbZ0}D%`C!cz(Vt;Qo!#4W+1(@L<U-4+g&lUH51R>u8(9hUG
+ze~&;0*S?oFo7ax)4)>Lb0P&NOUtki@+Y5;)b;$F5dET$vVz)8w`Fj!^SDXoTd})tp
+zhGTEjZT{h_y;bE!Gpp)@=JiqlgSpbT_H0Sp$CbyGUHquiobLKP3@ejCTJq~j0DqA5
+zV%54A%<|96zh59++XKG(AP@3>*4L_<0P?EZrC!|jD8tu)@l|C#fReV=35?{$gn)@4
+zZ4$r=0EsXAfJ`9vz_sg6Y9sjQ18P2;06cO{B7K9&K9fsA+Y^B#z9xyUuUpeTj%yp~
+z{*XFgs5WF00R1}wnoI&new+P^K!5ksvX%Vd1Tcf-o{GMSCQk(H-w>2XgZiu4a`&If
+zPg!vSXaHGnt}^k7h$yp`*$bCM{vvHw6Sqc9Va`KYcMtiB1HNK0PP#_xqp`t$u5KL^
+z9-KGdVY76Tw<nB`Sia(buUL$euF?8vY_LDQ(PRpD#>c#L0|tPPSia)O1b@&-ZSwWm
+z8ZAyE_BFZT1mK|260XtO!wH~y6>fW40o<9mZG6P?6$gC9Vw`l1)<;A{L_|bHG)+s_
+zjR7y;1NiQXUFMw+x7>3V`-%g;Vlhs-M(d+>4=>{P02~w!^p*bx;JxY|DH%Ifv9~W0
+zwqx1S;AguW@E*!f^z@iLM}N!zC!UmN71yRX?Ms(Liii86&yZc?RDwFLm^<cAGZAiP
+z*W(K9(S4M)pAbjdbG>J39E@DO79J~CKKclB96e5C?8vdo+IJLHIC|!Smp-{PP&7%g
+z<}6wi)X_J5vs~BQHgjuWAX@L;cJvoZ=J@%`;d^s$j%RLPr8Y&R^nZbKoJ!7IFz5cc
+zXeNG*{`KE1(4JPiUlKmU&1=`nUA}nnw5kwiUrc*~ee^Mi+1KWyk5F&V`5yD%!6Q@0
+zU+R|6=V`oBS>fXG?yCD@Y`7TiGrPSbcwOwjZjxiU*D-oy%nV)`4deIzeaVcElp<}M
+zxBLmGHcOjY+uDQeTYo#sf7W@tSpILZg4d<t)L3?$xP7ILv7zgccrCMLg+EvBBX?Qi
+z=sp#$apLy1xyDLkAOE<zW&B}Ww9apfgp~0}ZVE#u&be)wV6?Y98Qi)uWbQSVYaG{l
+z>e(h2d2NsDadS~^AC3Pzbut1Ok3>X7L_|bHL_|bHL_|bHL_I`AL_|bHL_|bHL_|bH
+yL_|bHL_|bHL_|bHL_|bHL_|bHL_|bHb@V@(n1S6rq2Y`G0000<MNUMnLSTZ51GHZN
 
-diff --git a/src/main/resources/quicreate.mixins.json b/src/main/resources/quicreate.mixins.json
-index 003d88a..1e61b45 100644
---- a/src/main/resources/quicreate.mixins.json
-+++ b/src/main/resources/quicreate.mixins.json
-@@ -19,6 +19,7 @@
-     "HotLavaMixin",
-     "LanderSoftLandingMixin",
-     "MachineDrainMixin",
-+    "MowzieBarMixin",
-     "PlanetBoilerMixin",
-     "QuickHeightsMixin",
-     "QuickSurfaceMixin",
