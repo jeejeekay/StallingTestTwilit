@@ -61,7 +61,7 @@ public final class Film {
         var rt = mc.getMainRenderTarget();
         Files.createDirectories(Path.of("film"));
         ffmpeg = new ProcessBuilder("ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", rt.width + "x" + rt.height, "-r", "" + RATE, "-i", "-",
-                "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "film/" + name + ".mp4").redirectErrorStream(true).redirectOutput(Path.of("film/" + name + ".log").toFile()).start();
+                "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "film/" + name + ".mp4").redirectErrorStream(true).redirectOutput(Path.of("film/" + name + ".log").toFile()).start();
         out = ffmpeg.getOutputStream();
         bytes = new byte[rt.width * rt.height * 4];
         camera = way;
@@ -122,6 +122,7 @@ public final class Film {
             out.close();
             ffmpeg.waitFor(5, TimeUnit.MINUTES);
             System.out.println("DEMO film done, ffmpeg says " + ffmpeg.exitValue());
+            Demo.note(String.format("film: %d pictures, %.0f ms each, ffmpeg says %d", frames, (System.nanoTime() - began) / 1e6 / frames, ffmpeg.exitValue()));
         }
     }
 

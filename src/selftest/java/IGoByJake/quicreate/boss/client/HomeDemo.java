@@ -197,36 +197,63 @@ final class HomeDemo {
 
     private static Vec3 aim = Vec3.ZERO;
 
-    /** The Dredge comes up out of the lava of its volcano. */
+    /** So far round its room the shot is turned, for a free view. */
+    private static double turned;
+
+    private static Vec3 round(Vec3 v) {
+        return v.yRot((float) turned);
+    }
+
+    /** The Dredge comes up out of the lava of its volcano, over whoever holds the camera, and roars at them. */
     private static void film() {
         Vec3 c = Vec3.atBottomCenterOf(FOUND.get("Dredge"));
-        double[][] way = {{0, -6, 21, 58}, {3.2, -12, 11, 40}, {6, -15, 6, 27}, {8, -20, 7, 21}, {11, -27, 11, 11}};
-        Demo.shot("film_place", 500, p -> stand(p, "venus", c, new Vec3(-6, 21, 58), new Vec3(0, 3, 0)));
-        Demo.shot("film_wake", 100, p -> {
-            star = p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.dredge.Dredge.class, new net.minecraft.world.phys.AABB(c, c).inflate(80)).get(0);
+        double[][] way = {{0, -10, 13, 44}, {2.6, -9, 6, 28}, {4.8, -7, 2.6, 18}, {7, -4.5, 2.8, 15.5}, {9.2, -1, 4, 15}, {12, 5, 7, 17}};
+        Vec3 prey = new Vec3(-3, 1, 25);
+        Demo.shot("film_place", 500, p -> stand(p, "venus", c, new Vec3(-10, 13, 44), new Vec3(0, 3, 0)));
+        Demo.shot("film_wake", 200, p -> {
+            var l = p.serverLevel();
+            star = l.getEntitiesOfClass(IGoByJake.quicreate.boss.dredge.Dredge.class, new net.minecraft.world.phys.AABB(c, c).inflate(80)).get(0);
+            int best = Integer.MAX_VALUE;
+            double free = 0;
+            for (int k = 0; k < 36; k++) {
+                turned = k * Math.PI / 18;
+                int bad = 0;
+                for (double t = 0; t <= 12; t += 0.2) {
+                    Vec3 eye = c.add(round(Film.along(way, t)));
+                    if (BlockPos.betweenClosedStream(new net.minecraft.world.phys.AABB(eye, eye).inflate(0.7)).anyMatch(b -> !l.getBlockState(b).isAir())) bad += 20;
+                    for (double up : new double[]{2, 6, 10}) if (l.clip(new net.minecraft.world.level.ClipContext(eye, c.add(0, up, 0), net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) bad++;
+                }
+                if (bad < best) {
+                    best = bad;
+                    free = turned;
+                }
+            }
+            turned = free;
+            Demo.note(String.format("the view is turned by %.0f degrees, %d in the way", Math.toDegrees(free), best));
+            Demo.look(p, c.add(round(Film.along(way, 0))), c.add(0, 3, 0));
             var bait = new IGoByJake.quicreate.boss.Dummy(p.level());
             bait.setNoAi(true);
             bait.setInvulnerable(true);
             bait.setInvisible(true);
-            bait.moveTo(c.add(-9, 1, 13));
+            bait.moveTo(c.add(round(prey)));
             p.level().addFreshEntity(bait);
         });
         Demo.shot("film_go", 5, p -> net.minecraft.client.Minecraft.getInstance().execute(() -> {
             try {
-                aim = c.add(0, 2, 0);
-                Film.roll(net.minecraft.client.Minecraft.getInstance(), "dredge_rising", 11, 62, (t, partial) -> {
+                aim = c.add(0, 1, 0);
+                Film.roll(net.minecraft.client.Minecraft.getInstance(), "dredge_rising", 12, 68, (t, partial) -> {
                     var l = net.minecraft.client.Minecraft.getInstance().level;
-                    Vec3 to = c.add(0, 2, 0);
-                    if (l != null && star != null && l.getEntity(star.getId()) instanceof IGoByJake.quicreate.boss.dredge.Dredge d && !d.asleep() && d.getY() > c.y - 1) to = d.getPosition(partial).add(0, 1, 0).lerp(c.add(0, 5, 0), 0.3);
-                    aim = aim.lerp(to, 0.045);
-                    return new Vec3[]{c.add(Film.along(way, t)), aim};
+                    Vec3 to = c.add(0, 1.5, 0);
+                    if (l != null && star != null && l.getEntity(star.getId()) instanceof IGoByJake.quicreate.boss.dredge.Dredge d && !d.asleep() && d.getY() > c.y - 1) to = d.getPosition(partial).add(0, 0.5, 0).lerp(c.add(0, 6, 0), 0.35);
+                    aim = aim.lerp(to, 0.055);
+                    return new Vec3[]{c.add(round(Film.along(way, t))), aim};
                 });
             } catch (Exception e) {
                 throw new IllegalStateException(e);
             }
         }));
-        Demo.shot("film_rouse", 25, p -> { });
-        Demo.shot("film_rises", 215, p -> {
+        Demo.shot("film_rouse", 32, p -> { });
+        Demo.shot("film_rises", 225, p -> {
             star.rouse();
             Demo.note("the Dredge wakes at picture " + Film.frame);
         });

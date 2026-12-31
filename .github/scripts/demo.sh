@@ -5,7 +5,8 @@ sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri libglx-mesa0 libope
 pip install -q "portablemc[certifi]==4.4.1"
 C=$PWD/client; mkdir -p "$OUT/shots"
 export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_GL_VERSION_OVERRIDE=4.5 MESA_GLSL_VERSION_OVERRIDE=450
-Xvfb :99 -screen 0 1280x720x24 +extension GLX +render -nolisten tcp > /dev/null 2>&1 &
+RES=1280x720; case "_${ONLY}_" in *_film_*) RES=1920x1080;; esac
+Xvfb :99 -screen 0 ${RES}x24 +extension GLX +render -nolisten tcp > /dev/null 2>&1 &
 export DISPLAY=:99; sleep 2; bad=0
 for W in $(cat "$RUNNER_TEMP/worlds"); do
 rm -rf $C; mkdir -p $C/saves $C/mods $C/config
@@ -44,7 +45,7 @@ damageTiltStrength:0.0
 maxFps:30
 P
 echo 'earlyWindowControl = false' > $C/config/fml.toml
-timeout ${LIMIT:-1700} portablemc --main-dir $PWD/mc --work-dir $C start forge:1.20.1-47.4.0 --jvm "$(which java)" --jvm-args "-Xmx6G -Dquicreate.demo=${ONLY:-all} -Dquicreate.world=$W" --resolution 1280x720 -u Tester > "$RUNNER_TEMP/demo-$W.log" 2>&1 &
+timeout ${LIMIT:-1700} portablemc --main-dir $PWD/mc --work-dir $C start forge:1.20.1-47.4.0 --jvm "$(which java)" --jvm-args "-Xmx6G -Dquicreate.demo=${ONLY:-all} -Dquicreate.world=$W" --resolution $RES -u Tester > "$RUNNER_TEMP/demo-$W.log" 2>&1 &
 pid=$!
 last=0; still=0
 for i in $(seq 1 ${TURNS:-175}); do
