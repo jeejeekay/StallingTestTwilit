@@ -342,7 +342,7 @@ final class HomeDemo {
                 star.moveTo(c.x, c.y, c.z, 0, 0);
                 star.setPersistenceRequired();
                 l.addFreshEntity(star);
-                bait(p, c.add(0, 1, 18.5));
+                victim = bait(p, c.add(0, 1, 18.5));
                 Demo.look(p, c.add(Film.along(way, 0)), c.add(0, 3, 0));
             });
             Demo.shot("entry_" + v + "_go", 6, p -> {
@@ -363,11 +363,14 @@ final class HomeDemo {
                 });
             });
             Demo.shot("entry_" + v + "_wakes", (int) (lasts[v - 1] * 20) + 6, p -> {
+                star.setTarget(victim);
                 star.rouse();
                 Demo.note("entry " + k + " wakes at picture " + Film.frame);
             });
         }
     }
+
+    private static IGoByJake.quicreate.boss.Dummy victim;
 
     private static IGoByJake.quicreate.boss.Dummy bait(ServerPlayer p, Vec3 at) {
         var bait = new IGoByJake.quicreate.boss.Dummy(p.level());
