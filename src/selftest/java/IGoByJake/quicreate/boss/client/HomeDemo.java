@@ -292,9 +292,7 @@ final class HomeDemo {
 
     /** The beginning of a fight as whoever stands there sees it, on the game's own screen. */
     private static void fanfare() {
-        for (int v = 0; v < 2; v++) begins("rat_" + v, "moon", "RatKing", "rat_king", v, new double[][]{{0, -3, 2.4, 8}, {4, -2, 2.4, 7}, {7, -3, 2.4, 8}}, 7, new Vec3(0, 2.4, 0));
-        begins("mole", "mars", "DireMole", "dire_mole", 0, new double[][]{{0, -3, 2.2, 10}, {3, -2, 2.2, 10}, {6, -3, 2.2, 10}}, 6, new Vec3(0, 2.6, 0));
-        begins("fossil", "mars", "FossilBoss", "captive_fossil", 0, new double[][]{{0, -4, 2.2, 10}, {4, -3, 2.2, 9}, {8, -4, 2.2, 10}}, 8, new Vec3(0, 2.4, 0));
+        begins("rat", "moon", "RatKing", "rat_king", 0, new double[][]{{0, -3, 2.4, 8}, {4, -2, 2.4, 7}, {7, -3, 2.4, 8}}, 7, new Vec3(0, 2.4, 0));
     }
 
     /** Bosses of other mods, seen by the one they go for: who plays here, really there and in survival. */

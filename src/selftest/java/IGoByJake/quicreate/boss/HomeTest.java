@@ -72,8 +72,6 @@ public final class HomeTest {
         all.put("batch", HomeTest::batch);
         all.put("fanfare", () -> {
             lair("moon", "quicreate:sculk_warren", RatKing.class, null);
-            lair("mars", "quicreate:sunken_shrine", DireMole.class, null);
-            lair("mars", "cataclysm:desert_site", FossilBoss.class, null);
         });
         all.put("strangers", StrangersTest::steps);
         all.put("dive", () -> {

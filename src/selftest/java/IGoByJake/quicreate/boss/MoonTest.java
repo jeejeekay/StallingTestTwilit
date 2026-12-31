@@ -477,28 +477,47 @@ public final class MoonTest {
             R.boss.endMove();
             return R.boss.middle().distanceTo(R.d(12, 0)) < 1.5 && SelfTest.waited > 100 && R.boss.position().distanceTo(R.prey.position()) < 19 && R.boss.getY() > R.centre.getY() + 6 && R.boss.getY() < R.centre.getY() + 12;
         });
-        for (int k = 0; k < 12; k++) {                                     // more than once: they do not always come in the same order
+        for (int k = 0; k < 8; k++) {                                      // more than once: they do not always come in the same order
             int n = k;
             R.step("there are four of it", 120, () -> {
                 R.boss.setPhase(0);
                 sky(n % 3 == 0 ? R.d(0, 0) : R.d(n - 6, 4), "ring");
             }, () -> R.during("ring", 1) && R.boss.images().size() == 3 && R.around(IGoByJake.quicreate.boss.moon.Mirage.class).size() == 3);
             R.step("an arrow, and one is in pieces", 5, () -> R.boss.images().get(0).hurt(shot(), 1), () -> R.boss.images().size() == 2 && R.boss.doing("ring"));
-            R.step("a blow, and it goes into the next one; that leaves only the real one, and it falls", 60, () -> R.boss.images().get(0).hurt(SelfTest.level.damageSources().mobAttack(R.prey), 1), () -> R.boss.doing("daze") && R.boss.images().isEmpty());
+            if (n % 2 == 0) {
+                R.step("an arrow for each, and none is left: that alone does not bring it down", 30, () -> List.copyOf(R.boss.images()).forEach(m -> m.hurt(shot(), 1)), () -> R.boss.images().isEmpty() && R.boss.doing("ring") && SelfTest.waited > 3);
+                R.step("but now it is easy to pick out, and it falls", 5, () -> R.boss.hurt(shot(), 1), () -> R.boss.doing("daze"));
+            } else {
+                R.step("a blow, and it goes into the next one; it does not fall, whatever becomes of them", 700, () -> {
+                    R.boss.images().get(0).hurt(SelfTest.level.damageSources().mobAttack(R.prey), 1);
+                    low = 0;
+                }, () -> {
+                    R.prey.setHealth(R.prey.getMaxHealth());
+                    if (R.boss.doing("daze")) low = 1;
+                    return !R.boss.doing("ring") && low == 0;
+                });
+            }
         }
-        for (int k = 0; k < 4; k++) R.step("one broken, and the others all come at you: however they end, it falls once none is left", 700, () -> sky(R.d(0, 0), "ring"), () -> {
-            R.prey.setHealth(R.prey.getMaxHealth());
-            if (R.during("ring", 1) && R.boss.stageTicks() == 3) R.boss.images().get(0).hurt(shot(), 1);
-            return R.boss.doing("daze") && R.boss.images().isEmpty();
-        });
-        R.step("none broken, and it does not fall", 700, () -> {
-            sky(R.d(0, 0), "ring");
-            low = 0;
-        }, () -> {
-            R.prey.setHealth(R.prey.getMaxHealth());
-            if (R.boss.doing("daze")) low = 1;
-            return !R.boss.doing("ring") && SelfTest.waited > 60 && low == 0;
-        });
+        for (int k = 0; k < 6; k++) {
+            int broken = k % 3;
+            R.step("they have all had their dives, " + broken + " broken before: too late to pick it out", 700, () -> {
+                sky(R.d(0, 0), "ring");
+                low = high = 0;
+            }, () -> {
+                R.prey.setHealth(R.prey.getMaxHealth());
+                if (R.during("ring", 1) && R.boss.stageTicks() == 3) for (int i = 0; i < broken; i++) R.boss.images().get(0).hurt(shot(), 1);
+                if (R.during("ring", 1) && R.boss.stageTicks() > 5 && R.boss.images().isEmpty() && high == 0) {
+                    high = 1;
+                    R.boss.hurt(shot(), 1);
+                }
+                if (R.boss.doing("daze")) low = 1;
+                return !R.boss.doing("ring") && SelfTest.waited > 60 && low == 0;
+            });
+            R.step("(was there a moment for it?)", 0, () -> { }, () -> {
+                System.out.println("[selftest] ray: hit after all of them had dived: " + high);
+                return true;
+            });
+        }
         R.step("and once more for what follows", 200, () -> sky(R.d(0, 0), "ring"), () -> {
             if (R.during("ring", 1) && R.boss.stageTicks() == 12) R.boss.hurt(shot(), 4);
             return R.boss.doing("daze");
