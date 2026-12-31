@@ -103,10 +103,10 @@ index cabbba6..9feebce 100644
              if (at instanceof Mirage m) owner.broke(m);
 diff --git a/src/main/java/IGoByJake/quicreate/entity/VesperFlight.java b/src/main/java/IGoByJake/quicreate/entity/VesperFlight.java
 new file mode 100644
-index 0000000..1a73c4b
+index 0000000..2ecfbbe
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/entity/VesperFlight.java
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,65 @@
 +package IGoByJake.quicreate.entity;
 +
 +import net.minecraft.world.entity.Mob;
@@ -119,15 +119,15 @@ index 0000000..1a73c4b
 +
 +/**
 + * How a vesper of Alex's Caves gets at whoever it is after (mixin VesperAttackMixin). It looked for a new way through the cave in every single
-+ * tick, all of the cave if there was none. Now it flies straight at them while nothing is in between, and only else looks for a way: twice a
-+ * second, and less often as long as there is none.
++ * tick, all of the cave if there was none. Now it flies straight at them while nothing is in between, and only else looks for a way: a few times
++ * a second, and less often as long as there is none.
 + */
 +public final class VesperFlight {
-+    /** Ticks between two looks at whether it is free; between two ways; and after there was none. */
-+    private static final int LOOKS = 3, WAYS = 10, NONE = 30;
++    /** Ticks between two looks at whether it is free; between two ways; and at least, when it has come to the end of one. */
++    private static final int LOOKS = 2, WAYS = 8, ENDS = 3;
 +    private final Mob bat;
 +    private int looks, ways;
-+    private boolean free;
++    private boolean free, none;
 +
 +    public VesperFlight(Mob bat) {
 +        this.bat = bat;
@@ -135,8 +135,8 @@ index 0000000..1a73c4b
 +        ways = bat.getId() % WAYS;
 +    }
 +
-+    /** Asked every tick; true if it is on its way. */
-+    public boolean goes(PathNavigation nav, Vec3 to, double speed) {
++    /** Asked every tick; true if it is on its way. So many ticks until it tries again if there is no way. */
++    public boolean goes(PathNavigation nav, Vec3 to, double speed, int again) {
 +        looks--;
 +        ways--;
 +        if (nav instanceof FlyingPathNavigation) {
@@ -153,10 +153,11 @@ index 0000000..1a73c4b
 +                return true;
 +            }
 +        }
++        if (nav.isDone() && !none) ways = Math.min(ways, ENDS);
 +        if (ways > 0) return !nav.isDone();
-+        ways = WAYS;
 +        boolean goes = nav.moveTo(to.x, to.y, to.z, speed);
-+        if (!goes || nav.getPath() != null && !nav.getPath().canReach()) ways = NONE;
++        none = !goes || nav.getPath() != null && !nav.getPath().canReach();
++        ways = none ? again : WAYS;
 +        return goes;
 +    }
 +
@@ -173,7 +174,7 @@ index 0000000..1a73c4b
 +}
 diff --git a/src/main/java/IGoByJake/quicreate/mixin/VesperAttackMixin.java b/src/main/java/IGoByJake/quicreate/mixin/VesperAttackMixin.java
 new file mode 100644
-index 0000000..890d893
+index 0000000..2807027
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/mixin/VesperAttackMixin.java
 @@ -0,0 +1,38 @@
@@ -207,11 +208,23 @@ index 0000000..890d893
 +
 +    @Redirect(method = "m_8037_", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/ai/navigation/PathNavigation;m_5624_(Lnet/minecraft/world/entity/Entity;D)Z", remap = false), remap = false, require = 0)
 +    private boolean quicreate$chases(PathNavigation nav, Entity target, double speed) {
-+        return quicreate$flight == null ? nav.moveTo(target, speed) : quicreate$flight.goes(nav, target.position(), speed);
++        return quicreate$flight == null ? nav.moveTo(target, speed) : quicreate$flight.goes(nav, target.position(), speed, 24);
 +    }
 +
 +    @Redirect(method = "m_8037_", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/ai/navigation/PathNavigation;m_26519_(DDDD)Z", remap = false), remap = false, require = 0)
 +    private boolean quicreate$circles(PathNavigation nav, double x, double y, double z, double speed) {
-+        return quicreate$flight == null ? nav.moveTo(x, y, z, speed) : quicreate$flight.goes(nav, new Vec3(x, y, z), speed);
++        return quicreate$flight == null ? nav.moveTo(x, y, z, speed) : quicreate$flight.goes(nav, new Vec3(x, y, z), speed, 8);
 +    }
 +}
+diff --git a/src/main/resources/quicreate.mixins.json b/src/main/resources/quicreate.mixins.json
+index 1e61b45..00a69d8 100644
+--- a/src/main/resources/quicreate.mixins.json
++++ b/src/main/resources/quicreate.mixins.json
+@@ -25,6 +25,7 @@
+     "QuickSurfaceMixin",
+     "QuietAdvancementsMixin",
+     "SkyblockIslesMixin",
++    "VesperAttackMixin",
+     "VoidMotorSpinMixin",
+     "VoidTankFlowMixin",
+     "WaterBoilsMixin",
