@@ -1,0 +1,36 @@
+diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java b/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
+index 431c225..7eeff67 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
++++ b/src/main/java/IGoByJake/quicreate/boss/moon/Cratershear.java
+@@ -163,6 +163,7 @@ public class Cratershear extends Quarry {
+         body.floor = (x, z) -> ground(getX() + x, getZ() + z, getY()) - getY();
+         body.pose(move, stage, t, n, asleep(), spot(), forward().scale(8).add(0, entityData.get(HIGH), 0), side(), tickCount);
+         body.tick(position());
++        if (level().isClientSide && move.equals("wake")) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.FanfareMocks.shear(), stage, t, 36, () -> body.now.mouth());
+         heapO = heap;
+         boolean away = move.equals("erupt") && (stage == 0 && t > 14 || stage == 1 && t < ShearBody.SHOWS);
+         heap = Mth.lerp(0.2, heap, asleep() ? 0.12 : away ? 0 : move.equals("wake") && stage == 0 ? 0.2 : 0.5);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java b/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
+index aa21dee..6e1c48e 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
++++ b/src/main/java/IGoByJake/quicreate/boss/moon/CrescentRay.java
+@@ -208,6 +208,7 @@ public class CrescentRay extends Quarry {
+         if (as < 0) body.pose(move, stage, t, n, asleep(), RayBody.FULL, side(), tickCount);
+         else body.pose(as == FADED ? "fades" : Mirage.POSES[Math.min(as, 6)], 1, 20, 20, false, RayBody.FULL, 1, tickCount);
+         body.tick(centre(), getYRot());
++        if (level().isClientSide && move.equals("wake")) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.FanfareMocks.ray(), stage, t, 6, () -> centre());
+         if (!level().isClientSide || body.now.gone > 0.6 || random.nextInt(2) == 0) return;
+         Vec3 at = body.tip(random.nextInt(2));                      // light comes off the edge of its wings
+         level().addParticle(new Mote(0xEAF2FF, 1.5F, 18), at.x, at.y, at.z, 0, -0.01, 0);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java b/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
+index e5fc7f3..18063c4 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
++++ b/src/main/java/IGoByJake/quicreate/boss/rat/RatKing.java
+@@ -195,6 +195,7 @@ public class RatKing extends BeastBoss implements Merchant {
+     @Override
+     protected void pose(String move, int stage, double t, double n) {
+         RatPoses.cue(gait, move, stage, t, n, asleep(), friend(), side(), tickCount);
++        if (level().isClientSide && move.equals("wake")) IGoByJake.quicreate.boss.client.Fanfare.wakes(this, IGoByJake.quicreate.boss.client.FanfareMocks.rat(), stage, t, 4, () -> gait.now.head);
+         if (move.equals("scream") && stage < 2 && gait.ready()) {  // up at them, if that is where they are
+             Vec3 d = aim().add(0, 0.9, 0).subtract(gait.now.head);
+             gait.cues.nod = Mth.clamp(Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())), -20, 60);
