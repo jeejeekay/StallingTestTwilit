@@ -168,7 +168,6 @@ final class HomeDemo {
         all.put("film", HomeDemo::film);
         all.put("batch", HomeDemo::batch);
         all.put("retake", HomeDemo::retake);
-        all.put("fanfare", HomeDemo::fanfare);
         all.put("dive", HomeDemo::dive);
         all.put("entries", HomeDemo::entries);
         all.put("perf", Perf::script);
@@ -287,36 +286,6 @@ final class HomeDemo {
                     ((IGoByJake.quicreate.boss.moon.Cratershear) actor).rouse();
                 });
         retake();
-    }
-
-    /** What the screen itself does as a fight begins, seen as whoever stands on the island sees it. */
-    private static void fanfare() {
-        String[] names = {"drops", "sweeps", "head"};
-        int[] kinds = {Fanfare.STREAKS | Fanfare.DROPS, Fanfare.STREAKS | Fanfare.SWEEPS, 0};
-        for (int v = 0; v < names.length; v++) {
-            int kind = kinds[v];
-            shoot("fanfare_" + names[v], "overworld", "Driftback", 8, 74, 0.075,
-                    new double[][][]{kind == 0 ? new double[][]{{0, -23, 5, 12}, {4, -23, 5, 14}, {8, -22, 5, 15}} : new double[][]{{0, -3.4, 2.1, -4.6}, {3, -3.2, 2.1, -4.3}, {8, -3.4, 2.1, -5}}},
-                    (t, q) -> kind == 0 ? new Vec3(0, 4, 17) : t < 3.95 ? new Vec3(-9, 2.6, 12) : new Vec3(0, 6.5, 15),
-                    p -> {
-                        Vec3 c = middle("Driftback");
-                        var b = cast(p, IGoByJake.quicreate.boss.earth.Driftback.class, c);
-                        p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.Dummy.class, new net.minecraft.world.phys.AABB(c, c).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
-                        if (!b.asleep()) try {
-                            var m = IGoByJake.quicreate.boss.core.LairBoss.class.getDeclaredMethod("settle");
-                            m.setAccessible(true);
-                            m.invoke(b);
-                        } catch (ReflectiveOperationException e) {
-                            throw new IllegalStateException(e);
-                        }
-                        Film.over = Fanfare::draw;
-                        Fanfare.mock = kind;
-                    }, 4, p -> {
-                        var b = (IGoByJake.quicreate.boss.earth.Driftback) actor;
-                        b.setTarget(bait(p, middle("Driftback").add(-3.4, 0.2, -4.6)));
-                        b.rouse();
-                    });
-        }
     }
 
     private static void retake() {
