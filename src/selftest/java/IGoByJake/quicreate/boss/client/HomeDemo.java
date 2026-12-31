@@ -291,12 +291,12 @@ final class HomeDemo {
 
     /** The beginning of a fight as whoever stands there sees it, on the game's own screen. */
     private static void fanfare() {
-        begins("rat", "moon", "RatKing", "rat_king", 0, new double[][]{{0, -3, 2.4, 8}, {4, -2, 2.4, 7}, {7, -3, 2.4, 8}}, 7, new Vec3(0, 2.4, 0));
+        if (false) begins("rat", "moon", "RatKing", "rat_king", 0, new double[][]{{0, -3, 2.4, 8}, {4, -2, 2.4, 7}, {7, -3, 2.4, 8}}, 7, new Vec3(0, 2.4, 0));
         begins("mole", "mars", "DireMole", "dire_mole", 0, new double[][]{{0, -3, 2.2, 10}, {3, -2, 2.2, 10}, {6, -3, 2.2, 10}}, 6, new Vec3(0, 2.6, 0));
-        for (int v = 0; v < 2; v++) begins("fossil_" + v, "mars", "FossilBoss", "captive_fossil", v, new double[][]{{0, -4, 2.2, 10}, {4, -3, 2.2, 9}, {8, -4, 2.2, 10}}, 8, new Vec3(0, 2.4, 0));
+        for (int v = 0; v < 1; v++) begins("fossil_" + v, "mars", "FossilBoss", "captive_fossil", v, new double[][]{{0, -4, 2.2, 10}, {4, -3, 2.2, 9}, {8, -4, 2.2, 10}}, 8, new Vec3(0, 2.4, 0));
         begins("rams", "mercury", "Ram", "ferrox_azur", 0, new double[][]{{0, -8, 2, 13}, {3, -8, 2, 13}, {6.2, -8, 2, 13}}, 6.2, null);
-        for (int v = 0; v < 2; v++) begins("tox_" + v, "venus", "Toxolotl", "toxolotl", v, new double[][]{{0, -4, 2.2, 9}, {3, -4, 2.2, 9}, {6, -4, 2.2, 9}}, 6, null);
-        for (int v = 0; v < 2; v++) begins("dredge_" + v, "venus", "Dredge", "dredge", v, new double[][]{{0, -4.5, 3.4, 18}, {4, -3, 3, 16}, {7.6, -2, 3, 16}}, 7.6, null);
+        for (int v = 0; v < 0; v++) begins("tox_" + v, "venus", "Toxolotl", "toxolotl", v, new double[][]{{0, -4, 2.2, 9}, {3, -4, 2.2, 9}, {6, -4, 2.2, 9}}, 6, null);
+        for (int v = 0; v < 0; v++) begins("dredge_" + v, "venus", "Dredge", "dredge", v, new double[][]{{0, -4.5, 3.4, 18}, {4, -3, 3, 16}, {7.6, -2, 3, 16}}, 7.6, null);
     }
 
     private static net.minecraft.world.entity.Mob whom;

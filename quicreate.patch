@@ -40,7 +40,7 @@ index 86ce4d1..97b40e3 100644
  
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/FanfareMocks.java b/src/main/java/IGoByJake/quicreate/boss/client/FanfareMocks.java
 new file mode 100644
-index 0000000..5fb010c
+index 0000000..3360a21
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/FanfareMocks.java
 @@ -0,0 +1,402 @@
@@ -168,17 +168,17 @@ index 0000000..5fb010c
 +
 +        @Override
 +        protected void over(GuiGraphics g, float t, int w, int h) {
-+            float u = h / (float) ROWS, big = 0.36F * u;
++            float u = h / (float) ROWS, big = 0.45F * u;
 +            for (int side = 0; side < 2; side++) for (int row = 0; row < 2; row++) {
 +                boolean low = side == 1;
-+                float step = (row == 0 ? 7.5F : 9.5F) * u;
++                float step = (row == 0 ? 9 : 11.5F) * u;
 +                int n = (int) (w / step) + 2;
 +                for (int i = 0; i < n; i++) {
 +                    int s = 630 + side * 20 + row * 40;
 +                    float x = (i - 0.3F + 0.7F * (r(i, s) - 0.5F) + row * 0.4F) * step, k = t - GO - 4 * r(i, s + 1);
 +                    int kind = (int) (r(i, s + 2) * 6);
 +                    if (low && kind > 3 && r(i, s + 3) < 0.5F) kind -= 4;                  // magnet rather hangs than stands
-+                    float up = springs((t - 1 - 5 * r(i, s + 4)) / 4), foot = low ? 5 : -4 - 1.5F * row, high = (foot + 40 * 0.36F * up) - gone(low, k);
++                    float up = springs((t - 1 - 5 * r(i, s + 4)) / 4), foot = low ? 3.5F : -7 - 2 * row, high = (foot + 40 * 0.45F * up) - gone(low, k);
 +                    float shakes = 0.12F * Mth.sin(t * 2.6F + i * 2) * u;
 +                    SPIRES.put(g, kind + (x > w / 2F ? 6 : 0), x + shakes, low ? h - high * u + 20 * big : high * u - 20 * big, big, 0, r(i, s + 5) < 0.5F, !low, row == 0 ? 0.65F : 1);
 +                }
@@ -215,12 +215,12 @@ index 0000000..5fb010c
 +
 +        @Override
 +        protected void over(GuiGraphics g, float t, int w, int h) {
-+            float u = h / (float) ROWS, big = 0.47F * u;
++            float u = h / (float) ROWS, big = 0.55F * u;
 +            for (int hand = 0; hand < 2; hand++) for (int f = 0; f < 4; f++) {
 +                int one = hand == 0 ? f : 3 - f;                       // the little finger outside
-+                float x = w / 2F + (hand == 0 ? -1 : 1) * (12 + (3 - f) * 6.6F) * u, up = springs((t - 1 - f * 1.4F) / 5), k = t - GO - f * 0.8F;
++                float x = w / 2F + (hand == 0 ? -1 : 1) * (9 + (3 - f) * 8.4F) * u, up = springs((t - 1 - f * 1.4F) / 5), k = t - GO - f * 0.8F;
 +                float drums = t > 9 && k < 0 ? Math.max(0, Mth.sin(t * 0.55F - f * 0.9F + hand)) * 2.2F : 0, claws = k > 0 ? k < 3 ? 1.6F * k / 3 : 1.6F - 0.7F * (k - 3) * (k - 3) : 0;
-+                float high = 17 * up - drums + claws;
++                float high = 21.5F * up - drums + claws;
 +                FINGERS.put(g, f, x, h - high * u + 18 * big, big, (hand == 0 ? 1 : -1) * (1.5F - f) * -5, hand == 1, false, 1);
 +            }
 +            shade(g, t, w, h, 9, 0x1C060E);
@@ -236,7 +236,7 @@ index 0000000..5fb010c
 +    private static final Fanfare.Look SPINE = new Pasted(SAND, 0xFFFFF6DC, 0xFFFFA030, 0xFF1A0F06) {
 +        @Override
 +        protected void over(GuiGraphics g, float t, int w, int h) {
-+            float u = h / (float) ROWS, big = 0.4F * u, step = 15 * big;
++            float u = h / (float) ROWS, big = 0.48F * u, step = 16 * big;
 +            shade(g, t, w, h, 9.5F, 0x1A0F06);
 +            for (int side = 0; side < 2; side++) {
 +                boolean low = side == 1;
@@ -246,7 +246,7 @@ index 0000000..5fb010c
 +                    float in = Mth.clamp((t - turn * 0.28F - r(i, 801)) / 5, 0, 1), k = Math.max(0, t - GO - 4 * r(i, 802));
 +                    in = springs(in);
 +                    float x = (i - 0.8F) * step + (1 - in) * (r(i, 803) - 0.5F) * 30 * u, wave = Mth.sin(i * 0.42F - t * 0.24F + side * 2), lean = Mth.cos(i * 0.42F - t * 0.24F + side * 2) * 9;
-+                    float y = (low ? 11 : 2.6F) + (low ? 1.3F : 0.9F) * wave - (1 - in) * 16 - gone(low, k), spin = (1 - in) * 200 * (r(i, 804) - 0.5F) + k * 14 * (r(i, 805) - 0.5F);
++                    float y = (low ? 11.5F : 3.6F) + (low ? 1.3F : 0.9F) * wave - (1 - in) * 16 - gone(low, k), spin = (1 - in) * 200 * (r(i, 804) - 0.5F) + k * 14 * (r(i, 805) - 0.5F);
 +                    BONES.put(g, 6, x, low ? h - y * u : y * u, big, (low ? -lean : lean) + spin, false, !low, 1);
 +                }
 +            }
