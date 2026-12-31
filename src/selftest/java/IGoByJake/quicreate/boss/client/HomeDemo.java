@@ -168,6 +168,7 @@ final class HomeDemo {
         all.put("film", HomeDemo::film);
         all.put("batch", HomeDemo::batch);
         all.put("retake", HomeDemo::retake);
+        all.put("dive", HomeDemo::dive);
         all.put("entries", HomeDemo::entries);
         all.put("perf", Perf::script);
         all.put("living", () -> Perf.glacio(FOUND));
@@ -313,6 +314,10 @@ final class HomeDemo {
                     b.endMove();
                     IGoByJake.quicreate.boss.Fight.start(b, "ring");
                 });
+        dive();
+    }
+
+    private static void dive() {
         double gate = IGoByJake.quicreate.boss.world.Arenas.get("shrine").out;
         double[][][] dive = {new double[][]{{0, 0, 90, gate + 50}, {18, 0, 3, gate}}};
         Vec3[] dir = {new Vec3(0, -0.3, -1)};

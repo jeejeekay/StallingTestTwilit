@@ -70,6 +70,22 @@ public final class HomeTest {
         all.put("quick", LandTest::quick);
         all.put("film", HomeTest::film);
         all.put("batch", HomeTest::batch);
+        all.put("dive", () -> {
+            SelfTest.step("mars: a shrine with a sinkhole", 0, () -> {
+                ServerLevel l = world(SelfTest.level.getServer(), "mars");
+                BlockPos best = null;
+                int deep = 0;
+                for (int k = 0; k < 4 && best == null; k++) for (var s : starts(l, "quicreate:sunken_shrine", new BlockPos(k * 640, 0, 0), 20)) {
+                    int high = s.getBoundingBox().maxY() - s.getBoundingBox().minY();
+                    if (s.getBoundingBox().maxY() < 60 || high <= deep) continue;
+                    deep = high;
+                    best = s.getPieces().get(0).getBoundingBox().getCenter();
+                }
+                if (best != null) INSTEAD.put("quicreate:sunken_shrine", best);
+                SelfTest.check("mars: there is one", best != null, best + ", " + deep + " high");
+            }, () -> true);
+            lair("mars", "quicreate:sunken_shrine", IGoByJake.quicreate.boss.mars.DireMole.class, null);
+        });
         all.put("retake", () -> {
             lair("moon", "quicreate:still_crater", Cratershear.class, null);
             lair("mars", "quicreate:sunken_shrine", IGoByJake.quicreate.boss.mars.DireMole.class, null);
