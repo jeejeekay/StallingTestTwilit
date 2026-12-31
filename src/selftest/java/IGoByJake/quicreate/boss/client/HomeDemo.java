@@ -338,7 +338,6 @@ final class HomeDemo {
                         l.addFreshEntity(b);
                     } else if (!(boolean) does(b, "asleep")) does(b, "settle");
                     whom = b;
-                    FanfareMocks.pick = pick;
                     if (boss.equals("ferrox_azur")) {                    // beside it, seen from further round the same ring
                         Vec3 d = b.position().subtract(c), to = d.yRot(0.75F);
                         for (double[] k : way) {
