@@ -1,242 +1,241 @@
-diff --git a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
-index 8a73a21..255f6ed 100644
---- a/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/client/DredgeRenderer.java
-@@ -81,7 +81,7 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
- 
-     /** The petals close to a point and spin when it is going through something. */
-     private static boolean drilling(Dredge e) {
--        return e.doing("bomb") && e.stage() == Stage.ACTIVE || (e.doing("breach") && e.stageTicks() < 9 || e.doing("rise") || e.doing("launch") || e.doing("burrow") || e.doing("sink")) && e.stage() == Stage.ACTIVE || e.doing("stitch");
-+        return e.doing("bomb") && e.stage() == Stage.ACTIVE || (e.doing("breach") && e.stageTicks() < 9 || e.doing("launch") || e.doing("burrow") || e.doing("sink")) && e.stage() == Stage.ACTIVE || e.doing("stitch");
-     }
- 
-     private static float jaw(Dredge e, float partial, float age) {
-@@ -92,7 +92,11 @@ public class DredgeRenderer extends EntityRenderer<Dredge> {
-         if (e.doing("breach") && e.stage() != Stage.WINDUP) return 1.15F + Mth.sin(age * 2.6F) * 0.04F;
-         if (e.beam() != Dredge.NO_BEAM) return e.beam() == Dredge.AIMING ? 0.45F : 0.8F + Mth.sin(age * 3) * 0.05F;
-         float p = e.stageProgress(partial);
--        if (e.doing("rise") && e.stage() == Stage.RECOVER) return p > 0.2F && p < 0.75F ? 1 + Mth.sin(age * 2.2F) * 0.08F : 0.2F;
-+        if (e.doing("rise")) {
-+            float t = e.stageTicks() + partial;
-+            if (e.stage() != Stage.ACTIVE) return 0;
-+            return t < Dredge.ROARS ? Mth.lerp(Mth.clamp((t - Dredge.OPENS) / 6, 0, 1), 0, 0.85F) : t < Dredge.SHUTS ? Math.min(1.1F, 0.85F + (t - Dredge.ROARS) * 0.1F) + Mth.sin(age * 2.2F) * 0.08F : Math.max(0, 1.1F - (t - Dredge.SHUTS) * 0.25F);
-+        }
-         if (e.doing("death") && e.stage() == Stage.RECOVER) {      // falls with it half shut, bites the ground, lies there, and opens wide to burn
-             float t = e.stageTicks() + partial - Dredge.FALLS;
-             return t < 0 ? Mth.lerp(1 + t / Dredge.FALLS, 0.9F, 0.35F) : t < 10 ? Mth.lerp(t / 10, 1.25F, 0.6F) : t < 24 ? Mth.lerp(Math.min(1, (t - 10) / 5), 0.6F, 0.2F)
-diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
-index 3d29a32..8b78c0e 100644
---- a/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/dredge/Dredge.java
-@@ -310,6 +310,9 @@ public class Dredge extends PhasedBoss {
-         return home != null ? floor() : getY();
-     }
- 
-+    /** As it comes in, in ticks after the crust breaks: its claws open; it turns to the nearest of you; roars; shuts them again, and is off. */
-+    public static final int OPENS = 11, TURNS = 20, ROARS = 27, SHUTS = 57;
+diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java b/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
+new file mode 100644
+index 0000000..639e96d
+--- /dev/null
++++ b/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
+@@ -0,0 +1,172 @@
++package IGoByJake.quicreate.boss.client;
 +
-     /** How long its head is in the air at the very end, on its own. */
-     public static final int FALLS = 36;
- 
-@@ -383,7 +386,7 @@ public class Dredge extends PhasedBoss {
-             to = new Vec3(to.x, bed, to.z);
-             if (heading.y < 0) heading = heading.add(0, -heading.y * 0.35, 0).normalize();
-         }
--        if (!asleep() && (was.y - crust) * (to.y - crust) < 0 && sinceHole == 0) {
-+        if (!asleep() && was.y < crust != to.y < crust && sinceHole == 0) {
-             sinceHole = 6;
-             burst(new Vec3(to.x, floor(), to.z), to.y > was.y);
-         }
-diff --git a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-index 7907c53..e134489 100644
---- a/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/dredge/DredgeMoves.java
-@@ -27,8 +27,8 @@ final class DredgeMoves {
- 
-     DredgeMoves(Dredge boss) {
-         this.boss = boss;
--        rise = new Rise("rise", 50, 64);
--        launch = new Rise("launch", 26, 10);
-+        rise = new Entry();
-+        launch = new Launch();
-         circle = new Circle();
-         ball = new Ball();
-         bomb = new Bomb();
-@@ -165,28 +165,131 @@ final class DredgeMoves {
-         }
-     }
- 
--    /** Up through the crust and into the air. The first time ends in the roar. */
--    private final class Rise extends Move {
--        /** How far back from you its ring in the air begins: so that it swims your way, give or take 75 degrees, for as long as it roars. */
--        private static final double BEFORE = Math.toRadians(125);
--        private Vec3 at = Vec3.ZERO;
--        private double from;
-+    /**
-+     * How it comes in, once: three claws break through the crust and open, they turn to whoever is nearest and roar at them; then they shut, and the
-+     * whole of it goes up out of the hole like a rocket and comes over that one's head. Nobody is let go of on the way: with several people there
-+     * it is the same one from the roar to the end, as long as they are in the fight.
-+     */
-+    private final class Entry extends Move {
-+        private static final double OUT = 2, STANDS = 4.4, LEANS = 1.4, TOP = 21;
-+        private Vec3 m = Vec3.ZERO, u = new Vec3(0, 0, 1), from = Vec3.ZERO;
-+        @Nullable
-+        private LivingEntity who;
-+        private int gone;
++import IGoByJake.quicreate.boss.Bosses;
++import com.mojang.blaze3d.systems.RenderSystem;
++import com.mojang.blaze3d.vertex.BufferBuilder;
++import com.mojang.blaze3d.vertex.DefaultVertexFormat;
++import com.mojang.blaze3d.vertex.Tesselator;
++import com.mojang.blaze3d.vertex.VertexFormat;
++import net.minecraft.client.Camera;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.gui.GuiGraphics;
++import net.minecraft.client.renderer.GameRenderer;
++import net.minecraft.util.Mth;
++import net.minecraft.util.RandomSource;
++import net.minecraft.world.phys.Vec3;
++import net.minecraftforge.api.distmarker.Dist;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++import org.joml.Matrix4f;
++import org.joml.Vector3f;
 +
-+        Entry() {
-+            super("rise", 30, Dredge.SHUTS + 8, 70);
-+        }
++import java.util.function.Supplier;
 +
-+        @Override
-+        public void start() {
-+            m = boss.middle();
-+            who = null;
-+            gone = -1;
-+        }
++/** Mock-ups: what each player's own screen does as a boss begins. LINES and STREAKS go by where the boss is on it, SEA comes in from its edges. */
++@Mod.EventBusSubscriber(modid = Bosses.MODID, value = Dist.CLIENT)
++public final class Fanfare {
++    public static final int LINES = 1, STREAKS = 2, SEA = 4;
++    public static volatile int mock;
++    private static final int LASTS = 46;
++    private static int age = -1;
++    private static Supplier<Vec3> where;
++    private static BufferBuilder out;
++    private static Matrix4f pose;
 +
-+        /** The nearest of all who are in this, measured from where it comes up. Unlike {@link Dredge#nearest} there is no chance in it. */
-+        private void picks() {
-+            List<LivingEntity> all = boss.rivals();
-+            if (who != null && all.contains(who)) return;
-+            who = all.stream().min(java.util.Comparator.comparingDouble((LivingEntity e) -> e.position().distanceToSqr(m))).orElse(null);
-+        }
++    private Fanfare() {
++    }
 +
-+        private void turns() {
-+            picks();
-+            if (who != null) u = Dredge.outward(who.position().subtract(m));
-+        }
- 
--        Rise(String id, int windup, int recover) {
--            super(id, windup, 34, recover);
-+        private Vec3 eyes() {
-+            return who == null ? boss.centre().add(u.scale(8)) : who.getEyePosition();
-         }
- 
--        private boolean first() {
--            return id.equals("rise");
-+        /** So far toward them, so far to the side, so high over the crust. */
-+        private Vec3 p(double toward, double aside, double up) {
-+            return boss.at(m.add(u.scale(toward)).add(new Vec3(-u.z, 0, u.x).scale(aside)), up);
-+        }
++    public static void start(Supplier<Vec3> boss) {
++        where = boss;
++        age = 0;
++    }
 +
-+        /** Exactly there. */
-+        private void put(Vec3 to) {
-+            Vec3 d = to.subtract(boss.centre());
-+            if (d.lengthSqr() > 1.0E-4) boss.heading = d.normalize();
-+            boss.pace(d.length());
-+            boss.glide(to);
-         }
- 
-         @Override
--        public void start() {
--            if (first()) at = boss.middle();
--            else {                                                 // somewhere they are not
--                Vec3 away = boss.middle().subtract(preyOrMiddle()).multiply(1, 0, 1);
--                at = boss.inside(boss.middle().add((away.lengthSqr() < 1 ? new Vec3(1, 0, 0) : away.normalize()).scale(11)));
-+        public void windup(int t) {
-+            double a = t * 0.3, r = 5 * (1 - t / (double) length(Stage.WINDUP));
-+            boss.swim(m.add(Math.cos(a) * r, -DEEPEST, Math.sin(a) * r), 0.7, 16, 0);
-+            if (t % 2 == 0) boss.wake(m, 1 + t / 8, true);
-+            if (t == 0) warn(m, 2.4, length(Stage.WINDUP) + 5);
-+            if (t % 10 == 0) {
-+                boss.say(SoundEvents.BASALT_BREAK, 3F, 0.5F + t * 0.01F);
-+                boss.shake(false);
-+            }
-+        }
++    @SubscribeEvent
++    public static void tick(TickEvent.ClientTickEvent event) {
++        if (event.phase == TickEvent.Phase.END && age >= 0 && ++age > LASTS) age = -1;
++    }
 +
-+        @Override
-+        public void active(int t) {
-+            if (t < Dredge.TURNS) {                                 // the claws, and they open to the sky
-+                if (t == 0) boss.glide(p(0, 0, -3));
-+                put(p(0, 0, Mth.lerp(IGoByJake.quicreate.boss.body.Gait.ease((t + 1.0) / Dredge.TURNS), -3, OUT)));
-+                boss.lookAt = boss.centre().add(0, 9, 0);
-+                if (t % 5 == 0) boss.shake(false);
-+                if (t % 2 == 0) boss.burst(ParticleTypes.LAVA, p(0, 0, 0.5), 3, 1.2, 0);
-+                return;
-             }
-+            if (t == Dredge.TURNS) {
-+                turns();
-+                from = boss.centre();
-+            }
-+            picks();
-+            if (t < Dredge.ROARS) {
-+                double e = IGoByJake.quicreate.boss.body.Gait.ease((t - Dredge.TURNS + 1.0) / (Dredge.ROARS - Dredge.TURNS));
-+                put(from.lerp(p(LEANS, 0, STANDS), e));
-+            } else put(boss.centre().add(0, 0.035, 0));
-+            if (t >= Dredge.SHUTS) {
-+                boss.lookAt = boss.centre().add(0, 9, 0);
-+                return;
-+            }
-+            boss.lookAt = eyes();
-+            if (t == Dredge.ROARS) boss.roar();
-+            if (t >= Dredge.ROARS) heralds(t - Dredge.ROARS);
-+        }
++    public static void draw(GuiGraphics g, float partial, int w, int h) {
++        if (age < 0 || mock == 0) return;
++        float t = age + partial;
++        g.flush();
++        RenderSystem.enableBlend();
++        RenderSystem.defaultBlendFunc();
++        RenderSystem.disableDepthTest();
++        RenderSystem.disableCull();
++        RenderSystem.setShader(GameRenderer::getPositionColorShader);
++        out = Tesselator.getInstance().getBuilder();
++        pose = g.pose().last().pose();
++        out.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
++        float[] to = focus(w, h, partial);
++        if ((mock & LINES) != 0) lines(t, to, w, h);
++        if ((mock & STREAKS) != 0) streaks(t, to, w, h);
++        if ((mock & SEA) != 0) sea(t, w, h);
++        Tesselator.getInstance().end();
++        RenderSystem.enableCull();
++        RenderSystem.enableDepthTest();
++    }
 +
-+        @Override
-+        public void recover(int t) {
-+            if (t == 0) {
-+                turns();
-+                from = boss.centre();
-+                boss.lookAt = null;
-+                boss.shake(true);
-+                boss.say(SoundEvents.FIREWORK_ROCKET_LAUNCH, 5F, 0.4F);
-+                boss.streaks(p(0, 0, 0.6), 40, 1.2, 0.3);
-+            }
-+            if (gone < 0) {
-+                put(boss.centre().add(0, Math.min(1.5, 0.12 + t * 0.1), 0));
-+                boss.burst(new IGoByJake.quicreate.boss.entity.Mote(0xFF7A2A, 3F, 16), p(0, 0, 0.6), 6, 0.6, 0.12);
-+                if (boss.centre().y > boss.floor() + TOP) gone = t + 1;
-+                return;
-+            }
-+            int k = t - gone;
-+            boss.swim(k < 22 ? p(13, 0, 17 - k * 0.3) : p(10, 16, 9), 0.95, 11, 0);
++    /** Where on the screen it is; just past the edge on its side if it is not on it. */
++    private static float[] focus(int w, int h, float partial) {
++        Minecraft mc = Minecraft.getInstance();
++        Camera c = mc.gameRenderer.getMainCamera();
++        Vec3 d = where.get().subtract(c.getPosition());
++        Vector3f v = new Vector3f((float) d.x, (float) d.y, (float) d.z);
++        float z = v.dot(c.getLookVector()), x = -v.dot(c.getLeftVector()), y = -v.dot(c.getUpVector());
++        float f = (float) (h / 2.0 / Math.tan(Math.toRadians(mc.options.fov().get()) / 2)), k = f / Math.max(0.05F * v.length(), z);
++        x *= k;
++        y *= k;
++        float over = Math.max(Math.abs(x) / (w * 0.56F), Math.abs(y) / (h * 0.56F));
++        if (over > 1) {
++            x /= over;
++            y /= over;
++        }
++        return new float[]{w / 2F + x, h / 2F + y};
++    }
++
++    /** Wedges from the edges, all pointing at it, a new set every other tick, and room round it. */
++    private static void lines(float t, float[] c, int w, int h) {
++        if (t > 30) return;
++        float in = Math.min(1, t / 3.5F), off = Mth.clamp((t - 20) / 10, 0, 1), far = w + h;
++        RandomSource r = RandomSource.create((int) t / 2 * 7919L + 5);
++        int n = 74;
++        for (int i = 0; i < n; i++) {
++            double a = (i + r.nextFloat()) / n * Math.PI * 2;
++            float dx = (float) Math.cos(a), dy = (float) Math.sin(a), tip = (0.5F + 0.42F * r.nextFloat()) * h, wide = far * (0.004F + 0.014F * r.nextFloat() * r.nextFloat() * 2);
++            float roll = r.nextFloat();
++            tip = Mth.lerp(in * (1 - off * off), w * 1.1F, tip * (1 + 0.45F * Math.abs(dx)));
++            int hue = roll < 0.6F ? 0xF2FFFFFF : roll < 0.85F ? 0xE68FD8F0 : 0xE62A86B8;
++            corner(c[0] + dx * tip, c[1] + dy * tip, hue);
++            corner(c[0] + dx * far - dy * wide, c[1] + dy * far + dx * wide, hue);
++            corner(c[0] + dx * far + dy * wide, c[1] + dy * far - dx * wide, hue);
 +        }
 +    }
 +
-+    /** Up through the crust and into the air, somewhere they are not. */
-+    private final class Launch extends Move {
-+        private Vec3 at = Vec3.ZERO;
-+
-+        Launch() {
-+            super("launch", 26, 34, 10);
++    /** Darts that come out of it and past you, faster and longer the nearer they are. */
++    private static void streaks(float t, float[] c, int w, int h) {
++        RandomSource r = RandomSource.create(77);
++        for (int i = 0; i < 130; i++) {
++            float born = r.nextFloat() * 20, life = 8 + 6 * r.nextFloat(), q = (t - born) / life, size = 0.6F + r.nextFloat() * 0.8F;
++            double a = (i * 0.61803 % 1 + r.nextFloat() * 0.02) * Math.PI * 2;
++            float roll = r.nextFloat();
++            if (q <= 0 || q >= 1) continue;
++            float dx = (float) Math.cos(a), dy = (float) Math.sin(a), go = q * q, at = Mth.lerp(go, 0.16F * h, 1.25F * w), length = h * (0.05F + 0.5F * go), wide = h * size * (0.002F + 0.013F * go);
++            int hue = 0xF0000000 | (q < 0.3F ? 0xFFFFFF : roll < 0.45F ? 0xFFFFFF : roll < 0.8F ? 0x8FD8F0 : 0x2A86B8);
++            float hx = c[0] + dx * (at + length), hy = c[1] + dy * (at + length), mx = c[0] + dx * (at + length * 0.8F), my = c[1] + dy * (at + length * 0.8F), sx = -dy * wide, sy = dx * wide;
++            corner(c[0] + dx * at, c[1] + dy * at, hue);
++            corner(mx + sx, my + sy, hue);
++            corner(mx - sx, my - sy, hue);
++            corner(hx, hy, hue);
++            corner(mx - sx, my - sy, hue);
++            corner(mx + sx, my + sy, hue);
 +        }
++    }
 +
-+        @Override
-+        public void start() {
-+            Vec3 away = boss.middle().subtract(preyOrMiddle()).multiply(1, 0, 1);
-+            at = boss.inside(boss.middle().add((away.lengthSqr() < 1 ? new Vec3(1, 0, 0) : away.normalize()).scale(11)));
-         }
- 
-         @Override
-@@ -195,10 +298,6 @@ final class DredgeMoves {
-             boss.swim(at.add(Math.cos(a) * r, -7, Math.sin(a) * r), 0.7, 16, 0);
-             if (t % 2 == 0) boss.wake(at, 1 + t / 12, true);
-             if (t == 0) warn(at, 2.4, length(Stage.WINDUP) + 5);
--            if (first() && t % 10 == 0) {
--                boss.say(SoundEvents.BASALT_BREAK, 3F, 0.5F + t * 0.006F);
--                boss.shake(false);
--            }
-         }
- 
-         @Override
-@@ -214,17 +313,10 @@ final class DredgeMoves {
- 
-         @Override
-         public void recover(int t) {
--            if (t == 0) {
--                Vec3 to = preyOrMiddle().subtract(boss.centre()).multiply(1, 0, 1);
--                from = first() && to.lengthSqr() > 1 ? Math.atan2(to.z, to.x) - BEFORE : 0;
--            }
--            double a = from + t * 0.06;
--            boss.swim(at.add(Math.cos(a) * 7, 9.5, Math.sin(a) * 7), first() ? 0.24 : 0.42, 9, 0);          // one wide slow ring, never through itself
-+            double a = t * 0.06;
-+            boss.swim(at.add(Math.cos(a) * 7, 9.5, Math.sin(a) * 7), 0.42, 9, 0);          // one wide ring, never through itself
-             Vec3 p = prey();
-             boss.lookAt = p == null ? null : p.add(0, 1, 0);
--            if (!first()) return;
--            if (t == 14) boss.roar();
--            if (t >= 14 && t < 44) heralds(t - 14);
-         }
++    /** The sea comes over the edges in the game's own squares, with foam along it, and runs off again; drops stay behind and run down. */
++    private static void sea(float t, int w, int h) {
++        float u = h / 60F, up = Math.min(1, t / 5), env = up * (2 - up) * (1 + 0.25F * (float) Math.exp(-Math.pow((t - 5) / 3, 2))) * (1 - Mth.clamp((t - 20) / 18, 0, 1));
++        int nx = (int) Math.ceil(w / u), ny = 60;
++        for (int x = 0; x < nx; x++) for (int y = 0; y < ny; y++) {
++            int side = Math.min(Math.min(x, nx - 1 - x), Math.min(y, ny - 1 - y));
++            if (side > 22) continue;
++            float in = Math.max(Math.max(reach(9.5F, y, t, 1) - x, reach(9.5F, y, t, 2) - (nx - 1 - x)) , Math.max(reach(5.5F, x, t, 3) - y, reach(12, x, t, 4) - (ny - 1 - y)));
++            float cx = Math.min(x, nx - 1 - x), cy = Math.min(y, ny - 1 - y);
++            in = Math.max(in, 13 - (float) Math.sqrt(cx * cx + cy * cy) * 0.75F + 1.5F * Mth.sin(x * 0.5F + y * 0.4F + t * 0.4F));
++            in -= 24 * (1 - env);
++            if (in <= 0) continue;
++            int spray = (x * 31 + y * 17 + (int) (t / 2) * 13) % 7;
++            int hue = in < 1.2F || in < 2.4F && spray < 3 ? 0xF5FFFFFF : in < 4.5F ? 0xD88FD8F0 : in < 9 ? 0xB83A9CCB : 0xB01C6A98;
++            box(x * u, y * u, u, u, hue);
++        }
++        RandomSource r = RandomSource.create(11);
++        for (int i = 0; i < 34; i++) {
++            float x = r.nextFloat() * nx, y = r.nextFloat() * ny * 0.9F, born = 3 + r.nextFloat() * 7, ends = 24 + r.nextFloat() * 20, big = 1 + r.nextInt(2), a = t - born;
++            boolean middle = Math.abs(x / nx - 0.5F) < 0.26F && Math.abs(y / ny - 0.5F) < 0.3F;
++            if (a < 0 || t > ends || middle) continue;
++            float run = Math.max(0, a - 6), down = 0.012F * run * run * big;
++            int px = (int) x, py = (int) (y + down), from = (int) Math.max(y, y + down - 6);
++            box(px * u, from * u, u, (py - from) * u, 0x708FD8F0);
++            box(px * u, py * u, big * u, big * u, 0xD88FD8F0);
++            box(px * u, py * u, u, u, 0xF5FFFFFF);
++        }
++    }
++
++    private static float reach(float deep, float along, float t, int side) {
++        return deep + 1.9F * Mth.sin(along * 0.17F + t * 0.5F + side * 2) + 1.4F * Mth.sin(along * 0.43F - t * 0.8F + side);
++    }
++
++    private static void box(float x, float y, float w, float h, int hue) {
++        if (h <= 0) return;
++        corner(x, y, hue);
++        corner(x, y + h, hue);
++        corner(x + w, y + h, hue);
++        corner(x, y, hue);
++        corner(x + w, y + h, hue);
++        corner(x + w, y, hue);
++    }
++
++    private static void corner(float x, float y, int hue) {
++        out.vertex(pose, x, y, 0).color(hue).endVertex();
++    }
++}
+diff --git a/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java b/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
+index 44908fe..694c23f 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
++++ b/src/main/java/IGoByJake/quicreate/boss/earth/Driftback.java
+@@ -149,6 +149,8 @@ public class Driftback extends Quarry {
+         return stage != 1 ? 0 : side() * 15 * Math.sin(t / n * Math.PI * 2) * Math.min(1, t / 12);
      }
  
++    private boolean roared;
++
+     @Override
+     protected void live(String move, int stage, double t, double n) {
+         body.pose(move, stage, t, n, asleep(), spot(), new Vec3(entityData.get(EYES)), side(), entityData.get(LOST), tickCount);
+@@ -158,6 +160,11 @@ public class Driftback extends Quarry {
+             if (was < sea != now < sea && Math.abs(now - was) > 0.12) splash(new Vec3(body.now.fin[i][4].x, sea + 0.3, body.now.fin[i][4].z), 40, 1.6);
+         }
+         leans = move.equals("roll") ? tip(stage, t, n) : 0;
++        if (level().isClientSide) {
++            boolean roars = move.equals("wake") && stage == 1 && t >= 19;
++            if (roars && !roared) IGoByJake.quicreate.boss.client.Fanfare.start(() -> body.now.head());
++            roared = roars;
++        }
+         if (level().isClientSide && !asleep() && move.equals("roll")) IGoByJake.quicreate.boss.client.Shake.aboard(position(), ARENA + 3, leans);
+     }
+ 
+diff --git a/src/main/java/IGoByJake/quicreate/boss/earth/TurtleBody.java b/src/main/java/IGoByJake/quicreate/boss/earth/TurtleBody.java
+index 186a6f1..fe186b2 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/earth/TurtleBody.java
++++ b/src/main/java/IGoByJake/quicreate/boss/earth/TurtleBody.java
+@@ -206,8 +206,8 @@ public final class TurtleBody {
+         want = v(lead + 2.4 * Math.sin(age * 0.021), 8.6 + 0.7 * Math.sin(age * 0.05), RIM + 5.6);
+         look = prey.add(0, 0.8, 0);
+         if (asleep) {
+-            want = v(0, -9, RIM + 4);
+-            look = v(0, -9, RIM + 14);
++            want = v(0, -9, RIM + 10);
++            look = inward();
+             sweep = 0;
+             high = -9;
+             for (int i = 0; i < 4; i++) hangs(i, -72, age);
+@@ -216,8 +216,8 @@ public final class TurtleBody {
+         switch (move) {
+             case "wake" -> {
+                 double up = stage == 0 ? 0 : 1;
+-                want = v(0, mix(-9, 12, up), RIM + 6);
+-                look = up > 0 ? v(0, 7, 0) : v(0, -9, RIM + 14);
++                want = v(0, mix(-9, 12, up), RIM + mix(10, 6, up));
++                look = inward();
+                 jaw = stage == 1 && t > 16 ? 1 : 0.06;
+                 snap = 0.6;
+                 high = -4;
+@@ -407,6 +407,11 @@ public final class TurtleBody {
+         now.flat[i] = Mth.lerp(fresh ? 1 : 0.45, now.flat[i], lies && at.horizontalDistance() < RIM - 6 ? 1 : 0);
+     }
+ 
++    /** Over its own deck, a little down: it lies like that under water and comes up like that, so that its head need not turn round on its neck. */
++    private Vec3 inward() {
++        return (headAt == null ? want : headAt).add(0, -5, -RIM - 6);
++    }
++
+     /** One tick of it, round this middle. */
+     public void tick(Vec3 c, boolean shown) {
+         boolean fresh = now.neck[0] == null;

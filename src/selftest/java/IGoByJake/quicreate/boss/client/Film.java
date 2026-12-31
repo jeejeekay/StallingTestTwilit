@@ -115,6 +115,7 @@ public final class Film {
             put(mc.player, w[0], w[1]);
             return;
         }
+        if (over != null) over(mc, event.renderTickTime);
         try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             int[] p = image.getPixelsRGBA();
             ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer().put(p);
@@ -128,6 +129,31 @@ public final class Film {
             System.out.println("DEMO film done, ffmpeg says " + ffmpeg.exitValue());
             Demo.note(String.format("film: %d pictures, %.0f ms each, ffmpeg says %d", frames, (System.nanoTime() - began) / 1e6 / frames, ffmpeg.exitValue()));
         }
+    }
+
+    /** Something drawn over the picture, as the game's own screen would have it; null = nothing. */
+    interface Over {
+        void draw(net.minecraft.client.gui.GuiGraphics g, float partial, int w, int h);
+    }
+
+    static Over over;
+
+    private static void over(Minecraft mc, float partial) {
+        var window = mc.getWindow();
+        mc.getMainRenderTarget().bindWrite(true);
+        com.mojang.blaze3d.systems.RenderSystem.backupProjectionMatrix();
+        com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(new org.joml.Matrix4f().setOrtho(0, (float) (window.getWidth() / window.getGuiScale()), (float) (window.getHeight() / window.getGuiScale()), 0, 1000, 21000), com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+        var stack = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        stack.pushPose();
+        stack.setIdentity();
+        stack.translate(0, 0, -11000);
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+        var g = new net.minecraft.client.gui.GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        over.draw(g, partial, window.getGuiScaledWidth(), window.getGuiScaledHeight());
+        g.flush();
+        stack.popPose();
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+        com.mojang.blaze3d.systems.RenderSystem.restoreProjectionMatrix();
     }
 
     private static void put(LocalPlayer p, Vec3 eye, Vec3 to) {

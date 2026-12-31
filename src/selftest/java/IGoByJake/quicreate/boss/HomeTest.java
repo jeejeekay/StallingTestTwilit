@@ -70,6 +70,7 @@ public final class HomeTest {
         all.put("quick", LandTest::quick);
         all.put("film", HomeTest::film);
         all.put("batch", HomeTest::batch);
+        all.put("fanfare", HomeTest::isle);
         all.put("dive", () -> {
             SelfTest.step("mars: a shrine with a sinkhole", 0, () -> {
                 ServerLevel l = world(SelfTest.level.getServer(), "mars");
@@ -705,6 +706,10 @@ public final class HomeTest {
     private static void batch() {
         lair("moon", "quicreate:still_crater", Cratershear.class, null);
         lair("mars", "quicreate:sunken_shrine", IGoByJake.quicreate.boss.mars.DireMole.class, null);
+        isle();
+    }
+
+    private static void isle() {
         SelfTest.step("film: the island", 300, () -> {
             home = find(SelfTest.level, "quicreate:drift_isle", 100);
             if (home != null) fetch(SelfTest.level, home, 4);
