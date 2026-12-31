@@ -289,17 +289,34 @@ final class HomeDemo {
         retake();
     }
 
-    /** The beginning of a fight as whoever stands there sees it, with what the game would draw on the screen. */
+    /** The beginning of a fight as whoever stands there sees it, on the game's own screen. */
     private static void fanfare() {
-        begins("driftback", "Driftback", -1, new double[][]{{0, -3.4, 2.1, -4.6}, {3, -3.2, 2.1, -4.3}, {8, -3.4, 2.1, -5}}, 8, t -> t < 3.95 ? new Vec3(-9, 2.6, 12) : new Vec3(0, 6.5, 15));
+        begins("hermit", "overworld", "Wreckhermit", "wreckhermit", 0, new double[][]{{0, -4, 2, 10}, {3, -3.4, 2, 9.4}, {6.6, -4, 2, 10}}, 6.6, new Vec3(0, 2.2, 0));
+        for (int v = 0; v < 2; v++) {
+            begins("shear_" + v, "moon", "Cratershear", "cratershear", v, new double[][]{{0, -3, 2, 11}, {5, -2.6, 2, 10}, {9, -3, 2, 10.5}}, 9, new Vec3(1, 3.6, 0));
+            begins("ray_" + v, "moon", "Cratershear", "crescent_ray", v, new double[][]{{0, 1, 2, 9}, {3, 0, 2, 8}, {6, 0, 2, 9}}, 6, new Vec3(0, 7, -9));
+            begins("rat_" + v, "moon", "RatKing", "rat_king", v, new double[][]{{0, -3, 2.4, 9}, {4, -2, 2.4, 8}, {7, -3, 2.4, 9}}, 7, new Vec3(0, 2.4, 0));
+        }
     }
 
-    private static void begins(String name, String spot, int pick, double[][] way, double seconds, java.util.function.Function<Double, Vec3> looks) {
-        shoot("fanfare_" + name, "overworld", spot, seconds, 74, 0.075, new double[][][]{way}, (t, q) -> looks.apply(t),
+    private static void begins(String name, String world, String spot, String boss, int pick, double[][] way, double seconds, Vec3 looks) {
+        shoot("fanfare_" + name, world, spot, seconds, 74, 0.075, new double[][][]{way}, (t, q) -> looks,
                 p -> {
                     Vec3 c = middle(spot);
-                    var b = (IGoByJake.quicreate.boss.core.LairBoss) cast(p, IGoByJake.quicreate.boss.core.LairBoss.class, c);
-                    p.serverLevel().getEntitiesOfClass(IGoByJake.quicreate.boss.Dummy.class, new net.minecraft.world.phys.AABB(c, c).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
+                    var l = p.serverLevel();
+                    var room = new net.minecraft.world.phys.AABB(c, c).inflate(60);
+                    l.getEntitiesOfClass(IGoByJake.quicreate.boss.Dummy.class, room).forEach(net.minecraft.world.entity.Entity::discard);
+                    var kind = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(IGoByJake.quicreate.boss.Bosses.id(boss));
+                    var all = l.getEntitiesOfClass(IGoByJake.quicreate.boss.core.LairBoss.class, room);
+                    IGoByJake.quicreate.boss.core.LairBoss b = null;
+                    for (var a : all) if (a.getType() == kind) b = a;
+                    if (boss.equals("crescent_ray")) {
+                        l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, room, e -> !(e instanceof net.minecraft.world.entity.player.Player) && !(e instanceof IGoByJake.quicreate.boss.moon.Cratershear)).forEach(net.minecraft.world.entity.Entity::discard);
+                        b = (IGoByJake.quicreate.boss.core.LairBoss) kind.create(l);
+                        b.moveTo(c.x, c.y + 9, c.z - 11, 0, 0);
+                        b.setPersistenceRequired();
+                        l.addFreshEntity(b);
+                    } else if (boss.equals("cratershear")) all.stream().filter(a -> a.getType() != kind).forEach(net.minecraft.world.entity.Entity::discard);
                     if (!b.asleep()) try {
                         var m = IGoByJake.quicreate.boss.core.LairBoss.class.getDeclaredMethod("settle");
                         m.setAccessible(true);
@@ -307,20 +324,10 @@ final class HomeDemo {
                     } catch (ReflectiveOperationException e) {
                         throw new IllegalStateException(e);
                     }
-                    Film.screen = pick < 0;                  // the game's own screen, health bar and all
-                    if (pick < 0) return;
-                    Film.over = (g, partial, w, h) -> {
-                        if (Fanfare.opens() || Film.frame > (seconds - 1.2) * Film.RATE) {
-                            var picture = IGoByJake.quicreate.boss.Bosses.id("textures/gui/boss_bar/" + spot.toLowerCase() + ".png");
-                            int x = w / 2 - 104, y = 9;
-                            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-                            g.blit(picture, x + 13, y + 10, 0, 24, 182, 5, 256, 64);
-                            g.blit(picture, x + 13, y + 10, 0, 32, 182, 5, 256, 64);
-                            g.blit(picture, x, y, 0, 0, 208, 24, 256, 64);
-                            g.drawCenteredString(net.minecraft.client.Minecraft.getInstance().font, spot, w / 2, 3, 0xFFFFFF);
-                        }
-                        Fanfare.draw(g, partial, w, h);
-                    };
+                    actor = b;
+                    FanfareMocks.pick = pick;
+                    Film.over = null;
+                    Film.screen = true;
                 }, 4, p -> {
                     var b = (IGoByJake.quicreate.boss.core.LairBoss) actor;
                     b.setTarget(bait(p, middle(spot).add(way[0][1], 0.2, way[0][3])));

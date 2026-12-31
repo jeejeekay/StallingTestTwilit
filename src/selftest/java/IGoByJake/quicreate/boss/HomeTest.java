@@ -71,7 +71,8 @@ public final class HomeTest {
         all.put("film", HomeTest::film);
         all.put("batch", HomeTest::batch);
         all.put("fanfare", () -> {
-            isle();
+            lair("moon", "quicreate:still_crater", Cratershear.class, null);
+            lair("moon", "quicreate:sculk_warren", RatKing.class, null);
             SelfTest.step("film: the sandbank", 300, () -> {
                 was = find(SelfTest.level, "quicreate:wreck_shoals_near", 40);
                 if (was != null) fetch(SelfTest.level, was, 3);
