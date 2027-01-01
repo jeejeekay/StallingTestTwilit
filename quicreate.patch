@@ -1,362 +1,110 @@
 diff --git a/src/main/java/IGoByJake/quicreate/ModRegistry.java b/src/main/java/IGoByJake/quicreate/ModRegistry.java
-index bc661d1..d886403 100644
+index d886403..c0c68ef 100644
 --- a/src/main/java/IGoByJake/quicreate/ModRegistry.java
 +++ b/src/main/java/IGoByJake/quicreate/ModRegistry.java
-@@ -111,10 +111,6 @@ public class ModRegistry {
-           ITEMS.register("heavy_kelpy_ball", () -> new KelpyBallItem(new ResourceLocation(Quicreate.MODID, "kelpy_ball_heavy"), new Item.Properties().rarity(Rarity.UNCOMMON)));
+@@ -90,10 +90,6 @@ public class ModRegistry {
+   public static final RegistryObject<Item> INCOMPLETE_ANCIENT_METAL_CIRCUIT =
+           ITEMS.register("incomplete_ancient_metal_circuit", () -> new Item(new Item.Properties()));
  
- 
--  /** Caught with the Shell Sinker, leaves rubber in its tank; what it does is in data/quicreate/orefishfarm_fish. */
--  public static final RegistryObject<Item> RUBBER_SNAIL =
--          ITEMS.register("rubber_snail", () -> new Item(new Item.Properties()));
+-  // Zinc sheet (pressed zinc ingot)
+-  public static final RegistryObject<Item> ZINC_SHEET =
+-          ITEMS.register("zinc_sheet", () -> new Item(new Item.Properties()));
 -
-   /** Leaf Weaver Spider: 1% from leaves; used on leaves it weaves up to 64 of them into cobweb (string with a sword). */
-   public static final RegistryObject<Item> LEAF_WEAVER_SPIDER =
-           ITEMS.register("leaf_weaver_spider", () -> new IGoByJake.quicreate.item.LeafWeaverSpiderItem(new Item.Properties()));
+   // Unbreakable special swords
+   public static final RegistryObject<Item> MAPTERA_RAZOR_SWORD =
+           ITEMS.register("maptera_razor_sword", () -> new RazorSwordItem(Tiers.DIAMOND,3,-1.8f, new Item.Properties()));
 diff --git a/src/main/java/IGoByJake/quicreate/QuicreateTab.java b/src/main/java/IGoByJake/quicreate/QuicreateTab.java
-index d38eef0..12544cd 100644
+index 12544cd..f84cd2e 100644
 --- a/src/main/java/IGoByJake/quicreate/QuicreateTab.java
 +++ b/src/main/java/IGoByJake/quicreate/QuicreateTab.java
-@@ -38,7 +38,7 @@ public final class QuicreateTab {
-                     "mars_sandstone", "mars_sandstone_stairs", "mars_sandstone_slab", "mars_sandstone_wall", "smooth_mars_sandstone",
-                     "smooth_mars_sandstone_stairs", "smooth_mars_sandstone_slab", "cut_mars_sandstone", "cut_mars_sandstone_slab", "chiseled_mars_sandstone"),
+@@ -40,7 +40,7 @@ public final class QuicreateTab {
              // fishing
--            List.of("leaf_weaver_spider", "light_kelpy_ball", "medium_kelpy_ball", "heavy_kelpy_ball", "rubber_snail"),
-+            List.of("leaf_weaver_spider", "light_kelpy_ball", "medium_kelpy_ball", "heavy_kelpy_ball"),
+             List.of("leaf_weaver_spider", "light_kelpy_ball", "medium_kelpy_ball", "heavy_kelpy_ball"),
              // materials
-             List.of("enderite_ingot", "witherite_nugget", "luminous_quartz", "polished_luminous_quartz", "zinc_sheet", "creative_alloy", "creative_sheet"),
+-            List.of("enderite_ingot", "witherite_nugget", "luminous_quartz", "polished_luminous_quartz", "zinc_sheet", "creative_alloy", "creative_sheet"),
++            List.of("enderite_ingot", "witherite_nugget", "luminous_quartz", "polished_luminous_quartz", "creative_alloy", "creative_sheet"),
              // circuits
+             List.of("amethyst_wafer", "ancient_metal_wafer", "amethyst_circuit", "ancient_metal_circuit"));
+ 
 diff --git a/src/main/resources/assets/quicreate/lang/en_us.json b/src/main/resources/assets/quicreate/lang/en_us.json
-index 3421039..da514a9 100644
+index da514a9..a2e954b 100644
 --- a/src/main/resources/assets/quicreate/lang/en_us.json
 +++ b/src/main/resources/assets/quicreate/lang/en_us.json
-@@ -117,7 +117,6 @@
-   "block.quicreate.ender_web": "Ender Web",
-   "block.quicreate.ender_web.too_tough": "The web is too tough. You need a sharper blade.",
-   "block.quicreate.lunar_nest": "Lunar Nest",
--  "item.quicreate.rubber_snail": "Rubber Snail",
-   "item.quicreate.leaf_weaver_spider": "Leaf Weaver Spider",
-   "block.quicreate.woven_web": "Woven Web",
-   "createsifter.tooltip.mesh": "",
-diff --git a/src/main/resources/assets/quicreate/models/fish/rubber_snail.json b/src/main/resources/assets/quicreate/models/fish/rubber_snail.json
+@@ -70,7 +70,6 @@
+   "item.quicreate.witherite_nugget": "Witherite Nugget",
+   "item.quicreate.luminous_quartz": "Luminous Quartz",
+   "item.quicreate.polished_luminous_quartz": "Luminous Wafer Base",
+-  "item.quicreate.zinc_sheet": "Zinc Sheet",
+   "tooltip.quicreate.hide_satchel": "Alchemy bag?",
+   "tooltip.quicreate.void_satchel": "Opens to the Void Chest network.",
+   "tooltip.quicreate.void_satchel.frequency": "Network: %s + %s",
+diff --git a/src/main/resources/assets/quicreate/models/item/zinc_sheet.json b/src/main/resources/assets/quicreate/models/item/zinc_sheet.json
 deleted file mode 100644
-index 5e89fac..0000000
---- a/src/main/resources/assets/quicreate/models/fish/rubber_snail.json
-+++ /dev/null
-@@ -1,7 +0,0 @@
--{
--  "parent": "orefishfarm:fish_category/snail",
--  "textures": {
--    "t": "quicreate:item/fish/rubber_snail",
--    "particle": "quicreate:item/fish/rubber_snail"
--  }
--}
-diff --git a/src/main/resources/assets/quicreate/models/fish/rubber_snail_tail.json b/src/main/resources/assets/quicreate/models/fish/rubber_snail_tail.json
-deleted file mode 100644
-index 544edfc..0000000
---- a/src/main/resources/assets/quicreate/models/fish/rubber_snail_tail.json
-+++ /dev/null
-@@ -1,7 +0,0 @@
--{
--  "parent": "orefishfarm:fish_category/snail_tail",
--  "textures": {
--    "t": "quicreate:item/fish/rubber_snail",
--    "particle": "quicreate:item/fish/rubber_snail"
--  }
--}
-diff --git a/src/main/resources/assets/quicreate/models/item/fish_bucket/rubber_snail.json b/src/main/resources/assets/quicreate/models/item/fish_bucket/rubber_snail.json
-deleted file mode 100644
-index aa54d89..0000000
---- a/src/main/resources/assets/quicreate/models/item/fish_bucket/rubber_snail.json
+index 8bfbb09..0000000
+--- a/src/main/resources/assets/quicreate/models/item/zinc_sheet.json
 +++ /dev/null
 @@ -1,6 +0,0 @@
 -{
 -  "parent": "minecraft:item/generated",
 -  "textures": {
--    "layer0": "quicreate:item/fish_bucket/rubber_snail"
+-    "layer0": "quicreate:item/zinc_sheet"
 -  }
 -}
-diff --git a/src/main/resources/assets/quicreate/models/item/fish_bucket_fish/rubber_snail.json b/src/main/resources/assets/quicreate/models/item/fish_bucket_fish/rubber_snail.json
+diff --git a/src/main/resources/assets/quicreate/textures/item/zinc_sheet.png b/src/main/resources/assets/quicreate/textures/item/zinc_sheet.png
 deleted file mode 100644
-index 19516b2..0000000
---- a/src/main/resources/assets/quicreate/models/item/fish_bucket_fish/rubber_snail.json
+index 85ace87d1e292b4a9a5b981c304bafc38b9588d1..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 234
+zcmV<G02Tj<P)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV00027Nkl<ZcwS>*
+z7zK=kf*>F_`9Dm}hRJg=)U#kS09jLLuq}g#rXs_e>-RxQ|DziMHvpR^WB@WGG#D&`
+zVhGp(kmj~Yl?;zxJ;mlAIKXBI6HNB}!6OW^V$y_y1Zs#a+{IuQK>Y;{EJJ%6oGt-{
+z!{tMl8E(A(z;N;09k6BaFu-L9HccRK|L8$*jG)8<%n*=Y_s`q}R=9HK8MwD#nven3
+kbf9Q$5086nnuZww0DaR{!wYUy#sB~S07*qoM6N<$f?C#ES^xk5
+
+diff --git a/src/main/resources/data/forge/tags/items/plates/zinc.json b/src/main/resources/data/forge/tags/items/plates/zinc.json
+deleted file mode 100644
+index 81aa317..0000000
+--- a/src/main/resources/data/forge/tags/items/plates/zinc.json
 +++ /dev/null
 @@ -1,6 +0,0 @@
 -{
--  "parent": "minecraft:item/generated",
--  "textures": {
--    "layer0": "quicreate:item/fish_bucket_fish/rubber_snail"
--  }
+-  "replace": false,
+-  "values": [
+-    "quicreate:zinc_sheet"
+-  ]
 -}
-diff --git a/src/main/resources/assets/quicreate/models/item/rubber_snail.json b/src/main/resources/assets/quicreate/models/item/rubber_snail.json
-deleted file mode 100644
-index f7b23c4..0000000
---- a/src/main/resources/assets/quicreate/models/item/rubber_snail.json
-+++ /dev/null
-@@ -1,6 +0,0 @@
--{
--  "parent": "minecraft:item/generated",
--  "textures": {
--    "layer0": "quicreate:item/rubber_snail"
--  }
--}
-diff --git a/src/main/resources/assets/quicreate/patchouli_books/skyblock/en_us/entries/the_sky/circuits.json b/src/main/resources/assets/quicreate/patchouli_books/skyblock/en_us/entries/the_sky/circuits.json
-index 068d950..bb219bc 100644
---- a/src/main/resources/assets/quicreate/patchouli_books/skyblock/en_us/entries/the_sky/circuits.json
-+++ b/src/main/resources/assets/quicreate/patchouli_books/skyblock/en_us/entries/the_sky/circuits.json
-@@ -27,7 +27,7 @@
-       "anchor": "rubber",
-       "title": "Rubber",
-       "item": "cards:rubber_ball",
--      "text": "Sift gravel in a waterlogged sifter, the zinc mesh is the best one for it.$(br2)Or if you went with fish, the $(l:the_sky/fishing#shell_sinker)Shell Sinker$(/l) finds $(item)Rubber Snails$(). Blasting $(item)Mud Blobs$() works too.",
-+      "text": "Sift gravel in a waterlogged sifter, the zinc mesh is the best one for it.$(br2)Or if you went with fish, the $(l:the_sky/fishing#shell_sinker)Shell Sinker$(/l) finds $(item)Rubber Snails$().",
-       "trigger": "quicreate:skyblock/rubber"
+diff --git a/src/main/resources/data/orefishfarm/recipes/squid_spinner.json b/src/main/resources/data/orefishfarm/recipes/squid_spinner.json
+index 0ac66eb..cc5740c 100644
+--- a/src/main/resources/data/orefishfarm/recipes/squid_spinner.json
++++ b/src/main/resources/data/orefishfarm/recipes/squid_spinner.json
+@@ -7,7 +7,7 @@
+   ],
+   "key": {
+     "A": {
+-      "item": "quicreate:zinc_sheet"
++      "item": "create:zinc_ingot"
      },
-     {
-diff --git a/src/main/resources/assets/quicreate/textures/item/fish/rubber_snail.png b/src/main/resources/assets/quicreate/textures/item/fish/rubber_snail.png
+     "B": {
+       "item": "minecraft:string"
+diff --git a/src/main/resources/data/quicreate/recipes/pressing/zinc_sheet.json b/src/main/resources/data/quicreate/recipes/pressing/zinc_sheet.json
 deleted file mode 100644
-index 77fa6aa10f12a7ef76773d696d9fccc825e4d4f6..0000000000000000000000000000000000000000
-GIT binary patch
-literal 0
-HcmV?d00001
-
-literal 882
-zcmV-&1C9KNP)<h;3K|Lk000e1NJLTq002M$002M;1^@s6s%dfF0009yNkl<ZcwX(9
-zJ!n)x5XbMyb;^+sKRCgpFd*Sj6s#0d*w|PqXlrL71T0jP6k=hc1_Z?>Z3KmYq!5G@
-z7J*cWfe?gPB!Y*C7!IwK*>ldld9!=7x!sqi%nw5DUN(ET|DE~I?0ebGsi(gxk*U{5
-zIx{w#TYbGxO*Qog^a}_WldoSkx~40=0Q3v@%ZZcc%oLN?E@be#^a8wn^SUxJdenUB
-zt<8_(*W2H}b!pZ7+>WFV>ucus*@^Qe^-C`REFKn)NM8G(!jxVBq*facMSrWcZAAL{
-zqa_+&ou8XA10h7l8>c!7^?Hx=8b|+5!O(=ywz+iWdME5d!IZICUt8|1)21{LkjvRW
-z?oU%d3Y`z3LKiLo?s!Td1zah!>mERNz!jRD=}Cd8!FhX;4GkZR-U<4sAO71VqW1t)
-zm}BD&a~;Z-Z$~L$f<6zR6rKVuXlO#i0?i86>kxc`<vbw7`E5rZ7#tQ?4Ez729)Koj
-z*L^7v0WK5#=R9DiRX{3q;VB?3Ph4(GfvAz1ZQ%k)Jpd0uA^ksq<E27pjpL_H6_9jv
-z=-`sEQ}^2)CgtAUtL$}J9XMQFBfu@#H~#jW$Cb+$&!me0*EwDqnm$2XyDN<@02U7<
-zO99t8UK*OxMh20Z9wnIoc<!b^`9vUJ_wK7zZrqyAje9x!BzMi%HPXleeB+U10@%=6
-zj-48oI4)g$Va_c!bo~3}rFII~p+m!tz7H8|?=o#oZD;4&)?UQ$fI=d`UZ@T3yl?TL
-zIUPFw#jC}36$ojCL)u>orUAET&M-rBI&^&UD!}2|alBJ&v$Xh*odbyB0m=IS4%-ZE
-zF;-U=oQvg%;Q@t5fNS?b6zPc%N+tkjehI$ugG2kx6ni8S^@DG5(uJoaJ2E=vyd%Ul
-zC@%0x3u52Mpaw`&VK;^FHbSm`-hTLrOh237@vXIo4<=J?vKOxau6~{qfWswVneckR
-zfkR`tpPA>6%tOWhh2$n!c7hK>T&{xwa@S)$+NNe4(=&nvkXC`1tgb9{8SJOcjc94;
-zErZ+#xgsFuf{UaYQ%yxt6h%=KMNt$*Q4~c{6h%=KMNvx2Z!;4}_~Ov_sQ>@~07*qo
-IM6N<$f_meU-v9sr
-
-diff --git a/src/main/resources/assets/quicreate/textures/item/fish_bucket/rubber_snail.png b/src/main/resources/assets/quicreate/textures/item/fish_bucket/rubber_snail.png
-deleted file mode 100644
-index 8e036c61e733671f03203cd0e007d3e10166bf6d..0000000000000000000000000000000000000000
-GIT binary patch
-literal 0
-HcmV?d00001
-
-literal 449
-zcmV;y0Y3hTP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0004qNkl<ZcwS>*
-zpb#)((=Q|}_8%tB&BF&*A|WQoc>45d6fGzQ@bC)!|MK|*Bgg<}H$N1Gdv|SOc=z@d
-zhJ`H1s=}g@7%rbX{Qt$P_h8{`S1vF-fA$FM3J_LSk_Wr&^y$-ZgWwEPQ`7(af>L0O
-z-+%mIc=YftgN2m?-24;A4luA8tY8S$T*I(;?_RheC@v@{ZfA%Hv10J_31P5t@Mn1a
-z@(zQjxC(=$q#VPur;i!_zpZ3AbObfjP+S0$;<wtu@ZrNp1_1$nun>s-{=+8*p=X(J
-z-7s&UxM1<(#S9lNTwv(!^#PmwL2D^oqYwiFgRQMCgNlj@!~FU4;Rc}?00IUE24I6g
-z;KGG-3_aV87!utR8SdP<gEhr4VG~tXSI4Rt1cZb@Zb1MP13=D42PK~8a2f^zC<dH5
-zbqYf<$P38e-Me?#T>uKz!-o%pC2!um30H*d0$2bdCnSt8K=%f^jpzWy0FcSOy}cNQ
-rfMNif?I3_PH-eHiwva=1It%~+#p#vWj-A_&00000NkvXXu0mjf3);d%
-
-diff --git a/src/main/resources/assets/quicreate/textures/item/fish_bucket_fish/rubber_snail.png b/src/main/resources/assets/quicreate/textures/item/fish_bucket_fish/rubber_snail.png
-deleted file mode 100644
-index 8163db61c68f1043339583d6c9ff90ae00b371cf..0000000000000000000000000000000000000000
-GIT binary patch
-literal 0
-HcmV?d00001
-
-literal 213
-zcmV;`04o29P)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0001-Nkl<ZcwS>*
-zpb#)((=Q|}_8%tB&BF&*^7!E$4D~F?2Jr9-{QvU#16Yx>n;(kVdv|TZ>Q*LX(Xgl_
-zFc)U)wJR6E8c!TMfZ`HlfZ`+<H-E6xzyJ8b@aW-P1`8_(xLS}Q*t~#Zz?PlY{zrsZ
-zF?jlfFes@SF}!|xhe1?ag+WqMj$!rk$qfJh{R10#?8t7cVK)j!!N36k{k<?()XE$e
-P00000NkvXXu0mjf5gA!H
-
-diff --git a/src/main/resources/assets/quicreate/textures/item/rubber_snail.png b/src/main/resources/assets/quicreate/textures/item/rubber_snail.png
-deleted file mode 100644
-index 80d9448033419829be738fb7e7f18530f8e382b9..0000000000000000000000000000000000000000
-GIT binary patch
-literal 0
-HcmV?d00001
-
-literal 343
-zcmV-d0jU0oP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0003VNkl<ZcwS>*
-z7{0*T&i%iTu-Jce8r{c?JiG$`zkL3{2$F!YL7G5(DQQ`_`e#ocGkkdemf`ucM-1=Y
-zz5=TU0VWGed$=MP`})=MV6kggE->ufwF!(tVgiD~43biE3^130)PPNLar6JbXV*qJ
-z``p>%44T@8a2uW7{J;i+3<4PdGU(C6y9{#j$_z}z#3INg*Z{~?EHDX>D{vVG@;3;8
-zYzMJHE&u_LD;Yr=3yRxO^u|Rwz`XzhFauzkK!N$`(+7sHUp^sRfDDX`Eg6u*0c0~e
-z0BHur2G|A2k|5Vi=&fY<_U#+Pjq4Y&`btAnA1r?C$Zkd!Q0OCj1Ekp}Fcqv|)zXO!
-pVbS^c*#E&%XJzAxGXMua001w2kj=j<)UE&k002ovPDHLkV1mvzk?a5f
-
-diff --git a/src/main/resources/data/forge/tags/items/rubber.json b/src/main/resources/data/forge/tags/items/rubber.json
-new file mode 100644
-index 0000000..fe0dede
---- /dev/null
-+++ b/src/main/resources/data/forge/tags/items/rubber.json
-@@ -0,0 +1,9 @@
-+{
-+  "replace": false,
-+  "values": [
-+    {
-+      "id": "cards:rubber_ball",
-+      "required": false
-+    }
-+  ]
-+}
-diff --git a/src/main/resources/data/minecraft/tags/items/fishes.json b/src/main/resources/data/minecraft/tags/items/fishes.json
-deleted file mode 100644
-index 6deb001..0000000
---- a/src/main/resources/data/minecraft/tags/items/fishes.json
+index 43035ee..0000000
+--- a/src/main/resources/data/quicreate/recipes/pressing/zinc_sheet.json
 +++ /dev/null
-@@ -1,6 +0,0 @@
+@@ -1,13 +0,0 @@
 -{
--  "replace": false,
--  "values": [
--    "quicreate:rubber_snail"
--  ]
--}
-diff --git a/src/main/resources/data/orefishfarm/orefishfarm_tackle/shell_sinker.json b/src/main/resources/data/orefishfarm/orefishfarm_tackle/shell_sinker.json
-deleted file mode 100644
-index 757fde5..0000000
---- a/src/main/resources/data/orefishfarm/orefishfarm_tackle/shell_sinker.json
-+++ /dev/null
-@@ -1,35 +0,0 @@
--{
--  "item": "orefishfarm:shell_sinker",
--  "bonuses": [
--    {
--      "fish": "orefishfarm:stonefish",
--      "chance": 0.09,
--      "liquid": "water"
--    },
--    {
--      "fish": "orefishfarm:sandshark",
--      "chance": 0.06,
--      "liquid": "water"
--    },
--    {
--      "fish": "orefishfarm:sturgzinc",
--      "chance": 0.03,
--      "liquid": "water"
--    },
--    {
--      "fish": "orefishfarm:sturganium",
--      "chance": 0.06,
--      "liquid": "acid"
--    },
--    {
--      "fish": "orefishfarm:lazulionfish",
--      "chance": 0.06,
--      "liquid": "water"
--    },
--    {
--      "fish": "quicreate:rubber_snail",
--      "chance": 0.06,
--      "liquid": "water"
--    }
--  ]
--}
-diff --git a/src/main/resources/data/orefishfarm/tags/items/bottom_feeders.json b/src/main/resources/data/orefishfarm/tags/items/bottom_feeders.json
-deleted file mode 100644
-index 6deb001..0000000
---- a/src/main/resources/data/orefishfarm/tags/items/bottom_feeders.json
-+++ /dev/null
-@@ -1,6 +0,0 @@
--{
--  "replace": false,
--  "values": [
--    "quicreate:rubber_snail"
--  ]
--}
-diff --git a/src/main/resources/data/orefishfarm/tags/items/crawlers.json b/src/main/resources/data/orefishfarm/tags/items/crawlers.json
-deleted file mode 100644
-index 6deb001..0000000
---- a/src/main/resources/data/orefishfarm/tags/items/crawlers.json
-+++ /dev/null
-@@ -1,6 +0,0 @@
--{
--  "replace": false,
--  "values": [
--    "quicreate:rubber_snail"
--  ]
--}
-diff --git a/src/main/resources/data/orefishfarm/tags/items/tank_fish.json b/src/main/resources/data/orefishfarm/tags/items/tank_fish.json
-deleted file mode 100644
-index 6deb001..0000000
---- a/src/main/resources/data/orefishfarm/tags/items/tank_fish.json
-+++ /dev/null
-@@ -1,6 +0,0 @@
--{
--  "replace": false,
--  "values": [
--    "quicreate:rubber_snail"
--  ]
--}
-diff --git a/src/main/resources/data/quicreate/orefishfarm_fish/rubber_snail.json b/src/main/resources/data/quicreate/orefishfarm_fish/rubber_snail.json
-deleted file mode 100644
-index d9949a1..0000000
---- a/src/main/resources/data/quicreate/orefishfarm_fish/rubber_snail.json
-+++ /dev/null
-@@ -1,9 +0,0 @@
--{
--  "fish": "quicreate:rubber_snail",
--  "product": {
--    "item": "cards:rubber_ball",
--    "count": 1
--  },
--  "habitat": "orefishfarm:water",
--  "scale": 1.0
--}
-diff --git a/src/main/resources/data/quicreate/recipes/blasting/rubber_ball_from_mud_blob.json b/src/main/resources/data/quicreate/recipes/blasting/rubber_ball_from_mud_blob.json
-deleted file mode 100644
-index f2c5e91..0000000
---- a/src/main/resources/data/quicreate/recipes/blasting/rubber_ball_from_mud_blob.json
-+++ /dev/null
-@@ -1,20 +0,0 @@
--{
--  "conditions": [
--    {
--      "type": "forge:mod_loaded",
--      "modid": "cards"
--    },
--    {
--      "type": "forge:mod_loaded",
--      "modid": "orefishfarm"
--    }
--  ],
--  "type": "minecraft:blasting",
--  "category": "misc",
--  "ingredient": {
--    "item": "orefishfarm:mud_blob"
--  },
--  "result": "cards:rubber_ball",
--  "experience": 0.1,
--  "cookingtime": 100
--}
-diff --git a/src/main/resources/data/quicreate/recipes/compat/orefishfarm/rubber_ball_from_rubber_snail.json b/src/main/resources/data/quicreate/recipes/compat/orefishfarm/rubber_ball_from_rubber_snail.json
-deleted file mode 100644
-index 1cb811f..0000000
---- a/src/main/resources/data/quicreate/recipes/compat/orefishfarm/rubber_ball_from_rubber_snail.json
-+++ /dev/null
-@@ -1,21 +0,0 @@
--{
--  "conditions": [
--    {
--      "type": "forge:mod_loaded",
--      "modid": "cards"
--    },
--    {
--      "type": "forge:mod_loaded",
--      "modid": "orefishfarm"
--    }
--  ],
--  "type": "minecraft:crafting_shapeless",
+-  "type": "create:pressing",
 -  "ingredients": [
 -    {
--      "item": "quicreate:rubber_snail"
+-      "tag": "forge:ingots/zinc"
 -    }
 -  ],
--  "result": {
--    "item": "cards:rubber_ball"
--  }
+-  "results": [
+-    {
+-      "item": "quicreate:zinc_sheet"
+-    }
+-  ]
 -}
