@@ -1,71 +1,53 @@
-diff --git a/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_0.png b/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_0.png
-index 7243b5b48af5a31b02604475b0eb94f4f2f29804..738b163588d5e6bad6d2216b82e64017c0bcffcf 100644
-GIT binary patch
-delta 329
-zcmV-P0k-~v1mgmbBYy!ZNkl<ZcwS>T@%#UO5Z1i^`ac5_K<DEGAk8PYbfIX50g0t6
-z{(t}S2rK5+G6w5m1le?5QIrv6h`CQ0BeG2(&EnP5819q@gN4&;C!#oH{oExe>KTw-
-z0@D2I+3Ek+u59}sm>dJf$hz&$AHnKsup#&~f<XP(XQ-Ny1Ah#p8Dt2$jWB?2GZRPx
-z6b7&Wd-Lu!L&y3{3>ATTSOeZsO$n<w*w1|V6(}}iiyfSPNA@?e708BQ_#FmdA>KT(
-z9&5;g48dhHI1FIm+@-r%{Z}e&#nAoq7{iMfFEA`%0qOYs=_Law@UQ`pvm3dk80BBQ
-z_%9(Lftqj_7(yThpaYO|L7~0>);$K0W{^BK%~%b9*?0)6doTew3=~~5;4&~9Nd~x5
-b9w7h#P=nOnF}JEh00000NkvXXu0mjf(Y2Eh
-
-delta 489
-zcmV<F0T%w_0)hmPBYyw^b5ch_0olnce*gdg1ZP1_K>z@;j|==^1poj5AY({UO#lFT
-zCIA3{ga82g0001h=l}q9FaQARU;qF*m;eA5aGbhPJOBUy24YJ`L;%(R)Bv_ubh^_3
-z000SaNLh0L01FcU01FcV0GgZ_00007bV*G`2kHzR5flg^8GmLc0003-Nkl<ZILoDz
-zy-UMT6vcljZUwhusDrdaK?fH%2ch6UP+Yr62i=^+f=DPX5~nV1ZVGN)f~z1R4F!cF
-z7K$GbG{m-a(3A`vu2V{CU;MxWZ+Mq`?z!ji9>ie&xhwn^`stYjzN0+Jg(U&d!shx=
-z1YrH8M=O)k0Dl7Ck(u2i9(L9M*x0L%3Dk~HMttf+5!*6HYX`m~9k(I(cjr<l6{S!r
-zj#*l{y%MEo+cLi;0vH2VVgu{A4Y4g#NmMB(09u)p76#VqcR8pvDHj%%!RB*Wb>e~V
-z$n;iuOgWlKtoP{Zq3>utI%LB8*Tna$hO)u7Oo>xYL}D*D%}1rc_Utl;uh)2<H!)-i
-z;N$&`Ucaj(8v|D=$+R}-d7|sOrW~LODxb@8(SD+mOltrtvT{JEc=^l!k^so8ZjK6}
-f;-3-s@_xc6!~e-uFx+Sn00000NkvXXu0mjf)$zpD
-
-diff --git a/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_1.png b/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_1.png
-index 3e25b11b8f25248efbf0b11c796499a2ff41e29c..c7c3fd5af670ff3c4be97b62db743bf3dbe42b84 100644
-GIT binary patch
-delta 332
-zcmV-S0ki&x1m*&eBYy!cNkl<ZcwS>*zyUPxzy6O)4g;L{{r^7*qid2_y5j%$FORTd
-zZY^W51&km9q?vJNH-ouP8JG_PAkE^{(-`iQ2ZM#uYbT;uzJBf!h<cdKC%1ILoek3b
-z>e=c4*RE{)ADA2i#>l$u&L6?<MUWx*G=f0=*Jr4jk^K(R41Y2N-9}utGl3+oD~dA0
-z0_@GZ*9;x&FELaE>fww8M>Qo(Igp?E@+(kmMh+7gK=(V?1t9SG(@TaEsdgwPgJK2U
-z5S+Gy{N6mV9&5-V8-g|TVNr%J;6R38ggyfU#0wzjg8~m9D3!Ki@Y=tG;l+y=D6V9|
-zrwL@^{#*CJ{zY!&mSU8D@#4RPgak@z#V`QmN00`PMvx|u1&5%vplgN$P{x2IS-k$h
-e2k-?TJ^%pZmf4PMfzn_A0000<MNUMnLSTZh9h_wV
-
-delta 494
-zcmV<K0TKS@0*3^UBYyw^b5ch_0olnce*gdg1ZP1_K>z@;j|==^1poj5AY({UO#lFT
-zCIA3{ga82g0001h=l}q9FaQARU;qF*m;eA5aGbhPJOBUy24YJ`L;%(R)Bv_ubh^_3
-z000SaNLh0L01FcU01FcV0GgZ_00007bV*G`2kHzR5fmLv#D9X!0003?Nkl<ZILoC|
-zF-QVo7=0IQ2W`?}L*yWwLyJSuAh<@0w7N+&HdR7|NK4%2($=Qn=5n+O;c$nL5K$nZ
-zaKmwW;-DutIJ_pM)8Buv2mkc{@4f#$z7N;{z3&tMg;uLG3>@K6Q)vQ#A`=J$hx_->
-z__@0P09-v(B7gUdmui%6%}Hxc>V2PK;Be@+`StnATp`a~As>m9>9p1(T65Ai4Ji=-
-zN;8+j!t}n+q1&cy8bYGTeFp%(k79~etMfe;Vl?*g)c8O#cf7HiY%(D(Z11`lakfo^
-zGWX>V0AM;9z`D#t9-o}wDyt$J-G^?QkCl=z_g@iV`)3OQS#h>$aIO7Cgz02}(b$(x
-z<;}q<&YD$to);0>m61v_m(6Yu*<=D`HLe_b9yLu<qym{vi`irX&2A56HLd`_+hR9X
-k$V;fH^m6jH-n?zezaYcXS70F%O#lD@07*qoM6N<$f_vu7V*mgE
-
-diff --git a/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_2.png b/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_2.png
-index e3f7c8d9eb52619e4d068ac8aa3fd87395a51991..f1607c69c618c371a5764f6734c67c8021ad9df9 100644
-GIT binary patch
-delta 327
-zcmV-N0l5Cy1K|RYBYy!XNkl<ZcwS>*zyUPxzy6O)j%XmUbjAPgUmjt_+*-z93mEa4
-z2GT5EJ&oZ`c`#U6dhJ9M<?H7zLDhfa_y7MO401k5^Q&j4|6jYZ?SEi$3>YKpwmW|W
-z%x6J&0preYhJ!|q4EG<rW~lC82A0OKiGhK^QB8^A5KJ>Hz<)qA$kvlvx-e`+2QU{f
-zfh4XgiZX%%?40O#hBxnCGjy!K#845ahc~c6E<gbwKl9~Rpx6v@2`*D$E`S5%07KS<
-z&5-)9&rl79g?RJCdaO308-i>*I1FIm+@-r%U2N`C#)xbPvj4#beE#$j9C-KuvLX9#
-z-GeJdaRDI!Ge88x1^58Szo0;a(WTN>3|{+}FuZv20uf%Ii~&os=o+vYj-nX`(9=4x
-Z0008*+Ni2Yf`0%2002ovPDHLkV1m!emU93A
-
-delta 447
-zcmV;w0YLuY0@wqPBYyw^b5ch_0olnce*gdg1ZP1_K>z@;j|==^1poj5AY({UO#lFT
-zCIA3{ga82g0001h=l}q9FaQARU;qF*m;eA5aGbhPJOBUy24YJ`L;%(R)Bv_ubh^_3
-z000SaNLh0L01FcU01FcV0GgZ_00007bV*G`2kHzR5fuSJ-hc1H0003TNkl<ZILl*T
-zzyUPxzy8laDUevY;{W$AkFa8HE#v<T3=9m6_zd{|<<Wof>S+vj%7Ymg7#JARYbT<}
-zub;bw5wGS~&rbipc4gcDz~q?!fypr_Ua~uX1h*IQX@r6Luh0Ht4X{_wPX9mg`~UwF
-zzyJTo7mzR)Fn=*HFfd$K6lH`3*qe8+85kHC7#MeUGh9~`#py>!H6=_x^W|6k4@{1M
-z+kA3M7eN<b^*6FOHbYSSj~wF76YH_sh;9h7?M%oL=PupF>RfZ5GDc)Wkp0iZz`(%p
-z`O`}VSm5CT$cF5{b&mn73kU(2As8;e2kg!t`CtF_**Jd~T`FzG;I)4V!;2R$5aGhD
-pWekr2bPd=HMbQicxRNX(007Dv+cm`DsZ#&|002ovPDHLkV1nJ<w_yMP
-
+diff --git a/src/main/resources/assets/quicreate/lang/en_us.json b/src/main/resources/assets/quicreate/lang/en_us.json
+index 805a2ce..6c001f6 100644
+--- a/src/main/resources/assets/quicreate/lang/en_us.json
++++ b/src/main/resources/assets/quicreate/lang/en_us.json
+@@ -74,8 +74,8 @@
+   "item.quicreate.zinc_sheet": "Zinc Sheet",
+   "item.quicreate.overcharged_zinc": "Overcharged Zinc",
+   "item.quicreate.overcharged_zinc_sheet": "Overcharged Zinc Sheet",
+-  "tooltip.quicreate.hide_satchel": "Right-click to open. Holds 99 stacks of anything, even satchels.",
+-  "tooltip.quicreate.void_satchel": "Right-click to open a Void Chest network. Set its two frequency items inside.",
++  "tooltip.quicreate.hide_satchel": "Alchemy bag?",
++  "tooltip.quicreate.void_satchel": "Opens to the Void Chest network.",
+   "tooltip.quicreate.void_satchel.frequency": "Network: %s + %s",
+   "tooltip.quicreate.void_satchel.private": "Private network",
+   "gui.quicreate.void_satchel.public": "Public",
+@@ -98,8 +98,8 @@
+   "gui.quicreate.fabricator.energy": "%s / %s FE",
+   "gui.quicreate.fabricator.energy_use": "Uses %s FE a tick while working",
+   "gui.quicreate.fabricator.help.example": "Example circuit",
+-  "gui.quicreate.fabricator.help.example_1": "One finished circuit shows what to build.",
+-  "gui.quicreate.fabricator.help.example_2": "It is never used up.",
++  "gui.quicreate.fabricator.help.example_1": "Circuit to be built.",
++  "gui.quicreate.fabricator.help.example_2": "Not consumed, why would it be.",
+   "gui.quicreate.fabricator.help.material": "Material input",
+   "gui.quicreate.fabricator.help.material_none": "Put an example circuit in first.",
+   "gui.quicreate.fabricator.help.material_unused": "Not needed for this circuit.",
+diff --git a/src/main/resources/data/minecraft/recipes/spyglass.json b/src/main/resources/data/minecraft/recipes/spyglass.json
+new file mode 100644
+index 0000000..4e683a3
+--- /dev/null
++++ b/src/main/resources/data/minecraft/recipes/spyglass.json
+@@ -0,0 +1,21 @@
++{
++  "type": "minecraft:crafting_shaped",
++  "category": "equipment",
++  "key": {
++    "A": {
++      "item": "minecraft:glass"
++    },
++    "B": {
++      "tag": "forge:ingots/copper"
++    }
++  },
++  "pattern": [
++    "A",
++    "B",
++    "B"
++  ],
++  "result": {
++    "item": "minecraft:spyglass"
++  },
++  "show_notification": true
++}
