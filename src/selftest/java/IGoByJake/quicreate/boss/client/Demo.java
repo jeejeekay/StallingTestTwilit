@@ -78,6 +78,7 @@ public final class Demo {
                 all.put("looks", LooksDemo::script);
                 all.put("intros", Demo::intros);
                 all.put("echo", Demo::echo);
+                all.put("hoard", Demo::hoard);
                 all.put("mowzie", Demo::mowzie);
                 all.put("roars", () -> {
                     ROARS = true;
@@ -211,6 +212,28 @@ public final class Demo {
             shot("echo_" + (k < 10 ? "0" : "") + k, k, p -> p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.SONIC_BOOM, s(0, 9, 27).x, s(0, 9, 27).y, s(0, 9, 27).z, 1, 0, 0, 0, 0));
             shot("echo_z" + k, 24, p -> { });
         }
+    }
+
+    /** The Rat King's loot box, shut from two sides and as it opens. */
+    private static void hoard() {
+        BlockPos at = new BlockPos(8, 150, 408);
+        Vec3 c = Vec3.atBottomCenterOf(at);
+        net.minecraft.world.level.block.state.BlockState box = Bosses.RAT_HOARD.get().defaultBlockState();
+        shot("hoard_front", 80, p -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.serverLevel().setDayTime(5000);
+            for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) p.level().setBlock(at.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            p.level().setBlock(at, box, 3);
+            p.level().setBlock(at.offset(-3, 0, 2), box.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.EAST), 3);
+            look(p, c.add(-1.3, 1.6, -2.2), c.add(0, 0.4, 0));
+        });
+        shot("hoard_side", 20, p -> look(p, c.add(2.2, 1.5, -1.6), c.add(0, 0.4, 0)));
+        shot("hoard_open", 24, p -> {
+            look(p, c.add(-1.6, 1.9, -2.9), c.add(0, 0.6, 0));
+            p.level().getBlockState(at).use(p.level(), p, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(c, net.minecraft.core.Direction.UP, at, false));
+        });
+        shot("hoard_open2", 10, p -> { });
+        shot("hoard_gone", 50, p -> { });
     }
 
     static boolean ROARS;

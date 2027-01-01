@@ -1,53 +1,2172 @@
-diff --git a/src/main/resources/assets/quicreate/lang/en_us.json b/src/main/resources/assets/quicreate/lang/en_us.json
-index 805a2ce..6c001f6 100644
---- a/src/main/resources/assets/quicreate/lang/en_us.json
-+++ b/src/main/resources/assets/quicreate/lang/en_us.json
-@@ -74,8 +74,8 @@
-   "item.quicreate.zinc_sheet": "Zinc Sheet",
-   "item.quicreate.overcharged_zinc": "Overcharged Zinc",
-   "item.quicreate.overcharged_zinc_sheet": "Overcharged Zinc Sheet",
--  "tooltip.quicreate.hide_satchel": "Right-click to open. Holds 99 stacks of anything, even satchels.",
--  "tooltip.quicreate.void_satchel": "Right-click to open a Void Chest network. Set its two frequency items inside.",
-+  "tooltip.quicreate.hide_satchel": "Alchemy bag?",
-+  "tooltip.quicreate.void_satchel": "Opens to the Void Chest network.",
-   "tooltip.quicreate.void_satchel.frequency": "Network: %s + %s",
-   "tooltip.quicreate.void_satchel.private": "Private network",
-   "gui.quicreate.void_satchel.public": "Public",
-@@ -98,8 +98,8 @@
-   "gui.quicreate.fabricator.energy": "%s / %s FE",
-   "gui.quicreate.fabricator.energy_use": "Uses %s FE a tick while working",
-   "gui.quicreate.fabricator.help.example": "Example circuit",
--  "gui.quicreate.fabricator.help.example_1": "One finished circuit shows what to build.",
--  "gui.quicreate.fabricator.help.example_2": "It is never used up.",
-+  "gui.quicreate.fabricator.help.example_1": "Circuit to be built.",
-+  "gui.quicreate.fabricator.help.example_2": "Not consumed, why would it be.",
-   "gui.quicreate.fabricator.help.material": "Material input",
-   "gui.quicreate.fabricator.help.material_none": "Put an example circuit in first.",
-   "gui.quicreate.fabricator.help.material_unused": "Not needed for this circuit.",
-diff --git a/src/main/resources/data/minecraft/recipes/spyglass.json b/src/main/resources/data/minecraft/recipes/spyglass.json
-new file mode 100644
-index 0000000..4e683a3
---- /dev/null
-+++ b/src/main/resources/data/minecraft/recipes/spyglass.json
-@@ -0,0 +1,21 @@
-+{
-+  "type": "minecraft:crafting_shaped",
-+  "category": "equipment",
-+  "key": {
-+    "A": {
-+      "item": "minecraft:glass"
-+    },
-+    "B": {
-+      "tag": "forge:ingots/copper"
+diff --git a/src/main/java/IGoByJake/quicreate/boss/Bosses.java b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
+index 519ba4a..0789ec4 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/Bosses.java
++++ b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
+@@ -95,9 +95,9 @@ public final class Bosses {
+     public static final RegistryObject<Block> BONE_GATE = block("bone_gate", () -> new BoneGateBlock(BlockBehaviour.Properties.of()
+             .mapColor(MapColor.SAND).strength(8.0F, 1200.0F).sound(SoundType.BONE_BLOCK).requiresCorrectToolForDrops().noOcclusion()));
+ 
+-    /** A rat's heap of treasures; it sounds, and shines a little, while the echo of a dead one is in it. */
++    /** The Rat King's loot box, for a stack of cheese. */
+     public static final RegistryObject<Block> RAT_HOARD = block("rat_hoard", () -> new HoardBlock(BlockBehaviour.Properties.of()
+-            .mapColor(MapColor.COLOR_BLACK).strength(1.5F, 6.0F).sound(SoundType.SCULK_CATALYST).lightLevel(s -> s.getValue(HoardBlock.ECHO) ? 9 : 0).noOcclusion().isValidSpawn((s, l, p, t) -> false)));
++            .mapColor(MapColor.WOOD).strength(1.5F, 6.0F).sound(SoundType.WOOD).lightLevel(s -> s.getValue(HoardBlock.LEFT) > 0 ? 10 : 0).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).isValidSpawn((s, l, p, t) -> false)));
+ 
+     /** Squares of light, for everything that is not solid. */
+     public static final RegistryObject<Mote.Type> MOTE = PARTICLES.register("boss_mote", Mote.Type::new);
+diff --git a/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java b/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java
+index 475ebdd..4c04ffa 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java
++++ b/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java
+@@ -1,62 +1,94 @@
+ package IGoByJake.quicreate.boss.block;
+ 
+ import IGoByJake.quicreate.boss.Bosses;
++import IGoByJake.quicreate.boss.entity.Mote;
+ import net.minecraft.core.BlockPos;
+-import net.minecraft.core.particles.ParticleTypes;
++import net.minecraft.core.Direction;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.sounds.SoundEvents;
+ import net.minecraft.sounds.SoundSource;
+ import net.minecraft.util.RandomSource;
+ import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.InteractionResult;
++import net.minecraft.world.entity.item.ItemEntity;
+ import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.context.BlockPlaceContext;
+ import net.minecraft.world.level.BlockGetter;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.block.Block;
++import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.level.block.state.StateDefinition;
+-import net.minecraft.world.level.block.state.properties.BooleanProperty;
++import net.minecraft.world.level.block.state.properties.IntegerProperty;
++import net.minecraft.world.level.storage.loot.LootParams;
++import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
++import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+ import net.minecraft.world.phys.BlockHitResult;
++import net.minecraft.world.phys.Vec3;
+ import net.minecraft.world.phys.shapes.CollisionContext;
+ import net.minecraft.world.phys.shapes.VoxelShape;
+ 
+-/** A rat's heap of treasures. While an echo sounds in it, a dead rat can be called back out; a hand stills it. */
+-public class HoardBlock extends Block {
+-    public static final BooleanProperty ECHO = BooleanProperty.create("echo");
+-    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 13, 15);
++/**
++ * What the Rat King sells for a stack of cheese: put it down, use it, and it throws out what is in it one after another, the best
++ * last, and is gone. One roll of gameplay/rat_hoard for each throw, gameplay/rat_hoard_last for the last one. Broken before that
++ * it can be taken along; once it has begun it cannot be broken.
++ */
++public class HoardBlock extends HorizontalDirectionalBlock {
++    public static final int THROWS = 8;
++    /** How many are still to come; 0 while it is shut. */
++    public static final IntegerProperty LEFT = IntegerProperty.create("left", 0, THROWS);
++    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 11, 15);
++    private static final ResourceLocation EACH = new ResourceLocation(Bosses.MODID, "gameplay/rat_hoard"), LAST = new ResourceLocation(Bosses.MODID, "gameplay/rat_hoard_last");
+ 
+     public HoardBlock(Properties properties) {
+         super(properties);
+-        registerDefaultState(stateDefinition.any().setValue(ECHO, false));
++        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LEFT, 0));
+     }
+ 
+     @Override
+     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+-        if (!state.getValue(ECHO)) return InteractionResult.PASS;
+-        snuff(state, level, pos);
++        if (!level.isClientSide && !level.getBlockTicks().hasScheduledTick(pos, this)) {       // also if it was carried off half empty
++            if (state.getValue(LEFT) == 0) level.setBlockAndUpdate(pos, state.setValue(LEFT, THROWS));
++            level.playSound(null, pos, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 1F, 0.8F);
++            level.scheduleTick(pos, this, 10);
++        }
+         return InteractionResult.sidedSuccess(level.isClientSide);
+     }
+ 
+-    /** Hitting it does as well as touching it. */
+     @Override
+-    public void attack(BlockState state, Level level, BlockPos pos, Player player) {
+-        if (state.getValue(ECHO)) snuff(state, level, pos);
+-    }
+-
+-    private static void snuff(BlockState state, Level level, BlockPos pos) {
+-        if (level.isClientSide) {
+-            for (int i = 0; i < 14; i++) level.addParticle(IGoByJake.quicreate.boss.entity.Mote.dart(0x29DFEB), pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, (level.random.nextDouble() - 0.5) * 0.5, level.random.nextDouble() * 0.5, (level.random.nextDouble() - 0.5) * 0.5);
++    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
++        int left = state.getValue(LEFT);
++        if (left == 0) return;
++        Vec3 mouth = Vec3.atBottomCenterOf(pos).add(0, 0.8, 0);
++        Direction front = state.getValue(FACING);
++        LootParams with = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, mouth).create(LootContextParamSets.CHEST);
++        for (ItemStack stack : level.getServer().getLootData().getLootTable(left == 1 ? LAST : EACH).getRandomItems(with)) {
++            ItemEntity thrown = new ItemEntity(level, mouth.x, mouth.y, mouth.z, stack, front.getStepX() * 0.1 + random.triangle(0, 0.1), 0.32, front.getStepZ() * 0.1 + random.triangle(0, 0.1));
++            thrown.setDefaultPickUpDelay();
++            level.addFreshEntity(thrown);
++        }
++        level.sendParticles(Mote.dart(0x29DFEB), mouth.x, mouth.y, mouth.z, left == 1 ? 24 : 6, 0.2, 0.1, 0.2, 0.15);
++        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1F, 1.7F - left * 0.12F);
++        if (left == 1) {
++            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 2F, 1.2F);
++            level.destroyBlock(pos, false);
+             return;
+         }
+-        level.setBlockAndUpdate(pos, state.setValue(ECHO, false));
+-        level.playSound(null, pos, SoundEvents.SCULK_BLOCK_CHARGE, SoundSource.BLOCKS, 3F, 0.8F);
+-        level.playSound(null, pos, SoundEvents.SCULK_CLICKING_STOP, SoundSource.BLOCKS, 2F, 0.6F);
++        level.setBlockAndUpdate(pos, state.setValue(LEFT, left - 1));
++        level.scheduleTick(pos, this, left == 2 ? 12 : 4);
 +    }
++
++    @Override
++    public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
++        return state.getValue(LEFT) > 0 ? 0 : super.getDestroyProgress(state, player, level, pos);
+     }
+ 
++    /** With its eyes to whoever puts it down. */
+     @Override
+-    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+-        if (!state.getValue(ECHO)) return;
+-        level.addParticle(ParticleTypes.SCULK_CHARGE_POP, pos.getX() + 0.3 + random.nextDouble() * 0.4, pos.getY() + 0.95, pos.getZ() + 0.3 + random.nextDouble() * 0.4, 0, 0.03, 0);
+-        if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 0, 0.06, 0);
++    public BlockState getStateForPlacement(BlockPlaceContext context) {
++        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+     }
+ 
+     @Override
+@@ -66,6 +98,6 @@ public class HoardBlock extends Block {
+ 
+     @Override
+     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+-        builder.add(ECHO);
++        builder.add(FACING, LEFT);
+     }
+ }
+diff --git a/src/main/java/IGoByJake/quicreate/boss/rat/SculkRat.java b/src/main/java/IGoByJake/quicreate/boss/rat/SculkRat.java
+index 19e515a..983e51e 100644
+--- a/src/main/java/IGoByJake/quicreate/boss/rat/SculkRat.java
++++ b/src/main/java/IGoByJake/quicreate/boss/rat/SculkRat.java
+@@ -33,7 +33,7 @@ import java.util.List;
+ 
+ /**
+  * One rat of the hide, shaken off. Dazed at first; then it hunts with the others, circling and taking turns to dart in;
+- * and when it has had enough it runs back and climbs onto its old place. Killed, its echo goes to a hoard.
++ * and when it has had enough it runs back and climbs onto its old place.
+  * One keeps watch up on the Moon by the hole that leads to him: it noses about there until somebody comes, squeals, and dives.
+  */
+ public class SculkRat extends Monster {
+diff --git a/src/main/resources/assets/quicreate/blockstates/rat_hoard.json b/src/main/resources/assets/quicreate/blockstates/rat_hoard.json
+index eb18197..43d616c 100644
+--- a/src/main/resources/assets/quicreate/blockstates/rat_hoard.json
++++ b/src/main/resources/assets/quicreate/blockstates/rat_hoard.json
+@@ -1,10 +1,82 @@
+ {
+-  "variants": {
+-    "echo=false": {
+-      "model": "quicreate:block/rat_hoard"
++  "multipart": [
++    {
++      "when": {
++        "facing": "north",
++        "left": "0"
++      },
++      "apply": {
++        "model": "quicreate:block/rat_hoard"
++      }
+     },
+-    "echo=true": {
+-      "model": "quicreate:block/rat_hoard_echo"
++    {
++      "when": {
++        "facing": "north",
++        "left": "1|2|3|4|5|6|7|8"
++      },
++      "apply": {
++        "model": "quicreate:block/rat_hoard_open"
++      }
++    },
++    {
++      "when": {
++        "facing": "east",
++        "left": "0"
++      },
++      "apply": {
++        "model": "quicreate:block/rat_hoard",
++        "y": 90
++      }
++    },
++    {
++      "when": {
++        "facing": "east",
++        "left": "1|2|3|4|5|6|7|8"
++      },
++      "apply": {
++        "model": "quicreate:block/rat_hoard_open",
++        "y": 90
++      }
++    },
++    {
++      "when": {
++        "facing": "south",
++        "left": "0"
++      },
++      "apply": {
++        "model": "quicreate:block/rat_hoard",
++        "y": 180
++      }
++    },
++    {
++      "when": {
++        "facing": "south",
++        "left": "1|2|3|4|5|6|7|8"
++      },
++      "apply": {
++        "model": "quicreate:block/rat_hoard_open",
++        "y": 180
++      }
++    },
++    {
++      "when": {
++        "facing": "west",
++        "left": "0"
++      },
++      "apply": {
++        "model": "quicreate:block/rat_hoard",
++        "y": 270
++      }
++    },
++    {
++      "when": {
++        "facing": "west",
++        "left": "1|2|3|4|5|6|7|8"
++      },
++      "apply": {
++        "model": "quicreate:block/rat_hoard_open",
++        "y": 270
++      }
+     }
+-  }
++  ]
+ }
+diff --git a/src/main/resources/assets/quicreate/models/block/rat_hoard.json b/src/main/resources/assets/quicreate/models/block/rat_hoard.json
+index 432e964..127c583 100644
+--- a/src/main/resources/assets/quicreate/models/block/rat_hoard.json
++++ b/src/main/resources/assets/quicreate/models/block/rat_hoard.json
+@@ -1,11 +1,9 @@
+ {
+   "parent": "block/block",
++  "render_type": "minecraft:cutout",
+   "textures": {
+-    "particle": "quicreate:block/rat_hoard",
+-    "all": "quicreate:block/rat_hoard",
+-    "gold": "minecraft:block/raw_gold_block",
+-    "shard": "minecraft:block/amethyst_block",
+-    "copper": "minecraft:block/cut_copper"
++    "particle": "minecraft:block/spruce_planks",
++    "all": "quicreate:block/rat_hoard"
+   },
+   "elements": [
+     {
+@@ -16,516 +14,394 @@
+       ],
+       "to": [
+         15,
+-        6,
++        9,
+         15
+       ],
+       "faces": {
+         "north": {
+-          "texture": "#all",
+           "uv": [
+-            1,
+-            10,
+-            15,
+-            16
+-          ]
++            3.5,
++            4.0,
++            7.0,
++            6.25
++          ],
++          "texture": "#all"
+         },
+         "south": {
+-          "texture": "#all",
+           "uv": [
+-            1,
+-            10,
+-            15,
+-            16
+-          ]
++            0.0,
++            4.0,
++            3.5,
++            6.25
++          ],
++          "texture": "#all"
+         },
+         "east": {
+-          "texture": "#all",
+           "uv": [
+-            1,
+-            10,
+-            15,
+-            16
+-          ]
++            7.0,
++            4.0,
++            10.5,
++            6.25
++          ],
++          "texture": "#all"
+         },
+         "west": {
+-          "texture": "#all",
+           "uv": [
+-            1,
+-            10,
+-            15,
+-            16
+-          ]
++            11.0,
++            0.0,
++            14.5,
++            2.25
++          ],
++          "texture": "#all"
+         },
+         "up": {
+-          "texture": "#all",
+           "uv": [
+-            1,
+-            1,
+-            15,
+-            15
+-          ]
++            4.0,
++            0.0,
++            7.5,
++            3.5
++          ],
++          "texture": "#all"
+         },
+         "down": {
+-          "texture": "#all",
+           "uv": [
+-            1,
+-            1,
+-            15,
+-            15
+-          ]
++            7.5,
++            0.0,
++            11.0,
++            3.5
++          ],
++          "texture": "#all"
+         }
+       }
+     },
+     {
+       "from": [
+-        3,
+-        6,
+-        3
++        0,
++        9,
++        0
+       ],
+       "to": [
+-        13,
+-        10,
+-        13
++        16,
++        11,
++        16
+       ],
+-      "rotation": {
+-        "origin": [
+-          8,
+-          0,
+-          8
+-        ],
+-        "axis": "y",
+-        "angle": 22.5
+-      },
+       "faces": {
+         "north": {
+-          "texture": "#all",
+           "uv": [
+-            3,
+-            6,
+-            13,
+-            10
+-          ]
++            8.75,
++            7.5,
++            12.75,
++            8.0
++          ],
++          "texture": "#all"
+         },
+         "south": {
+-          "texture": "#all",
+           "uv": [
+-            3,
+-            6,
+-            13,
+-            10
+-          ]
++            4.75,
++            7.5,
++            8.75,
++            8.0
++          ],
++          "texture": "#all"
+         },
+         "east": {
+-          "texture": "#all",
+           "uv": [
+-            3,
+-            6,
+-            13,
+-            10
+-          ]
++            0.0,
++            8.0,
++            4.0,
++            8.5
++          ],
++          "texture": "#all"
+         },
+         "west": {
+-          "texture": "#all",
+           "uv": [
+-            3,
+-            6,
+-            13,
+-            10
+-          ]
++            0.75,
++            7.5,
++            4.75,
++            8.0
++          ],
++          "texture": "#all"
+         },
+         "up": {
+-          "texture": "#all",
+           "uv": [
+-            3,
+-            3,
+-            13,
+-            13
+-          ]
+-        },
+-        "down": {
+-          "texture": "#all",
+-          "uv": [
+-            3,
+-            3,
+-            13,
+-            13
+-          ]
++            0.0,
++            0.0,
++            4.0,
++            4.0
++          ],
++          "texture": "#all"
+         }
+       }
+     },
+     {
+       "from": [
+-        5,
+-        10,
+-        5
++        9,
++        11,
++        8
+       ],
+       "to": [
+-        11,
+-        13,
+-        11
++        14,
++        14,
++        13
+       ],
+       "rotation": {
+         "origin": [
+-          8,
+-          0,
+-          8
++          11.5,
++          12.5,
++          10.5
+         ],
+         "axis": "y",
+-        "angle": -22.5
++        "angle": 22.5
+       },
+       "faces": {
+         "north": {
+-          "texture": "#all",
+           "uv": [
+-            5,
+-            3,
+-            11,
+-            6
+-          ]
++            9.75,
++            6.25,
++            11.0,
++            7.0
++          ],
++          "texture": "#all"
+         },
+         "south": {
+-          "texture": "#all",
+           "uv": [
+-            5,
+-            3,
+-            11,
+-            6
+-          ]
++            8.5,
++            6.25,
++            9.75,
++            7.0
++          ],
++          "texture": "#all"
+         },
+         "east": {
+-          "texture": "#all",
+           "uv": [
+-            5,
+-            3,
+-            11,
+-            6
+-          ]
++            11.0,
++            6.25,
++            12.25,
++            7.0
++          ],
++          "texture": "#all"
+         },
+         "west": {
+-          "texture": "#all",
+           "uv": [
+-            5,
+-            3,
+-            11,
+-            6
+-          ]
++            7.25,
++            6.25,
++            8.5,
++            7.0
++          ],
++          "texture": "#all"
+         },
+         "up": {
+-          "texture": "#all",
+-          "uv": [
+-            5,
+-            5,
+-            11,
+-            11
+-          ]
+-        },
+-        "down": {
+-          "texture": "#all",
+           "uv": [
+-            5,
+-            5,
+-            11,
+-            11
+-          ]
+-        }
+-      }
+-    },
+-    {
+-      "from": [
+-        12,
+-        3,
+-        2
+-      ],
+-      "to": [
+-        15,
+-        8,
+-        5
+-      ],
+-      "faces": {
+-        "north": {
+-          "texture": "#gold",
+-          "uv": [
+-            12,
+-            8,
+-            15,
+-            13
+-          ]
+-        },
+-        "south": {
+-          "texture": "#gold",
+-          "uv": [
+-            12,
+-            8,
+-            15,
+-            13
+-          ]
+-        },
+-        "east": {
+-          "texture": "#gold",
+-          "uv": [
+-            2,
+-            8,
+-            5,
+-            13
+-          ]
+-        },
+-        "west": {
+-          "texture": "#gold",
+-          "uv": [
+-            2,
+-            8,
+-            5,
+-            13
+-          ]
+-        },
+-        "up": {
+-          "texture": "#gold",
+-          "uv": [
+-            12,
+-            2,
+-            15,
+-            5
+-          ]
+-        },
+-        "down": {
+-          "texture": "#gold",
+-          "uv": [
+-            12,
+-            2,
+-            15,
+-            5
+-          ]
++            0.0,
++            6.25,
++            1.25,
++            7.5
++          ],
++          "texture": "#all"
+         }
+       }
+     },
+     {
+       "from": [
+         2,
+-        5,
+-        10
++        11,
++        3
+       ],
+       "to": [
+-        5,
+-        9,
+-        14
++        6,
++        13,
++        6
+       ],
+       "rotation": {
+         "origin": [
+-          8,
+-          0,
+-          8
++          4.0,
++          12.0,
++          4.5
+         ],
+         "axis": "y",
+-        "angle": 22.5
++        "angle": -22.5
+       },
+       "faces": {
+         "north": {
+-          "texture": "#copper",
+           "uv": [
+-            2,
+-            7,
+-            5,
+-            11
+-          ]
++            14.5,
++            6.25,
++            15.5,
++            6.75
++          ],
++          "texture": "#all"
+         },
+         "south": {
+-          "texture": "#copper",
+           "uv": [
+-            2,
+-            7,
+-            5,
+-            11
+-          ]
++            13.5,
++            6.25,
++            14.5,
++            6.75
++          ],
++          "texture": "#all"
+         },
+         "east": {
+-          "texture": "#copper",
+           "uv": [
+-            10,
+-            7,
+-            14,
+-            11
+-          ]
++            0.0,
++            7.5,
++            0.75,
++            8.0
++          ],
++          "texture": "#all"
+         },
+         "west": {
+-          "texture": "#copper",
+           "uv": [
+-            10,
+-            7,
+-            14,
+-            11
+-          ]
++            12.75,
++            6.25,
++            13.5,
++            6.75
++          ],
++          "texture": "#all"
+         },
+         "up": {
+-          "texture": "#copper",
+-          "uv": [
+-            2,
+-            10,
+-            5,
+-            14
+-          ]
+-        },
+-        "down": {
+-          "texture": "#copper",
+           "uv": [
+-            2,
+-            10,
+-            5,
+-            14
+-          ]
++            6.25,
++            6.25,
++            7.25,
++            7.0
++          ],
++          "texture": "#all"
+         }
+       }
+     },
+     {
+       "from": [
+-        7,
+-        9,
+-        11
++        4,
++        11,
++        10
+       ],
+       "to": [
+-        9,
++        6,
+         16,
+-        13
++        12
+       ],
+       "rotation": {
+         "origin": [
+-          8,
+-          0,
+-          8
++          5.0,
++          13.5,
++          11.0
+         ],
+         "axis": "y",
+-        "angle": 45
++        "angle": 22.5
+       },
+       "faces": {
+         "north": {
+-          "texture": "#shard",
+           "uv": [
+-            7,
+-            0,
+-            9,
+-            7
+-          ]
++            14.0,
++            4.0,
++            14.5,
++            5.25
++          ],
++          "texture": "#all"
+         },
+         "south": {
+-          "texture": "#shard",
+           "uv": [
+-            7,
+-            0,
+-            9,
+-            7
+-          ]
++            13.5,
++            4.0,
++            14.0,
++            5.25
++          ],
++          "texture": "#all"
+         },
+         "east": {
+-          "texture": "#shard",
+           "uv": [
+-            11,
+-            0,
+-            13,
+-            7
+-          ]
++            14.5,
++            4.0,
++            15.0,
++            5.25
++          ],
++          "texture": "#all"
+         },
+         "west": {
+-          "texture": "#shard",
+           "uv": [
+-            11,
+-            0,
+-            13,
+-            7
+-          ]
++            13.0,
++            4.0,
++            13.5,
++            5.25
++          ],
++          "texture": "#all"
+         },
+         "up": {
+-          "texture": "#shard",
+-          "uv": [
+-            7,
+-            11,
+-            9,
+-            13
+-          ]
+-        },
+-        "down": {
+-          "texture": "#shard",
+           "uv": [
+-            7,
+-            11,
+-            9,
+-            13
+-          ]
++            12.25,
++            6.25,
++            12.75,
++            6.75
++          ],
++          "texture": "#all"
+         }
+       }
+     },
+     {
+       "from": [
+-        10,
+-        8,
+-        4
++        11,
++        0,
++        11
+       ],
+       "to": [
+-        12,
+-        13,
+-        6
++        15.4,
++        4,
++        15.4
+       ],
+-      "rotation": {
+-        "origin": [
+-          8,
+-          0,
+-          8
+-        ],
+-        "axis": "y",
+-        "angle": -22.5
+-      },
+       "faces": {
+         "north": {
+-          "texture": "#shard",
+           "uv": [
+-            10,
+-            3,
+-            12,
+-            8
+-          ]
++            3.75,
++            6.25,
++            5.0,
++            7.25
++          ],
++          "texture": "#all"
+         },
+         "south": {
+-          "texture": "#shard",
+           "uv": [
+-            10,
+-            3,
+-            12,
+-            8
+-          ]
++            2.5,
++            6.25,
++            3.75,
++            7.25
++          ],
++          "texture": "#all"
+         },
+         "east": {
+-          "texture": "#shard",
+           "uv": [
+-            4,
+-            3,
+-            6,
+-            8
+-          ]
++            5.0,
++            6.25,
++            6.25,
++            7.25
++          ],
++          "texture": "#all"
+         },
+         "west": {
+-          "texture": "#shard",
+           "uv": [
+-            4,
+-            3,
+-            6,
+-            8
+-          ]
++            1.25,
++            6.25,
++            2.5,
++            7.25
++          ],
++          "texture": "#all"
+         },
+         "up": {
+-          "texture": "#shard",
+           "uv": [
+-            10,
+-            4,
+-            12,
+-            6
+-          ]
++            10.5,
++            4.0,
++            11.75,
++            5.25
++          ],
++          "texture": "#all"
+         },
+         "down": {
+-          "texture": "#shard",
+           "uv": [
+-            10,
+-            4,
+-            12,
+-            6
+-          ]
++            11.75,
++            4.0,
++            13.0,
++            5.25
++          ],
++          "texture": "#all"
+         }
+       }
+     }
+diff --git a/src/main/resources/assets/quicreate/models/block/rat_hoard_echo.json b/src/main/resources/assets/quicreate/models/block/rat_hoard_echo.json
+deleted file mode 100644
+index 04c0121..0000000
+--- a/src/main/resources/assets/quicreate/models/block/rat_hoard_echo.json
++++ /dev/null
+@@ -1,533 +0,0 @@
+-{
+-  "parent": "block/block",
+-  "textures": {
+-    "particle": "quicreate:block/rat_hoard",
+-    "all": "quicreate:block/rat_hoard_echo",
+-    "gold": "minecraft:block/raw_gold_block",
+-    "shard": "minecraft:block/amethyst_block",
+-    "copper": "minecraft:block/cut_copper"
+-  },
+-  "elements": [
+-    {
+-      "from": [
+-        1,
+-        0,
+-        1
+-      ],
+-      "to": [
+-        15,
+-        6,
+-        15
+-      ],
+-      "faces": {
+-        "north": {
+-          "texture": "#all",
+-          "uv": [
+-            1,
+-            10,
+-            15,
+-            16
+-          ]
+-        },
+-        "south": {
+-          "texture": "#all",
+-          "uv": [
+-            1,
+-            10,
+-            15,
+-            16
+-          ]
+-        },
+-        "east": {
+-          "texture": "#all",
+-          "uv": [
+-            1,
+-            10,
+-            15,
+-            16
+-          ]
+-        },
+-        "west": {
+-          "texture": "#all",
+-          "uv": [
+-            1,
+-            10,
+-            15,
+-            16
+-          ]
+-        },
+-        "up": {
+-          "texture": "#all",
+-          "uv": [
+-            1,
+-            1,
+-            15,
+-            15
+-          ]
+-        },
+-        "down": {
+-          "texture": "#all",
+-          "uv": [
+-            1,
+-            1,
+-            15,
+-            15
+-          ]
+-        }
+-      }
+-    },
+-    {
+-      "from": [
+-        3,
+-        6,
+-        3
+-      ],
+-      "to": [
+-        13,
+-        10,
+-        13
+-      ],
+-      "rotation": {
+-        "origin": [
+-          8,
+-          0,
+-          8
+-        ],
+-        "axis": "y",
+-        "angle": 22.5
+-      },
+-      "faces": {
+-        "north": {
+-          "texture": "#all",
+-          "uv": [
+-            3,
+-            6,
+-            13,
+-            10
+-          ]
+-        },
+-        "south": {
+-          "texture": "#all",
+-          "uv": [
+-            3,
+-            6,
+-            13,
+-            10
+-          ]
+-        },
+-        "east": {
+-          "texture": "#all",
+-          "uv": [
+-            3,
+-            6,
+-            13,
+-            10
+-          ]
+-        },
+-        "west": {
+-          "texture": "#all",
+-          "uv": [
+-            3,
+-            6,
+-            13,
+-            10
+-          ]
+-        },
+-        "up": {
+-          "texture": "#all",
+-          "uv": [
+-            3,
+-            3,
+-            13,
+-            13
+-          ]
+-        },
+-        "down": {
+-          "texture": "#all",
+-          "uv": [
+-            3,
+-            3,
+-            13,
+-            13
+-          ]
+-        }
+-      }
+-    },
+-    {
+-      "from": [
+-        5,
+-        10,
+-        5
+-      ],
+-      "to": [
+-        11,
+-        13,
+-        11
+-      ],
+-      "rotation": {
+-        "origin": [
+-          8,
+-          0,
+-          8
+-        ],
+-        "axis": "y",
+-        "angle": -22.5
+-      },
+-      "faces": {
+-        "north": {
+-          "texture": "#all",
+-          "uv": [
+-            5,
+-            3,
+-            11,
+-            6
+-          ]
+-        },
+-        "south": {
+-          "texture": "#all",
+-          "uv": [
+-            5,
+-            3,
+-            11,
+-            6
+-          ]
+-        },
+-        "east": {
+-          "texture": "#all",
+-          "uv": [
+-            5,
+-            3,
+-            11,
+-            6
+-          ]
+-        },
+-        "west": {
+-          "texture": "#all",
+-          "uv": [
+-            5,
+-            3,
+-            11,
+-            6
+-          ]
+-        },
+-        "up": {
+-          "texture": "#all",
+-          "uv": [
+-            5,
+-            5,
+-            11,
+-            11
+-          ]
+-        },
+-        "down": {
+-          "texture": "#all",
+-          "uv": [
+-            5,
+-            5,
+-            11,
+-            11
+-          ]
+-        }
+-      }
+-    },
+-    {
+-      "from": [
+-        12,
+-        3,
+-        2
+-      ],
+-      "to": [
+-        15,
+-        8,
+-        5
+-      ],
+-      "faces": {
+-        "north": {
+-          "texture": "#gold",
+-          "uv": [
+-            12,
+-            8,
+-            15,
+-            13
+-          ]
+-        },
+-        "south": {
+-          "texture": "#gold",
+-          "uv": [
+-            12,
+-            8,
+-            15,
+-            13
+-          ]
+-        },
+-        "east": {
+-          "texture": "#gold",
+-          "uv": [
+-            2,
+-            8,
+-            5,
+-            13
+-          ]
+-        },
+-        "west": {
+-          "texture": "#gold",
+-          "uv": [
+-            2,
+-            8,
+-            5,
+-            13
+-          ]
+-        },
+-        "up": {
+-          "texture": "#gold",
+-          "uv": [
+-            12,
+-            2,
+-            15,
+-            5
+-          ]
+-        },
+-        "down": {
+-          "texture": "#gold",
+-          "uv": [
+-            12,
+-            2,
+-            15,
+-            5
+-          ]
+-        }
+-      }
+-    },
+-    {
+-      "from": [
+-        2,
+-        5,
+-        10
+-      ],
+-      "to": [
+-        5,
+-        9,
+-        14
+-      ],
+-      "rotation": {
+-        "origin": [
+-          8,
+-          0,
+-          8
+-        ],
+-        "axis": "y",
+-        "angle": 22.5
+-      },
+-      "faces": {
+-        "north": {
+-          "texture": "#copper",
+-          "uv": [
+-            2,
+-            7,
+-            5,
+-            11
+-          ]
+-        },
+-        "south": {
+-          "texture": "#copper",
+-          "uv": [
+-            2,
+-            7,
+-            5,
+-            11
+-          ]
+-        },
+-        "east": {
+-          "texture": "#copper",
+-          "uv": [
+-            10,
+-            7,
+-            14,
+-            11
+-          ]
+-        },
+-        "west": {
+-          "texture": "#copper",
+-          "uv": [
+-            10,
+-            7,
+-            14,
+-            11
+-          ]
+-        },
+-        "up": {
+-          "texture": "#copper",
+-          "uv": [
+-            2,
+-            10,
+-            5,
+-            14
+-          ]
+-        },
+-        "down": {
+-          "texture": "#copper",
+-          "uv": [
+-            2,
+-            10,
+-            5,
+-            14
+-          ]
+-        }
+-      }
+-    },
+-    {
+-      "from": [
+-        7,
+-        9,
+-        11
+-      ],
+-      "to": [
+-        9,
+-        16,
+-        13
+-      ],
+-      "rotation": {
+-        "origin": [
+-          8,
+-          0,
+-          8
+-        ],
+-        "axis": "y",
+-        "angle": 45
+-      },
+-      "faces": {
+-        "north": {
+-          "texture": "#shard",
+-          "uv": [
+-            7,
+-            0,
+-            9,
+-            7
+-          ]
+-        },
+-        "south": {
+-          "texture": "#shard",
+-          "uv": [
+-            7,
+-            0,
+-            9,
+-            7
+-          ]
+-        },
+-        "east": {
+-          "texture": "#shard",
+-          "uv": [
+-            11,
+-            0,
+-            13,
+-            7
+-          ]
+-        },
+-        "west": {
+-          "texture": "#shard",
+-          "uv": [
+-            11,
+-            0,
+-            13,
+-            7
+-          ]
+-        },
+-        "up": {
+-          "texture": "#shard",
+-          "uv": [
+-            7,
+-            11,
+-            9,
+-            13
+-          ]
+-        },
+-        "down": {
+-          "texture": "#shard",
+-          "uv": [
+-            7,
+-            11,
+-            9,
+-            13
+-          ]
+-        }
+-      }
+-    },
+-    {
+-      "from": [
+-        10,
+-        8,
+-        4
+-      ],
+-      "to": [
+-        12,
+-        13,
+-        6
+-      ],
+-      "rotation": {
+-        "origin": [
+-          8,
+-          0,
+-          8
+-        ],
+-        "axis": "y",
+-        "angle": -22.5
+-      },
+-      "faces": {
+-        "north": {
+-          "texture": "#shard",
+-          "uv": [
+-            10,
+-            3,
+-            12,
+-            8
+-          ]
+-        },
+-        "south": {
+-          "texture": "#shard",
+-          "uv": [
+-            10,
+-            3,
+-            12,
+-            8
+-          ]
+-        },
+-        "east": {
+-          "texture": "#shard",
+-          "uv": [
+-            4,
+-            3,
+-            6,
+-            8
+-          ]
+-        },
+-        "west": {
+-          "texture": "#shard",
+-          "uv": [
+-            4,
+-            3,
+-            6,
+-            8
+-          ]
+-        },
+-        "up": {
+-          "texture": "#shard",
+-          "uv": [
+-            10,
+-            4,
+-            12,
+-            6
+-          ]
+-        },
+-        "down": {
+-          "texture": "#shard",
+-          "uv": [
+-            10,
+-            4,
+-            12,
+-            6
+-          ]
+-        }
+-      }
+-    }
+-  ]
+-}
+diff --git a/src/main/resources/assets/quicreate/models/block/rat_hoard_open.json b/src/main/resources/assets/quicreate/models/block/rat_hoard_open.json
+new file mode 100644
+index 0000000..2fdd6fa
+--- /dev/null
++++ b/src/main/resources/assets/quicreate/models/block/rat_hoard_open.json
+@@ -0,0 +1,277 @@
++{
++  "parent": "block/block",
++  "render_type": "minecraft:cutout",
++  "textures": {
++    "particle": "minecraft:block/spruce_planks",
++    "all": "quicreate:block/rat_hoard_open"
 +  },
-+  "pattern": [
-+    "A",
-+    "B",
-+    "B"
-+  ],
-+  "result": {
-+    "item": "minecraft:spyglass"
-+  },
-+  "show_notification": true
++  "elements": [
++    {
++      "from": [
++        1,
++        0,
++        1
++      ],
++      "to": [
++        15,
++        9,
++        15
++      ],
++      "faces": {
++        "north": {
++          "uv": [
++            3.5,
++            3.5,
++            7.0,
++            5.75
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            0.0,
++            3.5,
++            3.5,
++            5.75
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            7.0,
++            3.5,
++            10.5,
++            5.75
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            9.5,
++            0.0,
++            13.0,
++            2.25
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            0.0,
++            0.0,
++            3.5,
++            3.5
++          ],
++          "texture": "#all"
++        },
++        "down": {
++          "uv": [
++            3.5,
++            0.0,
++            7.0,
++            3.5
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        3,
++        9,
++        3
++      ],
++      "to": [
++        13,
++        9.5,
++        13
++      ],
++      "forge_data": {
++        "block_light": 15,
++        "sky_light": 15
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            6.0,
++            6.75,
++            8.5,
++            7.0
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            3.5,
++            6.75,
++            6.0,
++            7.0
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            8.5,
++            6.75,
++            11.0,
++            7.0
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            1.0,
++            6.75,
++            3.5,
++            7.0
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            7.0,
++            0.0,
++            9.5,
++            2.5
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        0,
++        9,
++        11
++      ],
++      "to": [
++        16,
++        11,
++        15
++      ],
++      "rotation": {
++        "origin": [
++          8.0,
++          10.0,
++          13.0
++        ],
++        "axis": "x",
++        "angle": -22.5
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            11.5,
++            5.75,
++            15.5,
++            6.25
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            7.5,
++            5.75,
++            11.5,
++            6.25
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            0.0,
++            6.75,
++            1.0,
++            7.25
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            6.5,
++            5.75,
++            7.5,
++            6.25
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            2.5,
++            5.75,
++            6.5,
++            6.75
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        11,
++        0,
++        11
++      ],
++      "to": [
++        15.4,
++        4,
++        15.4
++      ],
++      "faces": {
++        "north": {
++          "uv": [
++            0.0,
++            5.75,
++            1.25,
++            6.75
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            14.25,
++            3.5,
++            15.5,
++            4.5
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            1.25,
++            5.75,
++            2.5,
++            6.75
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            13.0,
++            3.5,
++            14.25,
++            4.5
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            10.5,
++            3.5,
++            11.75,
++            4.75
++          ],
++          "texture": "#all"
++        },
++        "down": {
++          "uv": [
++            11.75,
++            3.5,
++            13.0,
++            4.75
++          ],
++          "texture": "#all"
++        }
++      }
++    }
++  ]
 +}
+diff --git a/src/main/resources/assets/quicreate/textures/block/rat_hoard.png b/src/main/resources/assets/quicreate/textures/block/rat_hoard.png
+index 13a1c1804aabb1c9176bb0e10f3bf568ae8c2975..09e4d12f29f333dbac3a5417e8dac7ed2122ddeb 100644
+GIT binary patch
+literal 898
+zcmV-|1AY97P)<h;3K|Lk000e1NJLTq002M$002M;1^@s6s%dfF0009?Nkl<ZcwX(A
+zO=uHA6vt;Jp6W*^m_ja5RK!{j=}lYFqacA^MDVV7@YtK^Q9Sghpm(W<f)>2!p{3PU
+zJ*5@W6q`aCDNB-?l2X!((8z3@Wp;LUcJ}Qi8|D2jo6OEXGxOe?w{Mad&mY`q69s0y
+zNz$pLs*4h+-b*)>N|IW=={csTWBnh#Trgy!1Qn>*s_lUnPl4*abaX)!uX&3)*58XG
+zp;q@FkkIjvPM>Z>k!;-TNM|I~ocMdJzZZ$CmowUagzjesR4>!%%-e5!Q+#s(Pd`M0
+zUk(uG>lXo-1A=-rXnzr?p6PUQKoG1P0NI<o2BK$=vY<7_ySeW{*5}*b$^j6s@EVBT
+zFOz#Qy<C<SG*B=HFz-RU7*`ZTiK`BP?&oei>t#$Ym!n+2yAFUvLKL+^*m0pGphCve
+zx2usRrCuYg1LE>V92hfCCfbnmHS}B#)je7|AitZt4jUa!4!YXR#gfvF$+LzdV(l#e
+zJzw`q$1k2OT-H{Y+b6}mNrp$$(yK`59Kf?!Fdgqt51mwcBPgnci_xKrZ2;)`n&~P#
+zEwWNSbdFmvN#@jm)h3?GAmgz`W<Gx<X6}~tUTh1BZ2;)`n(E%n7u|~|<ZoMxTpvlh
+z<^>&(MnUD;6<03c+cvgJ))tUmJ-2|)mj~2qq9>`2c|NnUPAb`p))?$Hy_fOO`N5BO
+zu)WzyUfU8C*EW9tgw<i{L#Lm36^ZmLz!p#8U-vUwIY0&V(!{0XWOi*|+Kt|mp~?Zh
+z#JD?lM)|uyzYz5?m|?WblP&`!bDy+|4p|{0YiliJ9d>Nh8ZNsIq(`-E-7@p8eyeM<
+z)-(U!<YTSRpcv<7tej$Pfse0VlkwcJE!HhMbo){EitG00HyVee^kbKtzc6TDhe)0*
+zy)RnxU{{LRR@<n$v<!X>U91QYt(v;?Q`@^bQ9vVrpWL@Ezg+X9#?XNpPUPmZD)>O=
+zs04Y->l7WbLPXZa!c9%p=YDsPM!>PLd9X$QHH`M=Z956RnA%a!Kdx_!7=Gh>{Q|5a
+z!S7A8u09)ueRjvKmtlnce*nbl{e<stgJHdfAP9mW2!bF8f*=TjAP9mW2!bF8f*|qp
+Y2S}t|!omssaR2}S07*qoM6N<$f}~NhMgRZ+
+
+literal 426
+zcmV;b0agBqP)<h;3K|Lk000e1NJLTq000mG000mO0ssI2kdbIM0004TNkl<ZcwT){
+zF=)a-6n$x&lq8EF)i{(cr5%FM4q9+(vrDDzR`*gG$XHj$KswmD9fg(-ZjJ@*pio@g
+zoYWS<#S3u@l=I6aYU$@V?sM<m`|sbEn$<HzqFf(DQvhx$Gn#q;@;QAsos3;Qj|ma@
+z%q?X$&;azbc5=KA;PIt%d5)N6!0m6tc(iLp0H+Th;yRlgOL6^xIDyaFwPLq7wB9EG
+z?1BnlG+PvoQv5LWvMI%Gd7N;OS=`?ge!ger`hY4P%@%KyxMM0*z0+YNA}3U-_jKLu
+z4Jo%<%WG2+HISN|;A#|HVZ(uAa%n-cTVA801EBUu&FUGQWL4w6V)MT{u&qFZRg0H2
+zS=9tzh=e6=6E=c4YaXJUyS=&FUx9=H06WoV0yY=R?ZYzg`Ni$gZW$aK`^O?pKt6|T
+zN&!4d*Azn2{_3YhF`~;MA@Et?Gsjd2Ez(9s*V7t(xn)F5M_&c-dV2_j(=G=27vVCd
+U+*y~JssI2007*qoM6N<$g0CdJFaQ7m
+
+diff --git a/src/main/resources/assets/quicreate/textures/block/rat_hoard_echo.png b/src/main/resources/assets/quicreate/textures/block/rat_hoard_echo.png
+deleted file mode 100644
+index 4d1f3e20c2b486bb79a040cffa925d8c52f18b66..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 537
+zcmV+!0_OdRP)<h;3K|Lk000e1NJLTq000mG000mO0ssI2kdbIM0005tNkl<ZcwS{v
+zO-LJ25dKy}G14{%C81$UDQSx0X+;kTTRd0<p@$r-;%S>g1Ck$t;K3#yOz^s75y4AX
+z5v-Dfhu8?M2QiQwOvzDDgGhoB%_T;%K@j9I<+<p`<1sUDe!e#|LOL=E6QtN*04bxz
+zZ5{qk<!S@KkR-lwc3V#8)8@BRlPf`V+6D()01|7tub*MLo{+YevjBcLUYbh*ko9i>
+zvh!)l+L1C^{R;9ElF+r6^Qm5nS>FvD7D`$)1Hj{#0hDXa;XVfws*SgfS6Vb<A?x~X
+z;PRq2HnJEmggkz^Tx)J`{tL#&$#rJuC}p&?>g`qOL@2CG9TrMNCNiC{yWHeQXe}QA
+z`1w&H)v70jPO*n8c9$DKFgC75GdyhePh(3F0Zi%@075!4N>cl48|%sMovYG``S*t6
+zHLH&mD1h)nQvuus!}m9JvhX5pPg-dPg%OCwmLfh@;H(IN_x06qQr}-7RT)_X7`-;D
+zp5$rnZ|eN4hLb+kn=i7&bo*2<>r&TVjzXVvqg?v_Lgk_!nNE;{(0g`G(z(n=OL&)M
+zg9ktzi*JPZl-Q*IZ_#lPV7p1HL5OdJM5hf-TfSJayWAeXET~Q6IT-*Smc9U(`~Hhw
+b`5Yerpd7=mdi0<h00000NkvXXu0mjfsF&;$
+
+diff --git a/src/main/resources/assets/quicreate/textures/block/rat_hoard_open.png b/src/main/resources/assets/quicreate/textures/block/rat_hoard_open.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..7cf801b02c6344af7b344f924409cb3433161035
+GIT binary patch
+literal 736
+zcmV<60w4W}P)<h;3K|Lk000e1NJLTq002M$002M;1^@s6s%dfF0007~Nkl<ZcwX(9
+zzl#$=6vt;}Ekxvkm<t3UrW9jwji4ght8kTty<lN+Ru+PVg@uicf}Pz79;p9-a-xT2
+z6i(9!cY!02oJd6OECeGnX4d^NJM;EsE?MOJsW!9o-pres{qB34;NkTPBVnO87>fFQ
+z#n#10p53EcD<ofcpIj6D!7#UP+J9}nqWa%>yc&=O7!yiIHa7d;t@rb=+1;!ivHE<_
+z{~F!Tn_t?$TmTOHI7a^yA!UateN4FQt{g~OJ^PvUV)GHdx6tBkOL*pFgKX(T58C9>
+z{z93b>oK<B)POjy9p&hO3rcWuUfdG^4Jf*+Mf+<^cBW@O4R<^$N&|d6+f=9;@Z!}+
+zs!K)D{u-qL+*Rh<#ozOJEU#@8N@%!*TthCMW_2ooQHeBwyPI6QvXIFG_F4~?*EY%$
+zyCRbZaCekzH*12GJBuSu)upSiJo2hFuHEf-yW-dITVlBVmBZ||-K{T5iy{%^R$bGw
+ziwCa*pQJ5%4f;HSZ`OMWcgJdTKHYl>Jbj9y1>ja)+OE63Bie)C$$-~;qES7l+S0i?
+zXFNUm#@qLzclo0F&21A~V-eId=2l(O?&<5#D)>gbBf1O6l}mZuR@Xb?e5;;03Ec7I
+z@$a5HozVi_rk`y|r&-O6n{IPzKpa!mB{e|ry!_I$G&a!JYGDl3TG1*m3T(V{2~2H7
+zyjFut^?xfKzb-Q*4X`0k#o~!W;^n6w#%}VS37ZB?li=#vruD0ES=g)MD41)V8c`CA
+z`<ISd*Mgfu=P{{2m%aXc9#WGDmuUGu(v$k5+A9s9W>%AM@A-#PmBAXd0F-26v%l?(
+zpStR0B1r!=M*Zt*R`~v)k|~FM4*&oF000000000000000000000001(DSrTuP}L(W
+S;OD*o0000<MNUMnLSTZR?_xy&
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/main/resources/data/minecraft/tags/blocks/mineable/hoe.json b/src/main/resources/data/minecraft/tags/blocks/mineable/axe.json
+similarity index 100%
+rename from src/main/resources/data/minecraft/tags/blocks/mineable/hoe.json
+rename to src/main/resources/data/minecraft/tags/blocks/mineable/axe.json
+diff --git a/src/main/resources/data/quicreate/loot_tables/blocks/rat_hoard.json b/src/main/resources/data/quicreate/loot_tables/blocks/rat_hoard.json
+index d1d81c7..ef376b3 100644
+--- a/src/main/resources/data/quicreate/loot_tables/blocks/rat_hoard.json
++++ b/src/main/resources/data/quicreate/loot_tables/blocks/rat_hoard.json
+@@ -12,6 +12,13 @@
+       "conditions": [
+         {
+           "condition": "minecraft:survives_explosion"
++        },
++        {
++          "condition": "minecraft:block_state_property",
++          "block": "quicreate:rat_hoard",
++          "properties": {
++            "left": "0"
++          }
+         }
+       ]
+     }
+diff --git a/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard.json b/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard.json
+new file mode 100644
+index 0000000..cb4e1f2
+--- /dev/null
++++ b/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard.json
+@@ -0,0 +1,126 @@
++{
++  "type": "minecraft:chest",
++  "pools": [
++    {
++      "rolls": 1,
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:desh_ingot",
++          "weight": 5,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 1,
++                "max": 3
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:ice_shard",
++          "weight": 4,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 8,
++                "max": 16
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:amethyst_shard",
++          "weight": 4,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 16,
++                "max": 32
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:ender_pearl",
++          "weight": 4,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 3,
++                "max": 6
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:echo_shard",
++          "weight": 3,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 2,
++                "max": 4
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:iron_ingot",
++          "weight": 4,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 8,
++                "max": 16
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:emerald",
++          "weight": 3,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 4,
++                "max": 10
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:sculk_sensor",
++          "weight": 1,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": 1
++            }
++          ]
++        }
++      ]
++    }
++  ]
++}
+diff --git a/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard_last.json b/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard_last.json
+new file mode 100644
+index 0000000..689dac0
+--- /dev/null
++++ b/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard_last.json
+@@ -0,0 +1,77 @@
++{
++  "type": "minecraft:chest",
++  "pools": [
++    {
++      "rolls": 1,
++      "entries": [
++        {
++          "type": "minecraft:item",
++          "name": "ad_astra:desh_ingot",
++          "weight": 4,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 6,
++                "max": 10
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:echo_shard",
++          "weight": 3,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 8,
++                "max": 12
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:sculk_shrieker",
++          "weight": 2,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": 1
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:sculk_catalyst",
++          "weight": 2,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 1,
++                "max": 2
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:recovery_compass",
++          "weight": 1,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": 1
++            }
++          ]
++        }
++      ]
++    }
++  ]
++}
+diff --git a/src/main/resources/data/quicreate/rat_king_trades/moon.json b/src/main/resources/data/quicreate/rat_king_trades/moon.json
+index 60c5110..ae3b7e9 100644
+--- a/src/main/resources/data/quicreate/rat_king_trades/moon.json
++++ b/src/main/resources/data/quicreate/rat_king_trades/moon.json
+@@ -114,7 +114,7 @@
+       "cost": {
+         "item": "ad_astra:cheese",
+         "else": "minecraft:honeycomb",
+-        "count": 8
++        "count": 64
+       },
+       "result": {
+         "item": "quicreate:rat_hoard",

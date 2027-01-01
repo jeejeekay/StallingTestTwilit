@@ -97,6 +97,7 @@ public final class SelfTest {
                 all.put("book", BookTest::steps);
                 all.put("flow", () -> FlowTest.steps(SHELF));
                 all.put("vespers", VesperTest::steps);
+                all.put("hoard", HoardTest::steps);
                 all.put("satchel", () -> step("satchels are filled", 5, () -> IGoByJake.quicreate.satchel.SatchelTest.run(level), () -> true));
                 still();
                 java.util.Map<String, Runnable> homes = HomeTest.all();
