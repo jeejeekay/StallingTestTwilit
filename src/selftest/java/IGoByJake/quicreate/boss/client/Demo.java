@@ -224,14 +224,14 @@ public final class Demo {
             p.serverLevel().setDayTime(5000);
             for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) p.level().setBlock(at.offset(x, -1, z), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState(), 3);
             int i = 0;
-            for (String id : new String[]{"quicreate:rubber_snail", "orefishfarm:slime_snail", "orefishfarm:debris_snail"})
+            for (String id : new String[]{"orefishfarm:rubber_snail", "orefishfarm:slime_snail", "orefishfarm:debris_snail"})
                 p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack().withLevel(p.serverLevel()).withPosition(c.add(i++ * 1.3 - 1.3, 0, 0)).withSuppressedOutput(), "summon orefishfarm:data_fish ~ ~ ~ {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Species:\"" + id + "\"}");
             look(p, c.add(-1.3, 1.1, -2), c.add(-0.6, 0.1, 0));
         });
         shot("snail_other", 15, p -> look(p, c.add(-3, 1.2, 1.2), c.add(-1, 0.1, 0)));
         shot("snail_hand", 25, p -> {
             p.setGameMode(GameType.CREATIVE);
-            p.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("quicreate:rubber_snail"))));
+            p.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("orefishfarm:rubber_snail"))));
             p.getInventory().selected = 0;
             p.teleportTo(c.x, c.y, c.z - 3);
         });

@@ -20,9 +20,9 @@ final class SnailTest {
     static void steps() {
         SelfTest.step("rubber snail", 5, () -> {
             try {
-                ItemStack snail = new ItemStack(item("quicreate:rubber_snail"));
+                ItemStack snail = new ItemStack(item("orefishfarm:rubber_snail"));
                 Object fish = Class.forName("IGoByJake.orefishfarm.data.FishData").getMethod("fish", ItemStack.class).invoke(null, snail);
-                SelfTest.check("rubber snail: sheds rubber", fish != null && ((ItemStack) fish.getClass().getMethod("product").invoke(fish)).is(item("cards:rubber_ball")), "" + fish);
+                SelfTest.check("rubber snail: sheds rubber", fish != null && (boolean) fish.getClass().getMethod("makesProduct").invoke(fish) && ("" + Class.forName("IGoByJake.orefishfarm.data.FishData").getMethod("productChoices", fish.getClass()).invoke(null, fish)).equals("[1 rubber_ball]"), "" + fish);
                 StringBuilder all = new StringBuilder();
                 boolean in = false;
                 List<?> bonuses = (List<?>) Class.forName("IGoByJake.orefishfarm.tackle.Tackle").getMethod("bonusesOf", ItemStack.class).invoke(null, new ItemStack(item("orefishfarm:shell_sinker")));
@@ -34,7 +34,7 @@ final class SnailTest {
                 Set<String> tags = new java.util.TreeSet<>();
                 snail.getTags().forEach(t -> tags.add(t.location().toString()));
                 SelfTest.check("rubber snail: crawls, feeds on the bottom, lives in tanks", tags.containsAll(List.of("orefishfarm:crawlers", "orefishfarm:bottom_feeders", "orefishfarm:tank_fish", "minecraft:fishes")), "" + tags);
-                SelfTest.check("rubber snail: recipe", SelfTest.level.getRecipeManager().byKey(new ResourceLocation("quicreate:compat/orefishfarm/rubber_ball_from_rubber_snail")).isPresent(), "");
+                SelfTest.check("rubber: nothing out of mud blobs any more", SelfTest.level.getRecipeManager().byKey(new ResourceLocation("quicreate:blasting/rubber_ball_from_mud_blob")).isEmpty(), "");
             } catch (ReflectiveOperationException e) {
                 SelfTest.check("rubber snail: the fish mod is there", false, "" + e);
             }
