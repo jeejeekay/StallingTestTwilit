@@ -31,8 +31,29 @@ jobs:
           echo "ONLY=$(printf '%s' "$MESSAGE" | grep -oE '\[only [a-z_]+\]' | head -1 | tr -dc 'a-z_ ' | cut -d' ' -f2)" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "17" }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { cache-read-only: false }
+      - name: Tools for the pictures, fetched in the background
+        if: "!contains(env.MESSAGE, '[compile]') && !contains(env.MESSAGE, '[nopics]')"
+        run: nohup bash .github/scripts/tools.sh > "$RUNNER_TEMP/tools.log" 2>&1 &
+      # Saved only when one of these files changes, not after every run as setup-gradle does (that took 25 to 40 s each time).
+      - name: Gradle, the decompiled Minecraft and the remapped mods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            quicreate/build/fg_cache
+          key: gradle-1-${{ hashFiles('quicreate/gradle/wrapper/gradle-wrapper.properties', 'quicreate/gradle.properties', 'quicreate/build.gradle', 'quicreate/settings.gradle', '.github/scripts/mods.sh') }}
+          restore-keys: gradle-1-
+      - name: Minecraft itself, server and client
+        if: "!contains(env.MESSAGE, '[compile]')"
+        uses: actions/cache@v4
+        with:
+          path: |
+            server/libraries
+            server/run.sh
+            mc
+          key: game-1-1.20.1-47.4.0${{ contains(github.event.head_commit.message, '[nopics]') && '-server' || '' }}
+          restore-keys: game-1-1.20.1-47.4.0
       - uses: actions/cache@v4
         with: { path: mods, key: "mods-${{ hashFiles('.github/scripts/mods.sh') }}" }
       - name: The mods it is built with
