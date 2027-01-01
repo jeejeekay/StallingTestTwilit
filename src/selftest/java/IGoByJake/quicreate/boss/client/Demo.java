@@ -79,6 +79,7 @@ public final class Demo {
                 all.put("intros", Demo::intros);
                 all.put("echo", Demo::echo);
                 all.put("hoard", Demo::hoard);
+                all.put("coil", Demo::coil);
                 all.put("snail", Demo::snail);
                 all.put("mowzie", Demo::mowzie);
                 all.put("roars", () -> {
@@ -238,6 +239,32 @@ public final class Demo {
     }
 
     /** The Rat King's loot box, shut from two sides and as it opens. */
+    private static void coil() {
+        BlockPos at = new BlockPos(8, 150, 448);
+        Vec3 c = Vec3.atCenterOf(at);
+        var coil = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("quicreate", "neodymium_generator_coil")).defaultBlockState();
+        var axis = net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS;
+        shot("coil_front", 80, p -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.serverLevel().setDayTime(5000);
+            for (int x = -7; x <= 7; x++) for (int z = -6; z <= 6; z++) p.level().setBlock(at.offset(x, -3, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            p.level().setBlock(at, coil.setValue(axis, net.minecraft.core.Direction.Axis.Z), 3);
+            p.level().setBlock(at.offset(4, 0, 0), coil.setValue(axis, net.minecraft.core.Direction.Axis.X), 3);
+            p.level().setBlock(at.offset(-4, 0, 0), coil.setValue(axis, net.minecraft.core.Direction.Axis.Y), 3);
+            look(p, c.add(1.2, 0.8, -3.4), c);
+        });
+        shot("coil_back", 20, p -> look(p, c.add(-1.4, 1.2, 3.4), c));
+        shot("coil_x", 20, p -> look(p, c.add(6.8, 1.2, -2), c.add(4, 0, 0)));
+        shot("coil_item", 30, p -> {
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.getInventory().clearContent();
+            p.getInventory().setItem(p.getInventory().selected, new net.minecraft.world.item.ItemStack(coil.getBlock()));
+            look(p, c.add(-5.6, 2.6, -2.6), c.add(-4, 0, 0));
+        });
+    }
+
     private static void hoard() {
         BlockPos at = new BlockPos(8, 150, 408);
         Vec3 c = Vec3.atBottomCenterOf(at);
