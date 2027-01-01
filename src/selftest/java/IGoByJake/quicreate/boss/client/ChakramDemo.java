@@ -43,7 +43,7 @@ public final class ChakramDemo {
             var f = Chakram.class.getDeclaredField("told");
             f.setAccessible(true);
             Vec3 m = c.middle(), told = (Vec3) f.get(c);
-            if (which == c.getId() && was != null) STEPS.add(String.format("%s%.2f/%.2f", c.moon() ? "" : "<", m.distanceTo(was), told == null || wasTold == null ? -1 : told.distanceTo(wasTold)));
+            if (which == c.getId() && was != null) STEPS.add(String.format("%s%.2f/%.2f", c.moon() ? "" : String.format("<%.1f:", c.home(1)), m.distanceTo(was), told == null || wasTold == null ? -1 : told.distanceTo(wasTold)));
             else STEPS.add("new");
             which = c.getId();
             was = m;

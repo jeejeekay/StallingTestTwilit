@@ -1,5 +1,5 @@
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
-index 337cce3..4b34621 100644
+index 337cce3..422363c 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
 @@ -17,14 +17,16 @@ import net.minecraft.world.item.ItemStack;
@@ -22,11 +22,12 @@ index 337cce3..4b34621 100644
      /** Every echo stands that much wider than the one before it: whoever threw it sees it from straight ahead, and would see none of them otherwise. */
      private static final float WIDER = 0.4F;
      private final ItemStack stack = new ItemStack(Bosses.MOON_CHAKRAM.get());
-@@ -41,27 +43,27 @@ public class ChakramRenderer extends LooseRenderer<Chakram> {
+@@ -41,27 +43,28 @@ public class ChakramRenderer extends LooseRenderer<Chakram> {
      @Override
      public void render(Chakram e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
          super.render(e, yaw, partial, pose, buffers, light);
 +        if (e.tickCount < 2) return;                                // right before one's eyes it would fill the view
++        if (!e.moon() && e.home(partial) < 1.1) return;             // in the hand
          float age = e.tickCount + partial, open;
          if (e.moon()) {                                             // out they go, a little too far, and settle
 -            float x = Math.min(1, age / 5) - 1;
@@ -60,7 +61,7 @@ index 337cce3..4b34621 100644
              pose.pushPose();
              pose.mulPose(Axis.ZP.rotationDegrees(180 * i));
 diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java b/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java
-index f352435..1efc7a9 100644
+index f352435..ca70d50 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java
 @@ -24,6 +24,9 @@ import net.minecraft.world.phys.Vec3;
@@ -82,7 +83,7 @@ index f352435..1efc7a9 100644
      private static final int BOUNCES = 16;
      /** What the little moon does to whom it hits, and to those round about, from next to it to the edge of it. */
      private static final float HIT = 20, NEAR = 14, EDGE = 6;
-@@ -47,7 +50,9 @@ public class Chakram extends Entity {
+@@ -47,7 +50,12 @@ public class Chakram extends Entity {
      private Vec3 way = Vec3.ZERO;
      private double left = FAR;
      private int bounces;
@@ -90,10 +91,13 @@ index f352435..1efc7a9 100644
 +    /** On the way home: from how fast, how much faster every tick, and the most. */
 +    private static final double TURNS_AT = 0.5, GAINS = 0.16, FASTEST = 2.4;
 +    private double homing = TURNS_AT;
++    /** How many ticks it stays at the hand before it is whole again there. */
++    private static final int WAITS = 3;
++    private int there;
  
      public Chakram(EntityType<? extends Chakram> type, Level level) {
          super(type, level);
-@@ -99,8 +104,8 @@ public class Chakram extends Entity {
+@@ -99,8 +107,8 @@ public class Chakram extends Entity {
      public void tick() {
          super.tick();
          if (level().isClientSide) {
@@ -104,7 +108,7 @@ index f352435..1efc7a9 100644
              else homeward++;
              return;
          }
-@@ -112,6 +117,85 @@ public class Chakram extends Entity {
+@@ -112,6 +120,85 @@ public class Chakram extends Entity {
          else back();
      }
  
@@ -153,7 +157,7 @@ index f352435..1efc7a9 100644
 +        }
 +        if (told != null) {                                         // a tick more or less is nothing; anything beyond that is made up for bit by bit
 +            Vec3 wrong = told.subtract(to);
-+            double much = wrong.length() - 1.6 * way.length() - 0.4;
++            double much = wrong.length() - (moon() ? 1.6 : 1.1) * way.length() - 0.4;
 +            if (much > 0) to = to.add(wrong.normalize().scale(much * 0.35));
 +        }
 +        put(to);
@@ -190,7 +194,7 @@ index f352435..1efc7a9 100644
      /** The same as behind the Cratershear's own little moon; as big as this one is just there. */
      private void trails(Vec3 m, Vec3 v) {
          for (int i = 0; i < 3; i++) {
-@@ -160,9 +244,7 @@ public class Chakram extends Entity {
+@@ -160,9 +247,7 @@ public class Chakram extends Entity {
          }
          left -= to.distanceTo(from);
          if (met) {
@@ -201,7 +205,7 @@ index f352435..1efc7a9 100644
              left += MORE;
              Harm.burst(level(), new Mote(0xCFF8FF, 0.9F, 9, Mote.BLOOM), to, 1, 0, 0);
              level().playSound(null, to.x, to.y, to.z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 1.4F, 1 + 0.06F * bounces);
-@@ -175,16 +257,33 @@ public class Chakram extends Entity {
+@@ -175,16 +260,35 @@ public class Chakram extends Entity {
          if (left <= 0 || bounces > BOUNCES || to.distanceTo(owner.position()) > LEASH) bursts(to, null);
      }
  
@@ -231,7 +235,9 @@ index f352435..1efc7a9 100644
 -        homing = Math.min(3.4, homing + 0.22);
 -        if (d.length() < homing + 0.8) {
 +        Vec3 m = middle(), v = homewards(m, owner);
-+        if (m.distanceTo(hand(owner)) < v.length() + 0.5) {
++        if (m.distanceTo(hand(owner)) < v.length() + 0.5) {        // there, but for those who look on it has still a few blocks to go
++            put(hand(owner));
++            if (++there <= WAITS) return;
              level().playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8F, 1.5F);
              gone();
              return;
@@ -240,7 +246,7 @@ index f352435..1efc7a9 100644
          put(m.add(v));
          setDeltaMovement(v);
          faces(v);
-@@ -239,10 +338,10 @@ public class Chakram extends Entity {
+@@ -239,10 +343,10 @@ public class Chakram extends Entity {
      /** Only the little moon; the blades round it are drawn by its renderer. */
      public void draw(float partial, float age, Pieces.Sink out) {
          if (!moon()) return;
