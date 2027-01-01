@@ -1,3 +1,29 @@
+diff --git a/src/main/java/IGoByJake/quicreate/Quicreate.java b/src/main/java/IGoByJake/quicreate/Quicreate.java
+index b99ed94..fc666ac 100644
+--- a/src/main/java/IGoByJake/quicreate/Quicreate.java
++++ b/src/main/java/IGoByJake/quicreate/Quicreate.java
+@@ -32,7 +32,7 @@ public class Quicreate {
+     QuicreateTab.register(modEventBus);
+     QuicreateWorldgen.register(modEventBus);
+     QuicreateContent.register(modEventBus);
+-    // Alex's Caves on the planets: Echo Relay, Acid Flakes, Venus sinkholes, Thornwood swaps, cave heat
++    // Alex's Caves on the planets: Echo Relay, Venus sinkholes, Thornwood swaps, cave heat
+     IGoByJake.quicreate.caves.CaveContent.register(modEventBus);
+     IGoByJake.quicreate.moon.MoonContent.register(modEventBus);
+     IGoByJake.quicreate.moon.MoonStructures.register(modEventBus);
+diff --git a/src/main/java/IGoByJake/quicreate/QuicreateTab.java b/src/main/java/IGoByJake/quicreate/QuicreateTab.java
+index 2fddb60..3b5db98 100644
+--- a/src/main/java/IGoByJake/quicreate/QuicreateTab.java
++++ b/src/main/java/IGoByJake/quicreate/QuicreateTab.java
+@@ -38,7 +38,7 @@ public final class QuicreateTab {
+                     "mars_sandstone", "mars_sandstone_stairs", "mars_sandstone_slab", "mars_sandstone_wall", "smooth_mars_sandstone",
+                     "smooth_mars_sandstone_stairs", "smooth_mars_sandstone_slab", "cut_mars_sandstone", "cut_mars_sandstone_slab", "chiseled_mars_sandstone"),
+             // fishing
+-            List.of("leaf_weaver_spider", "light_kelpy_ball", "medium_kelpy_ball", "heavy_kelpy_ball", "acid_flakes"),
++            List.of("leaf_weaver_spider", "light_kelpy_ball", "medium_kelpy_ball", "heavy_kelpy_ball"),
+             // materials
+             List.of("enderite_ingot", "witherite_nugget", "luminous_quartz", "polished_luminous_quartz", "zinc_sheet", "overcharged_zinc", "overcharged_zinc_sheet", "creative_alloy", "creative_sheet"),
+             // circuits
 diff --git a/src/main/java/IGoByJake/quicreate/boss/Bosses.java b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
 index 519ba4a..469bdb4 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/Bosses.java
@@ -158,6 +184,27 @@ index 19e515a..983e51e 100644
   * One keeps watch up on the Moon by the hole that leads to him: it noses about there until somebody comes, squeals, and dives.
   */
  public class SculkRat extends Monster {
+diff --git a/src/main/java/IGoByJake/quicreate/caves/CaveContent.java b/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
+index 975ad54..9dbbce1 100644
+--- a/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
++++ b/src/main/java/IGoByJake/quicreate/caves/CaveContent.java
+@@ -21,7 +21,6 @@ import net.minecraftforge.registries.RegistryObject;
+  * Alex's Caves on the planets: the few Quicreate pieces that tie its caves into the pack.
+  * <ul>
+  *   <li>{@code quicreate:echo_relay}: wireless power over echo channels (the Moon's Deep Dark tech).</li>
+- *   <li>{@code quicreate:acid_flakes}: habitat food that keeps fish alive in an acid tank (Ore Fish Farm).</li>
+  *   <li>{@code quicreate:sinkhole}: sky-open shafts down into a cave biome (Venus, into the Toxic Caves).</li>
+  *   <li>{@code quicreate:block_swap}: structure processor that swaps blocks and keeps their state (Thornwood on Mars).</li>
+  * </ul>
+@@ -48,8 +47,6 @@ public final class CaveContent {
+     public static final RegistryObject<Item> ENCHANTED_NECKLACE = ITEMS.register("enchanted_necklace_of_the_desert",
+             () -> new EnchantedNecklaceItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+ 
+-    public static final RegistryObject<Item> ACID_FLAKES = ITEMS.register("acid_flakes", () -> new Item(new Item.Properties()));
+-
+     public static final RegistryObject<HoodooField.FieldFeature> HOODOO_FIELD = FEATURES.register("hoodoo_field",
+             () -> new HoodooField.FieldFeature(HoodooSettings.CODEC));
+     /** Venus volcanoes round the Ancient Factories (see VolcanoField). */
 diff --git a/src/main/resources/assets/quicreate/blockstates/rat_hoard.json b/src/main/resources/assets/quicreate/blockstates/rat_hoard.json
 index eb18197..43d616c 100644
 --- a/src/main/resources/assets/quicreate/blockstates/rat_hoard.json
@@ -251,6 +298,18 @@ index eb18197..43d616c 100644
 -  }
 +  ]
  }
+diff --git a/src/main/resources/assets/quicreate/lang/en_us.json b/src/main/resources/assets/quicreate/lang/en_us.json
+index 6c001f6..4f02384 100644
+--- a/src/main/resources/assets/quicreate/lang/en_us.json
++++ b/src/main/resources/assets/quicreate/lang/en_us.json
+@@ -30,7 +30,6 @@
+   "block.quicreate.preview_generator_coil": "Generator Coil",
+   "biome.quicreate.glacio_wild_jungle": "Glacio Wild Jungle",
+   "block.quicreate.echo_relay": "Echo Relay",
+-  "item.quicreate.acid_flakes": "Acid Flakes",
+   "block.quicreate.mars_sandstone": "Mars Sandstone",
+   "block.quicreate.radrock_calorite_ore": "Radrock Calorite Ore",
+   "block.quicreate.guanostone_ostrum_ore": "Guanostone Ostrum Ore",
 diff --git a/src/main/resources/assets/quicreate/models/block/rat_hoard.json b/src/main/resources/assets/quicreate/models/block/rat_hoard.json
 index 432e964..723c082 100644
 --- a/src/main/resources/assets/quicreate/models/block/rat_hoard.json
@@ -2866,6 +2925,19 @@ index 0000000..01dcc6e
 +    }
 +  ]
 +}
+diff --git a/src/main/resources/assets/quicreate/models/item/acid_flakes.json b/src/main/resources/assets/quicreate/models/item/acid_flakes.json
+deleted file mode 100644
+index a8ccbbd..0000000
+--- a/src/main/resources/assets/quicreate/models/item/acid_flakes.json
++++ /dev/null
+@@ -1,6 +0,0 @@
+-{
+-  "parent": "minecraft:item/generated",
+-  "textures": {
+-    "layer0": "quicreate:item/acid_flakes"
+-  }
+-}
+\ No newline at end of file
 diff --git a/src/main/resources/assets/quicreate/textures/block/rat_hoard.png b/src/main/resources/assets/quicreate/textures/block/rat_hoard.png
 index 13a1c1804aabb1c9176bb0e10f3bf568ae8c2975..f7911d3fb39cce713363bb3ace68742975219fc5 100644
 GIT binary patch
@@ -2967,6 +3039,20 @@ oB9TZW5{X12kw_#GiHre%0}`BiT=m};o&W#<07*qoM6N<$f{=ZjZ~y=R
 
 literal 0
 HcmV?d00001
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/acid_flakes.png b/src/main/resources/assets/quicreate/textures/item/acid_flakes.png
+deleted file mode 100644
+index 6817421ca78dcb20fecc93656f31219714567a96..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 249
+zcmV<V00#ewP)<h;3K|Lk000e1NJLTq000mG000mO1^@s6AM^iV0002MNkl<ZcwS>*
+z7-+zV%>nuz{Qt3uU)=E#Lp_E7NORsybF3bllztM!5Eg7Iub#h4bjYB%0GHFz0kT&x
+zTwoa?#PImacLrG<P6i7nZHCp8&Vbo4vEwV=p_qqZ08Al>W?;AqRtz!-#D<8W0w#0;
+zn9azxf?Poq0ENNNKVR@-^l-u&3-fLVVzn?ybv=eSRs*mp#04-6$X}w15|E*JCJZO`
+zK>`pIE(8M+ITk<~2n8V4q>R(O3=CNF14RG;yI*c-{j$ym00000NkvXXu0mjf+?ZSH
 
 diff --git a/src/main/resources/data/create_mechanical_extruder/recipes/extruding/cobblestone.json b/src/main/resources/data/create_mechanical_extruder/recipes/extruding/cobblestone.json
 index b77d6ab..59fe26c 100644
@@ -3290,6 +3376,18 @@ index 0000000..f1d72a2
 +    }
 +  ]
 +}
+diff --git a/src/main/resources/data/quicreate/orefishfarm_food/acid_flakes.json b/src/main/resources/data/quicreate/orefishfarm_food/acid_flakes.json
+deleted file mode 100644
+index 136cc0e..0000000
+--- a/src/main/resources/data/quicreate/orefishfarm_food/acid_flakes.json
++++ /dev/null
+@@ -1,5 +0,0 @@
+-{
+-  "item": "quicreate:acid_flakes",
+-  "ticks": 4800,
+-  "habitat": "quicreate:acid"
+-}
+\ No newline at end of file
 diff --git a/src/main/resources/data/quicreate/rat_king_trades/moon.json b/src/main/resources/data/quicreate/rat_king_trades/moon.json
 index 60c5110..ae3b7e9 100644
 --- a/src/main/resources/data/quicreate/rat_king_trades/moon.json
@@ -3303,3 +3401,41 @@ index 60c5110..ae3b7e9 100644
        },
        "result": {
          "item": "quicreate:rat_hoard",
+diff --git a/src/main/resources/data/quicreate/recipes/compat/alexscaves/acid_flakes.json b/src/main/resources/data/quicreate/recipes/compat/alexscaves/acid_flakes.json
+deleted file mode 100644
+index c9f9801..0000000
+--- a/src/main/resources/data/quicreate/recipes/compat/alexscaves/acid_flakes.json
++++ /dev/null
+@@ -1,31 +0,0 @@
+-{
+-  "conditions": [
+-    {
+-      "type": "forge:mod_loaded",
+-      "modid": "alexscaves"
+-    },
+-    {
+-      "type": "forge:mod_loaded",
+-      "modid": "orefishfarm"
+-    }
+-  ],
+-  "type": "minecraft:crafting_shapeless",
+-  "ingredients": [
+-    {
+-      "item": "orefishfarm:fish_food"
+-    },
+-    {
+-      "item": "orefishfarm:fish_food"
+-    },
+-    {
+-      "item": "alexscaves:toxic_paste"
+-    },
+-    {
+-      "item": "alexscaves:sulfur_dust"
+-    }
+-  ],
+-  "result": {
+-    "item": "quicreate:acid_flakes",
+-    "count": 2
+-  }
+-}
+\ No newline at end of file
