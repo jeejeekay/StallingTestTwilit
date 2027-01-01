@@ -80,6 +80,7 @@ public final class Demo {
                 all.put("echo", Demo::echo);
                 all.put("hoard", Demo::hoard);
                 all.put("coil", Demo::coil);
+                all.put("chakram", ChakramDemo::script);
                 all.put("snail", Demo::snail);
                 all.put("mowzie", Demo::mowzie);
                 all.put("roars", () -> {

@@ -18,7 +18,7 @@ case "$MESSAGE" in *"[embeddium]"*)                      # the way the pack draw
 print(next((f["url"] for v in json.load(sys.stdin) for f in v["files"] if f["filename"] == sys.argv[1]), ""))' "$2")
     [ -n "$url" ] && curl -fsSL -o "$C/mods/$2" "$url"; ls -la "$C/mods/$2" >> "$OUT/mods-client.txt" 2>&1
   done;; esac
-case "_${ONLY}_" in *_film_*|*_entries_*|*_fanfare_*|*_strangers_*|*_batch_*|*_retake_*|*_dive_*)                               # with the shader, as in his game
+case "_${ONLY}_" in *_film_*|*_chakram_*|*_entries_*|*_fanfare_*|*_strangers_*|*_batch_*|*_retake_*|*_dive_*)                               # with the shader, as in his game
   sudo apt-get install -y -qq ffmpeg > /dev/null 2>&1; LIMIT=3000; TURNS=310; FILM=1
   for want in "oculus oculus-mc1.20.1-1.8.0.jar" "colorwheel colorwheel-forge-1.3.3+mc1.20.1.jar" "iris-caves iriscaves-1.0.0.jar"; do
     set -- $want; url=$(curl -fsSL -G "https://api.modrinth.com/v2/project/$1/version" --data-urlencode 'loaders=["forge"]' | python3 -c 'import json,sys

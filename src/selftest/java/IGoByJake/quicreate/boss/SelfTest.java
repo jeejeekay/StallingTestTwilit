@@ -92,6 +92,7 @@ public final class SelfTest {
                 all.put("wreckhermit", EarthTest::wreckhermit);
                 all.put("pipes", PipeTest::steps);
                 all.put("trinkets", TrinketTest::steps);
+                all.put("chakram", TrinketTest::steps);
                 all.put("yard", MercuryTest::yard);
                 all.put("edge", TrinketTest::edge);
                 all.put("book", BookTest::steps);
