@@ -1,5 +1,5 @@
 diff --git a/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java b/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
-index 337cce3..bdbb606 100644
+index 337cce3..4b34621 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/client/ChakramRenderer.java
 @@ -17,14 +17,16 @@ import net.minecraft.world.item.ItemStack;
@@ -22,11 +22,11 @@ index 337cce3..bdbb606 100644
      /** Every echo stands that much wider than the one before it: whoever threw it sees it from straight ahead, and would see none of them otherwise. */
      private static final float WIDER = 0.4F;
      private final ItemStack stack = new ItemStack(Bosses.MOON_CHAKRAM.get());
-@@ -41,26 +43,26 @@ public class ChakramRenderer extends LooseRenderer<Chakram> {
+@@ -41,27 +43,27 @@ public class ChakramRenderer extends LooseRenderer<Chakram> {
      @Override
      public void render(Chakram e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
          super.render(e, yaw, partial, pose, buffers, light);
-+        if (e.tickCount == 0) return;                               // does not know yet which way it lies
++        if (e.tickCount < 2) return;                                // right before one's eyes it would fill the view
          float age = e.tickCount + partial, open;
          if (e.moon()) {                                             // out they go, a little too far, and settle
 -            float x = Math.min(1, age / 5) - 1;
@@ -40,7 +40,7 @@ index 337cce3..bdbb606 100644
 -        }
 -        blades(e, BLADES[0], Vec3.ZERO, age, partial, open, pose, buffers, lit);
 +            if (e.homeward() > LATE * i) blades(e, BLADES[i], back, e.turned(partial - LATE * i), partial, open * (1 + WIDER * i), pose, buffers, LightTexture.FULL_BRIGHT);
-+        } else for (int i = 2; i > 0; i--) blades(e, BLADES[i + 1], Vec3.ZERO, e.turned(partial) - SWEEP * i, partial, open, pose, buffers, LightTexture.FULL_BRIGHT);
++        } else if (age > 3.5F) for (int i = 2; i > 0; i--) blades(e, BLADES[i + 1], Vec3.ZERO, e.turned(partial) - SWEEP * i, partial, open, pose, buffers, LightTexture.FULL_BRIGHT);
 +        blades(e, BLADES[0], Vec3.ZERO, e.turned(partial), partial, open, pose, buffers, lit);
      }
  
@@ -52,11 +52,13 @@ index 337cce3..bdbb606 100644
 -        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, e.yRotO, e.getYRot())));
 -        pose.mulPose(Axis.XP.rotationDegrees(90 + Mth.lerp(partial, e.xRotO, e.getXRot())));
 -        pose.mulPose(Axis.ZP.rotationDegrees(age * TURNS));
+-        pose.scale(1.25F, 1.25F, 1.25F);
 +        pose.mulPose(e.lies(partial));
 +        pose.mulPose(Axis.ZP.rotationDegrees(turned));
-         pose.scale(1.25F, 1.25F, 1.25F);
++        pose.scale(1.25F, 1.25F, which == BLADES[0] ? 1.25F : which == BLADES[1] ? 1.1F : which == BLADES[2] ? 1 : 0.9F);       // the fainter the thinner, or their sides flicker through each other
          for (int i = 0; i < 2; i++) {
              pose.pushPose();
+             pose.mulPose(Axis.ZP.rotationDegrees(180 * i));
 diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java b/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java
 index f352435..1efc7a9 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/entity/Chakram.java
