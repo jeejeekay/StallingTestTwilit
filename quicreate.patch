@@ -1,5 +1,5 @@
 diff --git a/src/main/java/IGoByJake/quicreate/boss/Bosses.java b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
-index 519ba4a..0789ec4 100644
+index 519ba4a..469bdb4 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/Bosses.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/Bosses.java
 @@ -95,9 +95,9 @@ public final class Bosses {
@@ -10,12 +10,12 @@ index 519ba4a..0789ec4 100644
 +    /** The Rat King's loot box, for a stack of cheese. */
      public static final RegistryObject<Block> RAT_HOARD = block("rat_hoard", () -> new HoardBlock(BlockBehaviour.Properties.of()
 -            .mapColor(MapColor.COLOR_BLACK).strength(1.5F, 6.0F).sound(SoundType.SCULK_CATALYST).lightLevel(s -> s.getValue(HoardBlock.ECHO) ? 9 : 0).noOcclusion().isValidSpawn((s, l, p, t) -> false)));
-+            .mapColor(MapColor.WOOD).strength(1.5F, 6.0F).sound(SoundType.WOOD).lightLevel(s -> s.getValue(HoardBlock.LEFT) > 0 ? 10 : 0).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).isValidSpawn((s, l, p, t) -> false)));
++            .mapColor(MapColor.COLOR_BLACK).strength(1.5F, 6.0F).sound(SoundType.SCULK_CATALYST).lightLevel(s -> s.getValue(HoardBlock.LEFT) > 0 ? 10 : 0).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).isValidSpawn((s, l, p, t) -> false)));
  
      /** Squares of light, for everything that is not solid. */
      public static final RegistryObject<Mote.Type> MOTE = PARTICLES.register("boss_mote", Mote.Type::new);
 diff --git a/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java b/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java
-index 475ebdd..4c04ffa 100644
+index 475ebdd..5bc1870 100644
 --- a/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java
 +++ b/src/main/java/IGoByJake/quicreate/boss/block/HoardBlock.java
 @@ -1,62 +1,94 @@
@@ -66,7 +66,7 @@ index 475ebdd..4c04ffa 100644
 +    public static final int THROWS = 8;
 +    /** How many are still to come; 0 while it is shut. */
 +    public static final IntegerProperty LEFT = IntegerProperty.create("left", 0, THROWS);
-+    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 11, 15);
++    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 12, 15);
 +    private static final ResourceLocation EACH = new ResourceLocation(Bosses.MODID, "gameplay/rat_hoard"), LAST = new ResourceLocation(Bosses.MODID, "gameplay/rat_hoard_last");
  
      public HoardBlock(Properties properties) {
@@ -81,7 +81,7 @@ index 475ebdd..4c04ffa 100644
 -        snuff(state, level, pos);
 +        if (!level.isClientSide && !level.getBlockTicks().hasScheduledTick(pos, this)) {       // also if it was carried off half empty
 +            if (state.getValue(LEFT) == 0) level.setBlockAndUpdate(pos, state.setValue(LEFT, THROWS));
-+            level.playSound(null, pos, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 1F, 0.8F);
++            level.playSound(null, pos, SoundEvents.SCULK_BLOCK_CHARGE, SoundSource.BLOCKS, 3F, 0.8F);
 +            level.scheduleTick(pos, this, 10);
 +        }
          return InteractionResult.sidedSuccess(level.isClientSide);
@@ -126,7 +126,7 @@ index 475ebdd..4c04ffa 100644
 +        return state.getValue(LEFT) > 0 ? 0 : super.getDestroyProgress(state, player, level, pos);
      }
  
-+    /** With its eyes to whoever puts it down. */
++    /** With its front to whoever puts it down. */
      @Override
 -    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
 -        if (!state.getValue(ECHO)) return;
@@ -252,10 +252,10 @@ index eb18197..43d616c 100644
 +  ]
  }
 diff --git a/src/main/resources/assets/quicreate/models/block/rat_hoard.json b/src/main/resources/assets/quicreate/models/block/rat_hoard.json
-index 432e964..127c583 100644
+index 432e964..723c082 100644
 --- a/src/main/resources/assets/quicreate/models/block/rat_hoard.json
 +++ b/src/main/resources/assets/quicreate/models/block/rat_hoard.json
-@@ -1,11 +1,9 @@
+@@ -1,232 +1,593 @@
  {
    "parent": "block/block",
 +  "render_type": "minecraft:cutout",
@@ -265,18 +265,23 @@ index 432e964..127c583 100644
 -    "gold": "minecraft:block/raw_gold_block",
 -    "shard": "minecraft:block/amethyst_block",
 -    "copper": "minecraft:block/cut_copper"
-+    "particle": "minecraft:block/spruce_planks",
++    "particle": "minecraft:block/sculk",
 +    "all": "quicreate:block/rat_hoard"
    },
    "elements": [
      {
-@@ -16,516 +14,394 @@
+       "from": [
+         1,
+         0,
+-        1
++        3
        ],
        "to": [
          15,
 -        6,
-+        9,
-         15
+-        15
++        4,
++        13
        ],
        "faces": {
          "north": {
@@ -287,10 +292,10 @@ index 432e964..127c583 100644
 -            15,
 -            16
 -          ]
-+            3.5,
-+            4.0,
-+            7.0,
-+            6.25
++            12.0,
++            6.25,
++            15.5,
++            7.25
 +          ],
 +          "texture": "#all"
          },
@@ -302,10 +307,10 @@ index 432e964..127c583 100644
 -            15,
 -            16
 -          ]
-+            0.0,
-+            4.0,
-+            3.5,
-+            6.25
++            8.5,
++            6.25,
++            12.0,
++            7.25
 +          ],
 +          "texture": "#all"
          },
@@ -317,10 +322,10 @@ index 432e964..127c583 100644
 -            15,
 -            16
 -          ]
-+            7.0,
-+            4.0,
-+            10.5,
-+            6.25
++            0.0,
++            7.25,
++            2.5,
++            8.25
 +          ],
 +          "texture": "#all"
          },
@@ -332,10 +337,10 @@ index 432e964..127c583 100644
 -            15,
 -            16
 -          ]
-+            11.0,
-+            0.0,
-+            14.5,
-+            2.25
++            6.0,
++            6.25,
++            8.5,
++            7.25
 +          ],
 +          "texture": "#all"
          },
@@ -347,10 +352,10 @@ index 432e964..127c583 100644
 -            15,
 -            15
 -          ]
-+            4.0,
++            5.0,
 +            0.0,
-+            7.5,
-+            3.5
++            8.5,
++            2.5
 +          ],
 +          "texture": "#all"
          },
@@ -362,10 +367,10 @@ index 432e964..127c583 100644
 -            15,
 -            15
 -          ]
-+            7.5,
++            8.5,
 +            0.0,
-+            11.0,
-+            3.5
++            12.0,
++            2.5
 +          ],
 +          "texture": "#all"
          }
@@ -373,20 +378,18 @@ index 432e964..127c583 100644
      },
      {
        "from": [
--        3,
+         3,
 -        6,
 -        3
 +        0,
-+        9,
-+        0
++        1
        ],
        "to": [
--        13,
+         13,
 -        10,
 -        13
-+        16,
-+        11,
-+        16
++        3.5,
++        15
        ],
 -      "rotation": {
 -        "origin": [
@@ -406,10 +409,10 @@ index 432e964..127c583 100644
 -            13,
 -            10
 -          ]
-+            8.75,
-+            7.5,
-+            12.75,
-+            8.0
++            0.0,
++            6.25,
++            2.5,
++            7.25
 +          ],
 +          "texture": "#all"
          },
@@ -421,10 +424,10 @@ index 432e964..127c583 100644
 -            13,
 -            10
 -          ]
-+            4.75,
-+            7.5,
-+            8.75,
-+            8.0
++            12.0,
++            5.25,
++            14.5,
++            6.25
 +          ],
 +          "texture": "#all"
          },
@@ -436,10 +439,10 @@ index 432e964..127c583 100644
 -            13,
 -            10
 -          ]
-+            0.0,
-+            8.0,
-+            4.0,
-+            8.5
++            2.5,
++            6.25,
++            6.0,
++            7.25
 +          ],
 +          "texture": "#all"
          },
@@ -451,10 +454,10 @@ index 432e964..127c583 100644
 -            13,
 -            10
 -          ]
-+            0.75,
-+            7.5,
-+            4.75,
-+            8.0
++            8.5,
++            5.25,
++            12.0,
++            6.25
 +          ],
 +          "texture": "#all"
          },
@@ -466,19 +469,143 @@ index 432e964..127c583 100644
 -            13,
 -            13
 -          ]
--        },
--        "down": {
++            0.0,
++            0.0,
++            2.5,
++            3.5
++          ],
++          "texture": "#all"
+         },
+         "down": {
 -          "texture": "#all",
--          "uv": [
+           "uv": [
 -            3,
 -            3,
 -            13,
 -            13
 -          ]
++            2.5,
 +            0.0,
++            5.0,
++            3.5
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        3,
++        4,
++        4
++      ],
++      "to": [
++        13,
++        7,
++        11
++      ],
++      "faces": {
++        "north": {
++          "uv": [
++            11.25,
++            8.25,
++            13.75,
++            9.0
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            8.75,
++            8.25,
++            11.25,
++            9.0
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            13.75,
++            8.25,
++            15.5,
++            9.0
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            7.0,
++            8.25,
++            8.75,
++            9.0
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            2.0,
++            3.5,
++            4.5,
++            5.25
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        4,
++        4,
++        3
++      ],
++      "to": [
++        12,
++        8,
++        12
++      ],
++      "faces": {
++        "north": {
++          "uv": [
++            4.25,
++            5.25,
++            6.25,
++            6.25
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            2.25,
++            5.25,
++            4.25,
++            6.25
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            6.25,
++            5.25,
++            8.5,
++            6.25
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
 +            0.0,
-+            4.0,
-+            4.0
++            5.25,
++            2.25,
++            6.25
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            12.0,
++            0.0,
++            14.0,
++            2.25
 +          ],
 +          "texture": "#all"
          }
@@ -486,33 +613,156 @@ index 432e964..127c583 100644
      },
      {
        "from": [
--        5,
+         5,
 -        10,
--        5
-+        9,
-+        11,
-+        8
++        8,
+         5
        ],
        "to": [
--        11,
--        13,
+         11,
++        11,
++        10
++      ],
++      "faces": {
++        "north": {
++          "uv": [
++            4.25,
++            8.25,
++            5.75,
++            9.0
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            2.75,
++            8.25,
++            4.25,
++            9.0
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            5.75,
++            8.25,
++            7.0,
++            9.0
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            1.5,
++            8.25,
++            2.75,
++            9.0
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            12.5,
++            3.5,
++            14.0,
++            4.75
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        6.5,
++        10,
++        6
++      ],
++      "to": [
++        9.5,
+         13,
 -        11
-+        14,
-+        14,
-+        13
++        9
        ],
        "rotation": {
          "origin": [
 -          8,
 -          0,
 -          8
++          8.0,
 +          11.5,
-+          12.5,
-+          10.5
++          7.5
          ],
-         "axis": "y",
--        "angle": -22.5
-+        "angle": 22.5
+-        "axis": "y",
++        "axis": "z",
++        "angle": 45
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            0.0,
++            8.25,
++            0.75,
++            9.0
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            15.25,
++            7.25,
++            16.0,
++            8.0
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            0.75,
++            8.25,
++            1.5,
++            9.0
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            13.75,
++            7.25,
++            14.5,
++            8.0
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            14.5,
++            7.25,
++            15.25,
++            8.0
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        9.5,
++        7,
++        3.5
++      ],
++      "to": [
++        11.5,
++        14,
++        5.5
++      ],
++      "rotation": {
++        "origin": [
++          10.5,
++          10.5,
++          4.5
++        ],
++        "axis": "z",
+         "angle": -22.5
        },
        "faces": {
          "north": {
@@ -523,10 +773,10 @@ index 432e964..127c583 100644
 -            11,
 -            6
 -          ]
-+            9.75,
-+            6.25,
-+            11.0,
-+            7.0
++            1.0,
++            3.5,
++            1.5,
++            5.25
 +          ],
 +          "texture": "#all"
          },
@@ -538,10 +788,10 @@ index 432e964..127c583 100644
 -            11,
 -            6
 -          ]
-+            8.5,
-+            6.25,
-+            9.75,
-+            7.0
++            0.5,
++            3.5,
++            1.0,
++            5.25
 +          ],
 +          "texture": "#all"
          },
@@ -553,10 +803,10 @@ index 432e964..127c583 100644
 -            11,
 -            6
 -          ]
-+            11.0,
-+            6.25,
-+            12.25,
-+            7.0
++            1.5,
++            3.5,
++            2.0,
++            5.25
 +          ],
 +          "texture": "#all"
          },
@@ -568,23 +818,14 @@ index 432e964..127c583 100644
 -            11,
 -            6
 -          ]
-+            7.25,
-+            6.25,
-+            8.5,
-+            7.0
++            0.0,
++            3.5,
++            0.5,
++            5.25
 +          ],
 +          "texture": "#all"
          },
          "up": {
--          "texture": "#all",
--          "uv": [
--            5,
--            5,
--            11,
--            11
--          ]
--        },
--        "down": {
 -          "texture": "#all",
            "uv": [
 -            5,
@@ -592,78 +833,329 @@ index 432e964..127c583 100644
 -            11,
 -            11
 -          ]
--        }
--      }
--    },
--    {
--      "from": [
--        12,
--        3,
++            2.0,
++            9.0,
++            2.5,
++            9.5
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        4,
++        7,
++        8.5
++      ],
++      "to": [
++        6,
++        14,
++        10.5
++      ],
++      "rotation": {
++        "origin": [
++          5.0,
++          10.5,
++          9.5
++        ],
++        "axis": "z",
++        "angle": 22.5
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            15.0,
++            0.0,
++            15.5,
++            1.75
++          ],
++          "texture": "#all"
+         },
+-        "down": {
+-          "texture": "#all",
++        "south": {
++          "uv": [
++            14.5,
++            0.0,
++            15.0,
++            1.75
++          ],
++          "texture": "#all"
++        },
++        "east": {
+           "uv": [
+-            5,
+-            5,
+-            11,
+-            11
+-          ]
++            15.5,
++            0.0,
++            16.0,
++            1.75
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            14.0,
++            0.0,
++            14.5,
++            1.75
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            1.5,
++            9.0,
++            2.0,
++            9.5
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        3,
++        3,
++        1.5
++      ],
++      "to": [
++        6,
++        6,
++        4.5
++      ],
++      "rotation": {
++        "origin": [
++          4.5,
++          4.5,
++          3.0
++        ],
++        "axis": "z",
++        "angle": 45
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            12.25,
++            7.25,
++            13.0,
++            8.0
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            11.5,
++            7.25,
++            12.25,
++            8.0
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            13.0,
++            7.25,
++            13.75,
++            8.0
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            10.0,
++            7.25,
++            10.75,
++            8.0
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            10.75,
++            7.25,
++            11.5,
++            8.0
++          ],
++          "texture": "#all"
+         }
+       }
+     },
+@@ -234,298 +595,407 @@
+       "from": [
+         12,
+         3,
 -        2
--      ],
--      "to": [
--        15,
++        9
+       ],
+       "to": [
+         15,
 -        8,
 -        5
--      ],
--      "faces": {
--        "north": {
++        6,
++        12
+       ],
++      "rotation": {
++        "origin": [
++          13.5,
++          4.5,
++          10.5
++        ],
++        "axis": "x",
++        "angle": 45
++      },
+       "faces": {
+         "north": {
 -          "texture": "#gold",
--          "uv": [
+           "uv": [
 -            12,
 -            8,
 -            15,
 -            13
 -          ]
--        },
--        "south": {
++            8.5,
++            7.25,
++            9.25,
++            8.0
++          ],
++          "texture": "#all"
+         },
+         "south": {
 -          "texture": "#gold",
--          "uv": [
+           "uv": [
 -            12,
 -            8,
 -            15,
 -            13
 -          ]
--        },
--        "east": {
++            7.75,
++            7.25,
++            8.5,
++            8.0
++          ],
++          "texture": "#all"
+         },
+         "east": {
 -          "texture": "#gold",
--          "uv": [
+           "uv": [
 -            2,
 -            8,
 -            5,
 -            13
 -          ]
--        },
--        "west": {
++            9.25,
++            7.25,
++            10.0,
++            8.0
++          ],
++          "texture": "#all"
+         },
+         "west": {
 -          "texture": "#gold",
--          "uv": [
+           "uv": [
 -            2,
 -            8,
 -            5,
 -            13
 -          ]
--        },
--        "up": {
++            6.25,
++            7.25,
++            7.0,
++            8.0
++          ],
++          "texture": "#all"
+         },
+         "up": {
 -          "texture": "#gold",
--          "uv": [
+           "uv": [
 -            12,
 -            2,
 -            15,
 -            5
 -          ]
--        },
++            7.0,
++            7.25,
++            7.75,
++            8.0
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        12.5,
++        2,
++        4
++      ],
++      "to": [
++        14,
++        8,
++        5.5
++      ],
++      "rotation": {
++        "origin": [
++          13.25,
++          5.0,
++          4.75
++        ],
++        "axis": "z",
++        "angle": -22.5
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            7.5,
++            3.5,
++            8.0,
++            5.0
++          ],
++          "texture": "#all"
+         },
 -        "down": {
 -          "texture": "#gold",
--          "uv": [
++        "south": {
+           "uv": [
 -            12,
 -            2,
 -            15,
 -            5
 -          ]
-+            0.0,
-+            6.25,
-+            1.25,
-+            7.5
++            7.0,
++            3.5,
++            7.5,
++            5.0
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            8.0,
++            3.5,
++            8.5,
++            5.0
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            6.5,
++            3.5,
++            7.0,
++            5.0
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            1.0,
++            9.0,
++            1.5,
++            9.5
 +          ],
 +          "texture": "#all"
          }
@@ -671,32 +1163,32 @@ index 432e964..127c583 100644
      },
      {
        "from": [
++        1.5,
          2,
 -        5,
 -        10
-+        11,
-+        3
++        5
        ],
        "to": [
 -        5,
 -        9,
 -        14
-+        6,
-+        13,
-+        6
++        3,
++        7,
++        6.5
        ],
        "rotation": {
          "origin": [
 -          8,
 -          0,
 -          8
-+          4.0,
-+          12.0,
-+          4.5
++          2.25,
++          4.5,
++          5.75
          ],
-         "axis": "y",
--        "angle": 22.5
-+        "angle": -22.5
+-        "axis": "y",
++        "axis": "z",
+         "angle": 22.5
        },
        "faces": {
          "north": {
@@ -707,10 +1199,10 @@ index 432e964..127c583 100644
 -            5,
 -            11
 -          ]
-+            14.5,
-+            6.25,
-+            15.5,
-+            6.75
++            11.5,
++            3.5,
++            12.0,
++            4.75
 +          ],
 +          "texture": "#all"
          },
@@ -722,10 +1214,10 @@ index 432e964..127c583 100644
 -            5,
 -            11
 -          ]
-+            13.5,
-+            6.25,
-+            14.5,
-+            6.75
++            11.0,
++            3.5,
++            11.5,
++            4.75
 +          ],
 +          "texture": "#all"
          },
@@ -737,10 +1229,10 @@ index 432e964..127c583 100644
 -            14,
 -            11
 -          ]
-+            0.0,
-+            7.5,
-+            0.75,
-+            8.0
++            12.0,
++            3.5,
++            12.5,
++            4.75
 +          ],
 +          "texture": "#all"
          },
@@ -752,23 +1244,14 @@ index 432e964..127c583 100644
 -            14,
 -            11
 -          ]
-+            12.75,
-+            6.25,
-+            13.5,
-+            6.75
++            10.5,
++            3.5,
++            11.0,
++            4.75
 +          ],
 +          "texture": "#all"
          },
          "up": {
--          "texture": "#copper",
--          "uv": [
--            2,
--            10,
--            5,
--            14
--          ]
--        },
--        "down": {
 -          "texture": "#copper",
            "uv": [
 -            2,
@@ -776,10 +1259,85 @@ index 432e964..127c583 100644
 -            5,
 -            14
 -          ]
-+            6.25,
-+            6.25,
-+            7.25,
-+            7.0
++            0.5,
++            9.0,
++            1.0,
++            9.5
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        8,
++        2,
++        0.5
++      ],
++      "to": [
++        9.5,
++        7,
++        2
++      ],
++      "rotation": {
++        "origin": [
++          8.75,
++          4.5,
++          1.25
++        ],
++        "axis": "x",
++        "angle": -22.5
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            9.5,
++            3.5,
++            10.0,
++            4.75
++          ],
++          "texture": "#all"
+         },
+-        "down": {
+-          "texture": "#copper",
++        "south": {
+           "uv": [
+-            2,
+-            10,
+-            5,
+-            14
+-          ]
++            9.0,
++            3.5,
++            9.5,
++            4.75
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            10.0,
++            3.5,
++            10.5,
++            4.75
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            8.5,
++            3.5,
++            9.0,
++            4.75
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            0.0,
++            9.0,
++            0.5,
++            9.5
 +          ],
 +          "texture": "#all"
          }
@@ -788,30 +1346,31 @@ index 432e964..127c583 100644
      {
        "from": [
 -        7,
--        9,
+         9,
 -        11
-+        4,
-+        11,
-+        10
++        2,
++        12.5
        ],
        "to": [
 -        9,
-+        6,
-         16,
+-        16,
 -        13
-+        12
++        11,
++        8,
++        14.5
        ],
        "rotation": {
          "origin": [
 -          8,
 -          0,
 -          8
++          10.0,
 +          5.0,
-+          13.5,
-+          11.0
++          13.5
          ],
-         "axis": "y",
+-        "axis": "y",
 -        "angle": 45
++        "axis": "x",
 +        "angle": 22.5
        },
        "faces": {
@@ -823,10 +1382,10 @@ index 432e964..127c583 100644
 -            9,
 -            7
 -          ]
-+            14.0,
-+            4.0,
-+            14.5,
-+            5.25
++            5.5,
++            3.5,
++            6.0,
++            5.0
 +          ],
 +          "texture": "#all"
          },
@@ -838,10 +1397,10 @@ index 432e964..127c583 100644
 -            9,
 -            7
 -          ]
-+            13.5,
-+            4.0,
-+            14.0,
-+            5.25
++            5.0,
++            3.5,
++            5.5,
++            5.0
 +          ],
 +          "texture": "#all"
          },
@@ -853,10 +1412,10 @@ index 432e964..127c583 100644
 -            13,
 -            7
 -          ]
-+            14.5,
-+            4.0,
-+            15.0,
-+            5.25
++            6.0,
++            3.5,
++            6.5,
++            5.0
 +          ],
 +          "texture": "#all"
          },
@@ -868,16 +1427,16 @@ index 432e964..127c583 100644
 -            13,
 -            7
 -          ]
-+            13.0,
-+            4.0,
-+            13.5,
-+            5.25
++            4.5,
++            3.5,
++            5.0,
++            5.0
 +          ],
 +          "texture": "#all"
          },
          "up": {
 -          "texture": "#shard",
--          "uv": [
+           "uv": [
 -            7,
 -            11,
 -            9,
@@ -886,16 +1445,16 @@ index 432e964..127c583 100644
 -        },
 -        "down": {
 -          "texture": "#shard",
-           "uv": [
+-          "uv": [
 -            7,
 -            11,
 -            9,
 -            13
 -          ]
-+            12.25,
-+            6.25,
-+            12.75,
-+            6.75
++            15.5,
++            8.25,
++            16.0,
++            8.75
 +          ],
 +          "texture": "#all"
          }
@@ -906,27 +1465,31 @@ index 432e964..127c583 100644
 -        10,
 -        8,
 -        4
-+        11,
-+        0,
-+        11
++        4,
++        2,
++        12
        ],
        "to": [
 -        12,
 -        13,
 -        6
-+        15.4,
-+        4,
-+        15.4
++        7,
++        5,
++        15
        ],
--      "rotation": {
--        "origin": [
+       "rotation": {
+         "origin": [
 -          8,
 -          0,
 -          8
--        ],
--        "axis": "y",
++          5.5,
++          3.5,
++          13.5
+         ],
+         "axis": "y",
 -        "angle": -22.5
--      },
++        "angle": 22.5
+       },
        "faces": {
          "north": {
 -          "texture": "#shard",
@@ -936,10 +1499,10 @@ index 432e964..127c583 100644
 -            12,
 -            8
 -          ]
-+            3.75,
-+            6.25,
-+            5.0,
-+            7.25
++            4.75,
++            7.25,
++            5.5,
++            8.0
 +          ],
 +          "texture": "#all"
          },
@@ -951,10 +1514,10 @@ index 432e964..127c583 100644
 -            12,
 -            8
 -          ]
-+            2.5,
-+            6.25,
-+            3.75,
-+            7.25
++            4.0,
++            7.25,
++            4.75,
++            8.0
 +          ],
 +          "texture": "#all"
          },
@@ -966,10 +1529,10 @@ index 432e964..127c583 100644
 -            6,
 -            8
 -          ]
-+            5.0,
++            5.5,
++            7.25,
 +            6.25,
-+            6.25,
-+            7.25
++            8.0
 +          ],
 +          "texture": "#all"
          },
@@ -981,29 +1544,23 @@ index 432e964..127c583 100644
 -            6,
 -            8
 -          ]
-+            1.25,
-+            6.25,
 +            2.5,
-+            7.25
++            7.25,
++            3.25,
++            8.0
 +          ],
 +          "texture": "#all"
          },
          "up": {
 -          "texture": "#shard",
-           "uv": [
+-          "uv": [
 -            10,
 -            4,
 -            12,
 -            6
 -          ]
-+            10.5,
-+            4.0,
-+            11.75,
-+            5.25
-+          ],
-+          "texture": "#all"
-         },
-         "down": {
+-        },
+-        "down": {
 -          "texture": "#shard",
            "uv": [
 -            10,
@@ -1011,10 +1568,10 @@ index 432e964..127c583 100644
 -            12,
 -            6
 -          ]
-+            11.75,
++            3.25,
++            7.25,
 +            4.0,
-+            13.0,
-+            5.25
++            8.0
 +          ],
 +          "texture": "#all"
          }
@@ -1561,15 +2118,15 @@ index 04c0121..0000000
 -}
 diff --git a/src/main/resources/assets/quicreate/models/block/rat_hoard_open.json b/src/main/resources/assets/quicreate/models/block/rat_hoard_open.json
 new file mode 100644
-index 0000000..2fdd6fa
+index 0000000..01dcc6e
 --- /dev/null
 +++ b/src/main/resources/assets/quicreate/models/block/rat_hoard_open.json
-@@ -0,0 +1,277 @@
+@@ -0,0 +1,744 @@
 +{
 +  "parent": "block/block",
 +  "render_type": "minecraft:cutout",
 +  "textures": {
-+    "particle": "minecraft:block/spruce_planks",
++    "particle": "minecraft:block/sculk",
 +    "all": "quicreate:block/rat_hoard_open"
 +  },
 +  "elements": [
@@ -1577,47 +2134,115 @@ index 0000000..2fdd6fa
 +      "from": [
 +        1,
 +        0,
-+        1
++        3
 +      ],
 +      "to": [
 +        15,
-+        9,
-+        15
++        4,
++        13
 +      ],
 +      "faces": {
 +        "north": {
 +          "uv": [
-+            3.5,
-+            3.5,
-+            7.0,
-+            5.75
++            12.0,
++            5.0,
++            15.5,
++            6.0
 +          ],
 +          "texture": "#all"
 +        },
 +        "south": {
 +          "uv": [
-+            0.0,
-+            3.5,
-+            3.5,
-+            5.75
++            8.5,
++            5.0,
++            12.0,
++            6.0
 +          ],
 +          "texture": "#all"
 +        },
 +        "east": {
 +          "uv": [
-+            7.0,
-+            3.5,
-+            10.5,
-+            5.75
++            0.0,
++            6.0,
++            2.5,
++            7.0
 +          ],
 +          "texture": "#all"
 +        },
 +        "west": {
 +          "uv": [
-+            9.5,
++            6.0,
++            5.0,
++            8.5,
++            6.0
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            5.0,
 +            0.0,
-+            13.0,
-+            2.25
++            8.5,
++            2.5
++          ],
++          "texture": "#all"
++        },
++        "down": {
++          "uv": [
++            8.5,
++            0.0,
++            12.0,
++            2.5
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        3,
++        0,
++        1
++      ],
++      "to": [
++        13,
++        3.5,
++        15
++      ],
++      "faces": {
++        "north": {
++          "uv": [
++            0.0,
++            5.0,
++            2.5,
++            6.0
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            11.5,
++            3.5,
++            14.0,
++            4.5
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            2.5,
++            5.0,
++            6.0,
++            6.0
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            8.0,
++            3.5,
++            11.5,
++            4.5
 +          ],
 +          "texture": "#all"
 +        },
@@ -1625,16 +2250,16 @@ index 0000000..2fdd6fa
 +          "uv": [
 +            0.0,
 +            0.0,
-+            3.5,
++            2.5,
 +            3.5
 +          ],
 +          "texture": "#all"
 +        },
 +        "down": {
 +          "uv": [
-+            3.5,
++            2.5,
 +            0.0,
-+            7.0,
++            5.0,
 +            3.5
 +          ],
 +          "texture": "#all"
@@ -1644,13 +2269,72 @@ index 0000000..2fdd6fa
 +    {
 +      "from": [
 +        3,
-+        9,
-+        3
++        4,
++        4
 +      ],
 +      "to": [
 +        13,
-+        9.5,
-+        13
++        7,
++        11
++      ],
++      "faces": {
++        "north": {
++          "uv": [
++            2.5,
++            7.0,
++            5.0,
++            7.75
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            0.0,
++            7.0,
++            2.5,
++            7.75
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            5.0,
++            7.0,
++            6.75,
++            7.75
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            13.75,
++            6.0,
++            15.5,
++            6.75
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            12.0,
++            0.0,
++            14.5,
++            1.75
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        5,
++        7,
++        5
++      ],
++      "to": [
++        11,
++        7.5,
++        10
 +      ],
 +      "forge_data": {
 +        "block_light": 15,
@@ -1659,46 +2343,46 @@ index 0000000..2fdd6fa
 +      "faces": {
 +        "north": {
 +          "uv": [
-+            6.0,
-+            6.75,
-+            8.5,
-+            7.0
++            11.5,
++            7.0,
++            13.0,
++            7.25
 +          ],
 +          "texture": "#all"
 +        },
 +        "south": {
 +          "uv": [
-+            3.5,
-+            6.75,
-+            6.0,
-+            7.0
++            10.0,
++            7.0,
++            11.5,
++            7.25
 +          ],
 +          "texture": "#all"
 +        },
 +        "east": {
 +          "uv": [
-+            8.5,
-+            6.75,
-+            11.0,
-+            7.0
++            13.0,
++            7.0,
++            14.25,
++            7.25
 +          ],
 +          "texture": "#all"
 +        },
 +        "west": {
 +          "uv": [
-+            1.0,
-+            6.75,
-+            3.5,
-+            7.0
++            8.75,
++            7.0,
++            10.0,
++            7.25
 +          ],
 +          "texture": "#all"
 +        },
 +        "up": {
 +          "uv": [
-+            7.0,
-+            0.0,
-+            9.5,
-+            2.5
++            6.5,
++            3.5,
++            8.0,
++            4.75
 +          ],
 +          "texture": "#all"
 +        }
@@ -1706,20 +2390,292 @@ index 0000000..2fdd6fa
 +    },
 +    {
 +      "from": [
-+        0,
-+        9,
-+        11
++        3,
++        3,
++        1.5
 +      ],
 +      "to": [
-+        16,
-+        11,
-+        15
++        6,
++        6,
++        4.5
 +      ],
 +      "rotation": {
 +        "origin": [
-+          8.0,
-+          10.0,
-+          13.0
++          4.5,
++          4.5,
++          3.0
++        ],
++        "axis": "z",
++        "angle": 45
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            12.25,
++            6.0,
++            13.0,
++            6.75
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            11.5,
++            6.0,
++            12.25,
++            6.75
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            13.0,
++            6.0,
++            13.75,
++            6.75
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            10.0,
++            6.0,
++            10.75,
++            6.75
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            10.75,
++            6.0,
++            11.5,
++            6.75
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        12,
++        3,
++        9
++      ],
++      "to": [
++        15,
++        6,
++        12
++      ],
++      "rotation": {
++        "origin": [
++          13.5,
++          4.5,
++          10.5
++        ],
++        "axis": "x",
++        "angle": 45
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            8.5,
++            6.0,
++            9.25,
++            6.75
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            7.75,
++            6.0,
++            8.5,
++            6.75
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            9.25,
++            6.0,
++            10.0,
++            6.75
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            6.25,
++            6.0,
++            7.0,
++            6.75
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            7.0,
++            6.0,
++            7.75,
++            6.75
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        12.5,
++        2,
++        4
++      ],
++      "to": [
++        14,
++        8,
++        5.5
++      ],
++      "rotation": {
++        "origin": [
++          13.25,
++          5.0,
++          4.75
++        ],
++        "axis": "z",
++        "angle": -22.5
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            1.5,
++            3.5,
++            2.0,
++            5.0
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            1.0,
++            3.5,
++            1.5,
++            5.0
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            2.0,
++            3.5,
++            2.5,
++            5.0
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            0.5,
++            3.5,
++            1.0,
++            5.0
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            8.25,
++            7.0,
++            8.75,
++            7.5
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        1.5,
++        2,
++        5
++      ],
++      "to": [
++        3,
++        7,
++        6.5
++      ],
++      "rotation": {
++        "origin": [
++          2.25,
++          4.5,
++          5.75
++        ],
++        "axis": "z",
++        "angle": 22.5
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            5.5,
++            3.5,
++            6.0,
++            4.75
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            5.0,
++            3.5,
++            5.5,
++            4.75
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            6.0,
++            3.5,
++            6.5,
++            4.75
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            4.5,
++            3.5,
++            5.0,
++            4.75
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            7.75,
++            7.0,
++            8.25,
++            7.5
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        8,
++        2,
++        0.5
++      ],
++      "to": [
++        9.5,
++        7,
++        2
++      ],
++      "rotation": {
++        "origin": [
++          8.75,
++          4.5,
++          1.25
 +        ],
 +        "axis": "x",
 +        "angle": -22.5
@@ -1727,46 +2683,46 @@ index 0000000..2fdd6fa
 +      "faces": {
 +        "north": {
 +          "uv": [
-+            11.5,
-+            5.75,
-+            15.5,
-+            6.25
++            3.5,
++            3.5,
++            4.0,
++            4.75
 +          ],
 +          "texture": "#all"
 +        },
 +        "south": {
 +          "uv": [
-+            7.5,
-+            5.75,
-+            11.5,
-+            6.25
++            3.0,
++            3.5,
++            3.5,
++            4.75
 +          ],
 +          "texture": "#all"
 +        },
 +        "east": {
 +          "uv": [
-+            0.0,
-+            6.75,
-+            1.0,
-+            7.25
++            4.0,
++            3.5,
++            4.5,
++            4.75
 +          ],
 +          "texture": "#all"
 +        },
 +        "west": {
 +          "uv": [
-+            6.5,
-+            5.75,
-+            7.5,
-+            6.25
++            2.5,
++            3.5,
++            3.0,
++            4.75
 +          ],
 +          "texture": "#all"
 +        },
 +        "up": {
 +          "uv": [
-+            2.5,
-+            5.75,
-+            6.5,
-+            6.75
++            7.25,
++            7.0,
++            7.75,
++            7.5
 +          ],
 +          "texture": "#all"
 +        }
@@ -1774,67 +2730,135 @@ index 0000000..2fdd6fa
 +    },
 +    {
 +      "from": [
-+        11,
-+        0,
-+        11
++        9,
++        2,
++        12.5
 +      ],
 +      "to": [
-+        15.4,
-+        4,
-+        15.4
++        11,
++        8,
++        14.5
 +      ],
++      "rotation": {
++        "origin": [
++          10.0,
++          5.0,
++          13.5
++        ],
++        "axis": "x",
++        "angle": 22.5
++      },
 +      "faces": {
 +        "north": {
 +          "uv": [
++            15.5,
 +            0.0,
-+            5.75,
-+            1.25,
++            16.0,
++            1.5
++          ],
++          "texture": "#all"
++        },
++        "south": {
++          "uv": [
++            15.0,
++            0.0,
++            15.5,
++            1.5
++          ],
++          "texture": "#all"
++        },
++        "east": {
++          "uv": [
++            0.0,
++            3.5,
++            0.5,
++            5.0
++          ],
++          "texture": "#all"
++        },
++        "west": {
++          "uv": [
++            14.5,
++            0.0,
++            15.0,
++            1.5
++          ],
++          "texture": "#all"
++        },
++        "up": {
++          "uv": [
++            6.75,
++            7.0,
++            7.25,
++            7.5
++          ],
++          "texture": "#all"
++        }
++      }
++    },
++    {
++      "from": [
++        4,
++        2,
++        12
++      ],
++      "to": [
++        7,
++        5,
++        15
++      ],
++      "rotation": {
++        "origin": [
++          5.5,
++          3.5,
++          13.5
++        ],
++        "axis": "y",
++        "angle": 22.5
++      },
++      "faces": {
++        "north": {
++          "uv": [
++            4.75,
++            6.0,
++            5.5,
 +            6.75
 +          ],
 +          "texture": "#all"
 +        },
 +        "south": {
 +          "uv": [
-+            14.25,
-+            3.5,
-+            15.5,
-+            4.5
++            4.0,
++            6.0,
++            4.75,
++            6.75
 +          ],
 +          "texture": "#all"
 +        },
 +        "east": {
 +          "uv": [
-+            1.25,
-+            5.75,
-+            2.5,
++            5.5,
++            6.0,
++            6.25,
 +            6.75
 +          ],
 +          "texture": "#all"
 +        },
 +        "west": {
 +          "uv": [
-+            13.0,
-+            3.5,
-+            14.25,
-+            4.5
++            2.5,
++            6.0,
++            3.25,
++            6.75
 +          ],
 +          "texture": "#all"
 +        },
 +        "up": {
 +          "uv": [
-+            10.5,
-+            3.5,
-+            11.75,
-+            4.75
-+          ],
-+          "texture": "#all"
-+        },
-+        "down": {
-+          "uv": [
-+            11.75,
-+            3.5,
-+            13.0,
-+            4.75
++            3.25,
++            6.0,
++            4.0,
++            6.75
 +          ],
 +          "texture": "#all"
 +        }
@@ -1843,27 +2867,40 @@ index 0000000..2fdd6fa
 +  ]
 +}
 diff --git a/src/main/resources/assets/quicreate/textures/block/rat_hoard.png b/src/main/resources/assets/quicreate/textures/block/rat_hoard.png
-index 13a1c1804aabb1c9176bb0e10f3bf568ae8c2975..09e4d12f29f333dbac3a5417e8dac7ed2122ddeb 100644
+index 13a1c1804aabb1c9176bb0e10f3bf568ae8c2975..f7911d3fb39cce713363bb3ace68742975219fc5 100644
 GIT binary patch
-literal 898
-zcmV-|1AY97P)<h;3K|Lk000e1NJLTq002M$002M;1^@s6s%dfF0009?Nkl<ZcwX(A
-zO=uHA6vt;Jp6W*^m_ja5RK!{j=}lYFqacA^MDVV7@YtK^Q9Sghpm(W<f)>2!p{3PU
-zJ*5@W6q`aCDNB-?l2X!((8z3@Wp;LUcJ}Qi8|D2jo6OEXGxOe?w{Mad&mY`q69s0y
-zNz$pLs*4h+-b*)>N|IW=={csTWBnh#Trgy!1Qn>*s_lUnPl4*abaX)!uX&3)*58XG
-zp;q@FkkIjvPM>Z>k!;-TNM|I~ocMdJzZZ$CmowUagzjesR4>!%%-e5!Q+#s(Pd`M0
-zUk(uG>lXo-1A=-rXnzr?p6PUQKoG1P0NI<o2BK$=vY<7_ySeW{*5}*b$^j6s@EVBT
-zFOz#Qy<C<SG*B=HFz-RU7*`ZTiK`BP?&oei>t#$Ym!n+2yAFUvLKL+^*m0pGphCve
-zx2usRrCuYg1LE>V92hfCCfbnmHS}B#)je7|AitZt4jUa!4!YXR#gfvF$+LzdV(l#e
-zJzw`q$1k2OT-H{Y+b6}mNrp$$(yK`59Kf?!Fdgqt51mwcBPgnci_xKrZ2;)`n&~P#
-zEwWNSbdFmvN#@jm)h3?GAmgz`W<Gx<X6}~tUTh1BZ2;)`n(E%n7u|~|<ZoMxTpvlh
-z<^>&(MnUD;6<03c+cvgJ))tUmJ-2|)mj~2qq9>`2c|NnUPAb`p))?$Hy_fOO`N5BO
-zu)WzyUfU8C*EW9tgw<i{L#Lm36^ZmLz!p#8U-vUwIY0&V(!{0XWOi*|+Kt|mp~?Zh
-z#JD?lM)|uyzYz5?m|?WblP&`!bDy+|4p|{0YiliJ9d>Nh8ZNsIq(`-E-7@p8eyeM<
-z)-(U!<YTSRpcv<7tej$Pfse0VlkwcJE!HhMbo){EitG00HyVee^kbKtzc6TDhe)0*
-zy)RnxU{{LRR@<n$v<!X>U91QYt(v;?Q`@^bQ9vVrpWL@Ezg+X9#?XNpPUPmZD)>O=
-zs04Y->l7WbLPXZa!c9%p=YDsPM!>PLd9X$QHH`M=Z956RnA%a!Kdx_!7=Gh>{Q|5a
-z!S7A8u09)ueRjvKmtlnce*nbl{e<stgJHdfAP9mW2!bF8f*=TjAP9mW2!bF8f*|qp
-Y2S}t|!omssaR2}S07*qoM6N<$f}~NhMgRZ+
+literal 1572
+zcmV+<2HW|GP)<h;3K|Lk000e1NJLTq002M$002M;1^@s6s%dfF000H+Nkl<ZcwX(A
+zU5Hgx6vxkzBYlodArY85gbDRvMh{5^4t+dCP$ETw2tgkfQ&dP0#XJo`AVE<BB^o^>
+zG!2P9R1cPEO_ML>D5hnaW5Y~RQg`P1NmDoed-$K$S+n-p=US07?H}AZclPJnA8YNk
+z*SYEJCAT*c#f5X{yOcdIu21IPdA<97>2)_GCx?zCXMQ=Bmp<>Z*}7_;FY{y_v_o`z
+z?8nLvwfF1pFAH*E3~2x0#;ucNlw>H#%D;`(l9{twT|O%A{kWc|QCO6bKrjxF^;w2_
+zvJU#v>FASXtbAg%2Oyi4i(m|!H|<E4EnjLrXP_V&W&?O)K&ZIytC8gK#jlz(2%)(u
+zvc3f;mB<}o5z3eCabcJy<*I_40E=aBF0VA05S%0kCI#0k7Rr~qfar<U|5KIA$dGBx
+zIMUW^TjA=;Z4R1Q(a>r(3)|B&SYUUA$XLj?I!MP%9v?iI51tbu2gmxBv0@s^%azx4
+zbiST!_9xq89d3R6kI&e*yONE6j3)a!MqE2kXX}~C2AaV#WQ3hRc1?RTO-`~Up;gv9
+zle_ijFSfeD_l^uF<Ncdl`u>pt^XXK8SPlBHRtxoI=a+YOBtLa^d)uJE#8MaQlqoBZ
+zHaPgb+xwG4dpgrH0lY>~qIJm<l*rBjPZeTWYiX>keCw2waQmYjl*P`&;732{D;v9`
+zumhx!(kIZum+{<+HOb7om$=T)^zAMPCxM`H;BrTe*NeUeu+kvo>7#>gh3ojU^RFK2
+zs~#?ulb93mcle=qLz?t%C^Vskvjo<RpTOX3Ny_q?rIHFvXa4sS;8Z{w5deMEXEbyW
+zpR8r#uHe(lsYY5m)R=S|lq`DoA@{GoZ4sUbLm%$?PshGs<sFmyhivr&1Et4c7P>7Z
+zEfa(H-L`mIgxc}l#{Q{veN8VrswF`i03SfEuI2KcD_}9?4b_TQXo3^KxPWv^t2Ep!
+zK3~0R`q>in0~i-reN|WT#`m4Mk<^n=RZw5KE&aW&ZJ*B`N(WpdI#^Y1gXy|QziAv8
+z{4QD8c6DMsG3b|WeaGd!ReL3$00}1J#*<6Wb`c!!2YmK_i}bEVU8SeMr>Ea@ed}1B
+z=Ge}UO0Dg=O4_n;aYJwCkVTcZzNc=!H{Wtc-d*o5L%57saRFaIl=p(NpsS1p_#!>B
+ze~s@rOwYff&Fz4)fQUW<PyKkfaO)fG?kQY@aTCKe*oqlgflV3A&;gTBdBPY3VgTrW
+z_?Z_9bHGcJrcyjW2PX8DSKq<Q@SV>(JroR)k!YZ0y0~qDo&Zy<G`pzP?EtvA>=diO
+z>nGFoE||0Sd3WWl^=!%AW2PPdU`L@XjlSAS_ZraUw&WqKBiow)`r7;&UReeBVg%<s
+z-AQc&_>uwmbTQ;A%lp4|Jo%zQTHo=q2JX2pNTd7ljfF-#L$LGc=ZD>S&jE6^sp~Lw
+zddo4=W9g{Ga-kXgK)-nNWW86w>NCJe;E_U3J=rptQbjH~Db5q5v-3dflTH|PE)Cr!
+z9rt^^KcDXUyhS;9^viP4S@{7NjQmKajOjjnwnj4pI@JF3ygZ!(T856cfmdTG9N~(y
+z9qK4ohHc16=Ss_`?n}!_8Du{`xhxrSU<3F8Z~tCv%)9Tw`~yD$ALiXN^!2p*?%oRk
+zd5*fEW_M3Px40v~bo!oA2lbXGum{+Va4?*`*xsKc?Ke%E@6Hv*Xig0e=I1ESaq6?v
+ztrN8=>Fb9`q0n6Y%~xKV?}Tl)t#oy*a}~!Ck1q}V3I6VYs)hFjgl9P4A~BEY($}!C
+ze37!Nuk>-`k3V3DGoL=|^IOLLq|YGXIZbPB*%g3%pUsi@j<Pb}LPx9^(1E`r-D{2^
+z^Xay9F=dDHEPid^2`4Y@gwE4;g+ib`-!W?;-EyE^Y3aHn?}9mP`Q*tTdc6GEsyv2y
+z%OkTUR2os?zI9`b&@-e<Q<W5huOfUtW06QC5{X12kw_#Gi9{liNF)-8L?V&Ml;ls3
+W@<?m242s|Y0000<MNUMnLSTYRH5di}
 
 literal 426
 zcmV;b0agBqP)<h;3K|Lk000e1NJLTq000mG000mO0ssI2kdbIM0004TNkl<ZcwT){
@@ -1898,32 +2935,98 @@ b`5Yerpd7=mdi0<h00000NkvXXu0mjfsF&;$
 
 diff --git a/src/main/resources/assets/quicreate/textures/block/rat_hoard_open.png b/src/main/resources/assets/quicreate/textures/block/rat_hoard_open.png
 new file mode 100644
-index 0000000000000000000000000000000000000000..7cf801b02c6344af7b344f924409cb3433161035
+index 0000000000000000000000000000000000000000..3fe91f4a15028111c9e7be44fe3ad518d0538563
 GIT binary patch
-literal 736
-zcmV<60w4W}P)<h;3K|Lk000e1NJLTq002M$002M;1^@s6s%dfF0007~Nkl<ZcwX(9
-zzl#$=6vt;}Ekxvkm<t3UrW9jwji4ght8kTty<lN+Ru+PVg@uicf}Pz79;p9-a-xT2
-z6i(9!cY!02oJd6OECeGnX4d^NJM;EsE?MOJsW!9o-pres{qB34;NkTPBVnO87>fFQ
-z#n#10p53EcD<ofcpIj6D!7#UP+J9}nqWa%>yc&=O7!yiIHa7d;t@rb=+1;!ivHE<_
-z{~F!Tn_t?$TmTOHI7a^yA!UateN4FQt{g~OJ^PvUV)GHdx6tBkOL*pFgKX(T58C9>
-z{z93b>oK<B)POjy9p&hO3rcWuUfdG^4Jf*+Mf+<^cBW@O4R<^$N&|d6+f=9;@Z!}+
-zs!K)D{u-qL+*Rh<#ozOJEU#@8N@%!*TthCMW_2ooQHeBwyPI6QvXIFG_F4~?*EY%$
-zyCRbZaCekzH*12GJBuSu)upSiJo2hFuHEf-yW-dITVlBVmBZ||-K{T5iy{%^R$bGw
-ziwCa*pQJ5%4f;HSZ`OMWcgJdTKHYl>Jbj9y1>ja)+OE63Bie)C$$-~;qES7l+S0i?
-zXFNUm#@qLzclo0F&21A~V-eId=2l(O?&<5#D)>gbBf1O6l}mZuR@Xb?e5;;03Ec7I
-z@$a5HozVi_rk`y|r&-O6n{IPzKpa!mB{e|ry!_I$G&a!JYGDl3TG1*m3T(V{2~2H7
-zyjFut^?xfKzb-Q*4X`0k#o~!W;^n6w#%}VS37ZB?li=#vruD0ES=g)MD41)V8c`CA
-z`<ISd*Mgfu=P{{2m%aXc9#WGDmuUGu(v$k5+A9s9W>%AM@A-#PmBAXd0F-26v%l?(
-zpStR0B1r!=M*Zt*R`~v)k|~FM4*&oF000000000000000000000001(DSrTuP}L(W
-S;OD*o0000<MNUMnLSTZR?_xy&
+literal 1330
+zcmV-21<m@2P)<h;3K|Lk000e1NJLTq002M$002M;1^@s6s%dfF000E}Nkl<ZcwX(9
+zU5Hgx6vy`&u2j;Pg;@~lEld!?3?G{6!J+aYf)XhbA`nV43`#VSV4em+5UGgh1C1UM
+zqJgM~^1-Z3D__hHEOjy+8)h19sH@je2d#<!mj7v;HEW-9ZaT@e{e#23cki?JUTc4>
+zkA0I#Z4Zt(#rP@He97K5>)n)x?(*NSzjKZ|-Fwsx|2~+$ebo(<bknq6*2y;Lhv@z|
+zj#XdO-yeH+nsRaM-c7qk$qFh^mW|JythsR$Ci;p)8#lXsTk2^Ug~dA(2*yF!p6{?u
+zw!v7s9AokwtDac>0kqL_5y}KzKK^K{o4;Ug=CcJaqGNV|Pbh>2KYriuo}c}?Idc%2
+zt0LQ5a8ilf5f(-DvOg@0TwT^#yVJr?fW`cG7nD+_2nqthq~LnRit6PqAZWv#D*G<0
+zJn$1>%{a=If3eWLeYhjD%|Rn8TC|#t!u}`&cj~jZb*5$3nApuge<m=3x`A9B3<Se<
+zeA|{(d3o+NRvlLa<LJIYsNR}v{XSTC{|BzS=O_1G?KS^f>x2I9K0Vi*>k5U^t6GF*
+z$jHfqyWGaVPPpf0wik7iLEDldnJ5ExDi&#c>jm#+@#)@<#44}I!n~E$=+)%P{Px{u
+zuY6a3pPSsV)E)19BX<%)?u}SphCqgT_inFPy?b}=I3a>YPy$OU$vf9ne&1K$`X=-$
+zgsUpO2;&Z5)mvWbQjysKQb-vSXyNmCdEs(5?vXZk;>+!Bc>A7IQK=+%i!75n>U=#L
+zYXGY(<og@JoPdkrm#z(o>)Md%qK;oXvb|bmlJi3~cXq&*B(JVfN*#eKng9I+_#;4r
+z#50NWs6$GeK|Gb#3%Nq*Ts9j??dOqE+2B}kPs=}9q-1F2s@yD-9tWO48&Y!g!}Y<q
+zgKjcJC6p!Utm$HZyEoh1vYWE$^DD;&3$sj}r0H0NK^NnWzL!=vw0@V|3p9$3DT<;$
+znR){qcU)VYo)O{fKu@knr6(YiOq4ATA$>W0Jtl#1f%N~<2C;n6gsPkN*4i}gXq4og
+zB?m^3NX)3-?h}g8=l=eG7iyBjpDZzD+kfkgW{mz{kvu%Bvy>4GB@@k#PlurdE*7Rg
+zInV2(@BLtXnGb}la?zcfwBkCq&|?zI^5dRz)~aWM`H3DUq|4xr&;8D;oa#B`2EIAs
+zFBT{W&*hn4k9Z^V;(d>eGCoXlLicpUir0C*F)l7$tt&O!0jU74z96TbY?()tkxTaJ
+zBSGG(ESmU&7Y2h<dAOJBmOc@@W(ryH(6y9Q9^>*oSa10NC?g+v`@`}OWpAQdU`^YX
+zO-=iufZDxCtIViS3a3|GTXC)oKG9xII^NX}-{V+XPL`LEiylMDkOCXP2fY7hZDi`>
+zPp41ojM@HS-J`ufG|hMD5z>tl(88IQH#x}XVW@cDj+x_*0L}89|7BRZkqXbC-tvTh
+zTEG@~dx4vt_IsP+d){#-3AQ(WoayUHBdSxMZO!~!<Imer?Xm_eV?`PVNdInO`G3ow
+z6B$>?{~BTZ?s%Zp{9HV5cue%ni#GkWxFqC0^8C5JJK(=Hh%sbx!&oEqc{#%3<m#KN
+zW++V8!3z-in|47aD%adnP3Ljbim!c=gxuoQZBO|=(55Iik3=GoNF)-8L?V$$Boc{4
+oB9TZW5{X12kw_#GiHre%0}`BiT=m};o&W#<07*qoM6N<$f{=ZjZ~y=R
 
 literal 0
 HcmV?d00001
 
-diff --git a/src/main/resources/data/minecraft/tags/blocks/mineable/hoe.json b/src/main/resources/data/minecraft/tags/blocks/mineable/axe.json
-similarity index 100%
-rename from src/main/resources/data/minecraft/tags/blocks/mineable/hoe.json
-rename to src/main/resources/data/minecraft/tags/blocks/mineable/axe.json
+diff --git a/src/main/resources/data/create_mechanical_extruder/recipes/extruding/cobblestone.json b/src/main/resources/data/create_mechanical_extruder/recipes/extruding/cobblestone.json
+index b77d6ab..59fe26c 100644
+--- a/src/main/resources/data/create_mechanical_extruder/recipes/extruding/cobblestone.json
++++ b/src/main/resources/data/create_mechanical_extruder/recipes/extruding/cobblestone.json
+@@ -1,8 +1,5 @@
+ {
+   "type": "create_mechanical_extruder:extruding",
+-  "catalyst": {
+-    "item": "minecraft:cobblestone"
+-  },
+   "ingredients": [
+     {
+       "amount": 1000,
+@@ -18,4 +15,4 @@
+   "result": {
+     "item": "minecraft:cobblestone"
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/src/main/resources/data/create_mechanical_extruder/recipes/extruding/stone.json b/src/main/resources/data/create_mechanical_extruder/recipes/extruding/stone.json
+new file mode 100644
+index 0000000..1b10500
+--- /dev/null
++++ b/src/main/resources/data/create_mechanical_extruder/recipes/extruding/stone.json
+@@ -0,0 +1,21 @@
++{
++  "type": "create_mechanical_extruder:extruding",
++  "catalyst": {
++    "item": "minecraft:stone"
++  },
++  "ingredients": [
++    {
++      "amount": 1000,
++      "fluid": "minecraft:lava",
++      "nbt": {}
++    },
++    {
++      "amount": 1000,
++      "fluid": "minecraft:water",
++      "nbt": {}
++    }
++  ],
++  "result": {
++    "item": "minecraft:stone"
++  }
++}
+diff --git a/src/main/resources/data/minecraft/tags/blocks/mineable/hoe.json b/src/main/resources/data/minecraft/tags/blocks/mineable/hoe.json
+deleted file mode 100644
+index 3b8a5e3..0000000
+--- a/src/main/resources/data/minecraft/tags/blocks/mineable/hoe.json
++++ /dev/null
+@@ -1,6 +0,0 @@
+-{
+-  "replace": false,
+-  "values": [
+-    "quicreate:rat_hoard"
+-  ]
+-}
 diff --git a/src/main/resources/data/quicreate/loot_tables/blocks/rat_hoard.json b/src/main/resources/data/quicreate/loot_tables/blocks/rat_hoard.json
 index d1d81c7..ef376b3 100644
 --- a/src/main/resources/data/quicreate/loot_tables/blocks/rat_hoard.json
@@ -1944,10 +3047,10 @@ index d1d81c7..ef376b3 100644
      }
 diff --git a/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard.json b/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard.json
 new file mode 100644
-index 0000000..cb4e1f2
+index 0000000..ce7235c
 --- /dev/null
 +++ b/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard.json
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,141 @@
 +{
 +  "type": "minecraft:chest",
 +  "pools": [
@@ -1980,6 +3083,21 @@ index 0000000..cb4e1f2
 +                "type": "minecraft:uniform",
 +                "min": 8,
 +                "max": 16
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:diamond",
++          "weight": 3,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 2,
++                "max": 4
 +              }
 +            }
 +          ]
@@ -2076,10 +3194,10 @@ index 0000000..cb4e1f2
 +}
 diff --git a/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard_last.json b/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard_last.json
 new file mode 100644
-index 0000000..689dac0
+index 0000000..f1d72a2
 --- /dev/null
 +++ b/src/main/resources/data/quicreate/loot_tables/gameplay/rat_hoard_last.json
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,92 @@
 +{
 +  "type": "minecraft:chest",
 +  "pools": [
@@ -2090,6 +3208,21 @@ index 0000000..689dac0
 +          "type": "minecraft:item",
 +          "name": "ad_astra:desh_ingot",
 +          "weight": 4,
++          "functions": [
++            {
++              "function": "minecraft:set_count",
++              "count": {
++                "type": "minecraft:uniform",
++                "min": 6,
++                "max": 10
++              }
++            }
++          ]
++        },
++        {
++          "type": "minecraft:item",
++          "name": "minecraft:diamond",
++          "weight": 3,
 +          "functions": [
 +            {
 +              "function": "minecraft:set_count",

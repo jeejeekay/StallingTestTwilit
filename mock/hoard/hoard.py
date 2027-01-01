@@ -131,7 +131,49 @@ def heap(open_):
     if open_: return e + [B((3, 1, 3), (13, 3, 13), lit, glow=True), B((4, 3, 9), (8, 5, 12), solid(GOLD), ('y', 22.5))]
     return e + [B((3, 0, 3), (13, 7, 13), coins()), B((5, 7, 5), (11, 10, 11), coins(), ('y', 22.5)),
                 B((1.5, 4, 9), (6.5, 8, 13), cheese, ('y', 22.5)), B((11, 5, 9), (13, 13, 11), shard, ('z', -22.5)), B((9, 4, 11), (11, 10, 13), shard, ('x', 22.5)), B((9, 4, 1.5), (13, 6, 4), solid(DESH), ('y', -22.5))]
-LOOKS = {'heap': heap, 'crate': crate, 'sack': sack}
+# --- what Jake asked for: A, but a pile of sculk, diamonds and amethyst
+DIA = [hx(c) for c in ('14625f', '23a39b', '4fe3d5', 'a4fdf0', 'ffffff')]
+def noise(x, y, seed):                 # soft patches, no speckle
+    def at(i, j): return (zlib.crc32(f'{i},{j},{seed}'.encode()) & 1023) / 1023
+    S = 3.0; i, j = math.floor(x / S), math.floor(y / S); u, v = x / S - i, y / S - j; u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+    return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v
+SK = [hx(c) for c in ('040b10', '081820', '0d2630', '143844', '1e5563')]
+def crust(seed, gems=()):
+    def f(face, w, h, r):
+        s = seed * 31 + zlib.crc32(face.encode()) % 997
+        p = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                n = noise(x, y, s); v = 1 if n < .42 else 2 if n < .68 else 3
+                if face == 'up' and (x in (0, w - 1) or y in (0, h - 1)): v = min(4, v + 1)
+                if face != 'up' and y == 0: v = min(4, v + 1)
+                if face != 'up' and y == h - 1: v = max(0, v - 1)
+                row.append(SK[v])
+            p.append(row)
+        for g, x, y, kind in gems:     # pieces lying in it, cut off by the crust
+            if g != face: continue
+            pal = DIA if kind == 'd' else SHARD
+            for j, line in enumerate(('.43.', '4321', '3211', '.10.') if kind == 'd' else ('.4.', '43.', '321', '.21')):
+                for i, c in enumerate(line):
+                    if c != '.' and 0 <= x + i < w and 0 <= y + j < h: p[y + j][x + i] = pal[int(c)]
+        return p
+    return f
+def diamond(face, w, h, r):            # a cut stone: bright upper left, dark lower right
+    return [[DIA[4 if x + y == 0 else 3 if x + y < w - 1 else 2 if x + y < w + 1 else 1] for x in range(w)] for y in range(h)]
+def crystal(face, w, h, r):
+    if face in ('up', 'down'): return [[SHARD[4 if x + y == 0 else 3] for x in range(w)] for y in range(h)]
+    return [[SHARD[4 if y == 0 else 3 if x == 0 and y < h - 2 else 0 if y == h - 1 else 1 if x == w - 1 and w > 1 else 2] for x in range(w)] for y in range(h)]
+def pile(open_):
+    e = [B((1, 0, 3), (15, 4, 13), crust(1, (('east', 2, 0, 'd'), ('west', 6, 1, 'a'), ('up', 0, 6, 'd'), ('south', 9, 0, 'a')))),
+         B((3, 0, 1), (13, 3.5, 15), crust(2, (('north', 1, 0, 'a'), ('north', 6, 1, 'd'), ('south', 2, 0, 'd'), ('up', 6, 0, 'a')))),
+         B((3, 4, 4), (13, 7, 11), crust(3, (('east', 1, 0, 'a'), ('west', 2, 0, 'd'), ('up', 0, 2, 'a'))))]
+    if open_: e += [B((5, 7, 5), (11, 7.5, 10), lit, glow=True)]
+    else: e += [B((4, 4, 3), (12, 8, 12), crust(4, (('north', 1, 0, 'd'), ('south', 4, 0, 'd'), ('up', 5, 5, 'd')))), B((5, 8, 5), (11, 11, 10), crust(5, (('north', 2, 0, 'a'), ('east', 0, 0, 'd'), ('south', 1, 0, 'a')))),
+                B((6.5, 10, 6), (9.5, 13, 9), diamond, ('z', 45)), B((9.5, 7, 3.5), (11.5, 14, 5.5), crystal, ('z', -22.5)), B((4, 7, 8.5), (6, 14, 10.5), crystal, ('z', 22.5))]
+    return e + [B((3, 3, 1.5), (6, 6, 4.5), diamond, ('z', 45)), B((12, 3, 9), (15, 6, 12), diamond, ('x', 45)), B((12.5, 2, 4), (14, 8, 5.5), crystal, ('z', -22.5)),
+                B((1.5, 2, 5), (3, 7, 6.5), crystal, ('z', 22.5)), B((8, 2, .5), (9.5, 7, 2), crystal, ('x', -22.5)), B((9, 2, 12.5), (11, 8, 14.5), crystal, ('x', 22.5)), B((4, 2, 12), (7, 5, 15), diamond, ('y', 22.5))]
+LOOKS = {'pile': pile, 'heap': heap, 'crate': crate, 'sack': sack}
 
 FACES = ('north', 'south', 'east', 'west', 'up', 'down')
 def size(e, f):

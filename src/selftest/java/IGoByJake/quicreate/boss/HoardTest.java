@@ -65,5 +65,21 @@ final class HoardTest {
             out().forEach(ItemEntity::discard);
             return true;
         });
+        for (String[] k : new String[][]{{"stone", "stone"}, {"dirt", "cobblestone"}, {"cobblestone", "cobblestone"}, {"iron_block", "crimsite"}}) SelfTest.step("extruder over " + k[0], 60, () -> {
+            ServerLevel l = SelfTest.level;
+            BlockPos p = C.offset(-4, 4, -4);
+            var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+            l.setBlock(p, ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("create_mechanical_extruder:mechanical_extruder")).defaultBlockState().setValue(facing, Direction.NORTH), 2);
+            l.setBlock(p.below(), ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation(k[0])).defaultBlockState(), 2);
+            l.setBlock(p.east(), Blocks.LAVA.defaultBlockState(), 2);
+            l.setBlock(p.west(), Blocks.WATER.defaultBlockState(), 2);
+        }, () -> {
+            BlockPos p = C.offset(-4, 4, -4);
+            if (!(SelfTest.level.getBlockEntity(p) instanceof com.oierbravo.createmechanicalextruder.components.extruder.ExtruderBlockEntity e) || SelfTest.waited < 5) return false;
+            String made = e.getRecipe().map(r -> ForgeRegistries.ITEMS.getKey(r.getResult().getStack().getItem()).getPath()).orElse("nothing");
+            SelfTest.check("extruder over " + k[0] + " makes " + k[1], made.equals(k[1]), made);
+            for (BlockPos q : List.of(p.east(), p.west(), p, p.below())) SelfTest.level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+            return true;
+        });
     }
 }
