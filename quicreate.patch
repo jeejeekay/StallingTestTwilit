@@ -1,252 +1,71 @@
-diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java b/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
-index f29f85b..43e2ed3 100644
---- a/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/client/Fanfare.java
-@@ -50,6 +50,8 @@ public final class Fanfare {
-         /** The colours of the darts; of the letters, of what is under them and of what is round them. */
-         final int[] darts;
-         final int ink, under, round;
-+        /** By how many squares all of it is pushed out over the edge below and above, so that it does not stand in the way of the fight. */
-+        private float below, above;
- 
-         protected Look(int[] darts, int ink, int under, int round) {
-             this.darts = darts;
-@@ -58,6 +60,12 @@ public final class Fanfare {
-             this.round = round;
-         }
- 
-+        final Look out(float below, float above) {
-+            this.below = below;
-+            this.above = above;
-+            return this;
-+        }
-+
-         /** How many squares it reaches in from its edge in this column, so many ticks after the roar. */
-         protected abstract float depth(boolean low, int x, float t);
- 
-@@ -68,6 +76,11 @@ public final class Fanfare {
-         protected void over(GuiGraphics g, float t, int w, int h) {
-         }
- 
-+        /** Is some of that above, not only below? */
-+        protected boolean both() {
-+            return false;
-+        }
-+
-         /** The colour under a letter; from 0, the first of them, to 1. */
-         protected int under(float at) {
-             return under;
-@@ -159,7 +172,14 @@ public final class Fanfare {
-         Tesselator.getInstance().end();
-         RenderSystem.enableCull();
-         RenderSystem.enableDepthTest();
--        look.over(g, t, w, h);
-+        for (int side = look.both() ? 0 : 1; side < 2; side++) {
-+            g.enableScissor(0, side == 0 ? 0 : h / 2, w, side == 0 ? h / 2 : h);
-+            g.pose().pushPose();
-+            g.pose().translate(0, (side == 0 ? -look.above : look.below) * h / ROWS, 0);
-+            look.over(g, t, w, h);
-+            g.pose().popPose();
-+            g.disableScissor();
-+        }
-         name(g, t, w, h);
-     }
- 
-@@ -201,10 +221,10 @@ public final class Fanfare {
-         int n = (int) Math.ceil(w / u);
-         for (int side = 0; side < 2; side++) for (int x = 0; x < n; x++) {
-             boolean low = side == 1;
--            float deep = look.depth(low, x, t);
-+            float deep = look.depth(low, x, t), off = low ? look.below : -look.above;
-             for (int y = 0; y < ROWS / 2 && y < deep; y++) {
-                 int hue = look.hue(low, x, y, deep - y, t);
--                if (hue >>> 24 > 0) box(x * u, (low ? ROWS - 1 - y : y) * u, u, u, hue);
-+                if (hue >>> 24 > 0) box(x * u, ((low ? ROWS - 1 - y : y) + off) * u, u, u, hue);
-             }
-         }
-     }
-@@ -220,7 +240,7 @@ public final class Fanfare {
-         for (int i = 0; i < name.length(); i++) {
-             String c = name.substring(i, i + 1);
-             float q = Mth.clamp((t - 3 - i * 0.55F) / 6, 0, 1) - 1, pop = q <= -1 ? 0 : 1 + 1.9F * q * q * q + 0.9F * q * q;
--            float y = h * 0.915F + (1 - pop) * h * 0.2F + 0.35F * size * Mth.sin(t * 0.3F + i * 0.7F) + k * k * h * 0.004F;
-+            float y = h * 0.93F + (1 - pop) * h * 0.2F + 0.35F * size * Mth.sin(t * 0.3F + i * 0.7F) + k * k * h * 0.004F;
-             g.pose().pushPose();
-             g.pose().translate(w / 2F + x * size, y, 200);
-             g.pose().scale(size, size, 1);
-diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
-index d6c756e..a32bf02 100644
---- a/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/client/Looks.java
-@@ -31,7 +31,7 @@ public final class Looks {
-             boolean spray = (x * 31 + (low ? ROWS - 1 - y : y) * 17 + (int) (t / 2) * 13) % 7 < 3;
-             return deep < 1.1F || deep < 2.1F && spray ? 0xFFFFFFFF : deep < 3.4F ? 0xFF8FD8F0 : deep < 5 ? 0xFF3A9CCB : deep < 6.6F ? 0xFF1C5C86 : 0xFF0A1A28;
-         }
--    };
-+    }.out(3F, 2.5F);
- 
-     /** Boards of a wreck, some with the red of the ship still on them, rime on their broken ends and ice hanging from the upper ones. One after the other they are driven in, and give way. */
-     public static final Fanfare.Look WRECK = new Fanfare.Look(new int[]{0xFFFFFF, 0xC9F1FA, 0xC9503A, 0x5A1D18}, 0xFFFFFFFF, 0xFF86CFE6, 0xFF140B08) {
-@@ -48,7 +48,7 @@ public final class Looks {
-             if (in < 1.1F + 1.6F * r(x, 77) * Fanfare.ease((t - 5) / 6)) return r(x, 78 + y) < 0.6F ? 0xFFFFFFFF : 0xFFC9F1FA;
-             return wood(low, x, in);
-         }
--    };
-+    }.out(4F, 3F);
- 
-     static float r(int a, int b) {
-         int h = a * 73428767 ^ b * 912931;
-@@ -135,7 +135,7 @@ public final class Looks {
-             int[] c = deep < 6 ? new int[]{0xFFD8FFF7, 0xFFA1FBE8, 0xFF4AEDD9, 0xFF2CC5BC} : new int[]{0xFF39D6C6, 0xFF20B5AC, 0xFF1C8A8C, 0xFF145E63};
-             return shine && deep < 7 ? 0xFFFFFFFF : side < -0.55F ? c[0] : side < 0 ? c[1] : side < 0.55F ? c[2] : c[3];
-         }
--    };
-+    }.out(5F, 4F);
- 
-     /** The edge of its own wing, spotted, one beat after the other running along it. */
-     public static final Fanfare.Look WINGS = new Fanfare.Look(new int[]{0xFFFFFF, 0xDDE4FF, 0x8E9CF0, 0x3C3F90}, 0xFFFFFFFF, 0xFF8E9CF0, 0xFF0C0C26) {
-@@ -154,7 +154,7 @@ public final class Looks {
-             if (spot) return 0xFFFFF8DC;
-             return deep < 5 ? 0xFF8E9CF0 : deep < 6.4F ? 0xFF5E68C4 : deep < 7.4F ? 0xFF34387E : 0xFF0C0C26;
-         }
--    };
-+    }.out(4F, 2.5F);
- 
-     private static float sculk(boolean low, int x, float t) {
-         float grows = Fanfare.ease((t - r(x / 3, 5) * 3) / 6), drip = 0;
-@@ -207,7 +207,7 @@ public final class Looks {
-                     last = kind;
-                     float up = springs((t - 6 * r(k, s + 1)) / 6), late = t - GO - 5 * r(k, s + 2), down = late > 0 ? 0.42F * late * late : 0;
-                     float bob = Math.abs(Mth.sin(t * (0.22F + 0.16F * r(k, s + 3)) + 6 * r(k, s + 4))) * 1.7F, x = (k - 0.5F + (r(k, s + 5) - 0.5F) * 0.7F) * step - wide * 0.2F;
--                    float y = h - (up * (15 + 3.8F * (2 - row) + 4 * (r(k, s + 6) - 0.5F)) + bob * up - down) * u;
-+                    float y = h - (up * (15 + 3.8F * (2 - row) + 2.4F * (r(k, s + 6) - 0.5F)) + bob * up - down) * u;
-                     if (y > h) continue;
-                     boolean turned = r(k, s + 7) < 0.5F;
-                     g.pose().pushPose();
-@@ -228,7 +228,7 @@ public final class Looks {
-         }
-     }
- 
--    public static final Fanfare.Look COURT = new Court();
-+    public static final Fanfare.Look COURT = new Court().out(7, 3);
- 
-     static int mix(int a, int b, float q) {
-         q = Mth.clamp(q, 0, 1);
-@@ -306,6 +306,11 @@ public final class Looks {
- 
-     /** Galena in steps, the light of it in the cracks, and blocks of magnet between: red on this side, blue on that. */
-     public static final Fanfare.Look GALENA = new Poles() {
-+        @Override
-+        protected boolean both() {
-+            return true;
-+        }
-+
-         @Override
-         protected float depth(boolean low, int x, float t) {
-             float k = t - GO - 3 * r(x / 5, 610);
-@@ -337,7 +342,7 @@ public final class Looks {
-             }
-             shade(g, t, w, h, 9.5F, 0x0C0A10);
-         }
--    };
-+    }.out(6.5F, 3F);
- 
-     private static final Sheet FINGERS = new Sheet("fingers", 24, 48, 4, 1);
- 
-@@ -374,13 +379,18 @@ public final class Looks {
-             }
-             shade(g, t, w, h, 9, 0x1C060E);
-         }
--    };
-+    }.out(5.5F, 3.5F);
- 
-     private static final Sheet BACK = new Sheet("spine", 28, 36, 5, 1);
-     private static final int[] SAND = {0xFFFFFF, 0xFFE2A0, 0xFFA030, 0x5A2C0C};
- 
-     /** Its own backbone, twice, put together bone by bone as it is itself, with a band of gold or lapis where one gave out: one straight line, and something alive still runs through it. */
-     public static final Fanfare.Look SPINE = new Pasted(SAND, 0xFFFFF6DC, 0xFFFFA030, 0xFF1A0F06) {
-+        @Override
-+        protected boolean both() {
-+            return true;
-+        }
-+
-         @Override
-         protected void over(GuiGraphics g, float t, int w, int h) {
-             float u = h / (float) ROWS, big = 0.46F * u, step = 20 * big;
-@@ -399,7 +409,7 @@ public final class Looks {
-                 }
-             }
-         }
--    };
-+    }.out(4.5F, 1.5F);
- 
-     private static final int[] TOXIC = {0xFFFFFF, 0xD8FF70, 0x7CE83A, 0x1C5A1C};
- 
-@@ -450,7 +460,7 @@ public final class Looks {
-             int b = bubble(x, y, top, t);
-             return b != 0 ? b : y < top ? slime(true, x, y, top - y) : 0;
-         }
--    };
-+    }.out(2F, 2F);
- 
-     /** The crust over its lava: slabs of basalt, fire in every crack; and they give way. */
-     public static final Fanfare.Look CRUST = new Fanfare.Look(new int[]{0xFFFFFF, 0xFFB038, 0xF0501C, 0x3A2A2A}, 0xFFFFF0D0, 0xFFF0501C, 0xFF0E0B0C) {
-@@ -485,5 +495,5 @@ public final class Looks {
-             float f = fire(low, x, t) - y;
-             return f < 1.1F ? 0xFFFFF0A8 : f < 2.4F ? 0xFFFFB038 : f < 4 ? 0xFFF0641C : 0xFFB02A14;
-         }
--    };
-+    }.out(3.5F, 1F);
- }
-diff --git a/src/main/java/IGoByJake/quicreate/boss/client/Planets.java b/src/main/java/IGoByJake/quicreate/boss/client/Planets.java
-index d570742..2b0a3f2 100644
---- a/src/main/java/IGoByJake/quicreate/boss/client/Planets.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/client/Planets.java
-@@ -66,6 +66,7 @@ public final class Planets {
- 
-         Look(int[] darts, int ink, int under, int round, int light, int dark, int embers, String[] own, String... names) {
-             super(darts, ink, under, round);
-+            out(6, 4);
-             this.light = light;
-             this.dark = dark;
-             this.embers = embers;
-diff --git a/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java b/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
-index b67956a..e714040 100644
---- a/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
-+++ b/src/main/java/IGoByJake/quicreate/boss/entity/Critter.java
-@@ -238,8 +238,8 @@ public class Critter extends Monster {
-         Kind k = kind();
-         Vec3 at = getPosition(partial), f = Gait.forward(Mth.rotLerp(partial, yBodyRotO, yBodyRot)), up = new Vec3(0, 1, 0), l = new Vec3(f.z, 0, -f.x);
-         float walk = walkAnimation.position(partial), much = Math.min(1, walkAnimation.speed(partial) * 1.4F);
--        double bob = 0.05 * Math.abs(Math.sin(walk * 1.1)) * much, die = deathTime > 0 ? Math.min(1, (deathTime + partial) / 10) : 0;
--        up = up.add(l.scale(die * 3 + 0.12 * Math.sin(walk * 1.1) * much)).normalize();
-+        double bob = 0.05 * Math.abs(Math.sin(walk * 1.1)) * much, die = deathTime > 0 ? Math.min(1, (deathTime + partial) / 9) : 0;
-+        up = up.add(l.scale(0.12 * Math.sin(walk * 1.1) * much)).normalize();
-         f = Pieces.square(up, f);
-         if (k == Kind.NEWT && entityData.get(FUSE) > 0) {           // beaten: tail over head, and it ends up on its back
-             double q = Mth.clamp((BOUNCES - entityData.get(FUSE) + partial) / (BOUNCES - 6.0), 0, 1), turn = -Math.PI * 5 * (1 - (1 - q) * (1 - q)), wriggle = q < 1 ? 0 : 0.2 * Math.sin(age * 1.6);
-@@ -248,6 +248,13 @@ public class Critter extends Monster {
-             f = f2;
-             up = Pieces.square(f, up2);
-         }
-+        if (die > 0) {                                             // over it goes, on its back, legs and all
-+            double turn = Math.PI * die * die * (3 - 2 * die), middle = k == Kind.CRABLET ? 0.28 : 0.2;
-+            Vec3 side = up.cross(f);
-+            up = up.scale(Math.cos(turn)).add(side.scale(Math.sin(turn))).normalize();
-+            at = at.add(0, middle + 0.3 * Math.sin(Math.PI * die), 0).subtract(up.scale(middle));
-+        }
-+        l = up.cross(f);                                           // from here on all of it goes by how the body lies
-         Vec3 b = at.add(0, bob, 0);
-         String look = k.piece;
-         int fuse = entityData.get(FUSE);
-@@ -271,8 +278,8 @@ public class Critter extends Monster {
-             int s = i % 2 == 0 ? 1 : -1, row = i / 2, rows = k.limbs / 2;
-             boolean crab = k == Kind.CRABLET;
-             double z = rows == 1 ? 0 : (row / (rows - 1.0) - 0.5) * getBbWidth() * (crab ? 0.5 : 1.1), a = 0.8 * Math.sin(walk * 1.1 + (s + 1) * 1.57 + row * 2.2) * much + (crab ? z * 2.6 : 0);      // a crab's all come out of its shell and spread from there
--            Vec3 hip = b.add(l.scale(s * getBbWidth() * (crab ? 0.42 : 0.26))).add(f.scale(z)).add(0, k == Kind.NEWT ? 0.2 : crab ? 0.25 : getBbHeight() * 0.42, 0);
--            Vec3 way = crab || k == Kind.NEWT ? l.scale(s).add(f.scale(a)).add(0, -0.7, 0).normalize() : up.scale(-1).add(f.scale(a)).normalize();
-+            Vec3 hip = b.add(l.scale(s * getBbWidth() * (crab ? 0.42 : 0.26))).add(f.scale(z)).add(up.scale(k == Kind.NEWT ? 0.2 : crab ? 0.25 : getBbHeight() * 0.42));
-+            Vec3 way = crab || k == Kind.NEWT ? l.scale(s).add(f.scale(a)).add(up.scale(-0.7 - 0.9 * die + (die > 0 ? 0.25 * Math.sin(age * 1.9 + i * 2.1) : 0))).normalize() : up.scale(-1).add(f.scale(a)).normalize();
-             out.piece(look + "_limb", hip, way, Pieces.square(way, f), 1, 1, 1);
-         }
-     }
+diff --git a/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_0.png b/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_0.png
+index 7243b5b48af5a31b02604475b0eb94f4f2f29804..738b163588d5e6bad6d2216b82e64017c0bcffcf 100644
+GIT binary patch
+delta 329
+zcmV-P0k-~v1mgmbBYy!ZNkl<ZcwS>T@%#UO5Z1i^`ac5_K<DEGAk8PYbfIX50g0t6
+z{(t}S2rK5+G6w5m1le?5QIrv6h`CQ0BeG2(&EnP5819q@gN4&;C!#oH{oExe>KTw-
+z0@D2I+3Ek+u59}sm>dJf$hz&$AHnKsup#&~f<XP(XQ-Ny1Ah#p8Dt2$jWB?2GZRPx
+z6b7&Wd-Lu!L&y3{3>ATTSOeZsO$n<w*w1|V6(}}iiyfSPNA@?e708BQ_#FmdA>KT(
+z9&5;g48dhHI1FIm+@-r%{Z}e&#nAoq7{iMfFEA`%0qOYs=_Law@UQ`pvm3dk80BBQ
+z_%9(Lftqj_7(yThpaYO|L7~0>);$K0W{^BK%~%b9*?0)6doTew3=~~5;4&~9Nd~x5
+b9w7h#P=nOnF}JEh00000NkvXXu0mjf(Y2Eh
+
+delta 489
+zcmV<F0T%w_0)hmPBYyw^b5ch_0olnce*gdg1ZP1_K>z@;j|==^1poj5AY({UO#lFT
+zCIA3{ga82g0001h=l}q9FaQARU;qF*m;eA5aGbhPJOBUy24YJ`L;%(R)Bv_ubh^_3
+z000SaNLh0L01FcU01FcV0GgZ_00007bV*G`2kHzR5flg^8GmLc0003-Nkl<ZILoDz
+zy-UMT6vcljZUwhusDrdaK?fH%2ch6UP+Yr62i=^+f=DPX5~nV1ZVGN)f~z1R4F!cF
+z7K$GbG{m-a(3A`vu2V{CU;MxWZ+Mq`?z!ji9>ie&xhwn^`stYjzN0+Jg(U&d!shx=
+z1YrH8M=O)k0Dl7Ck(u2i9(L9M*x0L%3Dk~HMttf+5!*6HYX`m~9k(I(cjr<l6{S!r
+zj#*l{y%MEo+cLi;0vH2VVgu{A4Y4g#NmMB(09u)p76#VqcR8pvDHj%%!RB*Wb>e~V
+z$n;iuOgWlKtoP{Zq3>utI%LB8*Tna$hO)u7Oo>xYL}D*D%}1rc_Utl;uh)2<H!)-i
+z;N$&`Ucaj(8v|D=$+R}-d7|sOrW~LODxb@8(SD+mOltrtvT{JEc=^l!k^so8ZjK6}
+f;-3-s@_xc6!~e-uFx+Sn00000NkvXXu0mjf)$zpD
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_1.png b/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_1.png
+index 3e25b11b8f25248efbf0b11c796499a2ff41e29c..c7c3fd5af670ff3c4be97b62db743bf3dbe42b84 100644
+GIT binary patch
+delta 332
+zcmV-S0ki&x1m*&eBYy!cNkl<ZcwS>*zyUPxzy6O)4g;L{{r^7*qid2_y5j%$FORTd
+zZY^W51&km9q?vJNH-ouP8JG_PAkE^{(-`iQ2ZM#uYbT;uzJBf!h<cdKC%1ILoek3b
+z>e=c4*RE{)ADA2i#>l$u&L6?<MUWx*G=f0=*Jr4jk^K(R41Y2N-9}utGl3+oD~dA0
+z0_@GZ*9;x&FELaE>fww8M>Qo(Igp?E@+(kmMh+7gK=(V?1t9SG(@TaEsdgwPgJK2U
+z5S+Gy{N6mV9&5-V8-g|TVNr%J;6R38ggyfU#0wzjg8~m9D3!Ki@Y=tG;l+y=D6V9|
+zrwL@^{#*CJ{zY!&mSU8D@#4RPgak@z#V`QmN00`PMvx|u1&5%vplgN$P{x2IS-k$h
+e2k-?TJ^%pZmf4PMfzn_A0000<MNUMnLSTZh9h_wV
+
+delta 494
+zcmV<K0TKS@0*3^UBYyw^b5ch_0olnce*gdg1ZP1_K>z@;j|==^1poj5AY({UO#lFT
+zCIA3{ga82g0001h=l}q9FaQARU;qF*m;eA5aGbhPJOBUy24YJ`L;%(R)Bv_ubh^_3
+z000SaNLh0L01FcU01FcV0GgZ_00007bV*G`2kHzR5fmLv#D9X!0003?Nkl<ZILoC|
+zF-QVo7=0IQ2W`?}L*yWwLyJSuAh<@0w7N+&HdR7|NK4%2($=Qn=5n+O;c$nL5K$nZ
+zaKmwW;-DutIJ_pM)8Buv2mkc{@4f#$z7N;{z3&tMg;uLG3>@K6Q)vQ#A`=J$hx_->
+z__@0P09-v(B7gUdmui%6%}Hxc>V2PK;Be@+`StnATp`a~As>m9>9p1(T65Ai4Ji=-
+zN;8+j!t}n+q1&cy8bYGTeFp%(k79~etMfe;Vl?*g)c8O#cf7HiY%(D(Z11`lakfo^
+zGWX>V0AM;9z`D#t9-o}wDyt$J-G^?QkCl=z_g@iV`)3OQS#h>$aIO7Cgz02}(b$(x
+z<;}q<&YD$to);0>m61v_m(6Yu*<=D`HLe_b9yLu<qym{vi`irX&2A56HLd`_+hR9X
+k$V;fH^m6jH-n?zezaYcXS70F%O#lD@07*qoM6N<$f_vu7V*mgE
+
+diff --git a/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_2.png b/src/main/resources/assets/quicreate/textures/item/echo_bow_pulling_2.png
+index e3f7c8d9eb52619e4d068ac8aa3fd87395a51991..f1607c69c618c371a5764f6734c67c8021ad9df9 100644
+GIT binary patch
+delta 327
+zcmV-N0l5Cy1K|RYBYy!XNkl<ZcwS>*zyUPxzy6O)j%XmUbjAPgUmjt_+*-z93mEa4
+z2GT5EJ&oZ`c`#U6dhJ9M<?H7zLDhfa_y7MO401k5^Q&j4|6jYZ?SEi$3>YKpwmW|W
+z%x6J&0preYhJ!|q4EG<rW~lC82A0OKiGhK^QB8^A5KJ>Hz<)qA$kvlvx-e`+2QU{f
+zfh4XgiZX%%?40O#hBxnCGjy!K#845ahc~c6E<gbwKl9~Rpx6v@2`*D$E`S5%07KS<
+z&5-)9&rl79g?RJCdaO308-i>*I1FIm+@-r%U2N`C#)xbPvj4#beE#$j9C-KuvLX9#
+z-GeJdaRDI!Ge88x1^58Szo0;a(WTN>3|{+}FuZv20uf%Ii~&os=o+vYj-nX`(9=4x
+Z0008*+Ni2Yf`0%2002ovPDHLkV1m!emU93A
+
+delta 447
+zcmV;w0YLuY0@wqPBYyw^b5ch_0olnce*gdg1ZP1_K>z@;j|==^1poj5AY({UO#lFT
+zCIA3{ga82g0001h=l}q9FaQARU;qF*m;eA5aGbhPJOBUy24YJ`L;%(R)Bv_ubh^_3
+z000SaNLh0L01FcU01FcV0GgZ_00007bV*G`2kHzR5fuSJ-hc1H0003TNkl<ZILl*T
+zzyUPxzy8laDUevY;{W$AkFa8HE#v<T3=9m6_zd{|<<Wof>S+vj%7Ymg7#JARYbT<}
+zub;bw5wGS~&rbipc4gcDz~q?!fypr_Ua~uX1h*IQX@r6Luh0Ht4X{_wPX9mg`~UwF
+zzyJTo7mzR)Fn=*HFfd$K6lH`3*qe8+85kHC7#MeUGh9~`#py>!H6=_x^W|6k4@{1M
+z+kA3M7eN<b^*6FOHbYSSj~wF76YH_sh;9h7?M%oL=PupF>RfZ5GDc)Wkp0iZz`(%p
+z`O`}VSm5CT$cF5{b&mn73kU(2As8;e2kg!t`CtF_**Jd~T`FzG;I)4V!;2R$5aGhD
+pWekr2bPd=HMbQicxRNX(007Dv+cm`DsZ#&|002ovPDHLkV1nJ<w_yMP
+
