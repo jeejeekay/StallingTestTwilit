@@ -81,5 +81,17 @@ final class HoardTest {
             for (BlockPos q : List.of(p.east(), p.west(), p, p.below())) SelfTest.level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
             return true;
         });
+        SelfTest.step("robots: what they drop", 5, () -> {
+            ServerLevel l = SelfTest.level;
+            for (String who : List.of("the_watcher", "the_prowler")) {
+                var mob = ForgeRegistries.ENTITY_TYPES.getValue(new net.minecraft.resources.ResourceLocation("cataclysm", who)).create(l);
+                var with = new net.minecraft.world.level.storage.loot.LootParams.Builder(l).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, mob)
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, l.damageSources().generic())
+                        .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY);
+                Map<String, Integer> all = new TreeMap<>();
+                for (int i = 0; i < 1000; i++) for (var s : l.getServer().getLootData().getLootTable(((net.minecraft.world.entity.LivingEntity) mob).getType().getDefaultLootTable()).getRandomItems(with)) all.merge(ForgeRegistries.ITEMS.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
+                SelfTest.check("robots: " + who + " drops steel and now and then a witherite nugget", all.keySet().equals(java.util.Set.of("ad_astra:steel_ingot", "quicreate:witherite_nugget")), "of a thousand: " + all);
+            }
+        }, () -> true);
     }
 }

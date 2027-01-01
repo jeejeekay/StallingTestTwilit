@@ -1,6 +1,5 @@
 package IGoByJake.quicreate.boss;
 
-import IGoByJake.quicreate.boss.block.BoneGateBlock;
 import IGoByJake.quicreate.boss.fossil.FacePiece;
 import IGoByJake.quicreate.boss.fossil.FossilBoss;
 import IGoByJake.quicreate.boss.world.Arenas;
@@ -16,8 +15,10 @@ public final class FossilTest {
     private FossilTest() {
     }
 
-    private static boolean open() {
-        return SelfTest.level.getBlockState(F.centre.offset(0, 2, 27)).getValue(BoneGateBlock.OPEN);
+    /** No way out to the south any more: rock where the door was. */
+    private static boolean walled() {
+        for (int x = -2; x <= 2; x++) for (int y = 0; y < 6; y++) for (int z = 25; z < 30; z++) if (F.arena.at(x, y, z) == null || F.arena.at(x, y, z).isAir()) return false;
+        return true;
     }
 
     /** Rock gone from the walls, from the floor up to six high. */
@@ -25,7 +26,7 @@ public final class FossilTest {
         int n = 0;
         for (int x = -30; x <= 30; x++) for (int z = -30; z <= 30; z++) for (int y = 0; y < 7; y++) {
             var s = F.arena.at(x, y, z);
-            if (s != null && !s.isAir() && !s.is(Bosses.BONE_GATE.get()) && SelfTest.level.getBlockState(F.centre.offset(x, y, z)).isAir()) n++;
+            if (s != null && !s.isAir() && SelfTest.level.getBlockState(F.centre.offset(x, y, z)).isAir()) n++;
         }
         return n;
     }
@@ -44,8 +45,8 @@ public final class FossilTest {
         F.builds();
         F.sleeps();
         F.generates("boneyard");
-        F.step("a heap of bones, and it stays one while you keep back", 30, () -> F.bait(F.d(0, 16)), () -> SelfTest.waited == 29 && F.boss.asleep() && F.boss.loose(0) > 0.95 && open());
-        F.step("comes together when you come close, and the gate falls", 5, () -> F.bait(F.d(2, 7)), () -> F.boss.doing("wake") && !open());
+        F.step("a heap of bones, and it stays one while you keep back", 30, () -> F.bait(F.d(0, 16)), () -> SelfTest.waited == 29 && F.boss.asleep() && F.boss.loose(0) > 0.95 && walled());
+        F.step("comes together when you come close, and there is no door", 5, () -> F.bait(F.d(2, 7)), () -> F.boss.doing("wake") && walled());
         F.step("stands up", 130, () -> { }, () -> F.boss.move() == null && F.boss.loose(0) < 0.05 && F.boss.gait.now.chest.y > F.centre.getY() + 2.2);
         F.step("with its face on, a blow does half and an arrow nothing", 0, () -> F.bait(F.round(180, 5)), () -> {
             F.boss.endMove();
@@ -201,13 +202,13 @@ public final class FossilTest {
             F.blow(24);
             return F.boss.phaseIndex() == 2;
         });
-        F.dies(180, 5, 24, 700, Fight.item("cataclysm:vitality_ankh"), () -> gone() == 0 && open() && F.around(FacePiece.class).isEmpty());
+        F.dies(180, 5, 24, 700, Fight.item("cataclysm:vitality_ankh"), () -> gone() == 0 && walled() && F.around(FacePiece.class).isEmpty());
         F.chooses(2400, 9, 14, 90);
         F.step("the walls it has broken so far", 0, () -> { }, () -> {
             check("fossil: walls", true, F.boss.cracks() + " cracks, " + gone() + " blocks gone, face " + F.boss.hasFace());
             return true;
         });
-        F.settles(() -> F.boss.hasFace() && F.boss.cracks() == 0 && gone() == 0 && open());
+        F.settles(() -> F.boss.hasFace() && F.boss.cracks() == 0 && gone() == 0 && walled());
     }
 
     private static void check(String name, boolean ok, String detail) {
