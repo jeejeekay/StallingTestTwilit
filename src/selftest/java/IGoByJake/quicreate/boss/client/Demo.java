@@ -81,6 +81,7 @@ public final class Demo {
                 all.put("hoard", Demo::hoard);
                 all.put("coil", Demo::coil);
                 all.put("turbine", Demo::turbine);
+                all.put("pump", Demo::pump);
                 all.put("chakram", ChakramDemo::script);
                 all.put("snail", Demo::snail);
                 all.put("mowzie", Demo::mowzie);
@@ -264,6 +265,43 @@ public final class Demo {
             p.getInventory().clearContent();
             p.getInventory().setItem(p.getInventory().selected, new net.minecraft.world.item.ItemStack(coil.getBlock()));
             look(p, c.add(-5.6, 2.6, -2.6), c.add(-4, 0, 0));
+        });
+    }
+
+    /** The Void Heat Pump, put down by hand, at its four heats and on a pipe. */
+    private static void pump() {
+        BlockPos at = new BlockPos(8, 150, 528);
+        Vec3 c = Vec3.atCenterOf(at);
+        var b = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("quicreate", "void_heat_pump"));
+        shot("pump_slots", 80, p -> {
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.serverLevel().setDayTime(5000);
+            p.getInventory().clearContent();
+            for (int x = -7; x <= 7; x++) for (int z = -6; z <= 6; z++) p.level().setBlock(at.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            look(p, c.add(0.9, 0.3, -2.6), c);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(b));
+            p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atBottomCenterOf(at), net.minecraft.core.Direction.UP, at.below(), false)));
+            var be = (IGoByJake.quicreate.heat.VoidHeatPumpBlockEntity) p.level().getBlockEntity(at);
+            be.link().setFrequency(true, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BLAZE_POWDER));
+            be.link().setFrequency(false, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(), "setblock 8 150 529 create_new_age:heat_pipe");
+            p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(), "setblock 8 150 530 create_new_age:heat_pipe");
+            be.setHeat(be.getHeat() + 16000);
+        });
+        shot("pump_pipe", 30, p -> look(p, c.add(-1.9, 0.9, 1.9), c));
+        shot("pump_heats", 30, p -> {
+            p.setGameMode(GameType.SPECTATOR);
+            for (int k = 0; k < 4; k++) p.level().setBlock(at.offset(-4, 0, k * 2 - 3), b.defaultBlockState().setValue(IGoByJake.quicreate.heat.VoidHeatPumpBlock.HEAT, k), 18);
+            look(p, c.add(-1.4, 1.1, 0), c.add(-4, 0, 0));
+        });
+        shot("pump_goggles", 40, p -> {
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("create", "goggles"))));
+            look(p, c.add(-2.2, 0.5, 0), c);
         });
     }
 
