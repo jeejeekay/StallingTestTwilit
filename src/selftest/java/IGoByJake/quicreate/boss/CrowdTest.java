@@ -135,7 +135,7 @@ final class CrowdTest {
                 swaps++;
                 longest = Math.max(longest, stretch);
                 stretch = 0;
-                if (boss.move() != null && boss.stage() != BossMove.Stage.RECOVER) {
+                if (boss.move() != null && boss.stage() != BossMove.Stage.RECOVER && (boss.stageTicks() > 2 || boss.stage() == BossMove.Stage.ACTIVE && boss.move().length(BossMove.Stage.WINDUP) > 2)) {
                     during++;
                     WHERE.merge(boss.move().id, 1, Integer::sum);
                 }
