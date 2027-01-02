@@ -68,6 +68,7 @@ final class SparTest {
         private final Map<Integer, Integer> dull = new java.util.HashMap<>();
         /** Nobody stays on the red spire. */
         double shuns;
+        boolean swims;
         private final Map<Integer, Integer> sees = new java.util.HashMap<>();
         private int flee, wait, draw, side = 1, sideFor, leap;
         private Vec3 away = Vec3.ZERO;
@@ -162,10 +163,15 @@ final class SparTest {
         }
 
         private void go(Vec3 way, boolean run) {
-            Vec3 w = way.multiply(1, 0, 1);
+            Vec3 w = swims ? way : way.multiply(1, 0, 1);
             if (w.lengthSqr() < 1.0E-4) {
                 zza = xxa = 0;
                 setSprinting(false);
+                return;
+            }
+            if (swims) {
+                setDeltaMovement(way.normalize().scale(run ? 0.26 : 0.16));
+                zza = xxa = 0;
                 return;
             }
             w = w.normalize();
@@ -233,7 +239,8 @@ final class SparTest {
             Vec3 from = position();
             doTick();
             doCheckFallDamage(getX() - from.x, getY() - from.y, getZ() - from.z, onGround());
-            wet = isInWater() ? wet + 1 : Math.max(0, wet - 2);
+            if (swims) setAirSupply(getMaxAirSupply());
+            wet = swims ? 0 : isInWater() ? wet + 1 : Math.max(0, wet - 2);
             if (wet > 0) jumping = true;
             still = boss.getHealth() < lately ? 0 : still + 1;
             lately = boss.getHealth();
@@ -301,14 +308,14 @@ final class SparTest {
                 if (rim.length() > room - 3) w = w.subtract(rim.normalize().scale(1.2));
                 go(w, true);
             } else if (best != null) {
-                Vec3 to = on.subtract(position()).multiply(1, 0, 1), round = to.lengthSqr() < 0.01 ? Vec3.ZERO : new Vec3(-to.z, 0, to.x).normalize().scale(side);
-                boolean high = on.y - eye.y > 2.7;
+                Vec3 to = swims ? on.subtract(eye) : on.subtract(position()).multiply(1, 0, 1), round = to.lengthSqr() < 0.01 ? Vec3.ZERO : new Vec3(-to.z, 0, to.x).normalize().scale(side);
+                boolean high = !swims && on.y - eye.y > 2.7;
                 if (to.length() > (high ? 9 : 2.2)) go(to, true);
                 else {
                     looks(on);
                     go(rim.length() > room - 3 ? rim.scale(-1) : close ? round : high ? round : to, false);
                 }
-                if (!close && (high || to.length() > 7)) {
+                if (!close && !swims && (high || to.length() > 7)) {
                     if (++draw >= 24) {
                         draw = 0;
                         shoot(best.getBoundingBox().getCenter());
@@ -364,6 +371,13 @@ final class SparTest {
         return c;
     }
 
+    /** The same, full of water. */
+    private static BlockPos sea(int wide) {
+        BlockPos c = yard(wide);
+        for (int x = 1 - wide; x < wide; x++) for (int z = 1 - wide; z < wide; z++) for (int y = 0; y < 14; y++) SelfTest.level.setBlock(c.offset(x, y, z), Blocks.WATER.defaultBlockState(), 2);
+        return c;
+    }
+
     private static final int MOST = 6000;
 
     private static void bout(String name, double pull, Gear gear, double room, int seed, Supplier<BlockPos> builds, Function<BlockPos, Mob> finds, Consumer<Mob> wakes) {
@@ -381,6 +395,7 @@ final class SparTest {
             who = new Fencer(SelfTest.level, gear, seed);
             who.middle = Vec3.atBottomCenterOf(c[0]);
             who.room = room;
+            who.swims = SelfTest.level.getFluidState(c[0].above(3)).is(net.minecraft.tags.FluidTags.WATER) && !name.startsWith("driftback");
             who.shuns = name.startsWith("rams") ? 4.5 : 0;
             who.moveTo(who.middle.x, who.middle.y + 0.2, who.middle.z + Math.min(9, room * 0.6), 180, 0);
             who.begins = who.position();
@@ -419,10 +434,10 @@ final class SparTest {
     }
 
     private static void theirs(double pull, Gear gear, String id, double room, Consumer<Mob> wakes) {
-        for (int i = 0; i < 2; i++) bout(id.substring(id.indexOf(':') + 1) + " " + (i + 1), pull, gear, room, 7 + i, () -> yard((int) room + 2), s -> {
+        for (int i = 0; i < 2; i++) bout(id.substring(id.indexOf(':') + 1) + " " + (i + 1), pull, gear, room, 7 + i, () -> id.endsWith("hullbreaker") || id.endsWith("leviathan") ? sea((int) room + 2) : yard((int) room + 2), s -> {
             if (SelfTest.waited < 8) return null;
             Mob m = (Mob) ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(id)).create(SelfTest.level);
-            m.moveTo(s.getX() + 0.5, s.getY(), s.getZ() + 0.5, 0, 0);
+            m.moveTo(s.getX() + 0.5, s.getY() + (SelfTest.level.getFluidState(s).isEmpty() ? 0 : 4), s.getZ() + 0.5, 0, 0);
             m.setPersistenceRequired();
             SelfTest.level.addFreshEntity(m);
             return m;
@@ -461,6 +476,8 @@ final class SparTest {
         theirs(0.38, ICE, "mowziesmobs:ferrous_wroughtnaut", 16, b -> call(b, "setActive", true));
         theirs(0.38, ICE, "alexscaves:tremorsaurus", 20, b -> { });
         theirs(0.38, ICE, "alexscaves:luxtructosaurus", 26, b -> { });
+        theirs(0.38, ICE, "alexscaves:hullbreaker", 24, b -> { });
+        theirs(0.38, ICE, "cataclysm:the_leviathan", 28, b -> { });
         theirs(0.38, ICE, "cataclysm:maledictus", 22, b -> { });
         theirs(0.38, ICE, "cataclysm:scylla", 22, b -> call(b, "setAct", true));
     }
