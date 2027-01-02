@@ -1,0 +1,5 @@
+ok
+pump_slots: 0.00 sideways, 0.00 in all; Distortion Effects 0.0, Damage Tilt 0.0
+pump_pipe: 0.00 sideways, 0.00 in all; Distortion Effects 0.0, Damage Tilt 0.0
+pump_heats: 0.00 sideways, 0.00 in all; Distortion Effects 0.0, Damage Tilt 0.0
+pump_goggles: 0.00 sideways, 0.00 in all; Distortion Effects 0.0, Damage Tilt 0.0

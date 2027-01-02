@@ -1,0 +1,137 @@
+18:[10:02:56] [main/WARN] [mixin/]: Error loading class: com/copycatsplus/copycats/content/copycat/slab/CopycatSlabBlock (java.lang.ClassNotFoundException: com.copycatsplus.copycats.content.copycat.slab.CopycatSlabBlock)
+20:[10:02:56] [main/WARN] [mixin/]: Error loading class: com/copycatsplus/copycats/content/copycat/board/CopycatBoardBlock (java.lang.ClassNotFoundException: com.copycatsplus.copycats.content.copycat.board.CopycatBoardBlock)
+22:[10:02:56] [main/WARN] [mixin/]: Error loading class: me/jellysquid/mods/lithium/common/ai/pathing/PathNodeDefaults (java.lang.ClassNotFoundException: me.jellysquid.mods.lithium.common.ai.pathing.PathNodeDefaults)
+789:[10:03:08] [Thread-1/ERROR] [citadel/]: Biome Generation Config: Could not load /home/runner/work/StallingTestTwilit/StallingTestTwilit/server/config/alexscaves_biome_generation/abyssal_chasm.json
+790:java.lang.NullPointerException: null
+898:[10:03:08] [main/WARN] [ne.mi.co.ForgeConfigSpec/CORE]: Configuration file /home/runner/work/StallingTestTwilit/StallingTestTwilit/server/config/quicreate-common.toml is not correct. Correcting
+925:[10:03:13] [main/ERROR] [minecraft/DedicatedServerProperties]: No key layers in MapLike[{}]
+926:[10:03:13] [Worker-Main-1/ERROR] [minecraft/TagLoader]: Couldn't load tag quicreate:breeding/mutagenic as it is missing following references: orefishfarm:sturgzinc (from quicreate-1.7-withtests.jar)
+927:[10:03:13] [Worker-Main-2/ERROR] [minecraft/TagLoader]: Couldn't load tag minecraft:fan_transparent as it is missing following references: create:void_steel_bars (from createutilities-0.3.2+1.20.1.jar)
+928:[10:03:14] [Worker-Main-3/ERROR] [ne.mi.co.ForgeHooks/]: Couldn't parse element loot_tables:cataclysm:chests/abandoned
+929:com.google.gson.JsonSyntaxException: Expected name to be an item, was unknown string 'cards:common_card_pack'
+980:[10:03:14] [main/WARN] [minecraft/LootDataManager]: Found loot table element validation problem in {loot_tables:quicreate:blocks/galena_platinum_ore}.pools[0].entries[0]: Unknown loot table called cards:blocks/platinum_ore
+983:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe orefishfarm:squid_spinner
+984:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:squid_spinner'
+1016:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:mixing/cursium_ingot
+1017:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+1055:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:mechanical_crafting/moon_chakram
+1056:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+1096:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe toms_storage:wireless_terminal
+1097:com.google.gson.JsonSyntaxException: Unknown item 'toms_storage:ts.wireless_terminal'
+1130:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe create_mob_spawners:empty_soul_catcher
+1131:com.google.gson.JsonSyntaxException: Unknown item 'create_mob_spawners:empty_soul_catcher'
+1163:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe balancedflight:sequenced_assembly/flight_anchor
+1164:com.google.gson.JsonSyntaxException: Unknown item 'balancedflight:flight_anchor'
+1197:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:mixing/ancient_metal_ingot
+1198:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+1236:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe create_power_loader:crafting/empty_brass_chunk_loader
+1237:com.google.gson.JsonSyntaxException: Unknown item 'create_power_loader:empty_andesite_chunk_loader'
+1275:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:orefishfarm/fish_tank
+1276:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:fish_tank'
+1309:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe cards:christmas_magma_cube_christmas_cards
+1310:com.google.gson.JsonSyntaxException: Unknown item 'cards:christmas_card_pack'
+1348:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe cards:blue_firework_card_murica_cards
+1349:com.google.gson.JsonSyntaxException: Unknown item 'cards:fourth_of_july_card_pack'
+1387:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:orefishfarm/pipe_tank
+1388:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:fish_tank'
+1425:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe create_mob_spawners:mechanical_crafting/mechanical_spawner
+1426:com.google.gson.JsonSyntaxException: Unknown item 'create_mob_spawners:mechanical_spawner'
+1459:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe create_power_loader:crafting/empty_andesite_chunk_loader
+1460:com.google.gson.JsonSyntaxException: Unknown item 'create_power_loader:empty_andesite_chunk_loader'
+1493:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:mixing/black_steel_ingot
+1494:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+1532:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe toms_storage:crafting_terminal
+1533:com.google.gson.JsonSyntaxException: Unknown item 'toms_storage:ts.storage_terminal'
+1570:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:mixing/ignitium_ingot
+1571:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+1609:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:alloying/black_steel_ingot
+1610:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+1673:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe cards:christmas_iron_golem_christmas_cards
+1674:com.google.gson.JsonSyntaxException: Unknown item 'cards:christmas_card_pack'
+1713:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:orefishfarm/puffloater
+1714:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:puffloater'
+1746:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe cards:christmas_creeper_christmas_cards
+1747:com.google.gson.JsonSyntaxException: Unknown item 'cards:christmas_card_pack'
+1785:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe cards:green_firework_card_murica_cards
+1786:com.google.gson.JsonSyntaxException: Unknown item 'cards:fourth_of_july_card_pack'
+1824:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe smartcrafter:smart_crafter
+1825:com.google.gson.JsonSyntaxException: Unknown item 'smartcrafter:smart_crafter'
+1858:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe cards:snowgolem_card_christmas_cards
+1859:com.google.gson.JsonSyntaxException: Unknown item 'cards:christmas_card_pack'
+1897:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe cards:huge_creeper_card_uncommon_cards
+1898:com.google.gson.JsonSyntaxException: Unknown item 'cards:uncommon_mega_box'
+1937:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe cards:huge_ender_dragon_card_end_cards
+1938:com.google.gson.JsonSyntaxException: Unknown item 'cards:end_mega_box'
+1976:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe cards:christmas_enderman_christmas_cards
+1977:com.google.gson.JsonSyntaxException: Unknown item 'cards:christmas_card_pack'
+2015:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe orefishfarm:shell_sinker
+2016:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:shell_sinker'
+2048:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe toms_storage:storage_terminal
+2049:com.google.gson.JsonSyntaxException: Unknown item 'toms_storage:ts.storage_terminal'
+2081:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:mechanical_crafting/platinum_master_sword
+2082:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+2120:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:alloying/cursium_ingot
+2121:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+2184:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe cards:red_firework_card_murica_cards
+2185:com.google.gson.JsonSyntaxException: Unknown item 'cards:fourth_of_july_card_pack'
+2223:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:alloying/ancient_metal_ingot
+2224:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+2286:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:alloying/ignitium_ingot
+2287:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+2350:[10:03:14] [main/ERROR] [minecraft/RecipeManager]: Parsing error loading recipe quicreate:compacting/plastic
+2351:com.google.gson.JsonSyntaxException: Unknown item 'cards:card_bits'
+2390:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/obsidian_sinker: Expected item to be an item, was unknown string 'orefishfarm:obsidian_sinker'
+2391:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/plastic: Expected item to be an item, was unknown string 'cards:plastic'
+2392:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/chunk_loader: Expected item to be an item, was unknown string 'create_power_loader:empty_andesite_chunk_loader'
+2393:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/brass_chunk_loader: Expected item to be an item, was unknown string 'create_power_loader:empty_brass_chunk_loader'
+2394:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/mechanical_spawner: Expected item to be an item, was unknown string 'create_mob_spawners:mechanical_spawner'
+2395:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/storage_terminal: Expected item to be an item, was unknown string 'toms_storage:ts.storage_terminal'
+2396:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/squid_spinner: Expected item to be an item, was unknown string 'orefishfarm:squid_spinner'
+2397:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/skim_pickle: Expected item to be an item, was unknown string 'orefishfarm:skim_pickle'
+2398:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/smart_crafter: Expected item to be an item, was unknown string 'smartcrafter:smart_crafter'
+2399:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/rubber: Expected item to be an item, was unknown string 'cards:rubber_ball'
+2400:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/shell_sinker: Expected item to be an item, was unknown string 'orefishfarm:shell_sinker'
+2401:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/soul_catcher: Expected item to be an item, was unknown string 'create_mob_spawners:empty_soul_catcher'
+2402:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/platinum: Expected item to be an item, was unknown string 'cards:raw_platinum'
+2403:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/fish_tank: Expected item to be an item, was unknown string 'orefishfarm:fish_tank'
+2404:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/puffloater: Expected item to be an item, was unknown string 'orefishfarm:puffloater'
+2405:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/real_platinum: Expected item to be an item, was unknown string 'cards:platinum_ingot'
+2406:[10:03:14] [main/ERROR] [minecraft/ServerAdvancementManager]: Parsing error loading custom advancement quicreate:skyblock/flight_anchor: Expected item to be an item, was unknown string 'balancedflight:flight_anchor'
+2410:[10:03:14] [main/WARN] [ne.mi.co.lo.LootModifierManager/]: Could not decode GlobalLootModifier with json id quicreate:space_sealing_in_ancient_city - error: Unknown registry key in ResourceKey[minecraft:root / forge:global_loot_modifier_serializers]: adastra_sealing:add_item
+2411:[10:03:14] [main/WARN] [ne.mi.co.lo.LootModifierManager/]: Could not decode GlobalLootModifier with json id quicreate:capacity_upgrade_in_ancient_city - error: Unknown registry key in ResourceKey[minecraft:root / forge:global_loot_modifier_serializers]: adastra_sealing:add_item
+2412:[10:03:14] [main/WARN] [ne.mi.co.lo.LootModifierManager/]: Could not decode GlobalLootModifier with json id quicreate:space_sealing_in_mars_ruins - error: Unknown registry key in ResourceKey[minecraft:root / forge:global_loot_modifier_serializers]: adastra_sealing:add_item
+2413:[10:03:14] [main/WARN] [ne.mi.co.lo.LootModifierManager/]: Could not decode GlobalLootModifier with json id quicreate:capacity_upgrade_in_mars_ruins - error: Unknown registry key in ResourceKey[minecraft:root / forge:global_loot_modifier_serializers]: adastra_sealing:add_item
+2699:[selftest] PASS recipes load
+2700:[selftest] PASS advancements load
+2701:[selftest] PASS survival: lives_without_oxygen  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, cratershear, crescent_ray, driftback, wreckhermit, dredge], 33 in all; not on it: [])
+2702:[selftest] PASS survival: can_survive_extreme_cold  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, cratershear, crescent_ray, driftback, wreckhermit, dredge], 33 in all; not on it: [])
+2703:[selftest] PASS survival: can_survive_extreme_heat  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, cratershear, crescent_ray, driftback, wreckhermit, dredge], 33 in all; not on it: [])
+2704:[selftest] PASS survival: can_survive_in_acid_rain  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, cratershear, crescent_ray, driftback, wreckhermit, dredge], 33 in all; not on it: [])
+2705:[selftest] PASS survival: can_survive_in_space  (13 of ours [boss_critter, captive_fossil, rat_king, sculk_rat, dire_mole, toxolotl, young_toxolotl, ferrox_azur, cratershear, crescent_ray, driftback, wreckhermit, dredge], 33 in all; not on it: [])
+2706:[selftest] PASS cratershear: what it drops  (minecraft:amethyst_shard 2 to 3, 200 times; minecraft:diamond 8 to 12, 200 times; quicreate:shear_edge 2 to 2, 200 times; )
+2707:[selftest] PASS first rocket: nine blocks of steel, six circuits and one claw are enough  (steel 75.0, circuits 6.0, claws 1.0: nasa_workbench {circuit=2.0, steel=4.0}; space_helmet {steel=5.0}; space_suit {circuit=2.0, steel=3.0}; space_pants {steel=5.0}; space_boots {steel=2.0}; tier_1_rocket {claw=1.0, steel=49.0}; launch_pad {steel=7.0}; fuel_refinery {circuit=2.0}; ; more than one way: [ad_astra:tier_1_rocket {ad_astra:nasa_workbench/tier_1_rocket_from_nasa_workbench=76.0, quicreate:compat/ad_astra/tier_1_rocket_with_claw=49.0}, create:crushed_raw_zinc {create:crushing/asurine=0.0, create:crushing/asurine_recycling=0.0, create:crushing/deepslate_zinc_ore=0.0, create:crushing/raw_zinc=4.0, create:crushing/raw_zinc_block=4.0, create:crushing/zinc_ore=0.0, createsifter:sifting/sand_brass_mesh=0.0}, create:zinc_ingot {create:blasting/zinc_ingot_from_crushed=0.0, create:blasting/zinc_ingot_from_ore=0.0, create:blasting/zinc_ingot_from_raw_ore=4.0, create:crafting/materials/zinc_ingot_from_compacting=0.0, create:smelting/zinc_ingot_from_crushed=0.0, create:smelting/zinc_ingot_from_ore=0.0, create:smelting/zinc_ingot_from_raw_ore=4.0}])
+2708:[selftest] PASS Ad Astra is here
+2709:[selftest] PASS (pump under the pull of its own planet)  (0 ticks)
+2712:[selftest] PASS pump: both ends  (41 ticks)
+2715:[selftest] PASS pump: heat arrives in the other dimension  (store 1192, pipe 1192, pipe 1192, far pipe 1192, far pipe 1192)
+2716:[selftest] PASS pump: none made, none lost but what pipes lose  (5960.999 of 6000; store 1192, pipe 1192, pipe 1192, far pipe 1192, far pipe 1192)
+2717:[selftest] PASS pump: another frequency stays cold
+2718:[selftest] PASS pump: heat crosses over  (199 ticks)
+2719:[selftest] PASS pump: several on one pipe make no heat  (5960.999 before, 5920.9995 after)
+2720:[selftest] PASS pump: a pipe between two of one frequency  (199 ticks)
+2721:[selftest] PASS pump: full at 9,000, and holds no more  (store 8989, pipe 9690, pipe 9690, far pipe none, far pipe none)
+2722:[selftest] PASS pump: full, it swallows nothing  (28388.434 before, 28368.434 ten seconds later)
+2723:[selftest] PASS pump: pipes back up, pump unharmed  (store 8989, pipe 9690, pipe 9690, far pipe none, far pipe none)
+2724:[selftest] PASS pump: fills up  (1199 ticks)
+2725:[selftest] PASS pump: used at the other end, it empties, and so do the pipes  (8989.433 at first; store 29, pipe 29, pipe 28, far pipe 0, far pipe none)
+2726:[selftest] PASS pump: drawn from again  (399 ticks)
+2727:[selftest] PASS (sparsome under the pull of its own planet)  (0 ticks)
+2728:[selftest] PASS spar scylla 1: there it is  (8 ticks)
+2731:[selftest] PASS SPAR scylla 1  (jet suit IV | 74 s | health 560 armor 14 | deaths 3 | lost 61 a minute, 40 hits, worst 6.3 | near 60%, swings 73, arrows 6, lost its way 0, dealt 7.5 a second | state 17 3x3.4(4.3); state 4 6x1.5(1.6); state 26 4x2.2(2.2); state 7 5x1.5(1.5); state 10 2x3.6(5.5); state 9 6x1.2(2.2); state 22 1x6.3(6.3); state 15 4x1.5(1.6); state 5 2x1.5(2.6); state 2 2x1.3(1.5); state 8 1x1.8(1.8); state 20 1x1.6(1.6); state 6 1x1.6(1.6); state 1 1x1.5(1.5); )
+2732:[selftest] PASS spar scylla 1  (1484 ticks)
+2733:[selftest] PASS spar scylla 2: there it is  (8 ticks)
+2734:[selftest] PASS SPAR scylla 2  (jet suit IV | 83 s | health 560 armor 14 | deaths 1 | lost 40 a minute, 23 hits, worst 7.5 | near 42%, swings 59, arrows 15, lost its way 0, dealt 6.8 a second | state 18 2x7.5(7.5); state 17 2x3.3(4.3); state 22 1x6.3(6.3); state 7 3x1.5(1.5); state 3 3x1.4(1.4); state 8 2x1.8(1.8); state 27 2x1.6(1.6); state 1 2x1.5(1.5); state 2 2x1.5(1.5); state 15 1x1.9(1.9); state 5 1x1.6(1.6); state 21 1x0.7(0.7); state 10 1x0.7(0.7); )
+2735:[selftest] PASS spar scylla 2  (1655 ticks)
+2736:[selftest] PASS spar scylla 3: there it is  (8 ticks)
+2737:[selftest] PASS SPAR scylla 3  (jet suit IV | 83 s | health 560 armor 14 | deaths 3 | lost 56 a minute, 33 hits, worst 7.5 | near 42%, swings 59, arrows 18, lost its way 0, dealt 6.7 a second | state 18 7x4.9(7.5); state 17 2x5.1(6.0); state 4 4x2.1(4.9); state 7 3x1.5(1.5); state 8 3x1.4(1.8); state 3 3x1.4(1.4); state 5 2x1.6(1.6); state 13 3x1.1(1.3); state 11 2x1.1(1.1); mob 3x0.7(0.7); inWall 1x0.4(0.4); )
+2738:[selftest] PASS spar scylla 3  (1668 ticks)

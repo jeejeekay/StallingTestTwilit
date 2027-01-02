@@ -1,0 +1,150 @@
+[10:04:56] [Render thread] [INFO] Registering ingredients took 141.0 ms
+[10:04:56] [Render thread] [INFO] Registering extra ingredients...
+[10:04:56] [Render thread] [INFO] Registering extra ingredients took 2.017 ms
+[10:04:56] [Render thread] [INFO] Registering search ingredient aliases...
+[10:04:56] [Render thread] [INFO] Registering search ingredient aliases took 869.2 μs
+[10:04:56] [Render thread] [INFO] Registering categories...
+[10:04:56] [Render thread] [INFO] Registering categories: jei:minecraft took 11.66 milliseconds
+[10:04:56] [Render thread] [INFO] Registering categories: create:jei_plugin took 28.69 milliseconds
+[10:04:56] [Render thread] [INFO] Registering categories took 61.31 ms
+[10:04:56] [Render thread] [INFO] Registering vanilla category extensions...
+[10:04:56] [Render thread] [INFO] Registering vanilla category extensions took 3.600 ms
+[10:04:56] [Render thread] [INFO] Registering recipe catalysts...
+[10:04:56] [Render thread] [INFO] Registering recipe catalysts took 2.661 ms
+[10:04:56] [Render thread] [INFO] Building recipe registry...
+[10:04:56] [Render thread] [INFO] Building recipe registry took 13.25 ms
+[10:04:56] [Render thread] [INFO] Registering advanced plugins...
+[10:04:56] [Render thread] [INFO] Registering advanced plugins took 419.9 μs
+[10:04:56] [Render thread] [INFO] Registering recipes...
+[10:04:57] [Render thread] [INFO] Registering recipes: jei:minecraft took 457.1 milliseconds
+[10:04:57] [Render thread] [INFO] Registering recipes: create:jei_plugin took 274.5 milliseconds
+[10:04:57] [Render thread] [INFO] Registering recipes took 749.0 ms
+[10:04:57] [Render thread] [INFO] Registering recipes transfer handlers...
+[10:04:57] [Render thread] [INFO] Registering recipes transfer handlers took 3.834 ms
+[10:04:57] [Render thread] [INFO] Building runtime...
+[10:04:57] [Render thread] [INFO] Registering gui handlers...
+[10:04:57] [Render thread] [INFO] Registering gui handlers took 8.535 ms
+[10:04:57] [Render thread] [INFO] Registering Runtime...
+[10:04:57] [Render thread] [INFO] Starting JEI GUI
+[10:04:57] [Render thread] [INFO] Building ingredient list...
+[10:04:57] [Render thread] [INFO] Building ingredient list took 97.79 ms
+[10:04:57] [Render thread] [INFO] Building ingredient filter...
+[10:04:57] [Render thread] [INFO] Adding 4040 ingredients
+[10:04:58] [Render thread] [INFO] Added 4040 ingredients
+[10:04:58] [Render thread] [INFO] Building ingredient filter took 695.9 ms
+[10:04:58] [Render thread] [INFO] Registering Runtime: jei:forge_gui took 906.8 milliseconds
+[10:04:58] [Render thread] [INFO] Registering Runtime took 908.9 ms
+[10:04:58] [Render thread] [INFO] Building runtime took 922.0 ms
+[10:04:58] [Render thread] [INFO] Sending Runtime...
+[10:04:58] [Render thread] [INFO] Ingredients are being removed at runtime: 12 net.minecraft.world.item.ItemStack
+[10:04:58] [Render thread] [INFO] Sending Runtime took 7.505 ms
+[10:04:58] [Render thread] [INFO] Starting JEI took 2.010 s
+[10:04:58] [Render thread] [INFO] Ingredients are being removed at runtime: 81 net.minecraft.world.item.ItemStack
+[10:04:58] [Render thread] [INFO] Ingredients are being added at runtime: 49 net.minecraft.world.item.ItemStack
+[10:04:58] [Render thread] [INFO] Ingredients are being removed at runtime: 81 net.minecraft.world.item.ItemStack
+[10:04:58] [Render thread] [INFO] Ingredients are being added at runtime: 49 net.minecraft.world.item.ItemStack
+[10:04:59] [Render thread] [INFO] Loaded 45 advancements
+[10:04:59] [Render thread] [INFO] BookContentResourceListenerLoader: Files found in 181.4 μs
+[10:04:59] [Render thread] [INFO] BookContentResourceListenerLoader: Files found in 189.5 μs
+[10:04:59] [Render thread] [WARN] Invalid icon item stack: Unknown item ID: cards:platinum_ingot
+[10:04:59] [Render thread] [WARN] Invalid icon item stack: Unknown item ID: create_mob_spawners:mechanical_spawner
+[10:04:59] [Render thread] [WARN] Invalid icon item stack: Unknown item ID: orefishfarm:puffloater
+[10:04:59] [Render thread] [INFO] BookContentResourceListenerLoader: Files found in 147.6 μs
+[10:04:59] [Render thread] [ERROR] Error loading and compiling book quicreate:skyblock, using empty contents
+java.lang.RuntimeException: Error building entry quicreate:about_all_this/the_fish_thing of book quicreate:skyblock
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.client.book.BookContentsBuilder.lambda$build$2(BookContentsBuilder.java:97)
+	at java.base/java.util.HashMap$Values.forEach(HashMap.java:1065)
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.client.book.BookContentsBuilder.build(BookContentsBuilder.java:93)
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.client.book.BookContentsBuilder.loadAndBuildFor(BookContentsBuilder.java:73)
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.common.book.Book.reloadContents(Book.java:194)
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.common.book.BookRegistry.reloadContents(BookRegistry.java:99)
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.client.book.ClientBookRegistry.reload(ClientBookRegistry.java:64)
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.client.base.ClientAdvancements.onClientPacket(ClientAdvancements.java:34)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.multiplayer.ClientAdvancements.handler$zcm000$patchouli_onSync(ClientAdvancements.java:1017)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.multiplayer.ClientAdvancements.m_104399_(ClientAdvancements.java:67)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.multiplayer.ClientPacketListener.m_5498_(ClientPacketListener.java:1316)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket.m_5797_(ClientboundUpdateAdvancementsPacket.java:51)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket.m_5797_(ClientboundUpdateAdvancementsPacket.java:16)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.network.protocol.PacketUtils.m_263899_(PacketUtils.java:22)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.util.thread.BlockableEventLoop.m_6367_(BlockableEventLoop.java:156)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.util.thread.ReentrantBlockableEventLoop.m_6367_(ReentrantBlockableEventLoop.java:23)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.util.thread.BlockableEventLoop.m_7245_(BlockableEventLoop.java:130)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.util.thread.BlockableEventLoop.m_18699_(BlockableEventLoop.java:115)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.Minecraft.m_91383_(Minecraft.java:1106)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.Minecraft.m_91374_(Minecraft.java:718)
+	at TRANSFORMER/minecraft@1.20.1/net.minecraft.client.main.Main.main(Main.java:218)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at MC-BOOTSTRAP/fmlloader@1.20.1-47.4.0/net.minecraftforge.fml.loading.targets.CommonLaunchHandler.runTarget(CommonLaunchHandler.java:111)
+	at MC-BOOTSTRAP/fmlloader@1.20.1-47.4.0/net.minecraftforge.fml.loading.targets.CommonLaunchHandler.clientService(CommonLaunchHandler.java:99)
+	at MC-BOOTSTRAP/fmlloader@1.20.1-47.4.0/net.minecraftforge.fml.loading.targets.CommonClientLaunchHandler.lambda$makeService$0(CommonClientLaunchHandler.java:25)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.LaunchServiceHandlerDecorator.launch(LaunchServiceHandlerDecorator.java:30)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:53)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.LaunchServiceHandler.launch(LaunchServiceHandler.java:71)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.Launcher.run(Launcher.java:108)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.Launcher.main(Launcher.java:78)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:26)
+	at MC-BOOTSTRAP/cpw.mods.modlauncher@10.0.9/cpw.mods.modlauncher.BootstrapLaunchConsumer.accept(BootstrapLaunchConsumer.java:23)
+	at cpw.mods.bootstraplauncher@1.1.2/cpw.mods.bootstraplauncher.BootstrapLauncher.main(BootstrapLauncher.java:141)
+Caused by: java.lang.RuntimeException: Error while building entry quicreate:about_all_this/the_fish_thing page 1 of book quicreate:skyblock
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.client.book.BookEntry.build(BookEntry.java:242)
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.client.book.BookContentsBuilder.lambda$build$2(BookContentsBuilder.java:95)
+	... 35 more
+Caused by: java.lang.RuntimeException: Unknown entity id: orefishfarm:obsidmarlin
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.common.util.EntityUtil.loadEntity(EntityUtil.java:48)
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.client.book.page.PageEntity.build(PageEntity.java:47)
+	at TRANSFORMER/patchouli@1.20.1-85-FORGE/vazkii.patchouli.client.book.BookEntry.build(BookEntry.java:238)
+	... 36 more
+[10:04:59] [Render thread] [INFO] BookContentResourceListenerLoader: Files found in 293.3 μs
+[10:04:59] [Render thread] [INFO] BookContentResourceListenerLoader: Files found in 317.7 μs
+[10:04:59] [Render thread] [INFO] BookContentResourceListenerLoader: Files found in 258.6 μs
+[10:04:59] [Render thread] [WARN] Recipe ad_astra:desh_fluid_pipe (of type minecraft:crafting) not found
+[10:04:59] [Render thread] [WARN] Recipe ad_astra:ostrum_fluid_pipe (of type minecraft:crafting) not found
+[10:04:59] [Render thread] [WARN] Recipe ad_astra:fluid_pipe_duct (of type minecraft:crafting) not found
+[10:04:59] [Render thread] [WARN] Recipe ad_astra:water_pump (of type minecraft:crafting) not found
+[10:05:05] [Render thread] [INFO] Loaded 46 advancements
+[10:05:11] [Render thread] [INFO] Loaded 47 advancements
+[10:05:12] [Render thread] [INFO] Stopping!
+[10:05:12] [Render thread] [INFO] JEI StartEventObserver received class net.minecraftforge.client.event.ClientPlayerNetworkEvent$LoggingOut
+[10:05:12] [Render thread] [INFO] JEI StartEventObserver transitioning state from JEI_STARTED to DISABLED
+[10:05:12] [Render thread] [INFO] Stopping JEI
+[10:05:12] [Render thread] [INFO] Sending Runtime Unavailable...
+[10:05:12] [Render thread] [INFO] Stopping JEI GUI
+[10:05:12] [Render thread] [INFO] Sending Runtime Unavailable took 1.562 ms
+[10:05:12] [Server thread] [INFO] Tester lost connection: Disconnected
+[10:05:12] [Server thread] [INFO] Tester left the game
+[10:05:12] [Server thread] [INFO] Stopping singleplayer server as player logged out
+[10:05:12] [Server thread] [INFO] Stopping server
+[10:05:12] [Server thread] [INFO] Saving players
+[10:05:12] [Server thread] [INFO] Saving worlds
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/minecraft:overworld
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/ad_astra:earth_orbit
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/ad_astra:glacio
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/ad_astra:glacio_orbit
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/ad_astra:mars_orbit
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/ad_astra:mercury
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/minecraft:the_nether
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/ad_astra:moon_orbit
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/ad_astra:venus
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/ad_astra:mercury_orbit
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/ad_astra:moon
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/ad_astra:venus_orbit
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/ad_astra:mars
+[10:05:14] [Server thread] [INFO] Saving chunks for level 'ServerLevel[demo]'/minecraft:the_end
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (demo): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (earth_orbit): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (glacio): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (glacio_orbit): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (mars_orbit): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (mercury): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (moon_orbit): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (venus): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (mercury_orbit): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (moon): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (venus_orbit): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (mars): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[10:05:14] [Server thread] [INFO] ThreadedAnvilChunkStorage: All dimensions are saved

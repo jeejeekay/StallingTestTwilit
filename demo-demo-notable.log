@@ -1,0 +1,200 @@
+/home/runner/work/_temp/demo-demo.log:45:[10:04:00] [main] [INFO] Found mod file quicreate-1.7-withtests.jar of type MOD with provider {mods folder locator at /home/runner/work/StallingTestTwilit/StallingTestTwilit/client/mods}
+/home/runner/work/_temp/demo-demo.log:72:[10:04:03] [main] [WARN] Error loading class: com/copycatsplus/copycats/content/copycat/slab/CopycatSlabBlock (java.lang.ClassNotFoundException: com.copycatsplus.copycats.content.copycat.slab.CopycatSlabBlock)
+/home/runner/work/_temp/demo-demo.log:74:[10:04:03] [main] [WARN] Error loading class: com/copycatsplus/copycats/content/copycat/board/CopycatBoardBlock (java.lang.ClassNotFoundException: com.copycatsplus.copycats.content.copycat.board.CopycatBoardBlock)
+/home/runner/work/_temp/demo-demo.log:76:[10:04:03] [main] [WARN] Error loading class: me/jellysquid/mods/lithium/common/ai/pathing/PathNodeDefaults (java.lang.ClassNotFoundException: me.jellysquid.mods.lithium.common.ai.pathing.PathNodeDefaults)
+/home/runner/work/_temp/demo-demo.log:77:[10:04:03] [main] [WARN] Error loading class: me/jellysquid/mods/sodium/client/render/viewport/Viewport (java.lang.ClassNotFoundException: me.jellysquid.mods.sodium.client.render.viewport.Viewport)
+/home/runner/work/_temp/demo-demo.log:78:[10:04:03] [main] [WARN] Error loading class: me/jellysquid/mods/sodium/client/render/chunk/RenderSectionManager (java.lang.ClassNotFoundException: me.jellysquid.mods.sodium.client.render.chunk.RenderSectionManager)
+/home/runner/work/_temp/demo-demo.log:79:[10:04:03] [main] [WARN] Error loading class: me/jellysquid/mods/sodium/client/render/chunk/compile/pipeline/FluidRenderer (java.lang.ClassNotFoundException: me.jellysquid.mods.sodium.client.render.chunk.compile.pipeline.FluidRenderer)
+/home/runner/work/_temp/demo-demo.log:80:[10:04:03] [main] [WARN] Error loading class: net/irisshaders/iris/uniforms/SystemTimeUniforms$Timer (java.lang.ClassNotFoundException: net.irisshaders.iris.uniforms.SystemTimeUniforms$Timer)
+/home/runner/work/_temp/demo-demo.log:81:[10:04:03] [main] [WARN] @Mixin target net.irisshaders.iris.uniforms.SystemTimeUniforms$Timer was not found quicreatefilm.mixins.json:FilmClock
+/home/runner/work/_temp/demo-demo.log:82:[10:04:03] [main] [WARN] Error loading class: xaero/map/gui/GuiMap (java.lang.ClassNotFoundException: xaero.map.gui.GuiMap)
+/home/runner/work/_temp/demo-demo.log:84:[10:04:03] [main] [WARN] Error loading class: xaero/map/gui/GuiMap (java.lang.ClassNotFoundException: xaero.map.gui.GuiMap)
+/home/runner/work/_temp/demo-demo.log:94:[10:04:09] [Render thread] [ERROR] Failed to verify authentication
+/home/runner/work/_temp/demo-demo.log:95:com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+/home/runner/work/_temp/demo-demo.log:96:	at MC-BOOTSTRAP/authlib@4.0.43/com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:56)
+/home/runner/work/_temp/demo-demo.log:118:Caused by: MinecraftClientHttpException[type=HTTP_ERROR, status=401, response=ErrorResponse[path='/player/attributes', error='null', details=null, errorMessage='null']]
+/home/runner/work/_temp/demo-demo.log:125:[10:04:11] [Render thread] [INFO] OpenGL debug message: id=1, source=SHADER COMPILER, type=ERROR, severity=HIGH, message='0:1(10): error: GLSL 4.60 is not supported. Supported versions are: 1.10, 1.20, 1.30, 1.40, 1.50, 3.30, 4.00, 4.10, 4.20, 4.30, 4.40, 4.50, 1.00 ES, 3.00 ES, 3.10 ES, and 3.20 ES'
+/home/runner/work/_temp/demo-demo.log:235:[10:04:18] [modloading-worker-0] [WARN] Configuration file /home/runner/work/StallingTestTwilit/StallingTestTwilit/client/config/quicreate-client.toml is not correct. Correcting
+/home/runner/work/_temp/demo-demo.log:1111:[10:04:19] [modloading-worker-0] [WARN] Configuration file /home/runner/work/StallingTestTwilit/StallingTestTwilit/client/config/quicreate-common.toml is not correct. Correcting
+/home/runner/work/_temp/demo-demo.log:1129:[10:04:20] [Worker-Main-1] [WARN] Texture quicreate:item/platinum_master_sword with size 20x20 limits mip level from 4 to 2
+/home/runner/work/_temp/demo-demo.log:1173:[10:04:29] [Render thread] [ERROR] Error starting SoundSystem. Turning off sounds & music
+/home/runner/work/_temp/demo-demo.log:1174:java.lang.IllegalStateException: Failed to open OpenAL device
+/home/runner/work/_temp/demo-demo.log:1240:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:boss_critter, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1241:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:captive_fossil, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1242:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:rat_king, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1243:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:dire_mole, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1244:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:toxolotl, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1245:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:young_toxolotl, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1246:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:ferrox_azur, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1247:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:cratershear, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1248:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:crescent_ray, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1249:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:driftback, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1250:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:wreckhermit, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1251:[10:04:29] [Render thread] [WARN] Could not apply radiation glow layer to quicreate:dredge, has custom renderer that is not LivingEntityRenderer.
+/home/runner/work/_temp/demo-demo.log:1263:[10:04:30] [Realms Notification Availability checker #1] [INFO] Could not authorize you against Realms server: javax.ws.rs.BadRequestException: Invalid session
+/home/runner/work/_temp/demo-demo.log:1267:[10:04:39] [Worker-Main-2] [ERROR] Couldn't load tag quicreate:breeding/mutagenic as it is missing following references: orefishfarm:sturgzinc (from quicreate-1.7-withtests.jar)
+/home/runner/work/_temp/demo-demo.log:1268:[10:04:39] [Worker-Main-3] [ERROR] Couldn't load tag minecraft:fan_transparent as it is missing following references: create:void_steel_bars (from createutilities-0.3.2+1.20.1.jar)
+/home/runner/work/_temp/demo-demo.log:1269:[10:04:39] [Worker-Main-1] [ERROR] Couldn't parse element loot_tables:cataclysm:chests/abandoned
+/home/runner/work/_temp/demo-demo.log:1270:com.google.gson.JsonSyntaxException: Expected name to be an item, was unknown string 'cards:common_card_pack'
+/home/runner/work/_temp/demo-demo.log:1321:[10:04:39] [Render thread] [WARN] Found loot table element validation problem in {loot_tables:quicreate:blocks/galena_platinum_ore}.pools[0].entries[0]: Unknown loot table called cards:blocks/platinum_ore
+/home/runner/work/_temp/demo-demo.log:1324:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe orefishfarm:squid_spinner
+/home/runner/work/_temp/demo-demo.log:1325:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:squid_spinner'
+/home/runner/work/_temp/demo-demo.log:1348:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1349:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1373:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:mixing/cursium_ingot
+/home/runner/work/_temp/demo-demo.log:1374:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+/home/runner/work/_temp/demo-demo.log:1403:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1404:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1428:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:mechanical_crafting/moon_chakram
+/home/runner/work/_temp/demo-demo.log:1429:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+/home/runner/work/_temp/demo-demo.log:1458:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1459:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1485:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe toms_storage:wireless_terminal
+/home/runner/work/_temp/demo-demo.log:1486:com.google.gson.JsonSyntaxException: Unknown item 'toms_storage:ts.wireless_terminal'
+/home/runner/work/_temp/demo-demo.log:1509:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1510:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1535:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe create_mob_spawners:empty_soul_catcher
+/home/runner/work/_temp/demo-demo.log:1536:com.google.gson.JsonSyntaxException: Unknown item 'create_mob_spawners:empty_soul_catcher'
+/home/runner/work/_temp/demo-demo.log:1559:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1560:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1584:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe balancedflight:sequenced_assembly/flight_anchor
+/home/runner/work/_temp/demo-demo.log:1585:com.google.gson.JsonSyntaxException: Unknown item 'balancedflight:flight_anchor'
+/home/runner/work/_temp/demo-demo.log:1609:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1610:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1634:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:mixing/ancient_metal_ingot
+/home/runner/work/_temp/demo-demo.log:1635:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+/home/runner/work/_temp/demo-demo.log:1664:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1665:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1689:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe create_power_loader:crafting/empty_brass_chunk_loader
+/home/runner/work/_temp/demo-demo.log:1690:com.google.gson.JsonSyntaxException: Unknown item 'create_power_loader:empty_andesite_chunk_loader'
+/home/runner/work/_temp/demo-demo.log:1719:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1720:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1744:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:orefishfarm/fish_tank
+/home/runner/work/_temp/demo-demo.log:1745:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:fish_tank'
+/home/runner/work/_temp/demo-demo.log:1768:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1769:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1794:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe cards:christmas_magma_cube_christmas_cards
+/home/runner/work/_temp/demo-demo.log:1795:com.google.gson.JsonSyntaxException: Unknown item 'cards:christmas_card_pack'
+/home/runner/work/_temp/demo-demo.log:1824:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1825:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1849:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe cards:blue_firework_card_murica_cards
+/home/runner/work/_temp/demo-demo.log:1850:com.google.gson.JsonSyntaxException: Unknown item 'cards:fourth_of_july_card_pack'
+/home/runner/work/_temp/demo-demo.log:1879:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1880:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1904:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:orefishfarm/pipe_tank
+/home/runner/work/_temp/demo-demo.log:1905:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:fish_tank'
+/home/runner/work/_temp/demo-demo.log:1933:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1934:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:1958:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe create_mob_spawners:mechanical_crafting/mechanical_spawner
+/home/runner/work/_temp/demo-demo.log:1959:com.google.gson.JsonSyntaxException: Unknown item 'create_mob_spawners:mechanical_spawner'
+/home/runner/work/_temp/demo-demo.log:1983:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:1984:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2008:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe create_power_loader:crafting/empty_andesite_chunk_loader
+/home/runner/work/_temp/demo-demo.log:2009:com.google.gson.JsonSyntaxException: Unknown item 'create_power_loader:empty_andesite_chunk_loader'
+/home/runner/work/_temp/demo-demo.log:2033:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2034:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2058:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:mixing/black_steel_ingot
+/home/runner/work/_temp/demo-demo.log:2059:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+/home/runner/work/_temp/demo-demo.log:2088:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2089:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2113:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe toms_storage:crafting_terminal
+/home/runner/work/_temp/demo-demo.log:2114:com.google.gson.JsonSyntaxException: Unknown item 'toms_storage:ts.storage_terminal'
+/home/runner/work/_temp/demo-demo.log:2142:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2143:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2167:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:mixing/ignitium_ingot
+/home/runner/work/_temp/demo-demo.log:2168:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+/home/runner/work/_temp/demo-demo.log:2197:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2198:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2222:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:alloying/black_steel_ingot
+/home/runner/work/_temp/demo-demo.log:2223:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+/home/runner/work/_temp/demo-demo.log:2276:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2277:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2302:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe cards:christmas_iron_golem_christmas_cards
+/home/runner/work/_temp/demo-demo.log:2303:com.google.gson.JsonSyntaxException: Unknown item 'cards:christmas_card_pack'
+/home/runner/work/_temp/demo-demo.log:2332:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2333:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2358:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:orefishfarm/puffloater
+/home/runner/work/_temp/demo-demo.log:2359:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:puffloater'
+/home/runner/work/_temp/demo-demo.log:2382:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2383:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2407:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe cards:christmas_creeper_christmas_cards
+/home/runner/work/_temp/demo-demo.log:2408:com.google.gson.JsonSyntaxException: Unknown item 'cards:christmas_card_pack'
+/home/runner/work/_temp/demo-demo.log:2437:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2438:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2462:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe cards:green_firework_card_murica_cards
+/home/runner/work/_temp/demo-demo.log:2463:com.google.gson.JsonSyntaxException: Unknown item 'cards:fourth_of_july_card_pack'
+/home/runner/work/_temp/demo-demo.log:2492:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2493:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2517:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe smartcrafter:smart_crafter
+/home/runner/work/_temp/demo-demo.log:2518:com.google.gson.JsonSyntaxException: Unknown item 'smartcrafter:smart_crafter'
+/home/runner/work/_temp/demo-demo.log:2542:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2543:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2567:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe cards:snowgolem_card_christmas_cards
+/home/runner/work/_temp/demo-demo.log:2568:com.google.gson.JsonSyntaxException: Unknown item 'cards:christmas_card_pack'
+/home/runner/work/_temp/demo-demo.log:2597:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2598:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2622:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe cards:huge_creeper_card_uncommon_cards
+/home/runner/work/_temp/demo-demo.log:2623:com.google.gson.JsonSyntaxException: Unknown item 'cards:uncommon_mega_box'
+/home/runner/work/_temp/demo-demo.log:2652:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2653:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2678:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe cards:huge_ender_dragon_card_end_cards
+/home/runner/work/_temp/demo-demo.log:2679:com.google.gson.JsonSyntaxException: Unknown item 'cards:end_mega_box'
+/home/runner/work/_temp/demo-demo.log:2708:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2709:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2733:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe cards:christmas_enderman_christmas_cards
+/home/runner/work/_temp/demo-demo.log:2734:com.google.gson.JsonSyntaxException: Unknown item 'cards:christmas_card_pack'
+/home/runner/work/_temp/demo-demo.log:2763:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2764:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2788:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe orefishfarm:shell_sinker
+/home/runner/work/_temp/demo-demo.log:2789:com.google.gson.JsonSyntaxException: Unknown item 'orefishfarm:shell_sinker'
+/home/runner/work/_temp/demo-demo.log:2812:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2813:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2837:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe toms_storage:storage_terminal
+/home/runner/work/_temp/demo-demo.log:2838:com.google.gson.JsonSyntaxException: Unknown item 'toms_storage:ts.storage_terminal'
+/home/runner/work/_temp/demo-demo.log:2861:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2862:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2886:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:mechanical_crafting/platinum_master_sword
+/home/runner/work/_temp/demo-demo.log:2887:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+/home/runner/work/_temp/demo-demo.log:2916:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2917:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:2941:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:alloying/cursium_ingot
+/home/runner/work/_temp/demo-demo.log:2942:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+/home/runner/work/_temp/demo-demo.log:2995:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:2996:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:3021:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe cards:red_firework_card_murica_cards
+/home/runner/work/_temp/demo-demo.log:3022:com.google.gson.JsonSyntaxException: Unknown item 'cards:fourth_of_july_card_pack'
+/home/runner/work/_temp/demo-demo.log:3051:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:3052:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:3076:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:alloying/ancient_metal_ingot
+/home/runner/work/_temp/demo-demo.log:3077:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+/home/runner/work/_temp/demo-demo.log:3130:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:3131:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:3155:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:alloying/ignitium_ingot
+/home/runner/work/_temp/demo-demo.log:3156:com.google.gson.JsonSyntaxException: Unknown item 'cards:platinum_ingot'
+/home/runner/work/_temp/demo-demo.log:3209:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:3210:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:3235:[10:04:39] [Render thread] [ERROR] Parsing error loading recipe quicreate:compacting/plastic
+/home/runner/work/_temp/demo-demo.log:3236:com.google.gson.JsonSyntaxException: Unknown item 'cards:card_bits'
+/home/runner/work/_temp/demo-demo.log:3265:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.Demo.tick(Demo.java:52)
+/home/runner/work/_temp/demo-demo.log:3266:	at TRANSFORMER/quicreate@1.7/IGoByJake.quicreate.boss.client.__Demo_tick_ClientTickEvent.invoke(.dynamic)
+/home/runner/work/_temp/demo-demo.log:3291:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/obsidian_sinker: Expected item to be an item, was unknown string 'orefishfarm:obsidian_sinker'
+/home/runner/work/_temp/demo-demo.log:3292:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/plastic: Expected item to be an item, was unknown string 'cards:plastic'
+/home/runner/work/_temp/demo-demo.log:3293:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/chunk_loader: Expected item to be an item, was unknown string 'create_power_loader:empty_andesite_chunk_loader'
+/home/runner/work/_temp/demo-demo.log:3294:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/brass_chunk_loader: Expected item to be an item, was unknown string 'create_power_loader:empty_brass_chunk_loader'
+/home/runner/work/_temp/demo-demo.log:3295:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/mechanical_spawner: Expected item to be an item, was unknown string 'create_mob_spawners:mechanical_spawner'
+/home/runner/work/_temp/demo-demo.log:3296:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/storage_terminal: Expected item to be an item, was unknown string 'toms_storage:ts.storage_terminal'
+/home/runner/work/_temp/demo-demo.log:3297:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/squid_spinner: Expected item to be an item, was unknown string 'orefishfarm:squid_spinner'
+/home/runner/work/_temp/demo-demo.log:3298:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/skim_pickle: Expected item to be an item, was unknown string 'orefishfarm:skim_pickle'
+/home/runner/work/_temp/demo-demo.log:3299:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/smart_crafter: Expected item to be an item, was unknown string 'smartcrafter:smart_crafter'
+/home/runner/work/_temp/demo-demo.log:3300:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/rubber: Expected item to be an item, was unknown string 'cards:rubber_ball'
+/home/runner/work/_temp/demo-demo.log:3301:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/shell_sinker: Expected item to be an item, was unknown string 'orefishfarm:shell_sinker'
+/home/runner/work/_temp/demo-demo.log:3302:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/soul_catcher: Expected item to be an item, was unknown string 'create_mob_spawners:empty_soul_catcher'
+/home/runner/work/_temp/demo-demo.log:3303:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/platinum: Expected item to be an item, was unknown string 'cards:raw_platinum'
+/home/runner/work/_temp/demo-demo.log:3304:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/fish_tank: Expected item to be an item, was unknown string 'orefishfarm:fish_tank'
+/home/runner/work/_temp/demo-demo.log:3305:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/puffloater: Expected item to be an item, was unknown string 'orefishfarm:puffloater'
+/home/runner/work/_temp/demo-demo.log:3306:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/real_platinum: Expected item to be an item, was unknown string 'cards:platinum_ingot'
+/home/runner/work/_temp/demo-demo.log:3307:[10:04:39] [Render thread] [ERROR] Parsing error loading custom advancement quicreate:skyblock/flight_anchor: Expected item to be an item, was unknown string 'balancedflight:flight_anchor'
+/home/runner/work/_temp/demo-demo.log:3311:[10:04:39] [Render thread] [WARN] Could not decode GlobalLootModifier with json id quicreate:space_sealing_in_ancient_city - error: Unknown registry key in ResourceKey[minecraft:root / forge:global_loot_modifier_serializers]: adastra_sealing:add_item
+/home/runner/work/_temp/demo-demo.log:3312:[10:04:39] [Render thread] [WARN] Could not decode GlobalLootModifier with json id quicreate:capacity_upgrade_in_ancient_city - error: Unknown registry key in ResourceKey[minecraft:root / forge:global_loot_modifier_serializers]: adastra_sealing:add_item
+/home/runner/work/_temp/demo-demo.log:3313:[10:04:39] [Render thread] [WARN] Could not decode GlobalLootModifier with json id quicreate:space_sealing_in_mars_ruins - error: Unknown registry key in ResourceKey[minecraft:root / forge:global_loot_modifier_serializers]: adastra_sealing:add_item
+/home/runner/work/_temp/demo-demo.log:3314:[10:04:39] [Render thread] [WARN] Could not decode GlobalLootModifier with json id quicreate:capacity_upgrade_in_mars_ruins - error: Unknown registry key in ResourceKey[minecraft:root / forge:global_loot_modifier_serializers]: adastra_sealing:add_item
