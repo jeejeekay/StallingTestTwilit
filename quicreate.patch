@@ -1,9 +1,9 @@
 diff --git a/src/main/java/IGoByJake/quicreate/boss/BossStrength.java b/src/main/java/IGoByJake/quicreate/boss/BossStrength.java
 new file mode 100644
-index 0000000..40bf1f9
+index 0000000..055562e
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/boss/BossStrength.java
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,109 @@
 +package IGoByJake.quicreate.boss;
 +
 +import IGoByJake.quicreate.Quicreate;
@@ -23,6 +23,7 @@ index 0000000..40bf1f9
 +import net.minecraft.world.entity.ai.attributes.Attributes;
 +import net.minecraftforge.event.AddReloadListenerEvent;
 +import net.minecraftforge.event.entity.EntityJoinLevelEvent;
++import net.minecraftforge.event.entity.living.LivingHealEvent;
 +import net.minecraftforge.event.entity.living.LivingHurtEvent;
 +import net.minecraftforge.eventbus.api.EventPriority;
 +import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -36,7 +37,7 @@ index 0000000..40bf1f9
 +/**
 + * How strong every boss of the pack is, ours and the other mods' alike, in one list in the order one meets them:
 + * {@code data/quicreate/boss_strength/progression.json}. {@code health} and {@code armor} are what it has, {@code damage} is what every blow of
-+ * its own is multiplied by, before armour. What a line leaves out stays as the boss's own mod has it; so does a boss that is not in the list.
++ * its own is multiplied by, before armour; {@code heals} is the same for what it heals itself by. What a line leaves out stays as the boss's own mod has it; so does a boss that is not in the list.
 + * Bosses that are already in the world take on new numbers when they are loaded, and keep the share of health they had.
 + */
 +@Mod.EventBusSubscriber(modid = Quicreate.MODID)
@@ -44,7 +45,7 @@ index 0000000..40bf1f9
 +    private static final UUID OURS = UUID.fromString("6f6c7a0e-3b0f-4a55-9d2b-7f1f0c8e51d4");
 +    private static final BossStrength INSTANCE = new BossStrength();
 +
-+    private record Strength(double health, double armor, float damage) { }
++    private record Strength(double health, double armor, float damage, float heals) { }
 +
 +    private volatile Map<EntityType<?>, Strength> all = Map.of();
 +
@@ -61,7 +62,7 @@ index 0000000..40bf1f9
 +                    JsonObject one = e.getAsJsonObject();
 +                    ResourceLocation who = new ResourceLocation(GsonHelper.getAsString(one, "entity"));
 +                    if (ForgeRegistries.ENTITY_TYPES.containsKey(who)) out.put(ForgeRegistries.ENTITY_TYPES.getValue(who),
-+                            new Strength(GsonHelper.getAsDouble(one, "health", -1), GsonHelper.getAsDouble(one, "armor", -1), GsonHelper.getAsFloat(one, "damage", 1)));
++                            new Strength(GsonHelper.getAsDouble(one, "health", -1), GsonHelper.getAsDouble(one, "armor", -1), GsonHelper.getAsFloat(one, "damage", 1), GsonHelper.getAsFloat(one, "heals", 1)));
 +                }
 +            } catch (RuntimeException e) {
 +                Quicreate.LOGGER.error("[boss_strength] could not read {}: {}", id, e.getMessage());
@@ -104,15 +105,22 @@ index 0000000..40bf1f9
 +        Strength s = INSTANCE.all.get(by.getType());
 +        if (s != null && s.damage != 1) event.setAmount(event.getAmount() * s.damage);
 +    }
++
++    /** Ignis gets back up to a twelfth of his health with every single hit: whoever is losing to him loses for good. */
++    @SubscribeEvent
++    public static void onHeal(LivingHealEvent event) {
++        Strength s = INSTANCE.all.get(event.getEntity().getType());
++        if (s != null && s.heals != 1) event.setAmount(event.getAmount() * s.heals);
++    }
 +}
 diff --git a/src/main/resources/data/quicreate/boss_strength/progression.json b/src/main/resources/data/quicreate/boss_strength/progression.json
 new file mode 100644
-index 0000000..c02c27b
+index 0000000..85ad343
 --- /dev/null
 +++ b/src/main/resources/data/quicreate/boss_strength/progression.json
 @@ -0,0 +1,33 @@
 +{
-+  "about": "Every boss in the order one meets it, and what one is meant to wear by then. health and armor are what it has, damage is what its blows are multiplied by.",
++  "about": "Every boss in the order one meets it, and what one is meant to wear by then. health and armor are what it has, damage is what its blows are multiplied by, heals what it heals itself by.",
 +  "bosses": [
 +    {"place": "Overworld", "gear": "iron, nothing enchanted", "entity": "quicreate:driftback", "health": 400, "armor": 4, "damage": 1.0},
 +    {"place": "Overworld", "gear": "iron, nothing enchanted", "entity": "quicreate:wreckhermit", "health": 360, "armor": 4, "damage": 0.6},
@@ -129,18 +137,18 @@ index 0000000..c02c27b
 +    {"place": "Venus", "gear": "netherite space suit", "entity": "quicreate:dredge", "health": 600, "armor": 6, "damage": 2.0},
 +    {"place": "Venus", "gear": "netherite space suit", "entity": "quicreate:toxolotl", "health": 640, "armor": 4, "damage": 1.6},
 +    {"place": "Venus", "gear": "netherite space suit", "entity": "quicreate:young_toxolotl", "health": 70, "armor": 2, "damage": 1.6},
-+    {"place": "Venus, if you want to", "gear": "netherite space suit", "entity": "mowziesmobs:umvuthi", "health": 250, "armor": 4, "damage": 2.5},
++    {"place": "Venus, if you want to", "gear": "netherite space suit", "entity": "mowziesmobs:umvuthi", "health": 250, "armor": 4, "damage": 3.0},
 +    {"place": "Mercury (small)", "gear": "netherite space suit", "entity": "alexscaves:magnetron", "health": 45, "armor": 6, "damage": 3.0},
 +    {"place": "Mercury", "gear": "netherite space suit", "entity": "quicreate:ferrox_azur", "health": 520, "armor": 6, "damage": 2.3},
 +    {"place": "Mercury, if you want to", "gear": "netherite space suit", "entity": "cataclysm:netherite_monstrosity", "health": 600, "armor": 12, "damage": 0.8},
-+    {"place": "Mercury, last", "gear": "netherite space suit", "entity": "cataclysm:ignis", "health": 380, "armor": 10, "damage": 0.55},
++    {"place": "Mercury, last", "gear": "netherite space suit", "entity": "cataclysm:ignis", "health": 420, "armor": 10, "damage": 0.6, "heals": 0.35},
 +    {"place": "Glacio", "gear": "jet suit", "entity": "mowziesmobs:frostmaw", "health": 650, "armor": 10, "damage": 1.8},
 +    {"place": "Glacio, if you want to", "gear": "jet suit", "entity": "mowziesmobs:ferrous_wroughtnaut", "health": 120, "armor": 10, "damage": 1.2},
 +    {"place": "Glacio (small)", "gear": "jet suit", "entity": "alexscaves:tremorsaurus", "health": 300, "armor": 10, "damage": 1.8},
-+    {"place": "Glacio (small)", "gear": "jet suit", "entity": "alexscaves:hullbreaker", "health": 500, "armor": 6, "damage": 2.0},
++    {"place": "Glacio (small)", "gear": "jet suit", "entity": "alexscaves:hullbreaker", "health": 500, "armor": 6, "damage": 1.5},
 +    {"place": "Glacio (small)", "gear": "jet suit", "entity": "alexscaves:luxtructosaurus", "health": 480, "armor": 16, "damage": 2.0},
-+    {"place": "Glacio, if you want to", "gear": "jet suit", "entity": "cataclysm:the_leviathan", "health": 560, "armor": 10, "damage": 1.3},
-+    {"place": "Glacio, last", "gear": "jet suit", "entity": "cataclysm:maledictus", "health": 580, "armor": 12, "damage": 1.35},
++    {"place": "Glacio, if you want to", "gear": "jet suit", "entity": "cataclysm:the_leviathan", "health": 560, "armor": 10, "damage": 1.15},
++    {"place": "Glacio, last", "gear": "jet suit", "entity": "cataclysm:maledictus", "health": 560, "armor": 12, "damage": 1.15},
 +    {"place": "Glacio, last", "gear": "jet suit", "entity": "cataclysm:scylla", "health": 560, "armor": 14, "damage": 1.35}
 +  ]
 +}
