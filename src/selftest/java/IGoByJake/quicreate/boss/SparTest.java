@@ -65,6 +65,9 @@ final class SparTest {
         float harm, worst;
         int deaths, hits, swings, arrows, near;
         final Map<String, float[]> by = new TreeMap<>();
+        private final Map<Integer, Integer> dull = new java.util.HashMap<>();
+        /** Nobody stays on the red spire. */
+        double shuns;
         private final Map<Integer, Integer> sees = new java.util.HashMap<>();
         private int flee, wait, draw, side = 1, sideFor, leap;
         private Vec3 away = Vec3.ZERO;
@@ -150,6 +153,7 @@ final class SparTest {
                 if (p != null) for (Entity e : p) if (e != null && e.isPickable()) all.add(e);
                 if (p == null || p.length == 0 || m.isPickable()) all.add(m);
             }
+            if (ForgeRegistries.ENTITY_TYPES.getKey(boss.getType()).getNamespace().equals("mowziesmobs")) all.addAll(level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(16), m -> m != boss && m.isAlive()));
             return all;
         }
 
@@ -265,7 +269,7 @@ final class SparTest {
             double least = 1.0E9;
             for (Entity e : parts()) {
                 Vec3 p = on(e.getBoundingBox(), eye);
-                double d = p.subtract(eye).horizontalDistance() + Math.max(0, p.y - eye.y - 1.6) * 3 + Math.max(0, eye.y - p.y - 3) * 3;
+                double d = (dull.getOrDefault(e.getId(), 0) > tickCount ? 8 : 0) + p.subtract(eye).horizontalDistance() + Math.max(0, p.y - eye.y - 1.6) * 3 + Math.max(0, eye.y - p.y - 3) * 3;
                 if (d < least) {
                     least = d;
                     best = e;
@@ -285,7 +289,9 @@ final class SparTest {
             if (close) near++;
             if (close && getAttackStrengthScale(0.5F) >= 0.99F) {
                 looks(on);
+                float had = boss.getHealth();
                 attack(best);
+                if (boss.getHealth() >= had && best != boss) dull.put(best.getId(), tickCount + 90);          // that did nothing: somewhere else
                 swings++;
             }
             Vec3 rim = position().subtract(middle).multiply(1, 0, 1);
@@ -309,6 +315,7 @@ final class SparTest {
                     }
                 } else draw = 0;
             } else go(rim.length() > 5 ? rim.scale(-1) : new Vec3(-rim.z, 0, rim.x), false);
+            if (shuns > 0 && rim.length() < shuns) go(rim.lengthSqr() < 0.1 ? new Vec3(1, 0, 0) : rim, false);
             if (horizontalCollision && onGround()) jumping = true;
         }
 
@@ -374,6 +381,7 @@ final class SparTest {
             who = new Fencer(SelfTest.level, gear, seed);
             who.middle = Vec3.atBottomCenterOf(c[0]);
             who.room = room;
+            who.shuns = name.startsWith("rams") ? 4.5 : 0;
             who.moveTo(who.middle.x, who.middle.y + 0.2, who.middle.z + Math.min(9, room * 0.6), 180, 0);
             who.begins = who.position();
             SelfTest.level.addNewPlayer(who);
