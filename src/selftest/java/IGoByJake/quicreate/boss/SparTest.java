@@ -489,4 +489,47 @@ final class SparTest {
         theirs(0.38, ICE, "cataclysm:the_leviathan", 28, b -> { });
         theirs(0.38, ICE, "cataclysm:maledictus", 22, b -> { });
     }
+
+    /** Is every line of the list in the game, and the same after saving and loading? */
+    static void strength() {
+        SelfTest.step("strength: every line of the list counts", 5, () -> { }, () -> {
+            com.google.gson.JsonObject file;
+            try (var r = new java.io.InputStreamReader(SelfTest.level.getServer().getResourceManager().open(new ResourceLocation("quicreate", "boss_strength/progression.json")))) {
+                file = com.google.gson.JsonParser.parseReader(r).getAsJsonObject();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            BlockPos c = yard(6);
+            StringBuilder wrong = new StringBuilder();
+            int n = 0;
+            for (var e : file.getAsJsonArray("bosses")) {
+                var one = e.getAsJsonObject();
+                ResourceLocation id = new ResourceLocation(one.get("entity").getAsString());
+                if (!ForgeRegistries.ENTITY_TYPES.containsKey(id)) {
+                    wrong.append(id).append(" does not exist; ");
+                    continue;
+                }
+                LivingEntity a = (LivingEntity) ForgeRegistries.ENTITY_TYPES.getValue(id).create(SelfTest.level);
+                a.moveTo(c.getX(), c.getY(), c.getZ());
+                SelfTest.level.addFreshEntity(a);
+                double health = one.get("health").getAsDouble(), armor = one.get("armor").getAsDouble();
+                float half = a.getMaxHealth() / 2;
+                if (Math.abs(a.getMaxHealth() - health) > 0.5 || a.getHealth() != a.getMaxHealth() || a.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) != null && Math.abs(a.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) - armor) > 0.1)
+                    wrong.append(id).append(' ').append(a.getHealth()).append(" of ").append(a.getMaxHealth()).append(", armor ").append(a.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR)).append("; ");
+                a.setHealth(half);
+                var tag = new net.minecraft.nbt.CompoundTag();
+                a.saveWithoutId(tag);
+                a.discard();
+                LivingEntity b = (LivingEntity) a.getType().create(SelfTest.level);
+                b.load(tag);
+                b.setUUID(UUID.randomUUID());
+                SelfTest.level.addFreshEntity(b);
+                if (Math.abs(b.getMaxHealth() - health) > 0.5 || Math.abs(b.getHealth() - half) > 0.5) wrong.append(id).append(" after loading ").append(b.getHealth()).append(" of ").append(b.getMaxHealth()).append("; ");
+                b.discard();
+                n++;
+            }
+            SelfTest.check("strength: " + n + " bosses as the list says, also after saving and loading", wrong.isEmpty() && n > 25, wrong.toString());
+            return true;
+        });
+    }
 }
