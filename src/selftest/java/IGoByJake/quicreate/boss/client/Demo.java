@@ -80,6 +80,7 @@ public final class Demo {
                 all.put("echo", Demo::echo);
                 all.put("hoard", Demo::hoard);
                 all.put("coil", Demo::coil);
+                all.put("turbine", Demo::turbine);
                 all.put("chakram", ChakramDemo::script);
                 all.put("snail", Demo::snail);
                 all.put("mowzie", Demo::mowzie);
@@ -263,6 +264,76 @@ public final class Demo {
             p.getInventory().clearContent();
             p.getInventory().setItem(p.getInventory().selected, new net.minecraft.world.item.ItemStack(coil.getBlock()));
             look(p, c.add(-5.6, 2.6, -2.6), c.add(-4, 0, 0));
+        });
+    }
+
+    /** The Rocket Turbine: off, on fuel, on cryo fuel; its readout; in the hand. */
+    private static void turbine() {
+        BlockPos at = new BlockPos(8, 150, 488);
+        Vec3 c = Vec3.atCenterOf(at.south());
+        var turbine = (IGoByJake.quicreate.turbine.TurbineBlock) net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("quicreate", "rocket_turbine"));
+        java.util.function.BiConsumer<ServerPlayer, String> burn = (p, fuel) -> {
+            for (BlockPos f : new BlockPos[]{at, at.offset(5, 0, 0)}) {
+                var tag = p.level().getBlockEntity(f).saveWithoutMetadata();
+                tag.putInt("Level", 18);
+                tag.putInt("FuelBars", 18);
+                tag.putInt("CoolingBars", 18);
+                tag.putBoolean("Cryo", fuel.contains("cryo"));
+                p.level().getBlockEntity(f).load(tag);
+                var middle = IGoByJake.quicreate.turbine.TurbineBlock.part(f, p.level().getBlockState(f), IGoByJake.quicreate.turbine.TurbineBlock.Part.MIDDLE);
+                var full = new net.minecraft.nbt.CompoundTag();
+                full.put("Fuel", new net.minecraftforge.fluids.FluidStack(net.minecraftforge.registries.ForgeRegistries.FLUIDS.getValue(new net.minecraft.resources.ResourceLocation(fuel)), 1000).writeToNBT(new net.minecraft.nbt.CompoundTag()));
+                p.level().getBlockEntity(middle).load(full);
+                ((com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity) p.level().getBlockEntity(f)).updateGeneratedRotation();
+            }
+        };
+        shot("turbine_off", 90, p -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.serverLevel().setDayTime(5000);
+            for (int x = -7; x <= 9; x++) for (int z = -6; z <= 8; z++) p.level().setBlock(at.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            for (int k = 0; k < 2; k++) {
+                var s = turbine.defaultBlockState().setValue(IGoByJake.quicreate.turbine.TurbineBlock.HORIZONTAL_FACING, k == 0 ? net.minecraft.core.Direction.NORTH : net.minecraft.core.Direction.WEST);
+                BlockPos f = at.offset(5 * k, 0, 0);
+                p.level().setBlock(f, s, 3);
+                turbine.setPlacedBy(p.level(), f, s, p, net.minecraft.world.item.ItemStack.EMPTY);
+            }
+            var b = net.minecraftforge.registries.ForgeRegistries.BLOCKS;
+            p.level().setBlock(at.north(), b.getValue(new net.minecraft.resources.ResourceLocation("create", "shaft")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, net.minecraft.core.Direction.Axis.Z), 3);
+            look(p, c.add(-2.9, 1.3, -1.9), c);
+        });
+        shot("turbine_fuel_side", 30, p -> {
+            burn.accept(p, "ad_astra:fuel");
+            look(p, c.add(-3, 1.1, 0.4), c.add(0, 0, 0.3));
+        });
+        shot("turbine_fuel_back", 25, p -> look(p, c.add(-2.4, 1.0, 3.2), c.add(0, 0, 0.6)));
+        shot("turbine_fuel_near", 20, p -> look(p, c.add(-1.7, 0.7, 0.6), c.add(0, 0, 1)));
+        shot("turbine_front", 20, p -> look(p, c.add(-1.2, 0.7, -3.3), c.add(0, 0, -0.5)));
+        shot("turbine_hooked", 60, p -> {
+            net.minecraft.server.MinecraftServer s = p.server;
+            for (String cmd : new String[]{"setblock 8 151 489 create:fluid_pipe[up=true,down=true,north=false,south=false,east=false,west=false]", "setblock 8 152 489 create:fluid_pipe[up=true,down=true,north=false,south=false,east=false,west=false]", "setblock 8 150 491 create_new_age:heat_pipe", "setblock 8 150 492 create_new_age:heat_pipe"})
+                s.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(), cmd);
+            look(p, c.add(-3.6, 2.2, 2.6), c.add(0, 0.2, 0.2));
+        });
+        shot("turbine_cryo", 30, p -> {
+            burn.accept(p, "ad_astra:cryo_fuel");
+            look(p, c.add(-3, 1.1, 0.4), c.add(0, 0, 0.3));
+        });
+        shot("turbine_west", 20, p -> look(p, Vec3.atCenterOf(at.offset(6, 0, 0)).add(0.4, 1.3, -3), Vec3.atCenterOf(at.offset(6, 0, 0))));
+        shot("turbine_goggles", 50, p -> {
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.getInventory().clearContent();
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("create", "goggles"))));
+            p.getInventory().setItem(p.getInventory().selected, new net.minecraft.world.item.ItemStack(turbine));
+            look(p, c.add(-3.2, 0.2, -0.2), c);
+        });
+        shot("turbine_goggles_back", 30, p -> look(p, c.add(-2.6, 0.4, 2.2), c.add(0, 0, 1)));
+        shot("turbine_night", 50, p -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.serverLevel().setDayTime(18000);
+            burn.accept(p, "ad_astra:fuel");
+            look(p, c.add(-3.1, 1.3, 1.8), c.add(0, 0, 0.3));
         });
     }
 
