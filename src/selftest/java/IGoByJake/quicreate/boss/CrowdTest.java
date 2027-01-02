@@ -4,6 +4,7 @@ import IGoByJake.quicreate.boss.core.BossMove;
 import IGoByJake.quicreate.boss.core.LairBoss;
 import IGoByJake.quicreate.boss.core.PhasedBoss;
 import IGoByJake.quicreate.boss.dredge.Dredge;
+import IGoByJake.quicreate.boss.world.CrustPlan;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
