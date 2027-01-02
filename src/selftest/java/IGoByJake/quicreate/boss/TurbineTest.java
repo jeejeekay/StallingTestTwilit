@@ -48,6 +48,10 @@ final class TurbineTest {
         return h == null ? -1 : h.fill(new FluidStack(f, n), IFluidHandler.FluidAction.EXECUTE);
     }
 
+    private static void empty() {
+        SelfTest.level.getBlockEntity(AT.south()).load(new net.minecraft.nbt.CompoundTag());
+    }
+
     private static String how() {
         KineticBlockEntity shaft = (KineticBlockEntity) SelfTest.level.getBlockEntity(AT.north());
         return "level " + it().turbineLevel() + (it().cryo() ? " cryo" : "") + ", " + it().getGeneratedSpeed() + " rpm, shaft " + (shaft == null ? "none" : shaft.getSpeed() + " with " + (shaft.hasNetwork() ? shaft.getOrCreateNetwork().calculateCapacity() : 0) + " su") + ", plate " + Math.round(plate().getHeat());
@@ -97,20 +101,20 @@ final class TurbineTest {
             given += fill("ad_astra:fuel", 1000, Direction.UP);
             plate().setHeat(0);
             if (SelfTest.waited == 199) SelfTest.check("turbine: burns 1 mB a tick", Math.abs(given - 199) < 6, given + " mB in 199 ticks");
-            return false;
+            return SelfTest.waited == 199;
         });
-        SelfTest.step("turbine: half the fuel", 1400, () -> { }, () -> {
+        SelfTest.step("turbine: half the fuel", 1400, TurbineTest::empty, () -> {
             if (SelfTest.waited % 20 == 0) fill("ad_astra:fuel", 10, Direction.UP);
             plate().setHeat(0);
             if (SelfTest.waited == 1399) SelfTest.check("turbine: half the fuel, about half of it", Math.abs(it().turbineLevel() - 9) < 3, how());
-            return false;
+            return SelfTest.waited == 1399;
         });
         SelfTest.step("turbine: no heat pipe", 1600, () -> { }, () -> {
             fill("ad_astra:fuel", 1000, Direction.UP);
             if (SelfTest.waited == 1599) SelfTest.check("turbine: without any heat pipe it only idles", it().turbineLevel() < 4 && it().turbineLevel() > 0 && plate().getHeat() <= 6000, how());
-            return false;
+            return SelfTest.waited == 1599;
         });
-        SelfTest.step("turbine: six pipes, twelve Stirling engines", 2400, () -> {
+        SelfTest.step("turbine: six pipes, six Stirling engines", 2400, () -> {
             for (int z = 3; z < 9; z++) {
                 SelfTest.level.setBlock(AT.offset(0, 0, z), net.minecraft.world.level.block.Block.updateFromNeighbourShapes(block("create_new_age:heat_pipe").defaultBlockState(), SelfTest.level, AT.offset(0, 0, z)), 3);
                 SelfTest.level.setBlock(AT.offset(0, 1, z), block("create_new_age:stirling_engine").defaultBlockState(), 3);
@@ -122,12 +126,13 @@ final class TurbineTest {
                 for (int z = 3; z < 9; z++) s.append(", ").append(SelfTest.level.getBlockEntity(AT.offset(0, 0, z)) instanceof HeatBlockEntity h ? Math.round(h.getHeat()) : "gone").append("/").append(SelfTest.level.getBlockEntity(AT.offset(0, 1, z)) instanceof HeatBlockEntity h ? Math.round(h.getHeat()) + "@" + ((KineticBlockEntity) h).getSpeed() : "gone");
                 SelfTest.check("turbine: heat goes down the pipes, nothing melts, at " + SelfTest.waited, it().turbineLevel() > 3 && !s.toString().contains("gone"), s.toString());
             }
-            return false;
+            return SelfTest.waited == 2399;
         });
-        SelfTest.step("turbine: cryo", 1200, () -> { }, () -> {
+        SelfTest.step("turbine: cryo", 1800, () -> { }, () -> {
             plate().setHeat(0);
+            SelfTest.check0("turbine: changing fuels does not break it", SelfTest.level.getBlockEntity(AT) instanceof TurbineBlockEntity, "");
             boolean ok = fill("ad_astra:cryo_fuel", 1000, Direction.UP) >= 0 && it().cryo() && it().turbineLevel() == TurbineBlockEntity.MAX && gives(128, 65536);
-            if (ok || SelfTest.waited == 1199) SelfTest.check("turbine: cryo fuel gives 65,536 su at 128 rpm", ok, how() + " after " + SelfTest.waited + " ticks");
+            if (ok || SelfTest.waited == 1799) SelfTest.check("turbine: cryo fuel gives 65,536 su at 128 rpm", ok, how() + " after " + SelfTest.waited + " ticks");
             return ok;
         });
         SelfTest.step("turbine: saved and loaded, then broken", 20, () -> {

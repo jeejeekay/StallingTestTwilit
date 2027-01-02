@@ -273,6 +273,7 @@ public final class Demo {
         Vec3 c = Vec3.atCenterOf(at.south());
         var turbine = (IGoByJake.quicreate.turbine.TurbineBlock) net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("quicreate", "rocket_turbine"));
         java.util.function.BiConsumer<ServerPlayer, String> burn = (p, fuel) -> {
+            p.level().removeBlock(at.north(), false);                // the shaft comes back below: what is forced here would fight with it
             for (BlockPos f : new BlockPos[]{at, at.offset(5, 0, 0)}) {
                 var tag = p.level().getBlockEntity(f).saveWithoutMetadata();
                 tag.putInt("Level", 18);
@@ -286,6 +287,7 @@ public final class Demo {
                 p.level().getBlockEntity(middle).load(full);
                 ((com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity) p.level().getBlockEntity(f)).updateGeneratedRotation();
             }
+            p.level().setBlock(at.north(), net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("create", "shaft")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, net.minecraft.core.Direction.Axis.Z), 3);
         };
         shot("turbine_off", 90, p -> {
             p.setGameMode(GameType.SPECTATOR);

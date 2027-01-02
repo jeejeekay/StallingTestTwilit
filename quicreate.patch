@@ -308,7 +308,7 @@ index 0000000..504b5a8
 +}
 diff --git a/src/main/java/IGoByJake/quicreate/turbine/TurbineBlockEntity.java b/src/main/java/IGoByJake/quicreate/turbine/TurbineBlockEntity.java
 new file mode 100644
-index 0000000..00bab18
+index 0000000..f05b170
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/turbine/TurbineBlockEntity.java
 @@ -0,0 +1,203 @@
@@ -337,7 +337,7 @@ index 0000000..00bab18
 + * fuel flowing in or heat taken away.
 + * <p>
 + * Both are read off what has piled up. The fuller the tank, the more fuel it burns, so it settles by itself at what the pipe brings. The hotter the
-+ * plate, the less it dares to, so it settles at what the heat pipes carry off. Nothing ever blows up: without any heat pipe it idles at power 1.
++ * plate, the less it dares to, so it settles at what the heat pipes carry off. Nothing ever blows up: without any heat pipe it only idles.
 + */
 +public class TurbineBlockEntity extends GeneratingKineticBlockEntity {
 +    public static final int MAX = 18;
@@ -672,7 +672,7 @@ index 0000000..c282845
 +}
 diff --git a/src/main/java/IGoByJake/quicreate/turbine/TurbineHeatBlockEntity.java b/src/main/java/IGoByJake/quicreate/turbine/TurbineHeatBlockEntity.java
 new file mode 100644
-index 0000000..9fc61a8
+index 0000000..4f18873
 --- /dev/null
 +++ b/src/main/java/IGoByJake/quicreate/turbine/TurbineHeatBlockEntity.java
 @@ -0,0 +1,52 @@
@@ -710,10 +710,10 @@ index 0000000..9fc61a8
 +        setChanged();
 +    }
 +
-+    /** Only out of the back. */
++    /** Only out of the back. New Age asks with the way from the pipe to us, so that is the way the turbine faces. */
 +    @Override
 +    public boolean canConnect(Direction side) {
-+        return side == getBlockState().getValue(TurbineBlock.HORIZONTAL_FACING).getOpposite();
++        return side == getBlockState().getValue(TurbineBlock.HORIZONTAL_FACING);
 +    }
 +
 +    @Override
