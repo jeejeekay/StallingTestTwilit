@@ -69,6 +69,9 @@ final class SparTest {
         private int flee, wait, draw, side = 1, sideFor, leap;
         private Vec3 away = Vec3.ZERO;
         private String was = "";
+        Vec3 begins = Vec3.ZERO;
+        int wet, still, lost;
+        float lately;
 
         Fencer(ServerLevel l, Gear gear, int seed) {
             super(l, new GameProfile(UUID.nameUUIDFromBytes(("fencer" + seed).getBytes()), "fencer"));
@@ -226,7 +229,21 @@ final class SparTest {
             Vec3 from = position();
             doTick();
             doCheckFallDamage(getX() - from.x, getY() - from.y, getZ() - from.z, onGround());
-            if (getY() < middle.y - 14) teleportTo(middle.x, middle.y + 0.5, middle.z);
+            wet = isInWater() ? wet + 1 : Math.max(0, wet - 2);
+            if (wet > 0) jumping = true;
+            still = boss.getHealth() < lately ? 0 : still + 1;
+            lately = boss.getHealth();
+            if (getY() < middle.y - 14 || wet > 60) {                                          // somebody would swim back, or climb out
+                teleportTo(begins.x, begins.y, begins.z);
+                wet = 0;
+                setAirSupply(getMaxAirSupply());
+            } else if (still > 260 && boss.isAlive()) {                                         // lost its way
+                still = 0;
+                Vec3 d = boss.position().subtract(middle).multiply(1, 0, 1);
+                if (d.length() > room - 2) d = d.normalize().scale(room - 2);
+                teleportTo(middle.x + d.x, begins.y, middle.z + d.z);
+                lost++;
+            }
         }
 
         private void think() {
@@ -350,6 +367,7 @@ final class SparTest {
             Fight.now = null;
             boss = null;
             SelfTest.pull = pull;
+            SelfTest.level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
             c[0] = builds.get();
         }, () -> SelfTest.waited > 5 && (boss = finds.apply(c[0])) != null);
         SelfTest.step("spar " + name, MOST + 200, () -> {
@@ -357,6 +375,7 @@ final class SparTest {
             who.middle = Vec3.atBottomCenterOf(c[0]);
             who.room = room;
             who.moveTo(who.middle.x, who.middle.y + 0.2, who.middle.z + Math.min(9, room * 0.6), 180, 0);
+            who.begins = who.position();
             SelfTest.level.addNewPlayer(who);
             who.boss = boss;
             full[0] = boss.getMaxHealth();
@@ -370,8 +389,8 @@ final class SparTest {
             double s = SelfTest.waited / 20.0, left = Math.max(0, over ? 0 : boss.getHealth());
             StringBuilder all = new StringBuilder();
             who.by.entrySet().stream().sorted((p, q) -> Float.compare(q.getValue()[1], p.getValue()[1])).limit(14).forEach(e -> all.append(String.format("%s %dx%.1f(%.1f); ", e.getKey(), (int) e.getValue()[0], e.getValue()[1] / e.getValue()[0], e.getValue()[2])));
-            SelfTest.check("SPAR " + name, true, String.format("%s | %.0f s%s | health %.0f armor %.0f | deaths %d | lost %.0f a minute, %d hits, worst %.1f | near %.0f%%, swings %d, arrows %d, dealt %.1f a second | %s", gear.name, s, over ? "" : String.format(" NOT DONE, %.0f left", left), full[0], boss.getArmorValue() * 1.0,
-                    who.deaths, who.harm / s * 60, who.hits, who.worst, 100.0 * who.near / Math.max(1, SelfTest.waited), who.swings, who.arrows, (full[0] - left) / s, all));
+            SelfTest.check("SPAR " + name, true, String.format("%s | %.0f s%s | health %.0f armor %.0f | deaths %d | lost %.0f a minute, %d hits, worst %.1f | near %.0f%%, swings %d, arrows %d, lost its way %d, dealt %.1f a second | %s", gear.name, s, over ? "" : String.format(" NOT DONE, %.0f left", left), full[0], boss.getArmorValue() * 1.0,
+                    who.deaths, who.harm / s * 60, who.hits, who.worst, 100.0 * who.near / Math.max(1, SelfTest.waited), who.swings, who.arrows, who.lost, (full[0] - left) / s, all));
             who.boss = null;
             who.discard();
             SelfTest.level.players().remove(who);
