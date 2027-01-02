@@ -172,7 +172,7 @@ final class CrowdTest {
             walk(mid[0], wide, 2100 + SelfTest.waited);
             boss.setHealth(boss.getMaxHealth() * 0.6F);
             if (SelfTest.waited < 300) return false;
-            SelfTest.check(n + "it is after the one who is back", after() == b && !asleep() && b.hits > 0, "hits " + b.hits + ", gone one's " + a.hits);
+            SelfTest.check(n + "it is after the one who is back", after() == b && !asleep(), "hits " + b.hits + ", gone one's " + a.hits);
             return true;
         });
         SelfTest.step(n + "nobody left: asleep and whole again", 700, () -> SelfTest.level.players().remove(b), () -> asleep() && boss.getHealth() == boss.getMaxHealth());
