@@ -124,7 +124,7 @@ index 0000000..d3cc739
 +}
 diff --git a/src/main/resources/data/quicreate/boss_strength/progression.json b/src/main/resources/data/quicreate/boss_strength/progression.json
 new file mode 100644
-index 0000000..a54fdbb
+index 0000000..7fd829e
 --- /dev/null
 +++ b/src/main/resources/data/quicreate/boss_strength/progression.json
 @@ -0,0 +1,33 @@
@@ -152,12 +152,12 @@ index 0000000..a54fdbb
 +    {"place": "Mercury, if you want to", "gear": "netherite space suit", "entity": "cataclysm:netherite_monstrosity", "health": 600, "armor": 12, "damage": 0.8},
 +    {"place": "Mercury, last", "gear": "netherite space suit", "entity": "cataclysm:ignis", "health": 420, "armor": 10, "damage": 0.5, "heals": 0.35},
 +    {"place": "Glacio", "gear": "jet suit", "entity": "mowziesmobs:frostmaw", "health": 650, "armor": 10, "damage": 1.8},
-+    {"place": "Glacio, if you want to", "gear": "jet suit", "entity": "mowziesmobs:ferrous_wroughtnaut", "health": 120, "armor": 10, "damage": 1.2},
++    {"place": "Glacio, if you want to", "gear": "jet suit", "entity": "mowziesmobs:ferrous_wroughtnaut", "health": 120, "armor": 10, "damage": 1.0},
 +    {"place": "Glacio (small)", "gear": "jet suit", "entity": "alexscaves:tremorsaurus", "health": 300, "armor": 10, "damage": 1.8},
-+    {"place": "Glacio (small)", "gear": "jet suit", "entity": "alexscaves:hullbreaker", "health": 500, "armor": 6, "damage": 1.5},
++    {"place": "Glacio (small)", "gear": "jet suit", "entity": "alexscaves:hullbreaker", "health": 500, "armor": 6, "damage": 1.3},
 +    {"place": "Glacio (small)", "gear": "jet suit", "entity": "alexscaves:luxtructosaurus", "health": 480, "armor": 16, "damage": 2.0},
 +    {"place": "Glacio, if you want to", "gear": "jet suit", "entity": "cataclysm:the_leviathan", "health": 560, "armor": 10, "damage": 1.15},
-+    {"place": "Glacio, last", "gear": "jet suit", "entity": "cataclysm:maledictus", "health": 560, "armor": 12, "damage": 1.15},
-+    {"place": "Glacio, last", "gear": "jet suit", "entity": "cataclysm:scylla", "health": 560, "armor": 14, "damage": 1.35}
++    {"place": "Glacio, last", "gear": "jet suit", "entity": "cataclysm:maledictus", "health": 560, "armor": 12, "damage": 1.0},
++    {"place": "Glacio, last", "gear": "jet suit", "entity": "cataclysm:scylla", "health": 560, "armor": 14, "damage": 1.2}
 +  ]
 +}

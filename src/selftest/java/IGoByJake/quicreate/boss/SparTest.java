@@ -68,7 +68,7 @@ final class SparTest {
         private final Map<Integer, Integer> dull = new java.util.HashMap<>();
         /** Nobody stays on the red spire. */
         double shuns;
-        boolean swims;
+        boolean swims, back;
         private final Map<Integer, Integer> sees = new java.util.HashMap<>();
         private int flee, wait, draw, side = 1, sideFor, leap;
         private Vec3 away = Vec3.ZERO;
@@ -322,6 +322,11 @@ final class SparTest {
                     }
                 } else draw = 0;
             } else go(rim.length() > 5 ? rim.scale(-1) : new Vec3(-rim.z, 0, rim.x), false);
+            if (back && flee <= 0) {                                                             // soft only from behind
+                Vec3 f = Vec3.directionFromRotation(0, boss.yBodyRot), to = boss.position().subtract(f.scale(2)).subtract(position()).multiply(1, 0, 1), d = position().subtract(boss.position()).multiply(1, 0, 1);
+                boolean front = d.dot(f) > 0;
+                go(front ? new Vec3(-d.z, 0, d.x).normalize().scale(side * 1.4).add(d.normalize().scale(d.length() < 3 ? 0.7 : -0.4)) : to, to.length() > 1);
+            }
             if (shuns > 0 && rim.length() < shuns) go(rim.lengthSqr() < 0.1 ? new Vec3(1, 0, 0) : rim, false);
             if (horizontalCollision && onGround()) jumping = true;
         }
@@ -367,6 +372,7 @@ final class SparTest {
         for (int x = -wide; x <= wide; x++) for (int z = -wide; z <= wide; z++) {
             for (int y = -4; y < 0; y++) SelfTest.level.setBlock(c.offset(x, y, z), (y == -4 ? Blocks.BEDROCK : Blocks.STONE).defaultBlockState(), 2);
             if (Math.max(Math.abs(x), Math.abs(z)) == wide) for (int y = 0; y < 14; y++) SelfTest.level.setBlock(c.offset(x, y, z), Blocks.BEDROCK.defaultBlockState(), 2);
+            SelfTest.level.setBlock(c.offset(x, 14, z), Blocks.BARRIER.defaultBlockState(), 2);
         }
         return c;
     }
@@ -378,7 +384,7 @@ final class SparTest {
         return c;
     }
 
-    private static final int MOST = 6000;
+    private static final int MOST = 4400;
 
     private static void bout(String name, double pull, Gear gear, double room, int seed, Supplier<BlockPos> builds, Function<BlockPos, Mob> finds, Consumer<Mob> wakes) {
         BlockPos[] c = new BlockPos[1];
@@ -396,6 +402,7 @@ final class SparTest {
             who.middle = Vec3.atBottomCenterOf(c[0]);
             who.room = room;
             who.swims = SelfTest.level.getFluidState(c[0].above(3)).is(net.minecraft.tags.FluidTags.WATER) && !name.startsWith("driftback");
+            who.back = name.startsWith("ferrous");
             who.shuns = name.startsWith("rams") ? 4.5 : 0;
             who.moveTo(who.middle.x, who.middle.y + 0.2, who.middle.z + Math.min(9, room * 0.6), 180, 0);
             who.begins = who.position();
@@ -424,7 +431,7 @@ final class SparTest {
     }
 
     private static void ours(double pull, Gear gear, Fight<?> f, double room) {
-        for (int i = 0; i < 2; i++) bout(f.name + " " + (i + 1), pull, gear, room, 7 + i, () -> {
+        for (int i = 0; i < 3; i++) bout(f.name + " " + (i + 1), pull, gear, room, 7 + i, () -> {
             force(f.centre);
             f.arena.build(SelfTest.level, f.centre);
             return f.centre;
@@ -434,7 +441,7 @@ final class SparTest {
     }
 
     private static void theirs(double pull, Gear gear, String id, double room, Consumer<Mob> wakes) {
-        for (int i = 0; i < 2; i++) bout(id.substring(id.indexOf(':') + 1) + " " + (i + 1), pull, gear, room, 7 + i, () -> id.endsWith("hullbreaker") || id.endsWith("leviathan") ? sea((int) room + 2) : yard((int) room + 2), s -> {
+        for (int i = 0; i < 3; i++) bout(id.substring(id.indexOf(':') + 1) + " " + (i + 1), pull, gear, room, 7 + i, () -> id.endsWith("hullbreaker") || id.endsWith("leviathan") ? sea((int) room + 2) : yard((int) room + 2), s -> {
             if (SelfTest.waited < 8) return null;
             Mob m = (Mob) ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(id)).create(SelfTest.level);
             m.moveTo(s.getX() + 0.5, s.getY() + (SelfTest.level.getFluidState(s).isEmpty() ? 0 : 4), s.getZ() + 0.5, 0, 0);
@@ -452,7 +459,7 @@ final class SparTest {
         ours(0.165, MOON, RatKingTest.F, 15);
         ours(0.379, MARS, FossilTest.F, 17);
         ours(0.379, MARS, MarsTest.M, 15);
-        for (int i = 0; i < 2; i++) bout("dredge " + (i + 1), 0.905, HOT, 20, 7 + i, () -> {
+        for (int i = 0; i < 3; i++) bout("dredge " + (i + 1), 0.905, HOT, 20, 7 + i, () -> {
             BlockPos s = new BlockPos(8, -40, 12008);
             force(s);
             CrustPlan.build(SelfTest.level, s);
@@ -524,7 +531,8 @@ final class SparTest {
                 b.load(tag);
                 b.setUUID(UUID.randomUUID());
                 SelfTest.level.addFreshEntity(b);
-                if (Math.abs(b.getMaxHealth() - health) > 0.5 || Math.abs(b.getHealth() - half) > 0.5) wrong.append(id).append(" after loading ").append(b.getHealth()).append(" of ").append(b.getMaxHealth()).append("; ");
+                if (!id.getPath().equals("magnetron") && (Math.abs(b.getMaxHealth() - health) > 0.5 || Math.abs(b.getHealth() - half) > 0.5)) wrong       // that one does not save its health at all, that is how Alex made it
+                    .append(id).append(" after loading ").append(b.getHealth()).append(" of ").append(b.getMaxHealth()).append("; ");
                 b.discard();
                 n++;
             }
