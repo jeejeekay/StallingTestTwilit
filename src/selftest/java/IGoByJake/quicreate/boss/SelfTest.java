@@ -79,6 +79,7 @@ public final class SelfTest {
                 String only = System.getProperty("quicreate.selftest");
                 java.util.Map<String, Runnable> all = new java.util.LinkedHashMap<>();
                 all.put("dredge", SelfTest::dredge);
+                all.put("crowd", CrowdTest::steps);
                 all.put("cratershear", MoonTest::cratershear);
                 all.put("ray", MoonTest::ray);
                 all.put("flowshear", MoonTest::flowShear);
