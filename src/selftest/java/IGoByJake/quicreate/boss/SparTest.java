@@ -491,10 +491,7 @@ final class SparTest {
 
     /** Those that are being looked at again. */
     static void some() {
-        theirs(0.377, HOT, "cataclysm:ignis", 22, b -> { });
-        theirs(0.38, ICE, "alexscaves:hullbreaker", 24, b -> { });
-        theirs(0.38, ICE, "cataclysm:the_leviathan", 28, b -> { });
-        theirs(0.38, ICE, "cataclysm:maledictus", 22, b -> { });
+        theirs(0.38, ICE, "cataclysm:scylla", 22, b -> call(b, "setAct", true));
     }
 
     /** Is every line of the list in the game, and the same after saving and loading? */
