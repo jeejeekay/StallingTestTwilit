@@ -94,6 +94,8 @@ public final class SelfTest {
                 all.put("pipes", PipeTest::steps);
                 all.put("turbine", TurbineTest::steps);
                 all.put("pump", PumpTest::steps);
+                if (only.contains("sparours")) all.put("sparours", SparTest::ours);         // numbers, not checks: only when asked for
+                if (only.contains("spartheirs")) all.put("spartheirs", SparTest::theirs);
                 all.put("trinkets", TrinketTest::steps);
                 all.put("chakram", TrinketTest::steps);
                 all.put("yard", MercuryTest::yard);

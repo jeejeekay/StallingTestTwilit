@@ -280,7 +280,7 @@ public final class Demo {
             p.serverLevel().setDayTime(5000);
             p.getInventory().clearContent();
             for (int x = -7; x <= 7; x++) for (int z = -6; z <= 6; z++) p.level().setBlock(at.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
-            look(p, c.add(0.9, 0.3, -2.6), c);
+            look(p, c.add(0.9, 1.5, 2.4), c);
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(b));
             p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atBottomCenterOf(at), net.minecraft.core.Direction.UP, at.below(), false)));
             var be = (IGoByJake.quicreate.heat.VoidHeatPumpBlockEntity) p.level().getBlockEntity(at);
@@ -290,10 +290,17 @@ public final class Demo {
             p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(), "setblock 8 150 530 create_new_age:heat_pipe");
             be.setHeat(be.getHeat() + 16000);
         });
-        shot("pump_pipe", 30, p -> look(p, c.add(-1.9, 0.9, 1.9), c));
+        shot("pump_pipe", 30, p -> look(p, c.add(-1.9, 1.6, -1.9), c));
         shot("pump_heats", 30, p -> {
             p.setGameMode(GameType.SPECTATOR);
-            for (int k = 0; k < 4; k++) p.level().setBlock(at.offset(-4, 0, k * 2 - 3), b.defaultBlockState().setValue(IGoByJake.quicreate.heat.VoidHeatPumpBlock.HEAT, k), 18);
+            for (int k = 0; k < 4; k++) {
+                p.level().setBlock(at.offset(-4, 0, k * 2 - 3), b.defaultBlockState(), 3);
+                var one = (IGoByJake.quicreate.heat.VoidHeatPumpBlockEntity) p.level().getBlockEntity(at.offset(-4, 0, k * 2 - 3));
+                one.link().setFrequency(true, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, k + 1));
+                one.link().setFrequency(false, new net.minecraft.world.item.ItemStack(List.of(net.minecraft.world.item.Items.COAL, net.minecraft.world.item.Items.BRICK, net.minecraft.world.item.Items.BOOK, net.minecraft.world.item.Items.BOWL).get(k)));
+                one.getHeat();
+                one.setHeat(k * 3000);
+            }
             look(p, c.add(-1.4, 1.1, 0), c.add(-4, 0, 0));
         });
         shot("pump_goggles", 40, p -> {
